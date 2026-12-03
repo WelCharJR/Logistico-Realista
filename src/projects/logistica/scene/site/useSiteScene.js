@@ -55,7 +55,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
     const host = canvas.current;
     if (!host) return undefined;
     const viewRef = refs.viewRef;
-    const stage = createSiteStage(host, siteBounds(factoryRef.current), buildingBounds(factoryRef.current));
+    const stage = createSiteStage(host, siteBounds(factoryRef.current), buildingBounds(factoryRef.current), { assets: getAssetStore() });
     const { scene, camera, renderer, controls } = stage;
     const framed = { angle: controls.angle, radius: controls.radius, x: controls.target.x, z: controls.target.z };
     const saved = viewRef?.current;

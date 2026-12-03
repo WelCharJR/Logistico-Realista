@@ -1,50 +1,29 @@
 import * as THREE from "three";
-import { COLORS } from "../core/theme.js";
 import { ORBIT } from "../core/orbitMomentum.js";
 import { SITE } from "../../domain/factory/site.js";
+import { applyLook } from "../core/look.js";
+import { createSiteSky } from "./siteSky.js";
 
 // Palco do pátio: renderizador, cena, câmera, luzes com sombra cobrindo o terreno e uma câmera
 // que gira em volta de um alvo (mesmo giro, embalo e altura da câmera do hangar).
-const SUN_DIR = new THREE.Vector3(-0.45, 0.78, 0.5).normalize();
+export const SUN_DIR = new THREE.Vector3(-0.45, 0.78, 0.5).normalize();
 const START_ANGLE = 0.63;
-const SKY = { top: "#7fb0e0", horizon: "#e3ecf4" };
-
-// Céu em degradê (azul em cima, claro no horizonte). Sem navegador, cor lisa.
-function skyBackground() {
-  if (typeof document === "undefined") return new THREE.Color(SKY.horizon);
-  const c = document.createElement("canvas");
-  c.width = 2;
-  c.height = 256;
-  const g = c.getContext("2d");
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, SKY.top);
-  grad.addColorStop(0.62, SKY.horizon);
-  grad.addColorStop(1, SKY.horizon);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 2, 256);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 export const spanOf = (b) => Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
 // Distância que enquadra os prédios (o terreno menos a margem, com uma folga), câmera a ~42° e abertura de 30°.
 export const frameRadius = (bounds, aspect = 16 / 10) => Math.max(40, spanOf(bounds) - 2 * SITE.margin + 30) * (aspect < 1 ? 2.2 : 1.35);
 
 // bounds: pátio inteiro (névoa, alcance, afastamento máximo); shadowBounds: só os prédios (sombra e
 // enquadramento inicial).
-export function createSiteStage(host, bounds, shadowBounds = bounds) {
+// assets (opcional): recursos visuais (céu HDRI); sem eles, o céu em degradê de antes.
+export function createSiteStage(host, bounds, shadowBounds = bounds, { assets = null } = {}) {
   const width = Math.max(1, host.clientWidth);
   const height = Math.max(1, host.clientHeight);
   const scene = new THREE.Scene();
-  scene.background = skyBackground();
-  scene.fog = new THREE.Fog(SKY.horizon, 400, 900);
   const camera = new THREE.PerspectiveCamera(30, width / height, 0.5, 3000);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(width, height);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  applyLook(renderer);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   host.appendChild(renderer.domElement);
@@ -61,6 +40,13 @@ export function createSiteStage(host, bounds, shadowBounds = bounds) {
   const fill = new THREE.DirectionalLight(0xdfe7ff, 0.6);
   fill.position.set(30, 18, -10);
   scene.add(hemi, sun, sun.target, fill);
+  let pmrem = null;
+  const sky = createSiteSky(scene, {
+    assets,
+    sunDir: SUN_DIR,
+    hemi,
+    makeEnvironment: (tex) => (pmrem ??= new THREE.PMREMGenerator(renderer)).fromEquirectangular(tex).texture,
+  });
 
   // A sombra cobre só os prédios (shadowBounds): uma pista de 3,5 km não pode esticar o mapa de
   // sombra e borrar a dos hangares; o terreno só recebe sombra. Névoa, alcance da câmera e o
@@ -75,8 +61,7 @@ export function createSiteStage(host, bounds, shadowBounds = bounds) {
     Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: half * 4 });
     sun.shadow.camera.updateProjectionMatrix();
     const reach = frameRadius(b) * 1.35;
-    scene.fog.near = reach * 1.6;
-    scene.fog.far = reach * 4;
+    sky.setReach(reach);
     camera.far = Math.max(1000, reach * 6);
     controls.maxRadius = Math.max(frameRadius(b, camera.aspect) * 2, 200); // afastar acompanha o terreno
     camera.updateProjectionMatrix();
@@ -137,6 +122,7 @@ export function createSiteStage(host, bounds, shadowBounds = bounds) {
     camera,
     renderer,
     lights: { hemi, sun, fill },
+    sky,
     controls,
     fitBounds,
     frame,
@@ -146,7 +132,8 @@ export function createSiteStage(host, bounds, shadowBounds = bounds) {
     reducedMotion: typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     dispose() {
       renderer.setAnimationLoop(null);
-      scene.background?.dispose?.();
+      sky.dispose();
+      pmrem?.dispose();
       sun.shadow.map?.dispose();
       renderer.forceContextLoss(); // troca de tela frequente: não acumular contextos WebGL
       renderer.dispose();

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyLook } from "../core/look.js";
 import { buildHall } from "./buildHall.js";
 import { createKanbanBuilder } from "./kanbanBuilder.js";
 import { buildProps } from "./buildProps.js";
@@ -51,8 +52,7 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
   const rendererMs = performance.now() - r0; // medir: criar o contexto espera o processo da GPU
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(host.clientWidth, host.clientHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  applyLook(renderer); // mesmo tom e exposição do pátio
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.localClippingEnabled = true; // timelapse da montagem corta a peça com planos
