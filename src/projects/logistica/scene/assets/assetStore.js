@@ -1,0 +1,107 @@
+import * as THREE from "three";
+
+// Recursos CC0 baixados pelo `npm run recursos` para public/recursos/ (fora do git). Tudo é
+// opcional: o que não carregar volta nulo e a cena fica com o visual de antes. Um único aviso no
+// console lista o que faltou (por rodada de carregamento).
+export const TEXTURE_IDS = ["grama", "asfalto", "asfalto-pista", "concreto", "terra", "telhado", "parede", "plantacao"];
+const TREE_IDS = ["arvore-1", "arvore-2", "arvore-3"];
+const ANISOTROPY = 8;
+
+export function assetPaths(id, base = "/recursos/") {
+  const dir = `${base}${id}/`;
+  if (id === "ceu") return { hdr: `${dir}ceu.hdr` };
+  if (id.startsWith("arvore-")) return { gltf: `${dir}arvore.gltf` };
+  return { cor: `${dir}cor.jpg`, normal: `${dir}normal.jpg`, aspereza: `${dir}aspereza.jpg`, ao: `${dir}ao.jpg` };
+}
+
+const settle = (p) => p.then((v) => v, () => null);
+
+function prepare(tex, srgb) {
+  if (!tex) return null;
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = ANISOTROPY;
+  return tex;
+}
+
+export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, loadGltf, loadJson = () => Promise.resolve({}), warn = console.warn } = {}) {
+  const cache = new Map();
+  const missing = new Set();
+  const warned = new Set();
+  let pending = 0;
+  let installed = null;
+  const info = () => (installed ??= settle(loadJson(`${base}recursos-instalados.json`)).then((j) => j ?? {}));
+
+  const flush = () => {
+    if (pending > 0) return;
+    const fresh = [...missing].filter((id) => !warned.has(id));
+    if (!fresh.length) return;
+    fresh.forEach((id) => warned.add(id));
+    warn(`Recursos visuais ausentes (rode "npm run recursos"): ${fresh.join(", ")}`);
+  };
+  // Conta o carregamento em andamento; ao terminar o último, avisa uma vez.
+  const track = (key, run) => {
+    if (cache.has(key)) return cache.get(key);
+    pending++;
+    const p = run().finally(() => {
+      pending--;
+      queueMicrotask(flush);
+    });
+    cache.set(key, p);
+    return p;
+  };
+
+  return {
+    texture(id) {
+      return track(id, async () => {
+        const p = assetPaths(id, base);
+        const [cor, normal, aspereza, ao] = await Promise.all([p.cor, p.normal, p.aspereza, p.ao].map((u) => settle(loadTexture(u))));
+        if (!cor) {
+          missing.add(id);
+          return null;
+        }
+        return { map: prepare(cor, true), normalMap: prepare(normal, false), roughnessMap: prepare(aspereza, false), aoMap: prepare(ao, false) };
+      });
+    },
+    sky() {
+      return track("ceu", async () => {
+        const [texture, json] = await Promise.all([settle(loadHdr(assetPaths("ceu", base).hdr)), info()]);
+        if (!texture) {
+          missing.add("ceu");
+          return null;
+        }
+        texture.mapping = THREE.EquirectangularReflectionMapping;
+        return { texture, sunAzimuthDeg: Number(json?.ceu?.sunAzimuthDeg) || 0 };
+      });
+    },
+    trees() {
+      return track("arvores", async () => {
+        const models = await Promise.all(TREE_IDS.map((id) => settle(loadGltf(assetPaths(id, base).gltf))));
+        const found = models.filter(Boolean);
+        if (!found.length) missing.add("arvores");
+        return found;
+      });
+    },
+    missing: () => [...missing],
+  };
+}
+
+// Instância do app, com os carregadores do Three (baixados só quando o primeiro recurso é pedido).
+let shared = null;
+export function getAssetStore() {
+  if (shared) return shared;
+  const texLoader = new THREE.TextureLoader();
+  const lazy = (load) => {
+    let p = null;
+    return () => (p ??= load());
+  };
+  const hdr = lazy(() => import("three/examples/jsm/loaders/HDRLoader.js").then((m) => new m.HDRLoader()));
+  const gltf = lazy(() => import("three/examples/jsm/loaders/GLTFLoader.js").then((m) => new m.GLTFLoader()));
+  shared = createAssetStore({
+    loadTexture: (url) => texLoader.loadAsync(url),
+    loadHdr: (url) => hdr().then((l) => l.loadAsync(url)),
+    loadGltf: (url) => gltf().then((l) => l.loadAsync(url)).then((g) => g.scene),
+    loadJson: (url) => fetch(url).then((r) => (r.ok ? r.json() : {})),
+  });
+  return shared;
+}
