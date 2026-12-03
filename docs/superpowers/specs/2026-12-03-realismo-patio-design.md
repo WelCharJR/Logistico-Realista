@@ -83,8 +83,10 @@ uma restrição forte, porque o projeto roda só nessa máquina.
 
 - Grama, plantações e terreno ganham textura PBR com coordenadas de mundo (UV = x, z ÷ tamanho do
   ladrilho, por tipo). Assim a textura não estica com o tamanho da peça.
-- O terreno continua numa malha só, mas com **um grupo e um material por tipo** (rua, pista, taxiway,
-  pavimento, estacionamento). A seleção e as marcas de rascunho continuam como hoje, por cima.
+- O terreno continua numa malha só e com um único material, porque a ordem dos triângulos decide quem
+  fica por cima. Cada vértice informa qual textura usar (asfalto, concreto, terra ou nenhuma, para a
+  pintura), e o shader escolhe. Ver "Decisões minhas". A seleção e as marcas de rascunho continuam como
+  hoje.
 - Para disfarçar a repetição da grama, a textura é misturada com uma segunda escala da própria textura
   e com um ruído grande de cor. Pode ser feito com `onBeforeCompile` no `MeshStandardMaterial`.
 - Os prédios recebem telhado metálico e parede com textura. A faixa azul continua lisa, porque é a
@@ -164,5 +166,4 @@ escurecidos pelo GTAO. O construtor decide se os desenha numa segunda passada se
 
 ## Em aberto
 
-- Placa de vídeo do PC do Wel. Não muda o design, porque o automático escolhe, mas define o nível
-  esperado na apresentação.
+- Placa de vídeo do PC do Wel: AMD Radeon RX 6750 XT (12 GB). Folga para o nível "ultra".
