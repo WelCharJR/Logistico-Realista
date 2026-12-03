@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { buildingBounds, siteBounds } from "../../domain/factory/site.js";
 import { createSiteStage } from "./siteStage.js";
 import { getAssetStore } from "../assets/assetStore.js";
+import { createSiteRender } from "./siteRender.js";
 import { createSiteLayer } from "./createSiteLayer.js";
 import { attachSitePointer } from "./sitePointer.js";
 import { createRoadDraftMarks } from "./roadDraftMarks.js";
@@ -118,6 +119,9 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       },
     });
 
+    // Desenho com pós-processamento e qualidade (antes do resize ser registrado: ele o envolve).
+    const view = createSiteRender(stage, layer);
+    renderer.info.autoReset = false;
     // Quadro: câmera suavizada, selos e desenho; guarda os números do último quadro.
     const last = { calls: 0, triangles: 0 };
     const timer = new THREE.Timer();
@@ -126,16 +130,17 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
     const frame = (time) => {
       timer.update(time);
       stage.flight?.update(time);
-      stage.updateCamera(Math.min(0.1, timer.getDelta()));
+      const dt = timer.getDelta();
+      stage.updateCamera(Math.min(0.1, dt));
       layer.update(camera, renderer.getSize(size).y);
-      renderer.render(scene, camera);
-      // info.autoReset (padrão): zera no início de cada render(); lido logo depois, é o quadro inteiro.
+      renderer.info.reset(); // o pós chama render() várias vezes: zera uma vez por quadro
+      view.frame(dt * 1000);
       last.calls = renderer.info.render.calls;
       last.triangles = renderer.info.render.triangles;
     };
     renderer.setAnimationLoop(frame);
     frame(document.timeline?.currentTime ?? performance.now()); // relógio do quadro (o próximo rAF vem depois)
-    if ((import.meta.env?.DEV || import.meta.env?.VITE_PERF === "1")) window.__site = { renderer, scene, camera, layer, stage, stats: () => ({ ...last }), factory: () => factoryRef.current };
+    if ((import.meta.env?.DEV || import.meta.env?.VITE_PERF === "1")) window.__site = { renderer, scene, camera, layer, stage, stats: () => ({ ...last, ...view.stats() }), factory: () => factoryRef.current };
 
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => stage.resize()) : null;
     observer?.observe(host);
@@ -158,6 +163,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       setTimeout(() => {
         draftMarks.dispose();
         layer.dispose();
+        view.dispose();
         stage.dispose();
       }, 0);
       if ((import.meta.env?.DEV || import.meta.env?.VITE_PERF === "1") && window.__site?.renderer === renderer) delete window.__site;

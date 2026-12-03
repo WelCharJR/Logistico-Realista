@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { toOverlay } from "./overlayLayer.js";
 import { COLORS } from "../core/theme.js";
 
 // Rascunho da ferramenta de rua no chão: faixa azul translúcida com a largura da rua (pontos já
@@ -122,6 +123,7 @@ export function createRoadDraftMarks(parent) {
   mesh.renderOrder = 3;
   mesh.frustumCulled = false;
   mesh.raycast = () => {};
+  toOverlay(mesh);
   mesh.visible = false;
   parent.add(mesh);
   return {

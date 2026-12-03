@@ -6,6 +6,8 @@ import * as THREE from "three";
 // a ser exponencial, na cor do horizonte do HDRI.
 const SKY = { top: "#7fb0e0", horizon: "#e3ecf4" };
 const HEMI_WITH_HDRI = 0.6;
+// o HDRI ilumina por igual de todos os lados; mais fraco, o sol direcional ainda marca as sombras
+const ENV_INTENSITY = 0.5;
 
 function gradientBackground() {
   if (typeof document === "undefined") return new THREE.Color(SKY.horizon);
@@ -70,6 +72,7 @@ export function createSiteSky(scene, { assets = null, sunDir, hemi = null, makeE
     env = makeEnvironment(sky.texture);
     const rot = hdriRotationY(sunDir, sky.sunAzimuthDeg);
     scene.environment = env;
+    scene.environmentIntensity = ENV_INTENSITY;
     scene.background = sky.texture;
     scene.backgroundRotation.set(0, rot, 0);
     scene.environmentRotation.set(0, rot, 0);

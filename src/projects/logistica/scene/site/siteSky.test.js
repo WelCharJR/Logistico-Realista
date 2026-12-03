@@ -56,5 +56,6 @@ test("céu: com HDRI, vira ambiente e fundo, neblina exponencial e luz de céu m
   sky.setReach(100);
   assert.equal(scene.fog.density, 0.003);
   assert.equal(hemi.intensity, 0.6);
+  assert.equal(scene.environmentIntensity, 0.5, "o sol direcional continua mandando nas sombras");
   sky.dispose();
 });

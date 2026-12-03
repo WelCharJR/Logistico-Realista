@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { toOverlay } from "./overlayLayer.js";
 import { COLORS } from "../core/theme.js";
 import { alertBadge, stockAlertsCached } from "../../domain/stock/stock.js";
 
@@ -117,6 +118,7 @@ export function createSiteLabels(parent) {
         const sprite = new THREE.Sprite(material);
         sprite.renderOrder = 20;
         sprite.raycast = () => {}; // o selo não pega clique (o clique é da casca)
+        toOverlay(sprite);
         sprite.userData = { buildingId: building.id, text: "" };
         group.add(sprite);
         entry = { id: building.id, sprite, key: null, parts, aspect: 4 };

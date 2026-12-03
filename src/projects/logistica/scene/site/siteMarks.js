@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { toOverlay } from "./overlayLayer.js";
 import { COLORS } from "../core/theme.js";
 import { SITE } from "../../domain/factory/site.js";
 
@@ -55,6 +56,7 @@ export function createSiteMarks(parent) {
   zone.add(zoneEdges);
   ghost.add(volume, zone);
   [ring, volume, edges, zone, zoneEdges].forEach((o) => (o.raycast = () => {})); // marcas não pegam clique
+  [ring, volume, edges, zone, zoneEdges].forEach(toOverlay);
 
   return {
     // { width, depth, x, z, rotation } do hangar selecionado, ou null.

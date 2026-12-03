@@ -378,3 +378,37 @@ test("recursos: telhado texturizado ainda esmaece no voo e cascas refeitas tamb�
   assert.match(roofOf(layer.shellOf("H-02")).material.customProgramCacheKey(), /wall/);
   layer.dispose();
 });
+
+test("isDragging: prédio ou peça de terreno em arrasto; volta a falso ao soltar ou cancelar", () => {
+  let f = twoHangars();
+  f = addSurface(f, "pavement", { x: 300, z: 0 }).factory;
+  const layer = createSiteLayer(new THREE.Scene(), f);
+  assert.equal(layer.isDragging(), false);
+  layer.setDragging("H-02");
+  assert.equal(layer.isDragging(), true);
+  layer.setDragging(null);
+  assert.equal(layer.isDragging(), false);
+  const sid = f.site.surfaces[0].id;
+  layer.previewSurface(sid, { dx: 5, dz: 0 });
+  assert.equal(layer.isDragging(), true);
+  layer.previewSurface(null);
+  assert.equal(layer.isDragging(), false);
+  layer.dispose();
+});
+
+test("overlay: selos e marcas ficam só na camada de sobreposição", async () => {
+  const { OVERLAY_LAYER } = await import("./overlayLayer.js");
+  const layer = createSiteLayer(new THREE.Scene(), twoHangars());
+  layer.setSelected("H-01");
+  const sprite = layer.labels.spriteOf("H-01");
+  assert.equal(sprite.layers.mask, 1 << OVERLAY_LAYER);
+  let marks = 0;
+  layer.root.traverse((o) => {
+    if (o.isMesh && o.material?.toneMapped === false && o.material.transparent && !o.isSprite) {
+      marks++;
+      assert.equal(o.layers.mask, 1 << OVERLAY_LAYER, o.name || o.type);
+    }
+  });
+  assert.ok(marks > 0);
+  layer.dispose();
+});

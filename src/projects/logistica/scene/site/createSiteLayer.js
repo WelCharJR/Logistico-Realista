@@ -159,6 +159,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
       draggingId = id && shells.has(id) ? id : null;
     },
     dragging: () => draggingId,
+    isDragging: () => draggingId !== null || preview !== null,
     shells: () => shells.groups(),
     buildingOf: (id) => buildings.get(id) ?? null,
     // Pátio inteiro (prédios e terreno): gramado, câmera e névoa.
