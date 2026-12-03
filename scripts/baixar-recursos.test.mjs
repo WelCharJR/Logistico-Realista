@@ -1,0 +1,144 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { deflateRawSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { baixarTudo, nomeDestino, validarLista } from './baixar-recursos.mjs';
+import { lerZip } from './zipMinimo.mjs';
+
+const response = (body, json = false) => ({
+  ok: true,
+  json: async () => body,
+  arrayBuffer: async () => Buffer.from(json ? JSON.stringify(body) : body),
+});
+
+function zip(files) {
+  const locals = [];
+  const central = [];
+  let offset = 0;
+  for (const [name, raw, method = 0] of files) {
+    const filename = Buffer.from(name);
+    const data = method === 8 ? deflateRawSync(raw) : raw;
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(filename.length, 26);
+    locals.push(local, filename, data);
+    const dir = Buffer.alloc(46);
+    dir.writeUInt32LE(0x02014b50, 0);
+    dir.writeUInt16LE(method, 10);
+    dir.writeUInt32LE(data.length, 20);
+    dir.writeUInt32LE(raw.length, 24);
+    dir.writeUInt16LE(filename.length, 28);
+    dir.writeUInt32LE(offset, 42);
+    central.push(dir, filename);
+    offset += local.length + filename.length + data.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
+
+test('validarLista valida a lista real e rejeita ids e metadados inválidos', () => {
+  const lista = JSON.parse(readFileSync(new URL('../recursos.json', import.meta.url)));
+  assert.equal(validarLista(lista), true);
+  assert.throws(() => validarLista([{ id: 'a', tipo: 'ambientcg', fonte: 'A', licenca: 'CC0' }, { id: 'a', tipo: 'ambientcg', fonte: 'B', licenca: 'CC0' }]));
+  assert.throws(() => validarLista([{ id: 'a', tipo: 'outro', fonte: 'A', licenca: 'CC0' }]));
+  assert.throws(() => validarLista([{ id: 'a', tipo: 'ambientcg', fonte: 'A', licenca: 'CC-BY' }]));
+  assert.throws(() => validarLista([{ id: 'ceu', tipo: 'hdri', fonte: 'sky', licenca: 'CC0' }]));
+});
+
+test('nomeDestino mapeia apenas mapas PBR reconhecidos', () => {
+  assert.equal(nomeDestino('Grass001_2K-JPG_NormalGL.jpg'), 'normal.jpg');
+  assert.equal(nomeDestino('Grass001_2K-JPG_Color.jpg'), 'cor.jpg');
+  assert.equal(nomeDestino('Grass001_2K-JPG_Roughness.jpg'), 'aspereza.jpg');
+  assert.equal(nomeDestino('Grass001_2K-JPG_AmbientOcclusion.jpg'), 'ao.jpg');
+  assert.equal(nomeDestino('Grass001_2K-JPG_Displacement.jpg'), null);
+});
+
+test('lerZip lê entradas guardadas e deflate pelo diretório central', () => {
+  const packed = zip([
+    ['guardado.txt', Buffer.from('plain')],
+    ['pasta/comprimido.txt', Buffer.from('compressed'), 8],
+  ]);
+  assert.deepEqual(lerZip(packed), [
+    { nome: 'guardado.txt', dados: Buffer.from('plain') },
+    { nome: 'pasta/comprimido.txt', dados: Buffer.from('compressed') },
+  ]);
+});
+
+test('baixarTudo instala texturas, HDRI e glTF uma vez, depois pula', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const lista = [
+    { id: 'grama', tipo: 'ambientcg', fonte: 'Grass001', licenca: 'CC0' },
+    { id: 'ceu', tipo: 'hdri', fonte: 'autumn_meadow', licenca: 'CC0', sunAzimuthDeg: 40 },
+    { id: 'arvore-1', tipo: 'polyhaven-modelo', fonte: 'jacaranda_tree', licenca: 'CC0' },
+  ];
+  const gltf = JSON.stringify({ buffers: [{ uri: 'texturas/tree.bin' }], images: [{ uri: 'texturas/folhas.jpg' }] });
+  const zipBuffer = zip([
+    ['Grass001_2K-JPG_Color.jpg', Buffer.from('cor')],
+    ['Grass001_2K-JPG_NormalGL.jpg', Buffer.from('normal'), 8],
+    ['Grass001_2K-JPG_Roughness.jpg', Buffer.from('rough')],
+    ['Grass001_2K-JPG_AmbientOcclusion.jpg', Buffer.from('ao')],
+  ]);
+  const api = {
+    hdr: { '4k': { hdr: { url: 'https://assets/ceu.hdr' } } },
+    gltf: { '2k': { gltf: {
+      url: 'https://assets/tree.gltf',
+      include: { 'texturas/tree.bin': { url: 'https://assets/tree.bin' }, 'texturas/folhas.jpg': { url: 'https://assets/folhas.jpg' } },
+    } } },
+  };
+  let calls = 0;
+  const fetch = async (url) => {
+    calls++;
+    if (url.includes('ambientcg.com')) return response(zipBuffer);
+    if (url.includes('/files/autumn_meadow') || url.includes('/files/jacaranda_tree')) return response(api, true);
+    if (url.endsWith('.hdr')) return response(Buffer.from('hdr'));
+    if (url.endsWith('tree.gltf')) return response(Buffer.from(gltf));
+    if (url.endsWith('tree.bin')) return response(Buffer.from('buffer'));
+    if (url.endsWith('folhas.jpg')) return response(Buffer.from('image'));
+    throw new Error('URL inesperada: ' + url);
+  };
+  const primeira = await baixarTudo(lista, { pasta, fetch });
+  assert.deepEqual(primeira, { baixados: ['grama', 'ceu', 'arvore-1'], pulados: [], falhas: [] });
+  const instalados = JSON.parse(await readFile(join(pasta, 'recursos-instalados.json'), 'utf8'));
+  assert.deepEqual(instalados, {
+    grama: { fonte: 'Grass001', licenca: 'CC0' },
+    ceu: { fonte: 'autumn_meadow', licenca: 'CC0', sunAzimuthDeg: 40 },
+    'arvore-1': { fonte: 'jacaranda_tree', licenca: 'CC0' },
+  });
+  assert.equal((await readFile(join(pasta, 'grama', 'cor.jpg'), 'utf8')), 'cor');
+  assert.equal((await readFile(join(pasta, 'arvore-1', 'texturas', 'folhas.jpg'), 'utf8')), 'image');
+  const callsAfterInstall = calls;
+  const segunda = await baixarTudo(lista, { pasta, fetch });
+  assert.deepEqual(segunda, { baixados: [], pulados: ['grama', 'ceu', 'arvore-1'], falhas: [] });
+  assert.equal(calls, callsAfterInstall);
+});
+
+test('uma falha de download não impede os outros recursos', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-parcial-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const lista = [
+    { id: 'falha', tipo: 'ambientcg', fonte: 'Missing001', licenca: 'CC0' },
+    { id: 'ceu', tipo: 'hdri', fonte: 'autumn_meadow', licenca: 'CC0', sunAzimuthDeg: 40 },
+  ];
+  const fetch = async (url) => {
+    if (url.includes('ambientcg.com')) throw new Error('offline');
+    if (url.includes('/files/autumn_meadow')) return response({ hdr: { '4k': { hdr: { url: 'https://assets/ceu.hdr' } } } }, true);
+    return response(Buffer.from('hdr'));
+  };
+  const result = await baixarTudo(lista, { pasta, fetch });
+  assert.deepEqual(result, { baixados: ['ceu'], pulados: [], falhas: [{ id: 'falha', erro: 'offline' }] });
+  assert.equal((await readFile(join(pasta, 'ceu', 'ceu.hdr'), 'utf8')), 'hdr');
+});
+

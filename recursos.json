@@ -1,0 +1,14 @@
+[
+  { "id": "grama", "tipo": "ambientcg", "fonte": "Grass001", "licenca": "CC0" },
+  { "id": "asfalto", "tipo": "ambientcg", "fonte": "Asphalt001", "licenca": "CC0" },
+  { "id": "asfalto-pista", "tipo": "ambientcg", "fonte": "Asphalt004", "licenca": "CC0" },
+  { "id": "concreto", "tipo": "ambientcg", "fonte": "Concrete034", "licenca": "CC0" },
+  { "id": "terra", "tipo": "ambientcg", "fonte": "Ground049B", "licenca": "CC0" },
+  { "id": "telhado", "tipo": "ambientcg", "fonte": "RoofingTiles001", "licenca": "CC0" },
+  { "id": "parede", "tipo": "ambientcg", "fonte": "Plaster001", "licenca": "CC0" },
+  { "id": "plantacao", "tipo": "ambientcg", "fonte": "Grass003", "licenca": "CC0" },
+  { "id": "ceu", "tipo": "hdri", "fonte": "autumn_meadow", "licenca": "CC0", "sunAzimuthDeg": 35.86 },
+  { "id": "arvore-1", "tipo": "polyhaven-modelo", "fonte": "jacaranda_tree", "licenca": "CC0" },
+  { "id": "arvore-2", "tipo": "polyhaven-modelo", "fonte": "island_tree_02", "licenca": "CC0" }
+]
+
