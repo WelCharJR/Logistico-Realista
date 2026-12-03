@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { buildingBounds, siteBounds } from "../../domain/factory/site.js";
 import { createSiteStage } from "./siteStage.js";
+import { getAssetStore } from "../assets/assetStore.js";
 import { createSiteLayer } from "./createSiteLayer.js";
 import { attachSitePointer } from "./sitePointer.js";
 import { createRoadDraftMarks } from "./roadDraftMarks.js";
@@ -63,7 +64,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       controls.target.set(saved.x, 0, saved.z);
       controls.targetGoal.copy(controls.target);
     }
-    const layer = createSiteLayer(scene, factoryRef.current, { showAlerts: showAlertsRef.current });
+    const layer = createSiteLayer(scene, factoryRef.current, { showAlerts: showAlertsRef.current, assets: getAssetStore() });
     layer.setSelected(selectedRef.current);
 
     let known = new Set(factoryRef.current.buildings.map((b) => b.id));

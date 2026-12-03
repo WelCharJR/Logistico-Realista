@@ -139,3 +139,24 @@ test("terreno: pista de terra e ponto de ônibus em y 0,01, sem piscar com o pav
   }
   g.dispose();
 });
+
+test("terreno: cada vértice informa a textura (aTex) do seu tipo; marcações são pintura", async () => {
+  const { TERRAIN_TEX } = await import("./detailShader.js");
+  const g = buildTerrainGeometry(all());
+  const tex = g.attributes.aTex;
+  assert.ok(tex, "aTex");
+  assert.equal(tex.itemSize, 1);
+  assert.equal(tex.count, g.attributes.position.count);
+  const kindAt = (list) => {
+    const g2 = buildTerrainGeometry(list);
+    return new Set(Array.from(g2.attributes.aTex.array));
+  };
+  // rua sem segmento longo o bastante para tracejado: só base
+  assert.deepEqual(kindAt([{ id: "a", kind: "road", width: 8, points: [[0, 0], [2, 0]], closed: false }]), new Set([TERRAIN_TEX.asfalto]));
+  assert.deepEqual(kindAt([{ id: "a", kind: "road", width: 8, points: [[0, 0], [60, 0]], closed: false }]), new Set([TERRAIN_TEX.asfalto, TERRAIN_TEX.pintura]));
+  assert.deepEqual(kindAt([{ id: "b", kind: "pavement", x: 0, z: 0, width: 20, depth: 20 }]), new Set([TERRAIN_TEX.concreto]));
+  assert.deepEqual(kindAt([{ id: "c", kind: "dirt_runway", x: 0, z: 0, width: 100, depth: 20 }]), new Set([TERRAIN_TEX.terra]));
+  const runway = kindAt([{ id: "d", kind: "runway", x: 0, z: 0, width: 1000, depth: 45 }]);
+  assert.ok(runway.has(TERRAIN_TEX.pista) && runway.has(TERRAIN_TEX.pintura));
+  assert.deepEqual(kindAt([{ id: "e", kind: "bus_stop", x: 0, z: 0, width: 30, depth: 8 }]), new Set([TERRAIN_TEX.concreto, TERRAIN_TEX.pintura]));
+});

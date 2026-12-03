@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { COLORS } from "../core/theme.js";
 import { SURFACE_LAYERS } from "../../domain/factory/surfaces.js";
+import { TERRAIN_TEX } from "./detailShader.js";
 
 // Terreno do pátio numa geometria só (sem índice): cada peça vira triângulos com a cor por vértice.
 // O material do terreno não grava profundidade, então quem fica por cima é quem vem depois na lista:
@@ -22,22 +23,27 @@ const COLOR = {
 const SELECT = new THREE.Color(COLORS.blue);
 const SELECT_MIX = 0.45;
 const DISC_SIDES = 12;
+// Textura de cada tipo (atributo aTex); as marcações são pintura (sem textura).
+const TEX_OF = { road: TERRAIN_TEX.asfalto, parking: TERRAIN_TEX.asfalto, taxiway: TERRAIN_TEX.asfalto, runway: TERRAIN_TEX.pista, pavement: TERRAIN_TEX.concreto, bus_stop: TERRAIN_TEX.concreto, dirt_runway: TERRAIN_TEX.terra };
 
 // Acumula triângulos virados para cima (normal +y), corrigindo a ordem dos vértices se preciso.
 function sink() {
   const pos = [];
   const col = [];
+  const tex = [];
+  const out = { pos, col, tex, kind: 0 };
   const tri = (a, b, c, y, color) => {
     const cross = (c[1] - a[1]) * (b[0] - a[0]) - (b[1] - a[1]) * (c[0] - a[0]);
     const [p, q] = cross > 0 ? [c, b] : [b, c]; // de cima, anti-horário em x-z = normal +y
     pos.push(a[0], y, a[1], p[0], y, p[1], q[0], y, q[1]);
     for (let i = 0; i < 3; i++) col.push(color.r, color.g, color.b);
+    tex.push(out.kind, out.kind, out.kind);
   };
   const quad = (a, b, c, d, y, color) => {
     tri(a, b, c, y, color);
     tri(a, c, d, y, color);
   };
-  return { pos, col, tri, quad };
+  return Object.assign(out, { tri, quad });
 }
 
 const tint = (hex, selected) => {
@@ -170,7 +176,11 @@ export function buildTerrainGeometry(surfaces, { selectedId } = {}) {
   for (const kinds of SURFACE_LAYERS) {
     const layer = list.filter((s) => kinds.includes(s.kind));
     const isRoad = kinds[0] === "road";
-    for (const s of layer) (isRoad ? roadBase : rectBase)(out, s, s.id === selectedId);
+    for (const s of layer) {
+      out.kind = TEX_OF[s.kind] ?? TERRAIN_TEX.pintura;
+      (isRoad ? roadBase : rectBase)(out, s, s.id === selectedId);
+    }
+    out.kind = TERRAIN_TEX.pintura;
     for (const s of layer) (isRoad ? roadMarks : rectMarks)(out, s, s.id === selectedId);
   }
   const g = new THREE.BufferGeometry();
@@ -180,5 +190,6 @@ export function buildTerrainGeometry(surfaces, { selectedId } = {}) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(out.pos, 3));
   g.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(out.col, 3));
+  g.setAttribute("aTex", new THREE.Float32BufferAttribute(out.tex, 1));
   return g;
 }

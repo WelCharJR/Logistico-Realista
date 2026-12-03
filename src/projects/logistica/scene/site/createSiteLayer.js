@@ -30,7 +30,7 @@ function grassGeometry({ minX, maxX, minZ, maxZ }) {
 
 const NO_ALERTS = {};
 
-export function createSiteLayer(scene, factory, { models = defaultModels, showAlerts = true } = {}) {
+export function createSiteLayer(scene, factory, { models = defaultModels, showAlerts = true, assets = null } = {}) {
   let alertsOn = showAlerts;
   const root = new THREE.Group();
   root.name = "site";
@@ -49,7 +49,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
   let bounds = null;
   let onlyBuildings = null;
 
-  const terrain = createTerrainLayer(root);
+  const terrain = createTerrainLayer(root, { assets });
   let surfaces = [];
   let surfaceId = null; // peça de terreno selecionada
   let preview = null; // { id, dx, dz, rotation? } durante o arrasto de uma peça
