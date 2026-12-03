@@ -2,10 +2,13 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { treeSpots } from "./treeSpots.js";
 
-// Árvores do pátio: uma malha instanciada (uma chamada de desenho, mais a da sombra), com tronco e copa
-// facetada, tamanho e tom variando um pouco de uma para outra.
+// Árvores do pátio. Com os modelos CC0 (public/recursos/arvore-N), cada ponto usa um modelo
+// (i % modelos) e cada parte do modelo (uma por material) vira uma malha instanciada. Sem modelos,
+// a árvore simples de antes: tronco e copa facetada numa malha só. Tamanho e tom variam um pouco.
+// A sombra das árvores é ligada só no nível de qualidade "ultra" (setShadows).
 const TRUNK = "#7a5a3e";
 const LEAVES = "#5f8f45";
+export const TREE_HEIGHT = 7.5;
 
 function paint(g, color) {
   const c = new THREE.Color(color);
@@ -24,53 +27,127 @@ export function treeGeometry() {
   return merged;
 }
 
-export function createTrees(parent) {
-  const geometry = treeGeometry();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });
-  let mesh = null;
+// Geometria de uma malha no espaço do modelo, só com posição, normal e uv (o que as partes
+// precisam ter em comum para serem mescladas).
+function bake(mesh) {
+  const src = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", src.attributes.position);
+  if (src.attributes.normal) g.setAttribute("normal", src.attributes.normal);
+  else g.computeVertexNormals();
+  const n = g.attributes.position.count;
+  g.setAttribute("uv", src.attributes.uv ?? new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+  g.applyMatrix4(mesh.matrixWorld);
+  return g;
+}
+
+// Partes do modelo, uma por material, com altura de 7,5 m, base em y = 0 e tronco no centro.
+export function treeParts(model) {
+  model.updateMatrixWorld(true);
+  const byMaterial = new Map();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const list = byMaterial.get(o.material) ?? [];
+    list.push(bake(o));
+    byMaterial.set(o.material, list);
+  });
+  const parts = [...byMaterial].map(([material, list]) => {
+    const geometry = list.length === 1 ? list[0] : mergeGeometries(list);
+    if (list.length > 1) list.forEach((g) => g.dispose());
+    return { geometry, material };
+  });
+  const box = new THREE.Box3();
+  parts.forEach((p) => {
+    p.geometry.computeBoundingBox();
+    box.union(p.geometry.boundingBox);
+  });
+  const k = TREE_HEIGHT / Math.max(1e-6, box.max.y - box.min.y);
+  const cx = (box.min.x + box.max.x) / 2;
+  const cz = (box.min.z + box.max.z) / 2;
+  parts.forEach((p) => p.geometry.translate(-cx, -box.min.y, -cz).scale(k, k, k));
+  return parts;
+}
+
+export function createTrees(parent, { assets = null } = {}) {
+  const simple = { geometry: treeGeometry(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) };
+  let models = []; // [[{ geometry, material }]] por modelo
+  let meshes = [];
   let key = null;
+  let last = null;
+  let shadows = false;
+  let disposed = false;
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const tint = new THREE.Color();
 
   const clear = () => {
-    if (!mesh) return;
-    mesh.removeFromParent();
-    mesh.dispose();
-    mesh = null;
+    meshes.forEach((mesh) => {
+      mesh.removeFromParent();
+      mesh.dispose();
+    });
+    meshes = [];
+  };
+  const instanced = (part, spots, name, model) => {
+    const mesh = new THREE.InstancedMesh(part.geometry, part.material, spots.length);
+    mesh.name = name;
+    mesh.castShadow = shadows;
+    mesh.userData.decor = true;
+    if (model !== undefined) mesh.userData.treeModel = model;
+    spots.forEach((p, i) => {
+      q.setFromAxisAngle(up, p.tint * Math.PI * 2);
+      m.compose(new THREE.Vector3(p.x, 0, p.z), q, new THREE.Vector3(p.scale, p.scale, p.scale));
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, tint.setScalar(0.85 + p.tint * 0.3));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    parent.add(mesh);
+    meshes.push(mesh);
+  };
+  const build = (factory) => {
+    clear();
+    const spots = factory ? treeSpots(factory) : [];
+    if (!spots.length) return;
+    if (!models.length) return instanced(simple, spots, "trees");
+    models.forEach((parts, k) => {
+      const mine = spots.filter((_, i) => i % models.length === k);
+      if (mine.length) parts.forEach((part) => instanced(part, mine, `trees-${k}`, k));
+    });
   };
 
+  const ready = assets?.trees
+    ? assets.trees().then((list) => {
+        if (disposed || !list.length) return;
+        models = list.map(treeParts);
+        if (last) build(last);
+      })
+    : Promise.resolve();
+
   return {
+    ready,
     get mesh() {
-      return mesh;
+      return meshes[0] ?? null;
     },
+    meshes: () => [...meshes],
     // Refaz só quando prédios ou terreno mudaram (mover um prédio muda onde cabem árvores).
     sync(factory) {
       const next = factory?.buildings && factory?.site ? [factory.buildings, factory.site.surfaces] : null;
       if (next && key && next[0] === key[0] && next[1] === key[1]) return;
       key = next;
-      clear();
-      const spots = factory ? treeSpots(factory) : [];
-      if (!spots.length) return;
-      mesh = new THREE.InstancedMesh(geometry, material, spots.length);
-      mesh.name = "trees";
-      mesh.castShadow = true;
-      mesh.userData.decor = true;
-      spots.forEach((p, i) => {
-        q.setFromAxisAngle(up, p.tint * Math.PI * 2);
-        m.compose(new THREE.Vector3(p.x, 0, p.z), q, new THREE.Vector3(p.scale, p.scale, p.scale));
-        mesh.setMatrixAt(i, m);
-        mesh.setColorAt(i, tint.setScalar(0.85 + p.tint * 0.3));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      parent.add(mesh);
+      last = factory;
+      build(factory);
+    },
+    setShadows(on) {
+      shadows = !!on;
+      meshes.forEach((mesh) => (mesh.castShadow = shadows));
     },
     dispose() {
+      disposed = true;
       clear();
-      geometry.dispose();
-      material.dispose();
+      simple.geometry.dispose();
+      simple.material.dispose();
+      models.flat().forEach((p) => p.geometry.dispose()); // os materiais são do modelo (cache da store)
     },
   };
 }

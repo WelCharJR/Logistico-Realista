@@ -38,7 +38,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
   scene.add(root);
 
   const landscape = createLandscape(root, { assets });
-  const trees = createTrees(root);
+  const trees = createTrees(root, { assets });
   const grassMat = new THREE.MeshStandardMaterial({ color: GRASS_COLOR, roughness: 0.95 });
   const grass = new THREE.Mesh(new THREE.BufferGeometry(), grassMat);
   grass.receiveShadow = true;
@@ -95,7 +95,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
 
   const api = {
     root,
-    ready: Promise.all([grassReady, landscape.ready, terrain.ready, shells.ready]).then(() => {}),
+    ready: Promise.all([grassReady, landscape.ready, terrain.ready, shells.ready, trees.ready]).then(() => {}),
     // Recria só as cascas cujo prédio mudou de forma; o selo só redesenha se o nome ou os alertas
     // mudaram; mover ou girar só reposiciona. O terreno só é refeito quando as peças mudam.
     sync(next) {
@@ -160,6 +160,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
     },
     dragging: () => draggingId,
     isDragging: () => draggingId !== null || preview !== null,
+    setTreeShadows: (on) => trees.setShadows(on),
     shells: () => shells.groups(),
     buildingOf: (id) => buildings.get(id) ?? null,
     // Pátio inteiro (prédios e terreno): gramado, câmera e névoa.
