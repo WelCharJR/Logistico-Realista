@@ -6,6 +6,21 @@ import * as THREE from "three";
 export const TEXTURE_IDS = ["grama", "asfalto", "asfalto-pista", "concreto", "terra", "telhado", "parede", "plantacao"];
 const TREE_IDS = ["arvore-1", "arvore-2", "arvore-3"];
 const ANISOTROPY = 8;
+// O pátio instancia ~1500 árvores (e o GTAO e a sombra desenham cada uma de novo): acima disto por
+// árvore, o modelo derruba a placa. Modelos fotogramétricos (milhões de triângulos) ficam de fora e
+// as árvores simples continuam.
+export const MAX_TREE_TRIS = 2000;
+
+// Triângulos de um glTF, só pelo JSON (sem baixar o .bin).
+export function treeTriangles(gltf) {
+  let tris = 0;
+  for (const mesh of gltf?.meshes ?? [])
+    for (const p of mesh.primitives ?? []) {
+      const acc = gltf.accessors?.[p.indices ?? p.attributes?.POSITION];
+      tris += Math.floor((acc?.count ?? 0) / 3);
+    }
+  return tris;
+}
 
 export function assetPaths(id, base = "/recursos/") {
   const dir = `${base}${id}/`;
@@ -28,6 +43,7 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
   const cache = new Map();
   const missing = new Set();
   const warned = new Set();
+  const notes = []; // avisos além da falta (ex.: árvore pesada demais), entram no mesmo aviso
   let pending = 0;
   let installed = null;
   const info = () => (installed ??= settle(loadJson(`${base}recursos-instalados.json`)).then((j) => j ?? {}));
@@ -35,9 +51,11 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
   const flush = () => {
     if (pending > 0) return;
     const fresh = [...missing].filter((id) => !warned.has(id));
-    if (!fresh.length) return;
+    const extra = notes.splice(0);
+    if (!fresh.length && !extra.length) return;
     fresh.forEach((id) => warned.add(id));
-    warn(`Recursos visuais ausentes (rode "npm run recursos"): ${fresh.join(", ")}`);
+    const parts = fresh.length ? [`Recursos visuais ausentes (rode "npm run recursos"): ${fresh.join(", ")}`] : [];
+    warn([...parts, ...extra].join("\n"));
   };
   // Conta o carregamento em andamento; ao terminar o último, avisa uma vez.
   const track = (key, run) => {
@@ -77,7 +95,17 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
     },
     trees() {
       return track("arvores", async () => {
-        const models = await Promise.all(TREE_IDS.map((id) => settle(loadGltf(assetPaths(id, base).gltf))));
+        const models = await Promise.all(
+          TREE_IDS.map(async (id) => {
+            const url = assetPaths(id, base).gltf;
+            const tris = treeTriangles(await settle(loadJson(url)));
+            if (tris > MAX_TREE_TRIS) {
+              notes.push(`${id}: ${tris.toLocaleString("pt-BR")} triângulos (limite ${MAX_TREE_TRIS} por árvore); usando a árvore simples`);
+              return null;
+            }
+            return settle(loadGltf(url));
+          }),
+        );
         const found = models.filter(Boolean);
         if (!found.length) missing.add("arvores");
         return found;

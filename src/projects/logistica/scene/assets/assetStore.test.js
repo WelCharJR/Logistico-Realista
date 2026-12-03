@@ -80,3 +80,25 @@ test("recursos: várias faltas geram um único aviso", async () => {
   assert.match(warned[0], /asfalto/);
   assert.match(warned[0], /ceu/);
 });
+
+test("recursos: árvore pesada demais nem é baixada (o pátio tem ~1500 árvores instanciadas)", async () => {
+  const { treeTriangles, MAX_TREE_TRIS } = await import("./assetStore.js");
+  const heavy = { accessors: [{ count: 3 * (MAX_TREE_TRIS + 1) }], meshes: [{ primitives: [{ indices: 0, attributes: { POSITION: 0 } }] }] };
+  const light = { accessors: [{ count: 300 }, { count: 90 }], meshes: [{ primitives: [{ attributes: { POSITION: 1 } }, { indices: 0, attributes: { POSITION: 1 } }] }] };
+  assert.equal(treeTriangles(light), 130);
+  const warned = [];
+  const calls = [];
+  const store = createAssetStore({
+    base: "/r/",
+    loadTexture: () => Promise.reject(new Error("x")),
+    loadHdr: () => Promise.reject(new Error("x")),
+    loadGltf: (url) => (calls.push(url), url.includes("arvore-3") ? Promise.reject(new Error("404")) : Promise.resolve(new THREE.Group())),
+    loadJson: (url) => Promise.resolve(url.includes("arvore-1") ? heavy : url.includes("arvore-2") ? light : {}),
+    warn: (m) => warned.push(m),
+  });
+  const trees = await store.trees();
+  assert.equal(trees.length, 1);
+  assert.ok(!calls.some((u) => u.includes("arvore-1")), "a pesada não é carregada");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(warned.some((m) => /arvore-1/.test(m) && /tri/.test(m)), warned.join(" | "));
+});
