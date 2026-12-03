@@ -355,7 +355,7 @@ test("recursos: grama e plantações ganham textura quando chegam; sem store, na
   const grass = layer.root.children.find((o) => o.userData.ground);
   assert.match(grass.material.customProgramCacheKey(), /ground:1:1/);
   const land = layer.root.children.find((o) => o.name === "landscape");
-  assert.match(land.material.customProgramCacheKey(), /ground:1:0/);
+  assert.match(land.material.customProgramCacheKey(), /ground:1:1/, "a paisagem usa a mesma grama, com a mesma variação, para emendar com o pátio");
   layer.dispose();
   const bare = createSiteLayer(new THREE.Scene(), f);
   await bare.ready;

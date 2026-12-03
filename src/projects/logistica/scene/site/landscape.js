@@ -7,8 +7,8 @@ import { patchGroundDetail, TILE_M } from "./detailShader.js";
 // gramado, o terreno e os prédios sempre ficam por cima (sem disputar profundidade de longe).
 // Sem navegador (testes em node) fica uma cor lisa.
 
-export const GRASS_COLOR = "#8fb96b";
-const BASE = "#9fb36f";
+export const GRASS_COLOR = "#6f8f4c";
+const BASE = "#7c8f55";
 const TILT = (-12 * Math.PI) / 180; // a grade das plantações não acompanha os eixos da fábrica
 
 const canDraw = () => typeof document !== "undefined";
@@ -66,21 +66,22 @@ export function createLandscape(parent, { seed = 7, assets = null } = {}) {
   parent.add(mesh);
   let key = null;
   let disposed = false;
-  // textura de solo de plantação por cima do canvas (as cores dos talhões continuam as mesmas)
+  // a mesma grama do pátio (textura e manchas) por cima do canvas: as cores dos talhões continuam,
+  // e na emenda com o gramado do pátio os dois ficam iguais
   const ready = assets
-    ? assets.texture("plantacao").then((set) => {
-        if (!disposed) patchGroundDetail(material, [set], [TILE_M.plantacao]);
+    ? assets.texture("grama").then((set) => {
+        if (!disposed) patchGroundDetail(material, [set], [TILE_M.grama], { antiTile: true });
       })
     : Promise.resolve();
 
   return {
     mesh,
     ready,
-    // bounds: retângulo do pátio. A paisagem tem 3× o pátio (mínimo 12 km) e fica centrada nele.
+    // bounds: retângulo do pátio. A paisagem tem 3× o pátio (mínimo 30 km) e fica centrada nele.
     sync(bounds) {
       const w = bounds.maxX - bounds.minX;
       const d = bounds.maxZ - bounds.minZ;
-      const extent = Math.max(12000, Math.max(w, d) * 3);
+      const extent = Math.max(30000, Math.max(w, d) * 3); // grande: o chão do HDRI não aparece no horizonte
       const cx = (bounds.minX + bounds.maxX) / 2;
       const cz = (bounds.minZ + bounds.maxZ) / 2;
       const next = [Math.round(extent), Math.round(cx), Math.round(cz), Math.round(w), Math.round(d)].join("|");
@@ -90,8 +91,9 @@ export function createLandscape(parent, { seed = 7, assets = null } = {}) {
       mesh.position.x = cx;
       mesh.position.z = cz;
       if (!canDraw()) return;
-      const canvas = paintFields(2048, seed);
-      paintSite(canvas, { cx: 0, cz: 0, w: w + 160, d: d + 160 }, extent);
+      const canvas = paintFields(4096, seed);
+      // anel de grama bem além do gramado do pátio (80 m): a emenda fica dentro da grama lisa
+      paintSite(canvas, { cx: 0, cz: 0, w: w + 700, d: d + 700 }, extent);
       material.map?.dispose();
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;

@@ -17,3 +17,12 @@ test("plantações: cobrem o quadro inteiro, dentro de 0..1, com cores da paleta
   }
   assert.ok(list.some((f) => f.kind === "soil") && list.some((f) => f.kind === "forest"));
 });
+
+test("plantações: tons contidos, perto da grama do pátio (nada de colcha de retalhos saturada)", () => {
+  const sat = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    return max === 0 ? 0 : (max - Math.min(r, g, b)) / max;
+  };
+  for (const shades of Object.values(FIELD_COLORS)) for (const c of shades) assert.ok(sat(c) <= 0.5, `${c} saturada demais (${sat(c).toFixed(2)})`);
+});

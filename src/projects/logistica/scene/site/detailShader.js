@@ -70,7 +70,12 @@ export function patchGroundDetail(material, sets, tilesM, { antiTile = false } =
     })
     .filter(Boolean)
     .join(" else ");
-  const noise = antiTile ? `detailColor *= 1.0 + (detailNoise(vDetailWorld.xz / 90.0) - 0.5) * 0.24;` : "";
+  // grama: manchas em três escalas (tufos, canteiros, áreas), do verde mais fechado ao mais seco;
+  // de longe a textura vira média e só essas manchas mostram que é gramado
+  const noise = antiTile
+    ? `float lawn = detailNoise(vDetailWorld.xz / 7.0) * 0.35 + detailNoise(vDetailWorld.xz / 23.0) * 0.4 + detailNoise(vDetailWorld.xz / 90.0) * 0.25;
+  detailColor *= mix(vec3(0.74, 0.86, 0.7), vec3(1.2, 1.12, 0.96), lawn);`
+    : "";
 
   material.onBeforeCompile = (shader) => {
     live.forEach((s, i) => s && bindSet(shader.uniforms, i, s, tilesM[i]));

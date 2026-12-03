@@ -59,3 +59,11 @@ test("detalhe do chão: o tipo do terreno vai como varying flat (sem costura de 
   assert.match(shader.vertexShader, /flat varying float vDetailTex/);
   assert.match(shader.fragmentShader, /flat varying float vDetailTex/);
 });
+
+test("detalhe do chão: grama com manchas em várias escalas (aparece de longe, não vira cor chapada)", () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true });
+  patchGroundDetail(m, [set()], [6], { antiTile: true });
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  m.onBeforeCompile(shader);
+  for (const scale of ["7.0", "23.0", "90.0"]) assert.match(shader.fragmentShader, new RegExp(`detailNoise\\(vDetailWorld\\.xz / ${scale.replace(".", "\\.")}\\)`));
+});

@@ -3,19 +3,19 @@
 // Puro e determinístico (mesma semente, mesmas faixas) para poder testar sem navegador.
 
 export const FIELD_COLORS = {
-  cane: ["#6f9a4c", "#7aa556", "#86ad5c"],
-  soy: ["#9cb95f", "#a9c26a"],
-  pasture: ["#a7b874", "#b4bf7e", "#9fb06c"],
-  dry: ["#c9bb7d", "#bfae6c"],
-  soil: ["#b4673f", "#a85d39", "#c07a4f"],
-  forest: ["#3f6337", "#47703c"],
+  cane: ["#6b8a48", "#738f4e", "#7d9656"],
+  soy: ["#86985a", "#8f9e62"],
+  pasture: ["#8a9663", "#929b6b", "#7f8d5c"],
+  dry: ["#a59c6e", "#9c9064"],
+  soil: ["#94694d", "#8a6148", "#9c7357"],
+  forest: ["#4a6340", "#516b45"],
 };
 const KINDS = [
   ["cane", 0.32],
   ["pasture", 0.22],
   ["soy", 0.16],
-  ["soil", 0.12],
-  ["dry", 0.1],
+  ["soil", 0.08],
+  ["dry", 0.14],
   ["forest", 0.08],
 ];
 
