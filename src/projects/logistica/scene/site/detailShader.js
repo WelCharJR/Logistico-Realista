@@ -105,28 +105,38 @@ export function patchGroundDetail(material, sets, tilesM, { antiTile = false } =
   material.needsUpdate = true;
 }
 
-export function patchWallDetail(material, set, tileM) {
+// opções: top (conjunto para as faces viradas para cima, ex.: telhado), skipColor (cor por vértice que
+// fica lisa, ex.: a faixa azul; exige vertexColors).
+export function patchWallDetail(material, set, tileM, { top = null, topTile = tileM, skipColor = null } = {}) {
   if (!set?.map) return;
   const rough = !!set.roughnessMap;
-  const tri = (sampler, pick) => `(w.x * ${pick(sampler, "vDetailWorld.zy / wallTile")} + w.y * ${pick(sampler, "vDetailWorld.xz / wallTile")} + w.z * ${pick(sampler, "vDetailWorld.xy / wallTile")})`;
+  const hasTop = !!top?.map;
+  const skip = !!skipColor && material.vertexColors;
+  const topPick = (pick) => (hasTop ? pick("wallTop", "vDetailWorld.xz / wallTopTile") : null);
+  const tri = (sampler, pick, topTerm) =>
+    `(w.x * ${pick(sampler, "vDetailWorld.zy / wallTile")} + w.y * ${topTerm ?? pick(sampler, "vDetailWorld.xz / wallTile")} + w.z * ${pick(sampler, "vDetailWorld.xy / wallTile")})`;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.wallMap = { value: set.map };
     shader.uniforms.wallTile = { value: tileM };
     if (rough) shader.uniforms.wallRough = { value: set.roughnessMap };
+    if (hasTop) Object.assign(shader.uniforms, { wallTop: { value: top.map }, wallTopTile: { value: topTile } });
+    if (skip) shader.uniforms.wallSkip = { value: skipColor.clone() };
+    const decls = `uniform sampler2D wallMap; uniform float wallTile;${rough ? " uniform sampler2D wallRough;" : ""}${hasTop ? " uniform sampler2D wallTop; uniform float wallTopTile;" : ""}${skip ? " uniform vec3 wallSkip;" : ""}`;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERTEX_HEAD}`).replace("#include <project_vertex>", VERTEX_BODY);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${VERTEX_HEAD}uniform sampler2D wallMap; uniform float wallTile;${rough ? " uniform sampler2D wallRough;" : ""}`)
+      .replace("#include <common>", `#include <common>\n${VERTEX_HEAD}${decls}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
   vec3 w = pow(abs(vDetailNormal), vec3(4.0));
   w /= max(w.x + w.y + w.z, 1e-5);
-  vec3 wallDetail = ${tri("wallMap", ratio)};
+  float wallK = ${skip ? "step(0.06, distance(vColor.rgb, wallSkip))" : "1.0"};
+  vec3 wallDetail = mix(vec3(1.0), ${tri("wallMap", ratio, topPick(ratio))}, wallK);
   diffuseColor.rgb *= wallDetail;
-  float wallRoughK = ${rough ? `clamp(${tri("wallRough", ratio1)}, 0.5, 1.6)` : "1.0"};`,
+  float wallRoughK = mix(1.0, ${rough ? `clamp(${tri("wallRough", ratio1)}, 0.5, 1.6)` : "1.0"}, wallK);`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * wallRoughK, 0.04, 1.0);");
   };
-  material.customProgramCacheKey = () => `wall:${rough ? 1 : 0}`;
+  material.customProgramCacheKey = () => `wall:${rough ? 1 : 0}${hasTop ? 1 : 0}${skip ? 1 : 0}`;
   material.needsUpdate = true;
 }

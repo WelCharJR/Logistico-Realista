@@ -1,6 +1,7 @@
 import { buildShell } from "./buildShell.js";
 import { buildOtherShell } from "./buildOtherShell.js";
 import { isHangar } from "../../domain/factory/buildingTypes.js";
+import { applyShellDetail } from "./shellDetail.js";
 
 // Cascas dos prédios do pátio: hangar (buildShell) ou outro tipo (buildOtherShell). Recria só
 // quando muda o que a casca desenha; telhado esmaecido e casca escondida sobrevivem à recriação.
@@ -16,11 +17,20 @@ const roofOf = (group) => group.children.find((o) => o.userData.role === "roof")
 const targetOf = (b, entry) => ({ length: b.width, width: b.depth, height: Number.isFinite(b.height) ? b.height : entry.size[2] });
 
 // models = { entryFor, load, cached, place } (scene/models/loadModel.js: defaultModels).
-export function createSiteShells(root, models) {
+// assets (opcional): textura de parede e telhado, aplicada às cascas em código quando chega.
+export function createSiteShells(root, models, assets = null) {
   const shells = new Map(); // id -> { group, key, model }
   const roofAlpha = new Map(); // id -> opacidade do telhado (só quando < 1)
   const hiddenIds = new Set();
   let disposed = false;
+  let detail = null; // { parede, telhado } quando as texturas chegarem
+  const ready = assets
+    ? Promise.all([assets.texture("parede"), assets.texture("telhado")]).then(([parede, telhado]) => {
+        if (disposed || (!parede && !telhado)) return;
+        detail = { parede, telhado };
+        for (const { group } of shells.values()) applyShellDetail(group, detail);
+      })
+    : Promise.resolve();
 
   const applyRoof = (id) => {
     const entry = shells.get(id);
@@ -76,6 +86,7 @@ export function createSiteShells(root, models) {
   };
 
   return {
+    ready,
     // Casca do prédio, criada ou refeita se a forma mudou.
     ensure(b) {
       const key = shellKey(b);
@@ -83,6 +94,7 @@ export function createSiteShells(root, models) {
       if (!entry || entry.key !== key) {
         remove(b.id);
         entry = { group: isHangar(b) ? buildShell(b) : buildOtherShell(b), key, model: null };
+        if (detail) applyShellDetail(entry.group, detail);
         shells.set(b.id, entry);
         root.add(entry.group);
         wantModel(b, entry);

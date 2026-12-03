@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { fieldLayout, rng } from "./fieldLayout.js";
+import { patchGroundDetail, TILE_M } from "./detailShader.js";
 
 // Paisagem em volta da fábrica: um chão bem maior que o pátio, com plantações pintadas num canvas,
 // que some na névoa do horizonte. Desenhado antes de tudo e sem gravar profundidade, então o
@@ -55,7 +56,7 @@ function paintSite(canvas, { cx, cz, w, d }, extent) {
   g.restore();
 }
 
-export function createLandscape(parent, { seed = 7 } = {}) {
+export function createLandscape(parent, { seed = 7, assets = null } = {}) {
   const material = new THREE.MeshStandardMaterial({ color: canDraw() ? "#ffffff" : BASE, roughness: 1, depthWrite: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
   mesh.rotation.x = -Math.PI / 2;
@@ -64,9 +65,17 @@ export function createLandscape(parent, { seed = 7 } = {}) {
   mesh.name = "landscape";
   parent.add(mesh);
   let key = null;
+  let disposed = false;
+  // textura de solo de plantação por cima do canvas (as cores dos talhões continuam as mesmas)
+  const ready = assets
+    ? assets.texture("plantacao").then((set) => {
+        if (!disposed) patchGroundDetail(material, [set], [TILE_M.plantacao]);
+      })
+    : Promise.resolve();
 
   return {
     mesh,
+    ready,
     // bounds: retângulo do pátio. A paisagem tem 3× o pátio (mínimo 12 km) e fica centrada nele.
     sync(bounds) {
       const w = bounds.maxX - bounds.minX;
@@ -91,6 +100,7 @@ export function createLandscape(parent, { seed = 7 } = {}) {
       material.needsUpdate = true;
     },
     dispose() {
+      disposed = true;
       material.map?.dispose();
       material.dispose();
       mesh.geometry.dispose();

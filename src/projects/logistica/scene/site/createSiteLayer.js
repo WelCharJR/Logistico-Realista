@@ -5,6 +5,7 @@ import { createSiteLabels, alertsOf } from "./siteLabels.js";
 import { createSiteMarks } from "./siteMarks.js";
 import { createLandscape, GRASS_COLOR } from "./landscape.js";
 import { createTrees } from "./trees.js";
+import { patchGroundDetail, TILE_M } from "./detailShader.js";
 import { buildingBounds, siteBounds } from "../../domain/factory/site.js";
 import { surfacesOf } from "../../domain/factory/surfaces.js";
 import { defaultModels } from "../models/loadModel.js";
@@ -36,7 +37,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
   root.name = "site";
   scene.add(root);
 
-  const landscape = createLandscape(root);
+  const landscape = createLandscape(root, { assets });
   const trees = createTrees(root);
   const grassMat = new THREE.MeshStandardMaterial({ color: GRASS_COLOR, roughness: 0.95 });
   const grass = new THREE.Mesh(new THREE.BufferGeometry(), grassMat);
@@ -46,6 +47,13 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
   grass.renderOrder = -2; // primeiro o gramado, depois o terreno (que não grava profundidade)
   root.add(grass);
   let grassKey = null;
+  let disposed = false;
+  // grama com textura e sem repetição visível (duas escalas e ruído grande), quando chegar
+  const grassReady = assets
+    ? assets.texture("grama").then((set) => {
+        if (!disposed) patchGroundDetail(grassMat, [set], [TILE_M.grama], { antiTile: true });
+      })
+    : Promise.resolve();
   let bounds = null;
   let onlyBuildings = null;
 
@@ -71,7 +79,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
   };
   const drawTerrain = () => terrain.sync(shownSurfaces(), surfaceId);
 
-  const shells = createSiteShells(root, models);
+  const shells = createSiteShells(root, models, assets);
   const buildings = new Map(); // id -> prédio da última sincronização
   const labels = createSiteLabels(root);
   const marks = createSiteMarks(root);
@@ -87,6 +95,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
 
   const api = {
     root,
+    ready: Promise.all([grassReady, landscape.ready, terrain.ready, shells.ready]).then(() => {}),
     // Recria só as cascas cujo prédio mudou de forma; o selo só redesenha se o nome ou os alertas
     // mudaram; mover ou girar só reposiciona. O terreno só é refeito quando as peças mudam.
     sync(next) {
@@ -195,6 +204,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
       labels.update(camera, viewportHeight);
     },
     dispose() {
+      disposed = true;
       shells.dispose();
       terrain.dispose();
       labels.dispose();

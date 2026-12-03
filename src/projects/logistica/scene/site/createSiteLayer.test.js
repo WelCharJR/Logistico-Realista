@@ -343,3 +343,38 @@ test("alertas nos selos: showAlerts false esconde o número; setShowAlerts liga 
   assert.ok(inside.labels.spriteOf("H-01").userData.text.endsWith("· 1 alerta"));
   inside.dispose();
 });
+
+const texStore = (have) => ({
+  texture: (id) => Promise.resolve(have.includes(id) ? { map: new THREE.Texture(), normalMap: null, roughnessMap: null, aoMap: null } : null),
+});
+
+test("recursos: grama e plantações ganham textura quando chegam; sem store, nada muda", async () => {
+  const f = twoHangars();
+  const layer = createSiteLayer(new THREE.Scene(), f, { assets: texStore(["grama", "plantacao", "parede", "telhado"]) });
+  await layer.ready;
+  const grass = layer.root.children.find((o) => o.userData.ground);
+  assert.match(grass.material.customProgramCacheKey(), /ground:1:1/);
+  const land = layer.root.children.find((o) => o.name === "landscape");
+  assert.match(land.material.customProgramCacheKey(), /ground:1:0/);
+  layer.dispose();
+  const bare = createSiteLayer(new THREE.Scene(), f);
+  await bare.ready;
+  const g2 = bare.root.children.find((o) => o.userData.ground);
+  assert.equal(g2.material.customProgramCacheKey(), new THREE.MeshStandardMaterial().customProgramCacheKey());
+  bare.dispose();
+});
+
+test("recursos: telhado texturizado ainda esmaece no voo e cascas refeitas também recebem textura", async () => {
+  let f = twoHangars();
+  const layer = createSiteLayer(new THREE.Scene(), f, { assets: texStore(["parede", "telhado"]) });
+  await layer.ready;
+  const r = roofOf(layer.shellOf("H-02"));
+  assert.match(r.material.customProgramCacheKey(), /wall/);
+  layer.setRoofOpacity("H-02", 0.4);
+  assert.equal(r.material.transparent, true);
+  assert.equal(r.material.opacity, 0.4);
+  f = updateBuilding(f, "H-02", { docks: 0 });
+  layer.sync(f);
+  assert.match(roofOf(layer.shellOf("H-02")).material.customProgramCacheKey(), /wall/);
+  layer.dispose();
+});
