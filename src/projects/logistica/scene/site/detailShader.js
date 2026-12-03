@@ -5,7 +5,7 @@
 //   por vértice pelo atributo aTex (sem o atributo, conjunto 0). Cor, aspereza e normal.
 // - patchWallDetail: prédios, projeção triplanar pela normal do mundo. Cor e aspereza.
 
-export const TILE_M = { grama: 6, asfalto: 8, "asfalto-pista": 12, concreto: 4, terra: 10, telhado: 6, parede: 4, plantacao: 30 };
+export const TILE_M = { grama: 6, asfalto: 8, "asfalto-pista": 12, concreto: 4, terra: 10, telhado: 3, parede: 4, plantacao: 30 };
 export const TERRAIN_TEX = { asfalto: 0, concreto: 1, terra: 2, pista: 3, pintura: 4 };
 const AVG_LOD = "12.0"; // mip além do último = média da textura
 const NORMAL_STRENGTH = "0.6";
@@ -117,6 +117,9 @@ export function patchWallDetail(material, set, tileM, { top = null, topTile = ti
   const rough = !!set.roughnessMap;
   const hasTop = !!top?.map;
   const skip = !!skipColor && material.vertexColors;
+  // relevo (ex.: ondulação da telha metálica) só nas faces viradas para cima, do conjunto de cima
+  const normalSet = hasTop ? top : set;
+  const hasN = !!normalSet?.normalMap;
   const topPick = (pick) => (hasTop ? pick("wallTop", "vDetailWorld.xz / wallTopTile") : null);
   const tri = (sampler, pick, topTerm) =>
     `(w.x * ${pick(sampler, "vDetailWorld.zy / wallTile")} + w.y * ${topTerm ?? pick(sampler, "vDetailWorld.xz / wallTile")} + w.z * ${pick(sampler, "vDetailWorld.xy / wallTile")})`;
@@ -126,7 +129,8 @@ export function patchWallDetail(material, set, tileM, { top = null, topTile = ti
     if (rough) shader.uniforms.wallRough = { value: set.roughnessMap };
     if (hasTop) Object.assign(shader.uniforms, { wallTop: { value: top.map }, wallTopTile: { value: topTile } });
     if (skip) shader.uniforms.wallSkip = { value: skipColor.clone() };
-    const decls = `uniform sampler2D wallMap; uniform float wallTile;${rough ? " uniform sampler2D wallRough;" : ""}${hasTop ? " uniform sampler2D wallTop; uniform float wallTopTile;" : ""}${skip ? " uniform vec3 wallSkip;" : ""}`;
+    if (hasN) Object.assign(shader.uniforms, { wallNormal: { value: normalSet.normalMap }, wallNormalTile: { value: hasTop ? topTile : tileM } });
+    const decls = `uniform sampler2D wallMap; uniform float wallTile;${rough ? " uniform sampler2D wallRough;" : ""}${hasTop ? " uniform sampler2D wallTop; uniform float wallTopTile;" : ""}${skip ? " uniform vec3 wallSkip;" : ""}${hasN ? " uniform sampler2D wallNormal; uniform float wallNormalTile;" : ""}`;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${VERTEX_HEAD}`).replace("#include <project_vertex>", VERTEX_BODY);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${VERTEX_HEAD}${decls}`)
@@ -140,8 +144,20 @@ export function patchWallDetail(material, set, tileM, { top = null, topTile = ti
   diffuseColor.rgb *= wallDetail;
   float wallRoughK = mix(1.0, ${rough ? `clamp(${tri("wallRough", ratio1)}, 0.5, 1.6)` : "1.0"}, wallK);`,
       )
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * wallRoughK, 0.04, 1.0);");
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * wallRoughK, 0.04, 1.0);")
+      .replace(
+        "#include <normal_fragment_maps>",
+        hasN
+          ? `#include <normal_fragment_maps>
+  if (vDetailNormal.y > 0.5 && wallK > 0.5) {
+    vec3 wn0 = normalize(vDetailNormal);
+    vec3 tn = texture(wallNormal, vDetailWorld.xz / wallNormalTile).xyz * 2.0 - 1.0;
+    vec3 wn = normalize(wn0 + vec3(tn.x, 0.0, tn.y) * 0.8);
+    normal = normalize((viewMatrix * vec4(wn, 0.0)).xyz);
+  }`
+          : "#include <normal_fragment_maps>",
+      );
   };
-  material.customProgramCacheKey = () => `wall:${rough ? 1 : 0}${hasTop ? 1 : 0}${skip ? 1 : 0}`;
+  material.customProgramCacheKey = () => `wall:${rough ? 1 : 0}${hasTop ? 1 : 0}${skip ? 1 : 0}${hasN ? "n" : ""}`;
   material.needsUpdate = true;
 }

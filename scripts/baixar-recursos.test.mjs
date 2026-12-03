@@ -160,3 +160,31 @@ test('glb-url: baixa um .glb direto (árvores low-poly) para arvore-N/arvore.glb
   assert.equal(pedidos.length, 1);
   assert.throws(() => validarLista([{ id: 'arvore-1', tipo: 'glb-url', fonte: 'http://inseguro/a.glb', licenca: 'CC0' }]), /https/);
 });
+
+test('polyhaven-textura: baixa cor, normal e aspereza em 2K e troca quando a fonte muda', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-ph-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const files = (nome) => ({
+    Diffuse: { '2k': { jpg: { url: `https://dl.polyhaven.org/${nome}_diff_2k.jpg` } } },
+    nor_gl: { '2k': { jpg: { url: `https://dl.polyhaven.org/${nome}_nor_gl_2k.jpg` } } },
+    Rough: { '2k': { jpg: { url: `https://dl.polyhaven.org/${nome}_rough_2k.jpg` } } },
+  });
+  const pedidos = [];
+  const fetch = async (url) => {
+    pedidos.push(url);
+    const m = url.match(/files\/(.+)$/);
+    return m ? response(files(m[1]), true) : response(Buffer.from(url));
+  };
+  const item = (fonte) => [{ id: 'telhado', tipo: 'polyhaven-textura', fonte, licenca: 'CC0' }];
+  assert.equal(validarLista(item('corrugated_iron_02')), true);
+  const r1 = await baixarTudo(item('corrugated_iron_02'), { pasta, fetch });
+  assert.deepEqual(r1.baixados, ['telhado']);
+  assert.equal(String(await readFile(join(pasta, 'telhado', 'cor.jpg'))), 'https://dl.polyhaven.org/corrugated_iron_02_diff_2k.jpg');
+  assert.equal(String(await readFile(join(pasta, 'telhado', 'normal.jpg'))), 'https://dl.polyhaven.org/corrugated_iron_02_nor_gl_2k.jpg');
+  assert.equal(String(await readFile(join(pasta, 'telhado', 'aspereza.jpg'))), 'https://dl.polyhaven.org/corrugated_iron_02_rough_2k.jpg');
+  const r2 = await baixarTudo(item('corrugated_iron_02'), { pasta, fetch });
+  assert.deepEqual(r2.pulados, ['telhado']);
+  const r3 = await baixarTudo(item('outra_textura'), { pasta, fetch });
+  assert.deepEqual(r3.baixados, ['telhado'], 'fonte trocada no recursos.json: baixa de novo');
+  assert.equal(String(await readFile(join(pasta, 'telhado', 'cor.jpg'))), 'https://dl.polyhaven.org/outra_textura_diff_2k.jpg');
+});

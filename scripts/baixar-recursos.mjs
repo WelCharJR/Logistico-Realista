@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lerZip } from './zipMinimo.mjs';
 
-const TIPOS = new Set(['ambientcg', 'hdri', 'polyhaven-modelo', 'glb-url']);
+const TIPOS = new Set(['ambientcg', 'polyhaven-textura', 'hdri', 'polyhaven-modelo', 'glb-url']);
 const INSTALADOS = 'recursos-instalados.json';
 
 export function validarLista(lista) {
@@ -73,7 +73,7 @@ async function gltfCompleto(diretorio) {
 
 async function recursoCompleto(item, pasta) {
   const destino = join(pasta, item.id);
-  if (item.tipo === 'ambientcg') {
+  if (item.tipo === 'ambientcg' || item.tipo === 'polyhaven-textura') {
     return Promise.all(['cor.jpg', 'normal.jpg', 'aspereza.jpg'].map(file => existe(join(destino, file))))
       .then(results => results.every(Boolean));
   }
@@ -101,6 +101,18 @@ async function instalar(item, pasta, fetchFn) {
       throw new Error('O ZIP não contém mapas NormalGL e Roughness');
     }
     await Promise.all(maps.map(([name, data]) => gravar(join(destino, name), data)));
+    return;
+  }
+
+  if (item.tipo === 'polyhaven-textura') {
+    // textura do Poly Haven em JPG 2K: Diffuse, normal OpenGL e Rough viram cor, normal e aspereza
+    const files = await baixar(fetchFn, `https://api.polyhaven.com/files/${encodeURIComponent(item.fonte)}`, 'json');
+    const mapas = [['Diffuse', 'cor.jpg'], ['nor_gl', 'normal.jpg'], ['Rough', 'aspereza.jpg']];
+    for (const [chave, nome] of mapas) {
+      const url = files?.[chave]?.['2k']?.jpg?.url;
+      if (!url) throw new Error(`Textura ${item.fonte} sem ${chave} em 2K JPG`);
+      await gravar(join(destino, nome), await baixar(fetchFn, url));
+    }
     return;
   }
 
@@ -156,7 +168,9 @@ export async function baixarTudo(lista, { pasta, fetch: fetchFn = globalThis.fet
 
   for (const item of lista) {
     try {
-      if (await recursoCompleto(item, pasta)) {
+      // a fonte trocada no recursos.json conta como recurso novo (os arquivos antigos são de outra coisa)
+      const mesmaFonte = instalados[item.id]?.fonte === item.fonte;
+      if (mesmaFonte && (await recursoCompleto(item, pasta))) {
         result.pulados.push(item.id);
       } else {
         delete instalados[item.id];

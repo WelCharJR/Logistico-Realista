@@ -67,3 +67,18 @@ test("detalhe do chão: grama com manchas em várias escalas (aparece de longe, 
   m.onBeforeCompile(shader);
   for (const scale of ["7.0", "23.0", "90.0"]) assert.match(shader.fragmentShader, new RegExp(`detailNoise\\(vDetailWorld\\.xz / ${scale.replace(".", "\\.")}\\)`));
 });
+
+test("detalhe de parede: telhado com normal map (ondulação da telha metálica) só nas faces de cima", () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true });
+  patchWallDetail(m, set(), 4, { top: set(), topTile: 3, skipColor: new THREE.Color(0, 0, 1) });
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  m.onBeforeCompile(shader);
+  assert.ok(shader.uniforms.wallNormal, "normal do conjunto de cima");
+  assert.match(shader.fragmentShader, /wallNormal/);
+  assert.match(m.customProgramCacheKey(), /n/);
+  const plain = new THREE.MeshStandardMaterial();
+  patchWallDetail(plain, { ...set(), normalMap: null }, 4);
+  const s2 = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  plain.onBeforeCompile(s2);
+  assert.equal(s2.uniforms.wallNormal, undefined);
+});
