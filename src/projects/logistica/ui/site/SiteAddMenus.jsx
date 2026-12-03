@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Building2, Bus, ChevronDown, LandPlot, Mountain, Plane, PlaneTakeoff, Plus, Route, SquareParking, TowerControl, Warehouse } from "lucide-react";
+import { Building2, Bus, ChevronDown, Footprints, LandPlot, Mountain, Plane, PlaneTakeoff, Plus, Route, SquareParking, TowerControl, Warehouse } from "lucide-react";
 import { useDismiss } from "../common/useDismiss.js";
 import { BUILDING_TYPES } from "../../domain/factory/buildingTypes.js";
 import { SURFACE_KINDS } from "../../domain/factory/surfaces.js";
@@ -49,13 +49,12 @@ export default function SiteAddMenus({ onAddBuilding, onAddSurface, onStartRoad 
     text: label,
     run: () => onAddBuilding(key),
   }));
-  const surfaces = Object.entries(SURFACE_KINDS).map(([key, { label }]) => ({
-    key,
-    icon: SURFACE_ICONS[key],
-    text: label,
-    hint: SURFACE_HINTS[key],
-    run: () => (key === "road" ? onStartRoad() : onAddSurface(key)),
-  }));
+  const surfaces = Object.entries(SURFACE_KINDS).flatMap(([key, { label }]) => {
+    const item = { key, icon: SURFACE_ICONS[key], text: label, hint: SURFACE_HINTS[key], run: () => (key === "road" ? onStartRoad() : onAddSurface(key)) };
+    // logo depois da rua: a calçada usa a mesma ferramenta, com outra largura e sem faixa
+    const walk = { key: "calcada", icon: Footprints, text: "Calçada", hint: SURFACE_HINTS.road, run: () => onStartRoad("calcada") };
+    return key === "road" ? [item, walk] : [item];
+  });
   return (
     <>
       <AddMenu label="Prédio" title="Adicionar prédio" primary items={buildings} />

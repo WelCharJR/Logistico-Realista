@@ -160,3 +160,16 @@ test("terreno: cada vértice informa a textura (aTex) do seu tipo; marcações s
   assert.ok(runway.has(TERRAIN_TEX.pista) && runway.has(TERRAIN_TEX.pintura));
   assert.deepEqual(kindAt([{ id: "e", kind: "bus_stop", x: 0, z: 0, width: 30, depth: 8 }]), new Set([TERRAIN_TEX.concreto, TERRAIN_TEX.pintura]));
 });
+
+test("terreno: calçada em concreto avermelhado, sem faixa pintada, desenhada antes das ruas", async () => {
+  const { TERRAIN_TEX } = await import("./detailShader.js");
+  const walk = { id: "c", kind: "road", style: "calcada", width: 3, points: [[0, 0], [60, 0]], closed: false };
+  const g = buildTerrainGeometry([walk]);
+  assert.deepEqual(new Set(Array.from(g.attributes.aTex.array)), new Set([TERRAIN_TEX.concreto]), "nem pintura");
+  const c = g.attributes.color;
+  assert.ok(c.getX(0) > c.getZ(0) + 0.05, "avermelhada");
+  const road = { id: "r", kind: "road", width: 8, points: [[0, -20], [0, 20]], closed: false };
+  const both = buildTerrainGeometry([road, walk]);
+  const first = both.attributes.aTex.array[0];
+  assert.equal(first, TERRAIN_TEX.concreto, "a calçada vem antes: a rua passa por cima no cruzamento");
+});

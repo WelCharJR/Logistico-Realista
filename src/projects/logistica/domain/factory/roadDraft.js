@@ -1,7 +1,9 @@
 // Rascunho puro de rua: { points: [[x, z]], closed, width }. Sem estado, cada função devolve um novo.
-import { ROAD } from "./surfaces.js";
+import { ROAD_STYLES } from "./surfaces.js";
 
-export const emptyDraft = () => ({ points: [], closed: false, width: ROAD.width });
+// style "calcada": calçada (largura própria); sem style, rua comum.
+export const emptyDraft = (style) =>
+  style === "calcada" ? { points: [], closed: false, width: ROAD_STYLES.calcada.width, style } : { points: [], closed: false, width: ROAD_STYLES.rua.width };
 
 export function draftAdd(d, pt) {
   if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.z)) return d;

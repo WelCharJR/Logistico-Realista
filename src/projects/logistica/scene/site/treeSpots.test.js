@@ -45,3 +45,8 @@ test("árvores: também espalhadas pelo gramado entre os prédios, sem amontoar"
     for (let j = i + 1; j < spots.length; j++) assert.ok(Math.hypot(spots[i].x - spots[j].x, spots[i].z - spots[j].z) >= TREES.scatterGap - 2.01);
   assert.deepEqual(treeSpots(f), spots, "mesma semente, mesmas árvores");
 });
+
+test("árvores: calçada não ganha fileira de árvores", () => {
+  const walk = { id: "c", kind: "road", style: "calcada", width: 3, points: [[0, 0], [200, 0]], closed: false };
+  assert.equal(treeSpots({ buildings: [], site: { surfaces: [walk] } }, 5, { scatter: false }).length, 0);
+});

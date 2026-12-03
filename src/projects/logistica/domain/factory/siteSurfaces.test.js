@@ -95,3 +95,10 @@ test("surfaceAt: ponto de ônibus vence pavimento; rua vence pista de terra", ()
   f = addRoad(f, { points: [[400, 0], [600, 0]], closed: false, width: 8 }).factory;
   assert.equal(surfaceAt(f, { x: 500, z: 0 }), "S-04");
 });
+
+test("addRoad: calçada guarda o estilo", () => {
+  const r = addRoad(makeFactory(), { points: [[0, 0], [20, 0]], closed: false, width: 3, style: "calcada" });
+  const s = r.factory.site.surfaces.at(-1);
+  assert.equal(s.style, "calcada");
+  assert.equal(s.width, 3);
+});

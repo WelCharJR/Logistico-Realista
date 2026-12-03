@@ -24,7 +24,7 @@ export function addSurface(factory, kind, at = { x: 0, z: 0 }) {
   return append(factory, { kind, x, z, rotation: 0, width, depth });
 }
 
-export const addRoad = (factory, { points, closed, width }) => append(factory, { kind: "road", points, closed, width });
+export const addRoad = (factory, { points, closed, width, style }) => append(factory, { kind: "road", points, closed, width, ...(style ? { style } : {}) });
 
 // Desloca na grade de 1 m (a rua inteira; o retângulo volta à grade); rotation (opcional) gira só
 // retângulos, em passo livre. NaN ou infinito: null.

@@ -51,3 +51,16 @@ test("pista e pista de terra até 5000×60; ponto de ônibus até 800×800", () 
 test("SURFACE_LAYERS: pista de terra e ponto de ônibus na camada da pista", () => {
   assert.deepEqual(SURFACE_LAYERS, [["pavement", "parking"], ["runway", "taxiway", "dirt_runway", "bus_stop"], ["road"]]);
 });
+
+test("calçada: é uma rua com estilo próprio, mais estreita (1 a 6 m, padrão 3)", async () => {
+  const { ROAD_STYLES, roadStyle } = await import("./surfaces.js");
+  assert.deepEqual(ROAD_STYLES.calcada, { label: "Calçada", min: 1, max: 6, width: 3 });
+  const c = sanitizeSurface({ kind: "road", style: "calcada", points: [[0, 0], [10, 0]], width: 20 });
+  assert.equal(c.style, "calcada");
+  assert.equal(c.width, 6);
+  assert.equal(sanitizeSurface({ kind: "road", style: "calcada", points: [[0, 0], [10, 0]], width: 0.5 }).width, 1);
+  assert.equal(roadStyle(c).label, "Calçada");
+  const r = sanitizeSurface({ kind: "road", style: "qualquer", points: [[0, 0], [10, 0]], width: 8 });
+  assert.equal("style" in r, false, "rua comum continua sem o campo");
+  assert.equal(roadStyle(r).label, "Rua");
+});

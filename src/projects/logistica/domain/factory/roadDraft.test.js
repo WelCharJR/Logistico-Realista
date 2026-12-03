@@ -25,3 +25,9 @@ test("rascunho: ponto com NaN ou infinito é ignorado", () => {
   assert.equal(draftAdd(d, { x: 0, z: Infinity }), d);
   assert.equal(draftAdd(d, null), d);
 });
+
+test("rascunho de calçada: largura padrão da calçada e o estilo guardado", async () => {
+  const { emptyDraft: empty } = await import("./roadDraft.js");
+  assert.deepEqual(empty("calcada"), { points: [], closed: false, width: 3, style: "calcada" });
+  assert.deepEqual(empty(), { points: [], closed: false, width: 8 });
+});

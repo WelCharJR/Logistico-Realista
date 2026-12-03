@@ -17,6 +17,7 @@ const COLOR = {
   dirt_runway: "#b5774a",
   bus_stop: "#d3d6dc",
   road: "#4b5059",
+  walk: "#ab8f78", // calçada de concreto avermelhado (fotos de Gavião Peixoto)
   white: "#f2f4f7",
   yellow: COLORS.yellow,
 };
@@ -129,8 +130,10 @@ function rectMarks(out, s, selected) {
 
 const roadPath = (s) => (s.closed ? [...s.points, s.points[0]] : s.points);
 
+const isWalk = (s) => s.style === "calcada";
+
 function roadBase(out, s, selected) {
-  const color = tint(COLOR.road, selected);
+  const color = tint(isWalk(s) ? COLOR.walk : COLOR.road, selected);
   const y = TERRAIN_Y.road;
   const h = s.width / 2;
   const pts = roadPath(s);
@@ -153,6 +156,7 @@ function roadBase(out, s, selected) {
 }
 
 function roadMarks(out, s, selected) {
+  if (isWalk(s)) return; // calçada não tem faixa
   const white = tint(COLOR.white, selected);
   const y = TERRAIN_Y.road + TERRAIN_Y.mark;
   const pts = roadPath(s);
@@ -174,10 +178,11 @@ export function buildTerrainGeometry(surfaces, { selectedId } = {}) {
   const out = sink();
   const list = Array.isArray(surfaces) ? surfaces : [];
   for (const kinds of SURFACE_LAYERS) {
-    const layer = list.filter((s) => kinds.includes(s.kind));
     const isRoad = kinds[0] === "road";
+    // calçadas antes das ruas: no cruzamento, a rua passa por cima
+    const layer = list.filter((s) => kinds.includes(s.kind)).sort((a, b) => (isRoad ? Number(isWalk(b)) - Number(isWalk(a)) : 0));
     for (const s of layer) {
-      out.kind = TEX_OF[s.kind] ?? TERRAIN_TEX.pintura;
+      out.kind = isWalk(s) ? TERRAIN_TEX.concreto : (TEX_OF[s.kind] ?? TERRAIN_TEX.pintura);
       (isRoad ? roadBase : rectBase)(out, s, s.id === selectedId);
     }
     out.kind = TERRAIN_TEX.pintura;

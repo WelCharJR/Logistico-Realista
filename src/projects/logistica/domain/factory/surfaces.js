@@ -2,6 +2,10 @@ import { nextSurfaceId } from "./ids.js";
 
 export const SURFACE_MIN = 4;
 export const ROAD = { min: 4, max: 30, width: 8 };
+// Estilos de rua: a calçada (caminho de pedestres em concreto) é uma rua mais estreita, sem faixa.
+// A rua comum não grava o campo style.
+export const ROAD_STYLES = { rua: { label: "Rua", ...ROAD }, calcada: { label: "Calçada", min: 1, max: 6, width: 3 } };
+export const roadStyle = (s) => ROAD_STYLES[s?.style === "calcada" ? "calcada" : "rua"];
 export const MAX_SURFACES = 500;
 export const SURFACE_KINDS = {
   road: { label: "Rua" },
@@ -32,8 +36,10 @@ function sanitizeRoad(raw) {
     if (!last || last[0] !== q[0] || last[1] !== q[1]) points.push(q);
   }
   if (points.length < 2) return null;
-  const width = clamp(Number.isFinite(raw.width) ? raw.width : ROAD.width, ROAD.min, ROAD.max);
-  return { id: idOf(raw), kind: "road", points, closed: raw.closed === true && points.length >= 3, width };
+  const style = roadStyle(raw);
+  const width = clamp(Number.isFinite(raw.width) ? raw.width : style.width, style.min, style.max);
+  const road = { id: idOf(raw), kind: "road", points, closed: raw.closed === true && points.length >= 3, width };
+  return raw.style === "calcada" ? { ...road, style: "calcada" } : road;
 }
 
 export function sanitizeSurface(raw) {

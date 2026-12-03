@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { draftAdd, draftReady, draftUndo, emptyDraft } from "../domain/factory/roadDraft.js";
-import { ROAD } from "../domain/factory/surfaces.js";
+import { roadStyle } from "../domain/factory/surfaces.js";
 
 export const ROAD_NOTICES = {
   short: "A rua precisa de pelo menos 2 pontos.",
@@ -25,11 +25,15 @@ export function useRoadTool({ onFinish, setNotice = () => {} }) {
   };
   const edit = (fn) => ref.current && set(fn(ref.current));
 
-  const start = () => set(emptyDraft());
+  const start = (style) => set(emptyDraft(style === "calcada" ? style : undefined));
   const cancel = () => set(null);
   const add = (pt) => edit((d) => draftAdd(d, pt));
   const undo = () => edit(draftUndo);
-  const setWidth = (w) => edit((d) => ({ ...d, width: Math.min(ROAD.max, Math.max(ROAD.min, Number(w) || ROAD.width)) }));
+  const setWidth = (w) =>
+    edit((d) => {
+      const st = roadStyle(d);
+      return { ...d, width: Math.min(st.max, Math.max(st.min, Number(w) || st.width)) };
+    });
   const setClosed = (b) => edit((d) => ({ ...d, closed: b === true }));
   const finish = () => {
     const d = ref.current;

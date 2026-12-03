@@ -104,7 +104,7 @@ export function treeSpots(factory, seed = 5, { scatter: withScatter = true } = {
   const rand = rng(seed);
   const out = [];
   for (const s of surfacesOf(factory)) {
-    const spots = s.kind === "road" ? roadSides(s) : s.kind === "parking" ? rectRing(s) : null;
+    const spots = s.kind === "road" && s.style !== "calcada" ? roadSides(s) : s.kind === "parking" ? rectRing(s) : null;
     if (!spots) continue;
     for (const pt of spots) {
       if (out.length >= TREES.max) return out;

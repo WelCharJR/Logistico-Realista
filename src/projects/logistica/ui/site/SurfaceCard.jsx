@@ -1,16 +1,16 @@
 import { RotateCw, Trash2, X } from "lucide-react";
 import HoldButton from "../common/HoldButton.jsx";
-import { ROAD, SURFACE_KINDS, SURFACE_MIN } from "../../domain/factory/surfaces.js";
+import { roadStyle, SURFACE_KINDS, SURFACE_MIN } from "../../domain/factory/surfaces.js";
 
 // Card de uma peça de terreno (sem nome nem rótulo). Rua: largura, "Fechar em anel" (com 3 pontos
 // ou mais) e apagar. Retângulo (pista, taxiway, pavimento, estacionamento): largura e profundidade
 // (de 4 m até o máximo do tipo, passo 1), girar 90° e apagar (segurar 2 s).
 // onUpdate(patch): { width } | { depth } | { closed }; onRotate(graus).
 export default function SurfaceCard({ surface: s, onUpdate, onRotate, onRemove, onClose }) {
-  const kind = SURFACE_KINDS[s.kind];
   const road = s.kind === "road";
+  const kind = road ? roadStyle(s) : SURFACE_KINDS[s.kind]; // rua ou calçada: label, mínimo e máximo
   const sizes = road
-    ? [["width", "Largura", ROAD.min, ROAD.max]]
+    ? [["width", "Largura", kind.min, kind.max]]
     : [
         ["width", "Largura", SURFACE_MIN, kind.max[0]],
         ["depth", "Profundidade", SURFACE_MIN, kind.max[1]],
