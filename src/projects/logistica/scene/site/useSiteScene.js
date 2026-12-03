@@ -4,6 +4,7 @@ import { buildingBounds, siteBounds } from "../../domain/factory/site.js";
 import { createSiteStage } from "./siteStage.js";
 import { getAssetStore } from "../assets/assetStore.js";
 import { createSiteRender } from "./siteRender.js";
+import { attachSitePan } from "./sitePan.js";
 import { createSiteLayer } from "./createSiteLayer.js";
 import { attachSitePointer } from "./sitePointer.js";
 import { createRoadDraftMarks } from "./roadDraftMarks.js";
@@ -102,6 +103,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
     // Proxy dos setters: sempre os mais recentes (a cena não é recriada quando o app troca as funções).
     const setterProxy = new Proxy({}, { get: (_, name) => settersRef.current?.[name] });
     let resyncFrame = 0;
+    const detachPan = attachSitePan(stage);
     const detach = attachSitePointer(stage, layer, {
       getFactory: () => factoryRef.current,
       getSelected: () => selectedRef.current,
@@ -151,6 +153,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       cancelAnimationFrame(resyncFrame);
       renderer.setAnimationLoop(null);
       detach();
+      detachPan();
       observer?.disconnect();
       window.removeEventListener("resize", stage.resize);
       timer.dispose();

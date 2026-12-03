@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { gaviaoPeixotoFactory, numberByPosition } from "./gaviaoPeixoto.js";
 import { GPX_BUILDINGS } from "./gpxBuildings.js";
 import { GPX_SURFACES } from "./gpxTerrain.js";
+import { roadStyle } from "../factory/surfaces.js";
 import { sanitizeFactory } from "../factory/factory.js";
 import { makeBackup, readBackup } from "../factory/backup.js";
 import { rectsOverlap } from "../hangar/placement.js";
@@ -161,7 +162,8 @@ test("planta: estrada de 12 m, rotatória fechada, ponto de ônibus e até 500 p
   const roads = surfaces(f).filter((s) => s.kind === "road");
   assert.ok(roads.some((r) => r.width === 12 && !r.closed && r.points.length >= 2));
   assert.ok(roads.some((r) => r.closed && r.points.length >= 3));
-  roads.forEach((r) => assert.ok(r.width >= 4 && r.width <= 30));
+  roads.forEach((r) => assert.ok(r.width >= roadStyle(r).min && r.width <= roadStyle(r).max));
+  assert.ok(roads.filter((r) => r.style === "calcada").length >= 5, "calçadas do Centro de Convivência e do Refeitório");
   assert.ok(surfaces(f).some((s) => s.kind === "bus_stop"));
   assert.ok(surfaces(f).length <= MAX_SURFACES);
   assert.ok(f.buildings.length + surfaces(f).length <= 500);

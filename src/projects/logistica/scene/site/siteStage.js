@@ -3,6 +3,7 @@ import { ORBIT } from "../core/orbitMomentum.js";
 import { SITE } from "../../domain/factory/site.js";
 import { applyLook } from "../core/look.js";
 import { createSiteSky } from "./siteSky.js";
+import { panLimits } from "./sitePan.js";
 
 // Palco do pátio: renderizador, cena, câmera, luzes com sombra cobrindo o terreno e uma câmera
 // que gira em volta de um alvo (mesmo giro, embalo e altura da câmera do hangar).
@@ -64,6 +65,7 @@ export function createSiteStage(host, bounds, shadowBounds = bounds, { assets = 
     sky.setReach(reach);
     camera.far = Math.max(1000, reach * 6);
     controls.maxRadius = Math.max(frameRadius(b, camera.aspect) * 2, 200); // afastar acompanha o terreno
+    controls.limits = panLimits(b); // a câmera livre anda pelo pátio inteiro, com folga
     camera.updateProjectionMatrix();
   };
 
@@ -77,6 +79,7 @@ export function createSiteStage(host, bounds, shadowBounds = bounds, { assets = 
     maxRadius: 600,
     target: new THREE.Vector3(),
     targetGoal: new THREE.Vector3(),
+    limits: null,
   };
   const frame = (b, { snap = true } = {}) => {
     const r = frameRadius(b, camera.aspect);

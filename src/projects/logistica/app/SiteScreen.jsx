@@ -112,7 +112,7 @@ export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack
       ? `Arraste para mover · R gira 90° · Shift+R gira 5°${isHangar(building) ? " · duplo clique entra" : ""}`
       : surface
         ? `Arraste para mover${surface.kind === "road" ? "" : " · R gira 90° · Shift+R gira 5°"}`
-        : null;
+        : "Arraste para girar · botão direito move o mapa · roda aproxima no cursor · setas ou WASD andam";
   const hangarCount = hangarsOf(factory).length;
 
   return (

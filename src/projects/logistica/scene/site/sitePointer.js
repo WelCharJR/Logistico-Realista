@@ -231,11 +231,6 @@ export function attachSitePointer(stage, layer, { getFactory, getSelected, getTo
     else call("setSelectedBuilding", id);
   };
 
-  const onWheel = (e) => {
-    e.preventDefault();
-    stage.zoom(Math.exp(e.deltaY * 0.0012));
-  };
-
   const onKey = (e) => {
     if (e.code !== "KeyR" && e.key?.toLowerCase() !== "r") return;
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || typing(e.target) || down?.dragging) return;
@@ -265,7 +260,6 @@ export function attachSitePointer(stage, layer, { getFactory, getSelected, getTo
     [el, "pointerleave", onLeave],
     [el, "dblclick", onDoubleClick],
     [el, "contextmenu", onContextMenu],
-    [el, "wheel", onWheel, { passive: false }],
     [window, "keydown", onKey],
   ];
   listeners.forEach(([target, type, fn, opts]) => target.addEventListener(type, fn, opts));

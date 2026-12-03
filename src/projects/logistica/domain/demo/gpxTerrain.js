@@ -92,4 +92,13 @@ export const GPX_SURFACES = [
   { kind: "road", points: [[90, 489], [219, 327], [363, 320]], closed: false, width: 8 },
   // Estrada à direita (visao-geral)
   { kind: "road", points: [[579, -899], [579, 84], [572, 896], [569, 1143], [492, 1453], [415, 1762], [362, 2072], [374, 2381], [436, 2690], [523, 3000], [579, 3309], [579, 3495], [523, 3773], [430, 4083]], closed: false, width: 12 },
+  // Calçadas do Centro de Convivência e do Refeitório (foto aérea do Wel; 0,184 m/px, alinhada
+  // pelas ruas oeste x=125, norte z=77 e leste x≈290)
+  { kind: "road", points: [[126, 143], [143, 144], [154, 147], [166, 156]], closed: false, width: 3, style: "calcada" },
+  { kind: "road", points: [[201, 82], [201, 136]], closed: false, width: 3, style: "calcada" },
+  { kind: "road", points: [[201, 106], [194, 111], [186, 119]], closed: false, width: 3, style: "calcada" },
+  { kind: "road", points: [[146, 87], [156, 98], [167, 111]], closed: false, width: 2, style: "calcada" },
+  { kind: "road", points: [[229, 188], [251, 185], [282, 182], [286, 175], [286, 164]], closed: false, width: 3, style: "calcada" },
+  { kind: "road", points: [[225, 193], [228, 202], [220, 211], [214, 216], [213, 231]], closed: false, width: 3, style: "calcada" },
+  { kind: "road", points: [[236, 235], [258, 222], [307, 208]], closed: false, width: 4, style: "calcada" },
 ];
