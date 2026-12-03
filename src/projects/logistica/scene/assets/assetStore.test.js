@@ -23,7 +23,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 test("recursos: caminhos seguem o contrato da pasta", () => {
   assert.deepEqual(assetPaths("grama", "/r/"), { cor: "/r/grama/cor.jpg", normal: "/r/grama/normal.jpg", aspereza: "/r/grama/aspereza.jpg", ao: "/r/grama/ao.jpg" });
   assert.deepEqual(assetPaths("ceu", "/r/"), { hdr: "/r/ceu/ceu.hdr" });
-  assert.deepEqual(assetPaths("arvore-2", "/r/"), { gltf: "/r/arvore-2/arvore.gltf" });
+  assert.deepEqual(assetPaths("arvore-2", "/r/"), { glb: "/r/arvore-2/arvore.glb", gltf: "/r/arvore-2/arvore.gltf" });
   assert.equal(TEXTURE_IDS.length, 8);
 });
 
@@ -92,13 +92,51 @@ test("recursos: árvore pesada demais nem é baixada (o pátio tem ~1500 árvore
     base: "/r/",
     loadTexture: () => Promise.reject(new Error("x")),
     loadHdr: () => Promise.reject(new Error("x")),
-    loadGltf: (url) => (calls.push(url), url.includes("arvore-3") ? Promise.reject(new Error("404")) : Promise.resolve(new THREE.Group())),
+    loadGltf: (url) => (calls.push(url), url.includes("arvore-3") || url.endsWith(".glb") ? Promise.reject(new Error("404")) : Promise.resolve(new THREE.Group())),
     loadJson: (url) => Promise.resolve(url.includes("arvore-1") ? heavy : url.includes("arvore-2") ? light : {}),
     warn: (m) => warned.push(m),
   });
   const trees = await store.trees();
   assert.equal(trees.length, 1);
-  assert.ok(!calls.some((u) => u.includes("arvore-1")), "a pesada não é carregada");
+  assert.ok(!calls.includes("/r/arvore-1/arvore.gltf"), "a pesada não é carregada");
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(warned.some((m) => /arvore-1/.test(m) && /tri/.test(m)), warned.join(" | "));
+});
+
+const meshOf = (tris) => new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(tris * 9), 3)));
+
+test("recursos: árvore em .glb (pacotes low-poly baixados à mão) vem antes do .gltf", async () => {
+  const calls = [];
+  const store = createAssetStore({
+    base: "/r/",
+    loadTexture: () => Promise.reject(new Error("x")),
+    loadHdr: () => Promise.reject(new Error("x")),
+    loadGltf: (url) => {
+      calls.push(url);
+      if (url === "/r/arvore-1/arvore.glb") return Promise.resolve(new THREE.Group().add(meshOf(500)));
+      if (url === "/r/arvore-2/arvore.gltf") return Promise.resolve(new THREE.Group().add(meshOf(800)));
+      return Promise.reject(new Error("404"));
+    },
+    loadJson: () => Promise.resolve({}),
+    warn: () => {},
+  });
+  const trees = await store.trees();
+  assert.equal(trees.length, 2);
+  assert.ok(!calls.includes("/r/arvore-1/arvore.gltf"), "com o .glb, o .gltf nem é pedido");
+});
+
+test("recursos: .glb pesado demais é descartado depois de carregar", async () => {
+  const { MAX_TREE_TRIS } = await import("./assetStore.js");
+  const warned = [];
+  const store = createAssetStore({
+    base: "/r/",
+    loadTexture: () => Promise.reject(new Error("x")),
+    loadHdr: () => Promise.reject(new Error("x")),
+    loadGltf: (url) => (url === "/r/arvore-1/arvore.glb" ? Promise.resolve(new THREE.Group().add(meshOf(MAX_TREE_TRIS + 1))) : Promise.reject(new Error("404"))),
+    loadJson: () => Promise.resolve({}),
+    warn: (m) => warned.push(m),
+  });
+  assert.deepEqual(await store.trees(), []);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(warned.some((m) => /arvore-1/.test(m)), warned.join(" | "));
 });

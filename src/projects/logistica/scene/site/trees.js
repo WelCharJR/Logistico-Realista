@@ -9,6 +9,10 @@ import { treeSpots } from "./treeSpots.js";
 const TRUNK = "#7a5a3e";
 const LEAVES = "#5f8f45";
 export const TREE_HEIGHT = 7.5;
+// Muitos modelos low-poly vêm com cores escuras demais para o pátio iluminado de dia: se a cor mais
+// clara do modelo (em luminância linear) fica abaixo disto, todas as cores sobem pelo mesmo fator.
+const MIN_TREE_LUMINANCE = 0.12;
+const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 function paint(g, color) {
   const c = new THREE.Color(color);
@@ -58,6 +62,15 @@ export function treeParts(model) {
     if (list.length > 1) list.forEach((g) => g.dispose());
     return { geometry, material, ownMaterial: material !== source };
   });
+  const brightest = Math.max(0, ...parts.map((p) => (p.material.color ? luminance(p.material.color) : 0)));
+  if (brightest > 0 && brightest < MIN_TREE_LUMINANCE) {
+    const k = MIN_TREE_LUMINANCE / brightest;
+    for (const p of parts) {
+      if (!p.material.color) continue;
+      if (!p.ownMaterial) Object.assign(p, { material: p.material.clone(), ownMaterial: true });
+      p.material.color.multiplyScalar(k);
+    }
+  }
   const box = new THREE.Box3();
   parts.forEach((p) => {
     p.geometry.computeBoundingBox();

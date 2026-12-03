@@ -80,3 +80,21 @@ test("árvores: modelo com cor por vértice não fica preto (a cor por vértice 
   assert.equal(trunk.material.vertexColors, false);
   assert.equal(original.vertexColors, true, "o material do cache não é alterado");
 });
+
+test("árvores: modelo escuro demais é clareado por igual (folhas e tronco), sem mexer no material do cache", () => {
+  const model = fakeModel();
+  const [trunk, crown] = [model.children[0], model.children[1].children[0]];
+  trunk.material.color.setRGB(0.016, 0.0066, 0.0007);
+  crown.material.color.setRGB(0.01, 0.053, 0.0028);
+  const parts = treeParts(model);
+  const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const leaves = parts.find((p) => p.material.name === "copa").material.color;
+  const bark = parts.find((p) => p.material.name === "tronco").material.color;
+  assert.ok(Math.abs(lum(leaves) - 0.12) < 1e-3, String(lum(leaves)));
+  assert.ok(Math.abs(bark.r / leaves.g - 0.016 / 0.053) < 1e-3, "mesma proporção entre as cores");
+  assert.equal(crown.material.color.g, 0.053, "o original não muda");
+  const bright = fakeModel();
+  bright.children[1].children[0].material.color.setRGB(0.2, 0.5, 0.1);
+  const same = treeParts(bright).find((p) => p.material.name === "copa").material;
+  assert.equal(same, bright.children[1].children[0].material, "claro o bastante: usa o material como veio");
+});

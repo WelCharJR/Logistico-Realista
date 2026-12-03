@@ -142,3 +142,21 @@ test('uma falha de download não impede os outros recursos', async (t) => {
   assert.equal((await readFile(join(pasta, 'ceu', 'ceu.hdr'), 'utf8')), 'hdr');
 });
 
+
+test('glb-url: baixa um .glb direto (árvores low-poly) para arvore-N/arvore.glb, uma vez', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-glb-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const glb = Buffer.from('glTF-falso');
+  const pedidos = [];
+  const fetch = async (url) => (pedidos.push(url), response(glb));
+  const lista = [{ id: 'arvore-1', tipo: 'glb-url', fonte: 'https://raw.githubusercontent.com/x/y/abc/arvore.glb', licenca: 'CC0' }];
+  assert.equal(validarLista(lista), true);
+  const r1 = await baixarTudo(lista, { pasta, fetch });
+  assert.deepEqual(r1.baixados, ['arvore-1']);
+  assert.deepEqual(pedidos, ['https://raw.githubusercontent.com/x/y/abc/arvore.glb']);
+  assert.deepEqual(await readFile(join(pasta, 'arvore-1', 'arvore.glb')), glb);
+  const r2 = await baixarTudo(lista, { pasta, fetch });
+  assert.deepEqual(r2.pulados, ['arvore-1']);
+  assert.equal(pedidos.length, 1);
+  assert.throws(() => validarLista([{ id: 'arvore-1', tipo: 'glb-url', fonte: 'http://inseguro/a.glb', licenca: 'CC0' }]), /https/);
+});

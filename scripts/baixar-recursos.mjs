@@ -3,7 +3,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lerZip } from './zipMinimo.mjs';
 
-const TIPOS = new Set(['ambientcg', 'hdri', 'polyhaven-modelo']);
+const TIPOS = new Set(['ambientcg', 'hdri', 'polyhaven-modelo', 'glb-url']);
 const INSTALADOS = 'recursos-instalados.json';
 
 export function validarLista(lista) {
@@ -16,6 +16,7 @@ export function validarLista(lista) {
     if (!TIPOS.has(item.tipo)) throw new Error(`Tipo desconhecido em ${item.id}: ${item.tipo}`);
     if (typeof item.fonte !== 'string' || !item.fonte.trim()) throw new Error(`Fonte ausente em ${item.id}`);
     if (item.licenca !== 'CC0') throw new Error(`Licença diferente de CC0 em ${item.id}`);
+    if (item.tipo === 'glb-url' && !/^https:\/\/.+\.glb$/i.test(item.fonte)) throw new Error(`glb-url em ${item.id} precisa ser um endereço https terminado em .glb`);
     if (item.id === 'ceu' && (item.tipo !== 'hdri' || !Number.isFinite(item.sunAzimuthDeg))) {
       throw new Error('O recurso ceu precisa ser um HDRI com sunAzimuthDeg numérico');
     }
@@ -77,6 +78,7 @@ async function recursoCompleto(item, pasta) {
       .then(results => results.every(Boolean));
   }
   if (item.tipo === 'hdri') return existe(join(destino, 'ceu.hdr'));
+  if (item.tipo === 'glb-url') return existe(join(destino, 'arvore.glb'));
   return gltfCompleto(destino);
 }
 
@@ -99,6 +101,12 @@ async function instalar(item, pasta, fetchFn) {
       throw new Error('O ZIP não contém mapas NormalGL e Roughness');
     }
     await Promise.all(maps.map(([name, data]) => gravar(join(destino, name), data)));
+    return;
+  }
+
+  if (item.tipo === 'glb-url') {
+    // modelo .glb pronto (ex.: árvores low-poly CC0 no GitHub, com o commit fixado na URL)
+    await gravar(join(destino, 'arvore.glb'), await baixar(fetchFn, item.fonte));
     return;
   }
 

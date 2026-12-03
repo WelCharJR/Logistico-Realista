@@ -9,7 +9,17 @@ const ANISOTROPY = 8;
 // O pátio instancia ~1500 árvores (e o GTAO e a sombra desenham cada uma de novo): acima disto por
 // árvore, o modelo derruba a placa. Modelos fotogramétricos (milhões de triângulos) ficam de fora e
 // as árvores simples continuam.
-export const MAX_TREE_TRIS = 2000;
+export const MAX_TREE_TRIS = 4000;
+
+// Triângulos de um modelo já carregado.
+export function objectTriangles(object) {
+  let tris = 0;
+  object.traverse((o) => {
+    const g = o.isMesh ? o.geometry : null;
+    if (g) tris += Math.floor((g.index?.count ?? g.attributes.position?.count ?? 0) / 3);
+  });
+  return tris;
+}
 
 // Triângulos de um glTF, só pelo JSON (sem baixar o .bin).
 export function treeTriangles(gltf) {
@@ -25,7 +35,8 @@ export function treeTriangles(gltf) {
 export function assetPaths(id, base = "/recursos/") {
   const dir = `${base}${id}/`;
   if (id === "ceu") return { hdr: `${dir}ceu.hdr` };
-  if (id.startsWith("arvore-")) return { gltf: `${dir}arvore.gltf` };
+  // .glb primeiro (pacotes low-poly baixados à mão); .gltf é o que o `npm run recursos` grava
+  if (id.startsWith("arvore-")) return { glb: `${dir}arvore.glb`, gltf: `${dir}arvore.gltf` };
   return { cor: `${dir}cor.jpg`, normal: `${dir}normal.jpg`, aspereza: `${dir}aspereza.jpg`, ao: `${dir}ao.jpg` };
 }
 
@@ -97,13 +108,21 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
       return track("arvores", async () => {
         const models = await Promise.all(
           TREE_IDS.map(async (id) => {
-            const url = assetPaths(id, base).gltf;
-            const tris = treeTriangles(await settle(loadJson(url)));
-            if (tris > MAX_TREE_TRIS) {
+            const { glb, gltf } = assetPaths(id, base);
+            const heavy = (tris) => {
               notes.push(`${id}: ${tris.toLocaleString("pt-BR")} triângulos (limite ${MAX_TREE_TRIS} por árvore); usando a árvore simples`);
               return null;
+            };
+            let model = await settle(loadGltf(glb));
+            if (!model) {
+              // .gltf: confere pelo JSON antes de baixar o .bin (modelos fotogramétricos têm centenas de MB)
+              const before = treeTriangles(await settle(loadJson(gltf)));
+              if (before > MAX_TREE_TRIS) return heavy(before);
+              model = await settle(loadGltf(gltf));
             }
-            return settle(loadGltf(url));
+            if (!model) return null;
+            const tris = objectTriangles(model);
+            return tris > MAX_TREE_TRIS ? heavy(tris) : model;
           }),
         );
         const found = models.filter(Boolean);

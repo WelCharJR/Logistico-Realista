@@ -8,7 +8,8 @@
   { "id": "parede", "tipo": "ambientcg", "fonte": "Plaster001", "licenca": "CC0" },
   { "id": "plantacao", "tipo": "ambientcg", "fonte": "Grass003", "licenca": "CC0" },
   { "id": "ceu", "tipo": "hdri", "fonte": "autumn_meadow", "licenca": "CC0", "sunAzimuthDeg": 35.86 },
-  { "id": "arvore-1", "tipo": "polyhaven-modelo", "fonte": "jacaranda_tree", "licenca": "CC0" },
-  { "id": "arvore-2", "tipo": "polyhaven-modelo", "fonte": "island_tree_02", "licenca": "CC0" }
+  { "id": "arvore-1", "tipo": "glb-url", "fonte": "https://raw.githubusercontent.com/flo-bit/low-poly-asset-packs/61bbdb032e079c7276a6558cbedc3ef1ea8b1575/nature-pack/glb/common_tree_1.glb", "licenca": "CC0" },
+  { "id": "arvore-2", "tipo": "glb-url", "fonte": "https://raw.githubusercontent.com/flo-bit/low-poly-asset-packs/61bbdb032e079c7276a6558cbedc3ef1ea8b1575/nature-pack/glb/common_tree_2.glb", "licenca": "CC0" },
+  { "id": "arvore-3", "tipo": "glb-url", "fonte": "https://raw.githubusercontent.com/flo-bit/low-poly-asset-packs/61bbdb032e079c7276a6558cbedc3ef1ea8b1575/nature-pack/glb/common_tree_3.glb", "licenca": "CC0" }
 ]
 
