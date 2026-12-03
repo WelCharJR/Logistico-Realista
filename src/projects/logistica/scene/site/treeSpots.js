@@ -2,11 +2,14 @@ import { surfaceAt } from "../../domain/factory/siteSurfaces.js";
 import { surfacesOf } from "../../domain/factory/surfaces.js";
 import { toLocal } from "../../domain/factory/pose.js";
 import { rng } from "./fieldLayout.js";
+import { buildingBounds } from "../../domain/factory/site.js";
 
-// Onde plantar árvores: fileiras dos dois lados de cada rua (como nas fotos de Gavião Peixoto) e em
-// volta dos estacionamentos. Nada em cima de outra peça de terreno nem perto de prédio.
+// Onde plantar árvores: fileiras fechadas dos dois lados de cada rua (como nas fotos de Gavião
+// Peixoto, copas quase encostando) e em volta dos estacionamentos, mais árvores soltas pelo gramado
+// entre os prédios. Nada em cima de outra peça de terreno nem perto de prédio.
 // Puro: devolve [{ x, z, scale, tint }].
-export const TREES = { spacing: 13, gap: 6, clear: 5, max: 5000 };
+// scatterArea: m² de gramado por árvore solta; scatterGap: distância mínima de uma árvore solta às outras.
+export const TREES = { spacing: 7, gap: 6, clear: 5, max: 6000, scatterArea: 1800, scatterGap: 9, scatterMargin: 40 };
 
 function nearBuilding(factory, pt) {
   for (const b of factory.buildings ?? []) {
@@ -59,7 +62,45 @@ function* rectRing(s) {
   }
 }
 
-export function treeSpots(factory, seed = 5) {
+// Grade de vizinhança: árvore solta não cai em cima de outra (nem das fileiras).
+function spacingGrid(cell) {
+  const cells = new Map();
+  const key = (x, z) => `${Math.floor(x / cell)}|${Math.floor(z / cell)}`;
+  return {
+    add(p) {
+      const k = key(p.x, p.z);
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(p);
+    },
+    near(p, d) {
+      const cx = Math.floor(p.x / cell);
+      const cz = Math.floor(p.z / cell);
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) for (const q of cells.get(`${cx + i}|${cz + j}`) ?? []) if (Math.hypot(q.x - p.x, q.z - p.z) < d) return true;
+      return false;
+    },
+  };
+}
+
+function scatter(factory, out, rand) {
+  if (!factory.buildings?.length) return;
+  const b = buildingBounds(factory);
+  const m = TREES.scatterMargin;
+  const [x0, x1, z0, z1] = [b.minX - m, b.maxX + m, b.minZ - m, b.maxZ + m];
+  const want = Math.floor(((x1 - x0) * (z1 - z0)) / TREES.scatterArea);
+  const grid = spacingGrid(TREES.scatterGap);
+  out.forEach((p) => grid.add(p));
+  for (let tries = 0, placed = 0; tries < want * 4 && placed < want && out.length < TREES.max; tries++) {
+    const pt = { x: x0 + rand() * (x1 - x0), z: z0 + rand() * (z1 - z0) };
+    if (grid.near(pt, TREES.scatterGap) || surfaceAt(factory, pt) || nearBuilding(factory, pt)) continue;
+    const tree = { ...pt, scale: 1.1 + rand() * 0.5, tint: rand() };
+    out.push(tree);
+    grid.add(tree);
+    placed++;
+  }
+}
+
+export function treeSpots(factory, seed = 5, { scatter: withScatter = true } = {}) {
   const rand = rng(seed);
   const out = [];
   for (const s of surfacesOf(factory)) {
@@ -68,8 +109,9 @@ export function treeSpots(factory, seed = 5) {
     for (const pt of spots) {
       if (out.length >= TREES.max) return out;
       if (surfaceAt(factory, pt) || nearBuilding(factory, pt)) continue;
-      out.push({ x: pt.x + (rand() - 0.5) * 2, z: pt.z + (rand() - 0.5) * 2, scale: 0.8 + rand() * 0.5, tint: rand() });
+      out.push({ x: pt.x + (rand() - 0.5) * 2, z: pt.z + (rand() - 0.5) * 2, scale: 1.1 + rand() * 0.5, tint: rand() });
     }
   }
+  if (withScatter) scatter(factory, out, rand);
   return out;
 }

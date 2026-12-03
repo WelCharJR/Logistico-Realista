@@ -27,3 +27,21 @@ test("árvores: a planta tem fileiras e respeita o teto", () => {
   const spots = treeSpots(gaviaoPeixotoFactory());
   assert.ok(spots.length > 200 && spots.length <= TREES.max);
 });
+
+test("árvores: fileira fechada como nas fotos (copas quase encostando)", () => {
+  const f = { buildings: [], site: { surfaces: [road] } };
+  const side = treeSpots(f, 5, { scatter: false }).filter((p) => p.z > 0).sort((a, b) => a.x - b.x);
+  assert.ok(side.length >= 26, String(side.length)); // 200 m a cada ~7 m
+  assert.ok(side.every((p) => p.scale >= 1.1 && p.scale <= 1.6));
+});
+
+test("árvores: também espalhadas pelo gramado entre os prédios, sem amontoar", () => {
+  const b = { id: "P-01", type: "predio", x: 0, z: 0, width: 40, depth: 40, rotation: 0 };
+  const far = { id: "P-02", type: "predio", x: 300, z: 300, width: 20, depth: 20, rotation: 0 };
+  const f = { buildings: [b, far], site: { surfaces: [] } };
+  const spots = treeSpots(f);
+  assert.ok(spots.length >= 15, String(spots.length));
+  for (let i = 0; i < spots.length; i++)
+    for (let j = i + 1; j < spots.length; j++) assert.ok(Math.hypot(spots[i].x - spots[j].x, spots[i].z - spots[j].z) >= TREES.scatterGap - 2.01);
+  assert.deepEqual(treeSpots(f), spots, "mesma semente, mesmas árvores");
+});
