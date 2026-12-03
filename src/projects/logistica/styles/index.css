@@ -1,0 +1,17 @@
+/* A ordem dos imports importa (cascata): mantenha numérica. */
+@import "./00-tokens.css";
+@import "./01-topbar.css";
+@import "./02-tools.css";
+@import "./03-cards.css";
+@import "./04-nav-card.css";
+@import "./05-drawer.css";
+@import "./06-kanban-modal.css";
+@import "./07-responsive.css";
+@import "./08-hold-timelapse.css";
+@import "./09-clean-screen.css";
+@import "./10-dev.css";
+@import "./11-search-memory.css";
+@import "./12-signature.css";
+@import "./13-percent.css";
+@import "./14-inventory-groups.css";
+@import "./15-site.css";
