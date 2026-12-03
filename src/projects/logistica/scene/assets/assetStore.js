@@ -55,12 +55,13 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
     texture(id) {
       return track(id, async () => {
         const p = assetPaths(id, base);
-        const [cor, normal, aspereza, ao] = await Promise.all([p.cor, p.normal, p.aspereza, p.ao].map((u) => settle(loadTexture(u))));
+        // ao.jpg fica no disco mas não é pedido: a sombra de contato vem do GTAO (evita 404 à toa)
+        const [cor, normal, aspereza] = await Promise.all([p.cor, p.normal, p.aspereza].map((u) => settle(loadTexture(u))));
         if (!cor) {
           missing.add(id);
           return null;
         }
-        return { map: prepare(cor, true), normalMap: prepare(normal, false), roughnessMap: prepare(aspereza, false), aoMap: prepare(ao, false) };
+        return { map: prepare(cor, true), normalMap: prepare(normal, false), roughnessMap: prepare(aspereza, false), aoMap: null };
       });
     },
     sky() {

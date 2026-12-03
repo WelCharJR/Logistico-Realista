@@ -29,12 +29,12 @@ test("recursos: caminhos seguem o contrato da pasta", () => {
 
 test("recursos: a mesma textura é carregada uma vez só", async () => {
   const p = assetPaths("grama", "/r/");
-  const f = fakeLoaders(new Set([p.cor, p.normal, p.aspereza, p.ao]));
+  const f = fakeLoaders(new Set([p.cor, p.normal, p.aspereza]));
   const store = createAssetStore({ base: "/r/", ...f, warn: () => {} });
   const a = store.texture("grama");
   assert.equal(store.texture("grama"), a);
   const set = await a;
-  assert.equal(f.calls.length, 4);
+  assert.equal(f.calls.length, 3, "ao.jpg não é pedido (o AO vem do GTAO)");
   assert.equal(set.map.colorSpace, THREE.SRGBColorSpace);
   assert.equal(set.normalMap.wrapS, THREE.RepeatWrapping);
 });
