@@ -3,3 +3,6 @@ dist
 .vite
 .DS_Store
 public/models/_test/
+
+# recursos baixados (npm run recursos)
+public/recursos/
