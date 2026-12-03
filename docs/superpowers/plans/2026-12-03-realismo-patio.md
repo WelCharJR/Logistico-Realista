@@ -24,7 +24,7 @@ Todos os caminhos de código abaixo são relativos a `src/projects/logistica/`, 
 - A faixa azul das fachadas continua lisa, sem textura.
 - O interior dos hangares não muda, a não ser pelo tom de cor e pela exposição compartilhados (Task 5).
 - Sem recurso nenhum, o pátio fica com o mesmo visual de hoje e um único `console.warn` lista o que faltou.
-- Meta: no máximo 16,7 ms por quadro no nível "alto". O GTAO pausa durante o arrasto.
+- Meta: no máximo 16,7 ms por quadro no nível "alto". O GTAO pausa durante o arrasto. PC do Wel: AMD Radeon RX 6750 XT (12 GB). O esperado é o automático chegar a "ultra".
 - Commits: o executor faz commit na branch dele. Push e merge são do Wel.
 - Tarefas marcadas **[OUTRA IA]** são de outra IA no PC do Wel, numa branch própria, e mexem só nos
   arquivos listados nelas. As outras tarefas nunca mexem nesses arquivos.
@@ -122,19 +122,19 @@ A escolha dos ids exatos é desta tarefa: 8 texturas, 1 céu de dia limpo com so
   - `patchWallDetail(material, set: TextureSet|null, tileM: number) -> void`
   - `createTerrainLayer(parent, { assets })`, com a mesma API de hoje e mais a promoção assíncrona.
 
-Mapeamento por tipo: `road`, `parking`, `taxiway` → asfalto; `runway` → `asfalto-pista` (na camada 0, com o próprio `TILE_M`); `pavement`, `bus_stop` → concreto; `dirt_runway` → terra; as marcações brancas e amarelas → pintura.
+Mapeamento por tipo: `road`, `parking`, `taxiway` → asfalto; `runway` → pista (`asfalto-pista`); `pavement`, `bus_stop` → concreto; `dirt_runway` → terra; as marcações brancas e amarelas → pintura.
 
 O shader de detalhe:
 - A coordenada é `worldPosition.xz / tile`, com projeção de cima.
 - A cor final é `vColor × (texel.rgb / média)`, e a média vem de `textureLod(map, uv, 12.0)`. Assim a cor de hoje continua a mesma em média.
 - A aspereza é a do material multiplicada pelo texel. A normal entra com a tangente alinhada a x e z.
-- `aTex == 3.0`, ou o conjunto nulo, ignora a textura.
+- `aTex == 4.0` (pintura), ou o conjunto nulo, ignora a textura.
 
 - [ ] **Step 1: Escrever os testes.**
-  - `terrainGeometry.test.js`: a geometria tem o atributo `aTex` (itemSize 1), com o mesmo número de vértices de `position`. Uma `road` dá 0 nos triângulos de base e 3 nas faixas. `pavement` dá 1, `dirt_runway` dá 2. A ordem dos triângulos não muda: os testes de camada que já existem continuam passando.
+  - `terrainGeometry.test.js`: a geometria tem o atributo `aTex` (itemSize 1), com o mesmo número de vértices de `position`. Uma `road` dá 0 nos triângulos de base e 4 nas faixas, e `runway` dá 3. `pavement` dá 1, `dirt_runway` dá 2. A ordem dos triângulos não muda: os testes de camada que já existem continuam passando.
   - `detailShader.test.js`: depois de `patchGroundDetail(m, [setA, null, null, null], [8, 4, 10, 12])`, `m.onBeforeCompile` existe e `m.customProgramCacheKey()` muda conforme quais conjuntos são nulos. Com todos nulos, `m.onBeforeCompile` não é definido (o material continua o de hoje).
 - [ ] **Step 2: Rodar** `npm test`. Esperado: FALHA nos testes novos.
-- [ ] **Step 3: Implementar.** `buildTerrainGeometry` grava `aTex` junto de cada triângulo (`tri(a, b, c, y, color, tex)`). `detailShader.js` exporta as funções e constantes das Interfaces. Para `asfalto-pista`, a pista usa um quarto conjunto, então `sets` tem 4 posições e a pintura passa a ser o índice 4. Nesse caso, ajuste `TERRAIN_TEX` para `{ asfalto: 0, concreto: 1, terra: 2, pista: 3, pintura: 4 }` e use esse mapa nos testes. `terrainLayer` pede os quatro conjuntos (asfalto, concreto, terra, asfalto-pista) à store e aplica o patch quando chegam (`material.needsUpdate = true`).
+- [ ] **Step 3: Implementar.** `buildTerrainGeometry` grava `aTex` junto de cada triângulo (`tri(a, b, c, y, color, tex)`). `detailShader.js` exporta as funções e constantes das Interfaces. `terrainLayer` pede os quatro conjuntos (asfalto, concreto, terra, asfalto-pista) à store e aplica o patch quando chegam (`material.needsUpdate = true`).
 - [ ] **Step 4: Rodar** `npm test`. Esperado: PASSA.
 - [ ] **Step 5: Commit** com a mensagem `feat: terreno com textura por tipo, mesma ordem de desenho`.
 
