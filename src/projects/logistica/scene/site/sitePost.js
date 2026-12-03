@@ -15,6 +15,9 @@ export class OverlayPass extends RenderPass {
   constructor(scene, camera) {
     super(scene, camera);
     this.clear = false;
+    // o último quad do pós (Output/SMAA) grava profundidade 0 na tela inteira: sem limpar, toda marca
+    // com teste de profundidade sumiria (anel de seleção, volume do arrasto, rascunho de rua)
+    this.clearDepth = true;
   }
 
   render(renderer, writeBuffer, readBuffer, ...rest) {

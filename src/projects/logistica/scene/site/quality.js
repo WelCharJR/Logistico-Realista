@@ -1,26 +1,30 @@
 // Níveis de qualidade do pátio e escolha automática pela média do tempo de quadro.
+// pixelRatio é o teto (a tela manda até ele); supersample: usa o teto mesmo em tela 1×.
 export const QUALITY = {
-  padrao: { ao: false, smaa: false, shadowMap: 4096, treeShadows: false, pixelRatio: 1 },
-  alto: { ao: true, smaa: true, shadowMap: 4096, treeShadows: false, pixelRatio: 1.5 },
-  ultra: { ao: true, smaa: true, shadowMap: 8192, treeShadows: true, pixelRatio: 2 },
+  padrao: { ao: false, smaa: false, shadowMap: 4096, treeShadows: false, pixelRatio: 2 },
+  alto: { ao: true, smaa: true, shadowMap: 4096, treeShadows: false, pixelRatio: 2 },
+  ultra: { ao: true, smaa: true, shadowMap: 8192, treeShadows: true, pixelRatio: 2, supersample: true },
 };
 export const QUALITY_ORDER = ["padrao", "alto", "ultra"];
 export const QUALITY_KEY = "logistico:qualidade";
+export const isLevel = (level) => QUALITY_ORDER.includes(level);
 const SLOW_MS = 22;
-const FAST_MS = 10;
+// quadros presos no vsync de 60 Hz (~16,7 ms) contam como rápidos: o tempo medido é o do rAF
+const FAST_MS = 18;
 const DEFAULT = { level: "alto", manual: false };
 
 export function pickLevel(level, avgMs) {
   const i = QUALITY_ORDER.indexOf(level);
   if (avgMs > SLOW_MS) return QUALITY_ORDER[Math.max(0, i - 1)];
-  if (avgMs < FAST_MS && level === "alto") return "ultra";
+  if (avgMs < FAST_MS) return QUALITY_ORDER[Math.min(QUALITY_ORDER.length - 1, i + 1)];
   return level;
 }
 
 export function readQuality(storage) {
   try {
     const v = JSON.parse(storage?.getItem(QUALITY_KEY) ?? "null");
-    if (v && QUALITY[v.level]) return { level: v.level, manual: v.manual === true };
+    // só a escolha manual vale entre aberturas; o automático recomeça do alto e mede de novo
+    if (v?.manual === true && isLevel(v.level)) return { level: v.level, manual: true };
   } catch {
     // valor estranho: volta ao automático
   }

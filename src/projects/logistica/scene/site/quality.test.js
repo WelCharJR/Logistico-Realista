@@ -10,7 +10,8 @@ const mem = (init = {}) => {
 test("qualidade: três níveis na ordem", () => {
   assert.deepEqual(QUALITY_ORDER, ["padrao", "alto", "ultra"]);
   assert.equal(QUALITY_KEY, "logistico:qualidade");
-  assert.deepEqual(QUALITY.ultra, { ao: true, smaa: true, shadowMap: 8192, treeShadows: true, pixelRatio: 2 });
+  assert.deepEqual(QUALITY.ultra, { ao: true, smaa: true, shadowMap: 8192, treeShadows: true, pixelRatio: 2, supersample: true });
+  assert.equal(QUALITY.padrao.pixelRatio, 2, "padrão = visual de hoje (até 2× em telas retina)");
   assert.equal(QUALITY.padrao.ao, false);
 });
 
@@ -20,14 +21,18 @@ test("qualidade: escolha automática pela média de quadro", () => {
   assert.equal(pickLevel("ultra", 23), "alto");
   assert.equal(pickLevel("alto", 9), "ultra");
   assert.equal(pickLevel("ultra", 9), "ultra");
-  assert.equal(pickLevel("alto", 15), "alto");
+  assert.equal(pickLevel("alto", 16.7), "ultra", "preso no vsync de 60 Hz conta como rápido");
+  assert.equal(pickLevel("padrao", 16.7), "alto", "o padrão também sobe");
+  assert.equal(pickLevel("alto", 20), "alto");
 });
 
 test("qualidade: valor salvo inválido cai no automático em alto", () => {
-  for (const v of ["lixo", '{"level":"mega"}', null]) assert.deepEqual(readQuality(mem(v === null ? {} : { [QUALITY_KEY]: v })), { level: "alto", manual: false });
+  for (const v of ["lixo", '{"level":"mega"}', '{"level":"constructor"}', '{"level":"toString","manual":true}', null]) assert.deepEqual(readQuality(mem(v === null ? {} : { [QUALITY_KEY]: v })), { level: "alto", manual: false });
   const s = mem();
   writeQuality(s, { level: "ultra", manual: true });
   assert.deepEqual(readQuality(s), { level: "ultra", manual: true });
+  writeQuality(s, { level: "padrao", manual: false });
+  assert.deepEqual(readQuality(s), { level: "alto", manual: false }, "o automático recomeça do alto a cada abertura");
   assert.deepEqual(readQuality(null), { level: "alto", manual: false });
 });
 

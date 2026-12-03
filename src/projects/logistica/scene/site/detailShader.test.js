@@ -50,3 +50,12 @@ test("detalhe de parede: triplanar com cor e aspereza; sem conjunto, nada muda",
   patchWallDetail(n, null, 4);
   assert.equal(n.onBeforeCompile, before);
 });
+
+test("detalhe do chão: o tipo do terreno vai como varying flat (sem costura de mip na divisa)", () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true });
+  patchGroundDetail(m, [set(), set()], [8, 4]);
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  m.onBeforeCompile(shader);
+  assert.match(shader.vertexShader, /flat varying float vDetailTex/);
+  assert.match(shader.fragmentShader, /flat varying float vDetailTex/);
+});

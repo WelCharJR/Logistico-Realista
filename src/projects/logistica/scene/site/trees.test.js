@@ -70,3 +70,13 @@ test("árvores: sem modelos fica a árvore simples; sombra só quando pedida", (
   assert.equal(trees.meshes()[0].castShadow, true);
   trees.dispose();
 });
+
+test("árvores: modelo com cor por vértice não fica preto (a cor por vértice é descartada numa cópia do material)", () => {
+  const model = fakeModel();
+  const original = model.children[0].material;
+  original.vertexColors = true;
+  const parts = treeParts(model);
+  const trunk = parts.find((p) => p.material.name === "tronco");
+  assert.equal(trunk.material.vertexColors, false);
+  assert.equal(original.vertexColors, true, "o material do cache não é alterado");
+});

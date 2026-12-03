@@ -75,10 +75,10 @@ export function patchGroundDetail(material, sets, tilesM, { antiTile = false } =
   material.onBeforeCompile = (shader) => {
     live.forEach((s, i) => s && bindSet(shader.uniforms, i, s, tilesM[i]));
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\n${VERTEX_HEAD}attribute float aTex;\nvarying float vDetailTex;`)
+      .replace("#include <common>", `#include <common>\n${VERTEX_HEAD}attribute float aTex;\nflat varying float vDetailTex;`)
       .replace("#include <project_vertex>", `${VERTEX_BODY}\nvDetailTex = aTex;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${VERTEX_HEAD}varying float vDetailTex;\n${uniformDecls(live)}\n${NOISE}`)
+      .replace("#include <common>", `#include <common>\n${VERTEX_HEAD}flat varying float vDetailTex;\n${uniformDecls(live)}\n${NOISE}`)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>

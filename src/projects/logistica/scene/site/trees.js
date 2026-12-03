@@ -51,10 +51,12 @@ export function treeParts(model) {
     list.push(bake(o));
     byMaterial.set(o.material, list);
   });
-  const parts = [...byMaterial].map(([material, list]) => {
+  const parts = [...byMaterial].map(([source, list]) => {
+    // bake() descarta a cor por vértice: um material que a usasse leria cor 0 (árvore preta)
+    const material = source.vertexColors ? Object.assign(source.clone(), { vertexColors: false }) : source;
     const geometry = list.length === 1 ? list[0] : mergeGeometries(list);
     if (list.length > 1) list.forEach((g) => g.dispose());
-    return { geometry, material };
+    return { geometry, material, ownMaterial: material !== source };
   });
   const box = new THREE.Box3();
   parts.forEach((p) => {
@@ -147,7 +149,11 @@ export function createTrees(parent, { assets = null } = {}) {
       clear();
       simple.geometry.dispose();
       simple.material.dispose();
-      models.flat().forEach((p) => p.geometry.dispose()); // os materiais são do modelo (cache da store)
+      // os materiais são do modelo (cache da store), menos as cópias feitas aqui
+      models.flat().forEach((p) => {
+        p.geometry.dispose();
+        if (p.ownMaterial) p.material.dispose();
+      });
     },
   };
 }

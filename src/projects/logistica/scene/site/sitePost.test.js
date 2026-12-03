@@ -67,10 +67,12 @@ test("pós: a passada de sobreposição não redesenha o fundo do céu por cima 
     getRenderTarget: () => null,
     setRenderTarget: () => {},
     clear: () => {},
-    clearDepth: () => {},
+    cleared: 0,
+    clearDepth() { this.cleared++; },
     render: (s) => (seen = s.background),
   };
   pass.render(renderer, null, {});
   assert.equal(seen, null);
   assert.equal(scene.background, bg, "o fundo volta depois");
+  assert.equal(renderer.cleared, 1, "limpa a profundidade: o último quad do pós grava profundidade 0 na tela");
 });

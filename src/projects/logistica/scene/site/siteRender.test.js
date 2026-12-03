@@ -8,9 +8,9 @@ const mem = (init = {}) => {
   const m = new Map(Object.entries(init));
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
 };
-function setup({ stored, dragging = false } = {}) {
+function setup({ stored, dragging = false, maxTex = 16384 } = {}) {
   const sun = new THREE.DirectionalLight();
-  const renderer = { ratio: 1, setPixelRatio(r) { this.ratio = r; }, getSize: (v) => v.set(800, 600) };
+  const renderer = { ratio: 1, capabilities: { maxTextureSize: maxTex }, setPixelRatio(r) { this.ratio = r; }, getSize: (v) => v.set(800, 600) };
   const stage = { renderer, lights: { sun }, resize: () => {} };
   const calls = { level: [], paused: [], render: 0, size: 0, trees: [] };
   const post = {
@@ -21,10 +21,11 @@ function setup({ stored, dragging = false } = {}) {
     setPixelRatio: () => {},
     dispose: () => (calls.disposed = true),
   };
-  const layer = { isDragging: () => dragging, setTreeShadows: (v) => calls.trees.push(v) };
+  let resolveReady;
+  const layer = { isDragging: () => dragging, setTreeShadows: (v) => calls.trees.push(v), ready: new Promise((r) => (resolveReady = r)) };
   const storage = mem(stored ? { [QUALITY_KEY]: stored } : {});
   const r = createSiteRender(stage, layer, { post, storage, meter: { windowMs: 100, skip: 0 } });
-  return { r, stage, calls, storage, renderer, sun, setDrag: (v) => (dragging = v) };
+  return { r, stage, calls, storage, renderer, sun, setDrag: (v) => (dragging = v), ready: async () => { resolveReady(); await layer.ready; } };
 }
 
 test("render: abre no nível salvo e aplica pixelRatio, sombra e árvores", () => {
@@ -36,18 +37,49 @@ test("render: abre no nível salvo e aplica pixelRatio, sombra e árvores", () =
   assert.equal(calls.level.at(-1), "ultra");
 });
 
-test("render: automático sobe para ultra quando o quadro é rápido e grava", () => {
-  const { r, stage, storage } = setup();
+test("render: automático só mede depois dos recursos, sobe para ultra e não grava o nível", async () => {
+  const { r, stage, storage, ready } = setup();
   const seen = [];
   stage.onQuality((q) => seen.push(q.level));
   for (let i = 0; i < 20; i++) r.frame(8);
+  assert.equal(stage.quality.level, "alto", "antes dos recursos, nada muda");
+  await ready();
+  for (let i = 0; i < 20; i++) r.frame(8);
   assert.equal(stage.quality.level, "ultra");
-  assert.deepEqual(JSON.parse(storage.getItem(QUALITY_KEY)), { level: "ultra", manual: false });
+  assert.equal(storage.getItem(QUALITY_KEY), null, "escolha automática não é gravada");
   assert.deepEqual(seen, ["ultra"]);
 });
 
-test("render: escolha manual não é trocada pelo automático", () => {
-  const { r, stage } = setup({ stored: JSON.stringify({ level: "padrao", manual: true }) });
+test("render: depois de descer por lentidão, o automático não volta a subir nesta abertura", async () => {
+  const { r, stage, ready } = setup();
+  await ready();
+  for (let i = 0; i < 10; i++) r.frame(30);
+  assert.equal(stage.quality.level, "padrao");
+  for (let i = 0; i < 40; i++) r.frame(16);
+  assert.equal(stage.quality.level, "padrao");
+});
+
+test("render: pixelRatio respeita a tela; só o ultra faz supersampling", () => {
+  globalThis.devicePixelRatio = 1;
+  const a = setup({ stored: JSON.stringify({ level: "alto", manual: true }) });
+  assert.equal(a.renderer.ratio, 1);
+  globalThis.devicePixelRatio = 2;
+  const b = setup({ stored: JSON.stringify({ level: "padrao", manual: true }) });
+  assert.equal(b.renderer.ratio, 2);
+  globalThis.devicePixelRatio = 1;
+  const c = setup({ stored: JSON.stringify({ level: "ultra", manual: true }) });
+  assert.equal(c.renderer.ratio, 2);
+  delete globalThis.devicePixelRatio;
+});
+
+test("render: mapa de sombra limitado ao que a placa aceita", () => {
+  const { sun } = setup({ stored: JSON.stringify({ level: "ultra", manual: true }), maxTex: 4096 });
+  assert.equal(sun.shadow.mapSize.x, 4096);
+});
+
+test("render: escolha manual não é trocada pelo automático", async () => {
+  const { r, stage, ready } = setup({ stored: JSON.stringify({ level: "padrao", manual: true }) });
+  await ready();
   for (let i = 0; i < 20; i++) r.frame(5);
   assert.equal(stage.quality.level, "padrao");
   stage.setQuality("auto");
