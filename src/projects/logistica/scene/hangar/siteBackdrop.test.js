@@ -77,3 +77,17 @@ test("sync reposiciona quando o ativo muda de pose; pick ignora o ativo e respei
   scene.remove(wall);
   site.dispose();
 });
+
+test("pátio em volta do hangar: mesma grama, terreno, prédios e árvores do pátio (recursos e vento)", async () => {
+  const texStore = { texture: () => Promise.resolve({ map: new THREE.Texture(), normalMap: null, roughnessMap: null, aoMap: null }), trees: () => Promise.resolve([]) };
+  const scene = new THREE.Scene();
+  const site = createSiteBackdrop(scene, twoHangars(), "H-01", { assets: texStore });
+  await site.layer.ready;
+  const grass = site.layer.root.children.find((o) => o.userData.ground);
+  assert.match(grass.material.customProgramCacheKey(), /ground:1:1/, "grama texturizada, como no pátio");
+  const tree = site.layer.root.children.find((o) => o.isInstancedMesh && o.name === "trees");
+  const t0 = tree ? tree.material.customProgramCacheKey() : "";
+  assert.match(t0, /tree-wind/, "árvores com vento");
+  site.update(new THREE.PerspectiveCamera(), 800, 0.1);
+  site.dispose();
+});

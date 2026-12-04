@@ -8,6 +8,7 @@ import { CONTENTS_LAYER } from "./binModel.js";
 import { COLORS } from "../core/theme.js";
 import { createDayNight } from "../core/dayNight.js";
 import { createSiteBackdrop } from "./siteBackdrop.js";
+import { getAssetStore } from "../assets/assetStore.js";
 import { HALL_DEFAULT, hallBounds } from "../../domain/hangar/hallSize.js";
 
 export const DEFAULT_VIEW = { x: 1, z: -7, radius: 52, angle: 0.63 };
@@ -89,10 +90,12 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
   gridLayer.visible = showGrid;
   const layers = { structure: structureLayer, grid: gridLayer };
   const hall = buildHall(scene, structureLayer, bounds, { ground: !siteOpts });
-  const makeSite = () => (stage.site = createSiteBackdrop(scene, siteOpts.getFactory?.() ?? siteOpts.factory, siteOpts.activeId));
   const hasMatchMedia = typeof window.matchMedia === "function";
   const media = (query) => hasMatchMedia && window.matchMedia(query).matches;
   const reducedMotion = media("(prefers-reduced-motion: reduce)");
+  // as texturas já estão no cache (o pátio as carregou); sobem para esta placa sem travar a entrada
+  const makeSite = () =>
+    (stage.site = createSiteBackdrop(scene, siteOpts.getFactory?.() ?? siteOpts.factory, siteOpts.activeId, { assets: getAssetStore(), reducedMotion }));
   const makeProps = () => {
     stage.props = buildProps(scene, { reducedMotion, bounds });
     structureLayer.add(stage.props.group); // enfeites somem junto com a estrutura

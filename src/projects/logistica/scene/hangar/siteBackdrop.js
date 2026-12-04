@@ -18,11 +18,13 @@ const shown = (o) => {
   return true;
 };
 
-export function createSiteBackdrop(scene, factory, activeId) {
+// assets / reducedMotion: os mesmos do pátio (texturas, árvores de verdade, vento), para a vista de
+// fora do hangar não voltar ao visual antigo. O céu do hangar continua o dele (o dia e noite mexe nele).
+export function createSiteBackdrop(scene, factory, activeId, { assets = null, reducedMotion = false } = {}) {
   const root = new THREE.Group();
   root.name = "site-backdrop";
   scene.add(root);
-  const layer = createSiteLayer(root, factory);
+  const layer = createSiteLayer(root, factory, { assets, reducedMotion });
   layer.setHidden(activeId, true);
   const place = (f) => {
     const active = f.buildings.find((b) => b.id === activeId);
@@ -46,7 +48,7 @@ export function createSiteBackdrop(scene, factory, activeId) {
       while (o && o.userData.buildingId === undefined && o.parent) o = o.parent;
       return o?.userData.buildingId ?? null;
     },
-    update: (camera, viewportHeight) => layer.update(camera, viewportHeight),
+    update: (camera, viewportHeight, dt = 0) => layer.update(camera, viewportHeight, dt),
     dispose() {
       layer.dispose();
       scene.remove(root);

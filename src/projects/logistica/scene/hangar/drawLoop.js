@@ -85,7 +85,8 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search }, { 
       label.sprite.scale.set(3.2 * s, 0.9 * s, 1);
       label.material.opacity = pop;
     }
-    const damping = 1 - Math.exp(-ORBIT.damping * timer.getDelta());
+    const frameDt = Math.min(0.1, timer.getDelta());
+    const damping = 1 - Math.exp(-ORBIT.damping * frameDt);
     if (controls.flight) {
       const view = flightAt(controls.flight, time);
       controls.target.set(view.x, view.y, view.z);
@@ -110,7 +111,7 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search }, { 
     search.updateGlows(time);
     search.updateOcclusion(damping);
     hall.update(camera, damping);
-    stage.site?.update(camera, renderer.domElement.clientHeight); // selos do pátio: tamanho fixo e somem de longe
+    stage.site?.update(camera, renderer.domElement.clientHeight, frameDt); // selos (tamanho fixo, somem de longe) e vento nas árvores
     pins.update(time, marksRef?.current || noMarks, camera);
     const nav = navRef?.current;
     if (nav) {
