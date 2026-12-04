@@ -1,0 +1,104 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { createDrawerView, drawerFocus, DRAWER } from "./drawerView.js";
+import { buildCabinet } from "./buildCabinet.js";
+import { emptyCabinet } from "../../domain/tools/cabinet.js";
+
+const NOW = Date.parse("2026-12-04T12:00:00Z");
+const tool = (id, extra = {}) => ({ id, type: "chave-mandril", size: "unica", code: "FER-" + id, name: "Chave", out: null, ...extra });
+
+// Modelos falsos: um cubo compartilhado por tipo; conta quantas vezes foi pedido.
+function fakeModels() {
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const calls = [];
+  return { calls, geo, get: async (type) => (calls.push(type), new THREE.Mesh(geo, new THREE.MeshBasicMaterial())) };
+}
+
+function setup() {
+  const scene = new THREE.Scene();
+  const cabinet = emptyCabinet("G-01", "Linha 3");
+  cabinet.drawers[0].tools = [tool("1-01"), tool("1-02", { out: { who: "J. Silva", since: "2026-12-02T00:00:00Z" } }), tool("1-03")];
+  const group = buildCabinet(cabinet);
+  scene.add(group);
+  const models = fakeModels();
+  const view = createDrawerView({ scene }, { models, reducedMotion: true, now: () => NOW });
+  return { scene, cabinet, group, models, view };
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const toolsIn = (drawer) => {
+  const found = [];
+  drawer.traverse((o) => o.userData.toolModel && found.push(o.userData.toolId));
+  return found;
+};
+
+test("abrir: modelos só das ferramentas presentes; a que está fora deixa o recorte vazio", async () => {
+  const { cabinet, group, models, view } = setup();
+  assert.equal(models.calls.length, 0, "nada carrega antes de abrir");
+  view.open(group, cabinet, "1");
+  await settle();
+  const drawer = group.userData.drawers[0];
+  assert.deepEqual(toolsIn(drawer).sort(), ["1-01", "1-03"]);
+  assert.equal(drawer.position.z, drawer.userData.closedZ + DRAWER.slide, "movimento reduzido: aberta na hora");
+  assert.equal(view.openId(), "G-01/1");
+});
+
+test("fechar: descarta espuma e etiquetas e devolve a gaveta; os modelos compartilhados ficam", async () => {
+  const { cabinet, group, models, view } = setup();
+  view.open(group, cabinet, "1");
+  await settle();
+  const created = [];
+  group.userData.drawers[0].traverse((o) => o.userData.drawerContent && o.traverse((c) => c.geometry && c.geometry !== models.geo && created.push(c.geometry)));
+  assert.ok(created.length > 0);
+  let disposed = 0;
+  created.forEach((g) => g.addEventListener("dispose", () => disposed++));
+  view.close();
+  assert.equal(disposed, created.length);
+  const drawer = group.userData.drawers[0];
+  assert.equal(drawer.position.z, drawer.userData.closedZ);
+  assert.equal(toolsIn(drawer).length, 0);
+  assert.equal(view.openId(), null);
+});
+
+test("abrir e fechar 50 vezes não acumula objetos", async () => {
+  const { scene, cabinet, group, view } = setup();
+  const count = () => {
+    let n = 0;
+    scene.traverse(() => n++);
+    return n;
+  };
+  const before = count();
+  for (let i = 0; i < 50; i++) {
+    view.open(group, cabinet, String((i % 7) + 1));
+    if (i % 2) await settle();
+    view.close();
+  }
+  await settle();
+  assert.equal(count(), before);
+});
+
+test("clicar numa ferramenta (ou no recorte vazio) devolve o id dela", async () => {
+  const { cabinet, group, view } = setup();
+  view.open(group, cabinet, "1");
+  await settle();
+  group.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(0, 5, 0), new THREE.Vector3(0, -1, 0));
+  const ids = [];
+  group.userData.drawers[0].traverse((o) => o.userData.toolId && o.userData.hole && ids.push(o));
+  for (const hole of ids) {
+    const p = hole.getWorldPosition(new THREE.Vector3());
+    ray.set(new THREE.Vector3(p.x, 5, p.z), new THREE.Vector3(0, -1, 0));
+    assert.equal(view.pick(ray), hole.userData.toolId);
+  }
+  assert.equal(ids.length, 3);
+});
+
+test("vista da gaveta: câmera de frente para o gaveteiro, perto e na altura da gaveta", () => {
+  const v = drawerFocus({ x: 10, z: 5, rotation: 90 }, { x: 10.7, y: 0.9, z: 5 });
+  assert.ok(Math.abs(v.angle - Math.PI / 2) < 1e-9);
+  assert.equal(v.y, 0.9);
+  assert.ok(v.radius > 0.8 && v.radius < 2.5);
+  assert.ok(Math.abs(v.x - 10.7) < 0.01, "deslocada para a direita da gaveta (vista de frente)");
+  assert.ok(v.z < 5, "direita de quem olha de +x é -z");
+});

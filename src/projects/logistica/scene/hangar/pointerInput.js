@@ -87,17 +87,20 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
     if (hits.length) {
       const hitObject = hits[0].object;
       let slotOwner = null,
-        drawerOwner = null;
+        drawerOwner = null,
+        toolOwner = null;
       let o = hitObject;
       while (o.parent && !o.userData.id) {
         if (o.userData.slotId) slotOwner = o;
         if (o.userData.drawerId) drawerOwner = o;
+        if (o.userData.toolId && !toolOwner) toolOwner = o;
         o = o.parent;
       }
       // estantes e gaveteiros se arrastam; áreas e caminhos não (a área tem o próprio arrasto)
-      if (!viewOnlyRef.current && (!o.userData.kind || o.userData.kind === "cabinet")) drag.begin(o);
+      // com uma gaveta aberta o gaveteiro não sai do lugar (o clique é na gaveta ou na ferramenta)
+      if (!viewOnlyRef.current && (!o.userData.kind || (o.userData.kind === "cabinet" && !state.drawerOpen))) drag.begin(o);
       else controls.dragging = null;
-      if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId };
+      if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
       // Área já selecionada: arrastar move a área (a primeira vez só seleciona, para não atrapalhar a câmera).
       if (!viewOnlyRef.current && o.userData.kind === "area" && selectedRef?.current === o.userData.id && raycaster.ray.intersectPlane(plane, hit)) {
         controls.draggingArea = { id: o.userData.id, root: o, start: snapPoint(hit.x, hit.z), dx: 0, dz: 0 };
@@ -213,7 +216,7 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
     if (clickStart && !activePointers.size && Math.hypot(e.clientX - clickStart.x, e.clientY - clickStart.y) < 6) {
       const bin = clickStart.bin;
       hoverFx.open(bin && bin !== hoverFx.opened() ? bin : null, performance.now());
-      if (clickStart.drawer) deps.onOpenDrawerRef?.current?.(clickStart.drawer.cabinetId, clickStart.drawer.drawerId);
+      if (clickStart.drawer) deps.onOpenDrawerRef?.current?.(clickStart.drawer.cabinetId, clickStart.drawer.drawerId, clickStart.drawer.toolId);
     }
     clickStart = null;
     if (activePointers.size) { controls.down = true; return; }

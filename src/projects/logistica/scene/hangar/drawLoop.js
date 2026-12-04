@@ -10,7 +10,7 @@ import { pointAlong } from "../nav/route.js";
 
 // O quadro: anima tudo na ordem certa e desenha. Devolve draw(time) (com draw.dispose()).
 // arriveRef: vista de chegada pedida pelo voo de entrada (consumida no quadro seguinte).
-export function createDrawLoop(stage, { drawn, intro, rig, picking, search }, { openSlotRef, marksRef, navRef, dayModeRef, overlayRef, arriveRef }) {
+export function createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, { openSlotRef, marksRef, navRef, dayModeRef, overlayRef, arriveRef }) {
   const { scene, camera, renderer, hall, dayNight, kanbanMeshes, racks, lifts, reducedMotion } = stage;
   const { controls } = rig;
   const { hoverFx, updateLabel, label } = picking;
@@ -111,6 +111,7 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search }, { 
     search.updateGlows(time);
     search.updateOcclusion(damping);
     hall.update(camera, damping);
+    drawer?.update(frameDt); // gaveta deslizando
     stage.site?.update(camera, renderer.domElement.clientHeight, frameDt); // selos (tamanho fixo, somem de longe) e vento nas árvores
     pins.update(time, marksRef?.current || noMarks, camera);
     const nav = navRef?.current;

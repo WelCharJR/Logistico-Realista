@@ -11,6 +11,7 @@ import { createPicking } from "./picking.js";
 import { attachPointerInput } from "./pointerInput.js";
 import { createSearchFocus } from "./searchFocus.js";
 import { createCabinetLayer } from "./cabinetLayer.js";
+import { createDrawerControl } from "./drawerControl.js";
 import { createDrawLoop } from "./drawLoop.js";
 import { entryView } from "../site/flyIn.js";
 import { createWarmup } from "./warmup.js";
@@ -28,6 +29,8 @@ export function useHangarScene({
   layout,
   kanbanPositions,
   selectedId = null,
+  openDrawer = null, // { cabinetId, drawerId } da gaveta aberta
+  selectedToolId = null,
   showStructure,
   showGrid,
   factory = null, // fábrica inteira: o pátio aparece em volta do hangar ativo (activeId)
@@ -79,7 +82,19 @@ export function useHangarScene({
   const cabinetsKey = JSON.stringify(layout.cabinets || []);
   useEffect(() => {
     sceneApiRef.current?.syncCabinets(layoutRef.current.cabinets);
+    sceneApiRef.current?.drawer.sync(openRef.current, { refresh: true }); // conteúdo da gaveta aberta mudou
   }, [cabinetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openRef = useRef(openDrawer);
+  openRef.current = openDrawer;
+  const selectedToolRef = useRef(selectedToolId);
+  selectedToolRef.current = selectedToolId;
+  useEffect(() => {
+    sceneApiRef.current?.drawer.sync(openDrawer);
+    sceneApiRef.current?.drawer.highlight(selectedToolRef.current);
+  }, [openDrawer?.cabinetId, openDrawer?.drawerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    sceneApiRef.current?.drawer.highlight(selectedToolId);
+  }, [selectedToolId, cabinetsKey]);
   // Área selecionada: linhas de abastecimento dos kanbans que têm os materiais dela.
   useEffect(() => {
     sceneApiRef.current?.showSupply(selectedId);
@@ -145,7 +160,13 @@ export function useHangarScene({
     const { controls } = rig;
     const cabinets = createCabinetLayer(stage);
     cabinets.sync(layoutRef.current.cabinets);
+    const drawer = createDrawerControl(stage, { focusRef: refs.focusRef, rig, layoutRef });
+    if (openRef.current) {
+      drawer.sync(openRef.current); // cena refeita com uma gaveta aberta
+      drawer.highlight(selectedToolRef.current);
+    }
     sceneApiRef.current = {
+      drawer,
       syncCabinets: (list) => cabinets.sync(list, { skip: controls.dragKind === "cabinet" ? controls.dragging : null }),
       showSupply: drawn.showSupply,
       syncDrawn,
@@ -163,7 +184,7 @@ export function useHangarScene({
     const { hoverFx } = picking;
     const detach = attachPointerInput(stage, { rig, picking }, deps);
     const search = createSearchFocus(stage, { rig, picking }, deps);
-    const draw = createDrawLoop(stage, { drawn, intro, rig, picking, search }, deps);
+    const draw = createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, deps);
     if (stage.perf) Object.assign(stage.perf, { mountMs: performance.now() - mountStart, mountEnd: performance.now(), rendererMs: stage.rendererMs });
     // Sem voo escondido para esconder a montagem (refeita na mesma tela, movimento reduzido, link
     // direto, duplo clique noutro prédio visto de dentro): tudo de uma vez, como antes.
@@ -237,6 +258,7 @@ export function useHangarScene({
       stage.dayNight.dispose();
       stage.dragFx.dispose();
       search.dispose();
+      drawer.dispose();
       cabinets.dispose();
       racks.forEach((g) => {
         setRackOpacity(g, 1);
