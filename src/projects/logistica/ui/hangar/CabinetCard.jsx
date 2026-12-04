@@ -1,0 +1,109 @@
+import { ChevronLeft, ChevronRight, Plus, RotateCcw, RotateCw, Trash2, Wrench, X } from "lucide-react";
+import { useState } from "react";
+import { TOOL_TYPES } from "../../domain/tools/toolTypes.js";
+import { drawerSummary, toolBadge } from "./toolBadge.js";
+import ToolEditor, { NewToolForm } from "./ToolEditor.jsx";
+
+const DEPTH = { rasa: "rasa", funda: "funda" };
+
+// Cartão do gaveteiro (vista B): lista de gavetas; com uma gaveta aberta, a lista das ferramentas
+// dela (código, nome, estado) e o editor da ferramenta escolhida. cab = o que useCabinet devolve.
+export default function CabinetCard({ cab, viewOnly, onClose }) {
+  const { cabinet, openDrawer, toolId } = cab;
+  const [adding, setAdding] = useState(false);
+  const now = Date.now();
+  const drawer = openDrawer && cabinet.drawers.find((d) => d.id === openDrawer.drawerId);
+  const tool = drawer?.tools.find((t) => t.id === toolId);
+  return (
+    <aside className="log-card log-detail-card log-cabinet-card">
+      <header>
+        <div>
+          <span className="log-eyebrow">
+            Gaveteiro <span className="log-code">{cabinet.id}</span>
+          </span>
+          {viewOnly ? (
+            <h3>{cabinet.name}</h3>
+          ) : (
+            <input className="log-title-input" maxLength={80} value={cabinet.name} onChange={(e) => cab.rename(e.target.value)} aria-label="Nome do gaveteiro" />
+          )}
+        </div>
+        <button className="log-close" onClick={onClose} aria-label="Fechar gaveteiro">
+          <X size={16} />
+        </button>
+      </header>
+      {!drawer ? (
+        <>
+          <ol className="log-drawer-list">
+            {cabinet.drawers.map((d) => {
+              const problem = d.tools.some((t) => toolBadge(t, now).tone !== "green");
+              return (
+                <li key={d.id}>
+                  <button onClick={() => cab.openDrawerById(d.id)}>
+                    <b>Gaveta {d.id}</b>
+                    <small>
+                      {DEPTH[d.depth]} · {drawerSummary(d, now)}
+                    </small>
+                    {problem && <span className="log-drawer-dot" aria-label="tem ferramenta fora ou a calibrar" />}
+                    <ChevronRight size={16} />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {!viewOnly && (
+            <div className="log-cabinet-actions">
+              <button className="log-btn" onClick={() => cab.rotate(-15)} title="Girar 15° para a esquerda">
+                <RotateCcw size={15} />
+              </button>
+              <button className="log-btn" onClick={() => cab.rotate(15)} title="Girar 15° para a direita">
+                <RotateCw size={15} />
+              </button>
+              <button className="log-btn danger" onClick={cab.remove}>
+                <Trash2 size={15} /> Remover
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="log-drawer-head">
+            <button className="log-btn" onClick={cab.closeDrawer} title="Fechar a gaveta (Esc)">
+              <ChevronLeft size={15} /> Gavetas
+            </button>
+            <span>
+              <b>Gaveta {drawer.id}</b> <small>{DEPTH[drawer.depth]} · {drawerSummary(drawer, now)}</small>
+            </span>
+          </div>
+          <ul className="log-tool-list">
+            {drawer.tools.map((t) => {
+              const badge = toolBadge(t, now);
+              return (
+                <li key={t.id}>
+                  <button className={"tone-" + badge.tone + (t.id === toolId ? " selected" : "")} onClick={() => cab.setToolId(t.id === toolId ? null : t.id)}>
+                    <Wrench size={15} />
+                    <span>
+                      <b>
+                        <span className="log-code">{t.code || t.id}</span> {t.name || TOOL_TYPES[t.type]?.label || t.type}
+                      </b>
+                      <span className="log-stock-badge">{badge.label}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            {!drawer.tools.length && <small className="log-empty">Gaveta vazia.</small>}
+          </ul>
+          {tool && <ToolEditor tool={tool} viewOnly={viewOnly} cab={cab} now={now} />}
+          {!viewOnly &&
+            (adding ? (
+              <NewToolForm onAdd={(t) => cab.addTool(t) && setAdding(false)} onCancel={() => setAdding(false)} />
+            ) : (
+              <button className="log-btn primary" onClick={() => setAdding(true)}>
+                <Plus size={15} /> Ferramenta
+              </button>
+            ))}
+        </>
+      )}
+    </aside>
+  );
+}

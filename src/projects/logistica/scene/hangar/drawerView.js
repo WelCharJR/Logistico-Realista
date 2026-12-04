@@ -16,7 +16,7 @@ export const DRAWER = { slide: 0.56, seconds: 0.6, interiorZ: -0.27, cut: 0.7 };
 export function drawerFocus(cabinet, point) {
   const angle = THREE.MathUtils.degToRad(cabinet.rotation || 0);
   const right = { x: Math.cos(angle), z: -Math.sin(angle) };
-  return { x: point.x + right.x * 0.35, z: point.z + right.z * 0.35, y: point.y, angle, radius: 1.25 };
+  return { x: point.x + right.x * 0.45, z: point.z + right.z * 0.45, y: point.y, angle, radius: 2.0 };
 }
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);

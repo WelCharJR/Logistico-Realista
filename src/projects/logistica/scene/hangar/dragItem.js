@@ -16,6 +16,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       controls.dragKind = o.userData.kind === "cabinet" ? "cabinet" : "kanban";
       controls.lastValid = { x: o.position.x, z: o.position.z };
       controls.blocked = null;
+      controls.dragMoved = false;
     },
     // point: posição do mouse no chão, já na malha
     move(point) {
@@ -24,6 +25,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
         m = meshOf(),
         current = layoutRef.current;
       if (!m) return;
+      controls.dragMoved = true;
       const others = [...current.kanbans, ...(current.cabinets || [])].filter((k) => k.id !== id);
       const p = alignTo(point, others);
       m.position.x = p.x;
@@ -43,7 +45,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       controls.dragging = null;
       controls.dragKind = null;
       dragFx.hide();
-      if (!m) return;
+      if (!m || !controls.dragMoved) return; // só clicou: nada mudou de lugar
       const back = controls.blocked && controls.lastValid;
       const slide = back && kind === "kanban" ? { from: { x: m.position.x, z: m.position.z }, to: { ...controls.lastValid } } : null;
       if (back) {

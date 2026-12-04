@@ -131,6 +131,8 @@ export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack
         searchResults={search.searchResults}
         searchGroups={search.searchGroups}
         onPickResult={search.pickResult}
+        toolResults={search.toolResults}
+        onPickTool={search.pickTool}
         recent={search.searchMemory.recent}
         favs={search.searchMemory.favs}
         onToggleFav={search.toggleFav}

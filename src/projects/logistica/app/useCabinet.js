@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from "react";
+import * as edits from "../domain/tools/cabinetEdits.js";
+
+const WHY = { alta: "Não cabe: ferramenta alta demais para gaveta rasa.", cheia: "Não cabe: gaveta cheia." };
+
+// Gaveteiro selecionado, gaveta aberta e ferramenta destacada, e as edições (adicionar, editar,
+// saída/devolução, calibração). selected é o id selecionado na tela (kanban, área ou gaveteiro).
+// openTool({ cabinetId, drawerId, toolId }): abre a gaveta e destaca a ferramenta (busca).
+export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice }) {
+  const [openDrawer, setOpenDrawer] = useState(null); // { cabinetId, drawerId }
+  const [toolId, setToolId] = useState(null);
+  const cabinet = (layout.cabinets || []).find((c) => c.id === selected) || null;
+
+  // selecionou outra coisa (ou o gaveteiro sumiu): fecha a gaveta
+  useEffect(() => {
+    if (openDrawer && (!cabinet || cabinet.id !== openDrawer.cabinetId)) {
+      setOpenDrawer(null);
+      setToolId(null);
+    }
+  }, [cabinet?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const open = (cabinetId, drawerId, tool = null) => {
+    setSelected(cabinetId);
+    setOpenDrawer({ cabinetId, drawerId });
+    setToolId(tool);
+  };
+  const close = () => {
+    setOpenDrawer(null);
+    setToolId(null);
+  };
+  // clique no 3D: na gaveta aberta escolhe a ferramenta; noutra gaveta, abre essa
+  const onOpenDrawerRef = useRef(null);
+  onOpenDrawerRef.current = (cabinetId, drawerId, tool) => {
+    if (openDrawer?.cabinetId === cabinetId && openDrawer.drawerId === drawerId) return tool && setToolId(tool);
+    open(cabinetId, drawerId, null);
+  };
+  // Esc fecha a gaveta
+  useEffect(() => {
+    if (!openDrawer) return;
+    const onKey = (e) => e.key === "Escape" && !e.target.closest?.("input, select, textarea") && close();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openDrawer]);
+
+  const edit = (fn) => !viewOnly && setLayout((prev) => fn(prev));
+  // edições que podem ser recusadas: confere no layout atual e avisa o motivo
+  const tryEdit = (run) => {
+    if (viewOnly) return false;
+    const r = run(layout);
+    if (r.error) return setNotice(WHY[r.error]), false;
+    setLayout(() => r.layout);
+    return r;
+  };
+  const ids = () => [openDrawer?.cabinetId, toolId];
+
+  return {
+    cabinet,
+    openDrawer,
+    toolId,
+    setToolId,
+    onOpenDrawerRef,
+    openTool: ({ cabinetId, drawerId, toolId: t }) => open(cabinetId, drawerId, t),
+    openDrawerById: (drawerId) => cabinet && open(cabinet.id, drawerId, null),
+    closeDrawer: close,
+    add: () => {
+      if (viewOnly) return;
+      const name = window.prompt("Nome do gaveteiro (deixe vazio para usar o nome genérico):", "");
+      if (name === null) return;
+      const r = edits.addCabinet(layout, name);
+      setLayout(() => r.layout);
+      setSelected(r.id);
+      setNotice("Gaveteiro adicionado. Arraste-o para o local desejado.");
+    },
+    rename: (name) => cabinet && edit((l) => edits.renameCabinet(l, cabinet.id, name)),
+    rotate: (delta) => cabinet && edit((l) => edits.rotateCabinet(l, cabinet.id, delta)),
+    remove: () => {
+      if (!cabinet || viewOnly || !window.confirm(`Remover o gaveteiro ${cabinet.id} e todas as ferramentas dele?`)) return;
+      close();
+      setSelected(null);
+      edit((l) => edits.removeCabinet(l, cabinet.id));
+    },
+    addTool: (tool) => {
+      const r = tryEdit((l) => edits.addTool(l, openDrawer.cabinetId, openDrawer.drawerId, tool));
+      if (r) setToolId(r.toolId);
+      return Boolean(r);
+    },
+    updateTool: (patch) => tryEdit((l) => edits.updateTool(l, ...ids(), patch)),
+    removeTool: () => {
+      edit((l) => edits.removeTool(l, ...ids()));
+      setToolId(null);
+    },
+    checkOut: (who) => edit((l) => edits.checkOut(l, ...ids(), who, Date.now())),
+    checkIn: () => edit((l) => edits.checkIn(l, ...ids())),
+    calibrate: () => edit((l) => edits.calibrate(l, ...ids(), Date.now())),
+  };
+}

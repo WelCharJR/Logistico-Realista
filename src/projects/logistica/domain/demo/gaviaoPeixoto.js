@@ -25,10 +25,10 @@ const surfaceCenter = (s) =>
 // Conteúdo do hangar: kanbans de exemplo junto do fundo (quando a linha tem `examples`), sem áreas nem caminhos.
 const hallContent = ({ width, depth, height, examples }, now) => {
   const kanbans = examples ? exampleKanbans({ width, depth }, examples, now) : [];
-  const front = Math.max(0, ...kanbans.map((kanban) => Number(kanban.z) || 0));
+  const front = kanbans.length ? Math.max(...kanbans.map((kanban) => Number(kanban.z) || 0)) : 0;
   return {
     kanbans,
-    cabinets: examples ? exampleCabinets(now).map((cabinet) => ({ ...cabinet, z: front + 1.5 })) : [],
+    cabinets: examples ? exampleCabinets(now).map((cabinet) => ({ ...cabinet, z: front + 2.2 })) : [], // na frente da fileira de estantes
     areas: [],
     paths: [],
     hall: { width, depth, height },

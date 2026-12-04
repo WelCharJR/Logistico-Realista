@@ -1,6 +1,7 @@
-import { Clock, Package, PackageCheck, PackageX, CircleHelp, Search, Star, TriangleAlert, X } from "lucide-react";
+import { Wrench, Clock, Package, PackageCheck, PackageX, CircleHelp, Search, Star, TriangleAlert, X } from "lucide-react";
 import { STATUS, checkedText, countStatus } from "../../domain/stock/stock.js";
 import { spreadByHangar } from "../../domain/search/searchFactory.js";
+import { toolBadge } from "../hangar/toolBadge.js";
 
 const STATUS_ICON = { full: PackageCheck, ok: PackageCheck, low: TriangleAlert, out: PackageX, unknown: CircleHelp };
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
@@ -16,7 +17,7 @@ function stockDetail({ stock, unit }) {
 // Busca de material da barra de cima: campo, favoritos, buscas recentes e resultados
 // ("H-02 · K-01" + código; onPickResult(kanban, slot, buildingId)).
 // disabled: o campo fica desligado com o placeholder dado.
-export default function SearchBox({ query, onQuery, searchResults, searchGroups = [], onPickResult, recent = [], favs = [], onToggleFav = () => {}, disabled = false, placeholder = "Buscar material por código ou descrição…" }) {
+export default function SearchBox({ query, onQuery, searchResults, searchGroups = [], onPickResult, toolResults = [], onPickTool = () => {}, recent = [], favs = [], onToggleFav = () => {}, disabled = false, placeholder = "Buscar material por código ou descrição…" }) {
   const fav = favs.includes(query.trim().toUpperCase());
   if (disabled)
     return (
@@ -36,6 +37,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
           if (e.key === "Escape") onQuery("");
           // Enter: vai direto para o primeiro resultado
           if (e.key === "Enter" && searchGroups[0]) onPickResult(searchGroups[0].kanban, searchGroups[0].slot, searchGroups[0].buildingId);
+          else if (e.key === "Enter" && toolResults[0]) onPickTool(toolResults[0]);
         }}
         placeholder={placeholder}
         aria-label="Localizar material"
@@ -111,8 +113,29 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
               );
             })
           ) : (
-            <small className="log-empty">Nenhum material encontrado.</small>
+            !toolResults.length && <small className="log-empty">Nenhum material encontrado.</small>
           )}
+          {toolResults.length > 0 && <span className="log-eyebrow">Ferramentas</span>}
+          {toolResults.slice(0, 8).map((r) => {
+            const badge = toolBadge(r.tool);
+            return (
+              <button key={r.buildingId + "-" + r.cabinet.id + "-" + r.tool.id} className={"tone-" + badge.tone} onMouseDown={(e) => e.preventDefault()} onClick={() => onPickTool(r)}>
+                <span className="log-result-icon">
+                  <Wrench size={15} />
+                </span>
+                <span>
+                  <span className="log-result-head">
+                    <b>
+                      <span className="log-code">{r.buildingId + " · " + r.cabinet.id}</span>
+                      {r.tool.code || r.tool.id}
+                    </b>
+                    <span className="log-stock-badge">{badge.label}</span>
+                  </span>
+                  <small>{(r.tool.name || r.tool.type) + " · gaveta " + r.drawer.id}</small>
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

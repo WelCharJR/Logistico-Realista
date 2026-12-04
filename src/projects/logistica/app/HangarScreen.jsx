@@ -14,6 +14,8 @@ import KpiCards from "../ui/shell/KpiCards.jsx";
 import DetailCard from "../ui/hangar/DetailCard.jsx";
 import ListCard from "../ui/hangar/ListCard.jsx";
 import TrackCard from "../ui/hangar/TrackCard.jsx";
+import CabinetCard from "../ui/hangar/CabinetCard.jsx";
+import { useCabinet } from "./useCabinet.js";
 import InventoryDrawer from "../ui/inventory/InventoryDrawer.jsx";
 import { useMaterialSearch } from "./useMaterialSearch.js";
 import { useHangarNav } from "./useHangarNav.js";
@@ -63,9 +65,10 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   // Kanban selecionado: a cena nunca esmaece essa estante.
   const selectedRef = useRef(null);
   const { dayMode, setDayMode, dayModeRef, helpOpen, setHelpOpen, closeHelp, listOpen, setListOpen, showStructure, setShowStructure, showGrid, setShowGrid, layerRefs, toggleLayer } = useScreenPrefs();
-  const { query, changeQuery, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = useMaterialSearch({
+  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const { toolResults, pickTool, query, changeQuery, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = useMaterialSearch({
     factory, activeId: store.activeId, onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, arriveRef,
-    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef,
+    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool,
   });
   // Pinos no 3D: kanban selecionado + kanbans com resultado da busca neste hangar.
   selectedRef.current = selected;
@@ -98,10 +101,10 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     if (onEnterOther?.(id, view)) setSelected(null); // prédio que não é hangar: hop devolve false e nada muda
   };
   useHangarScene({
-    canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active,
+    canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
-      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef,
+      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef: cab.onOpenDrawerRef,
     },
     setters: { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft, setCursorWorld, setCursorScreen },
   });
@@ -148,7 +151,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
         onToggleStructure={() => toggleLayer("structure", setShowStructure, showStructure)}
         dayMode={dayMode}
         onCycleDayMode={() => setDayMode((m) => DAY_MODES[(DAY_MODES.indexOf(m) + 1) % DAY_MODES.length])}
-        onAddKanban={addKanban}
+        onAddKanban={addKanban} onAddCabinet={cab.add} toolResults={toolResults} onPickTool={pickTool}
         onOpenInventory={() => setInventoryOpen(true)}
         onOpenHall={() => {
           setHallOpen((open) => !open);
@@ -206,6 +209,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
           showHelp={helpOpen}
           onCloseHelp={closeHelp}
         />
+        {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
         {layout.kanbans.some((k) => k.id === selected) && <TrackCard layout={layout} selected={selected} selectedSlotId={selectedSlotId} onOpenKanban={openKanban} />}
         {listOpen ? (
           <ListCard layout={layout} selected={selected} onPick={pickFromList} onClose={() => setListOpen(false)} />

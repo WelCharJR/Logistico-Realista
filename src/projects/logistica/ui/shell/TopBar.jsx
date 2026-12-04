@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert } from "lucide-react";
+import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, Wrench } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
@@ -42,6 +42,9 @@ export default function TopBar({
   onToggleGrid,
   onToggleStructure,
   onAddKanban,
+  onAddCabinet,
+  toolResults,
+  onPickTool,
   onOpenInventory,
   onOpenHall,
   hallOpen,
@@ -105,7 +108,7 @@ export default function TopBar({
       </div>
 
       {onQuery ? (
-        <SearchBox query={query} onQuery={onQuery} searchResults={searchResults} searchGroups={searchGroups} onPickResult={onPickResult} recent={recent} favs={favs} onToggleFav={onToggleFav} />
+        <SearchBox query={query} onQuery={onQuery} searchResults={searchResults} searchGroups={searchGroups} onPickResult={onPickResult} toolResults={toolResults} onPickTool={onPickTool} recent={recent} favs={favs} onToggleFav={onToggleFav} />
       ) : (
         <SearchBox query="" onQuery={() => {}} disabled placeholder="Entre num hangar para buscar" />
       )}
@@ -166,6 +169,11 @@ export default function TopBar({
           {!viewOnly && (
             <button className="log-btn primary" onClick={onAddKanban}>
               <Plus size={16} /> <span>Kanban</span>
+            </button>
+          )}
+          {onAddCabinet && !viewOnly && (
+            <button className="log-icon-btn" onClick={onAddCabinet} title="Adicionar gaveteiro de ferramentas" aria-label="Adicionar gaveteiro de ferramentas">
+              <Wrench size={17} />
             </button>
           )}
         </div>
