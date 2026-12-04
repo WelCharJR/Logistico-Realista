@@ -1,0 +1,29 @@
+// Tipos de ferramenta do gaveteiro e as medidas de cada uma deitada na gaveta (metros):
+// w = lado comprido (eixo x da gaveta), d = fundo, h = altura. Os modelos 3D são ajustados a isso.
+
+const size = (w, d, h) => ({ w, d, h });
+
+export const TOOL_TYPES = {
+  furadeira: { label: "Furadeira", sizes: { compacta: size(0.2, 0.16, 0.055), grande: size(0.26, 0.2, 0.075) }, calibrates: false, calibrationDays: null },
+  martelete: { label: "Martelete", sizes: { compacta: size(0.2, 0.15, 0.055), grande: size(0.28, 0.19, 0.08) }, calibrates: false, calibrationDays: null },
+  parafusadeira: { label: "Parafusadeira", sizes: { compacta: size(0.17, 0.15, 0.05), grande: size(0.22, 0.19, 0.07) }, calibrates: false, calibrationDays: null },
+  torquimetro: { label: "Torquímetro", sizes: { unica: size(0.42, 0.05, 0.035) }, calibrates: true, calibrationDays: 180 },
+  "chave-mandril": { label: "Chave de mandril", sizes: { unica: size(0.11, 0.045, 0.02) }, calibrates: false, calibrationDays: null },
+};
+
+// Tipo que esta versão não conhece (backup de uma versão futura): caixa genérica.
+export const GENERIC_SIZE = size(0.15, 0.08, 0.04);
+
+export const isKnownType = (type) => Object.prototype.hasOwnProperty.call(TOOL_TYPES, type);
+
+export function defaultSize(type) {
+  const sizes = TOOL_TYPES[type]?.sizes;
+  if (!sizes) return "unica";
+  return sizes.grande ? "grande" : Object.keys(sizes)[0];
+}
+
+export function toolSize(tool) {
+  const sizes = isKnownType(tool?.type) ? TOOL_TYPES[tool.type].sizes : null;
+  if (!sizes) return GENERIC_SIZE;
+  return sizes[tool.size] || sizes[defaultSize(tool.type)];
+}
