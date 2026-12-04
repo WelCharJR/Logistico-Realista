@@ -156,8 +156,9 @@ cabinets: [{
 - **Gavetas fixas:** 7 por gaveteiro (5 rasas, 2 fundas), sem editar quantidade ou profundidade agora.
   Backup exige exatamente 7 gavetas, como o kanban exige 60 caixas.
 - **Cabe ou não cabe é pelo tamanho, não pelo tipo** (Wel: "depende do tamanho do martelete ou da
-  furadeira"). Cada ferramenta tem largura, fundo e altura, vindos do modelo dela: da versão do código
-  ou, se houver, do GLB. Ela entra numa gaveta quando a altura cabe na altura útil da gaveta e a pegada
+  furadeira"). Cada ferramenta tem largura, fundo e altura, dados pelo tipo e pelo **tamanho** dela.
+  Furadeira, martelete e parafusadeira podem ser "compacta" ou "grande"; os outros tipos têm um tamanho
+  só. Os modelos 3D, tanto o do código quanto o GLB, são ajustados a essas medidas. Ela entra numa gaveta quando a altura cabe na altura útil da gaveta e a pegada
   cabe no espaço que sobra na grade. Assim, uma furadeira compacta pode ir numa gaveta rasa e uma grande
   só numa funda. Quando a gaveta está cheia ou a ferramenta é alta demais, o cartão não deixa adicionar e
   diz por quê; nada fica por cima de outra coisa. Na prática: rasa com até ~15 itens pequenos, funda com
