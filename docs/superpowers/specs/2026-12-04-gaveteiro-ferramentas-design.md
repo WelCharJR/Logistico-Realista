@@ -36,6 +36,9 @@ fica numa posição do hangar, pode ser colocado, movido, girado e removido, e �
 - Histórico de empréstimos, login de quem pega a ferramenta, integração com sistemas reais.
 - Animação de gente pegando ferramenta.
 - Gaveteiros fora dos hangares (no pátio).
+- **Quadro de ferramentas** (painel de parede com as silhuetas): outra forma de guardar ferramentas, que o
+  Wel quer fazer depois. Este design deixa isso preparado: os tipos, os modelos e o estado de cada
+  ferramenta ficam separados do gaveteiro, para o quadro reaproveitá-los.
 
 ## Anti-objetivos
 
@@ -152,10 +155,13 @@ cabinets: [{
 
 - **Gavetas fixas:** 7 por gaveteiro (5 rasas, 2 fundas), sem editar quantidade ou profundidade agora.
   Backup exige exatamente 7 gavetas, como o kanban exige 60 caixas.
-- **Profundidade por tipo:** furadeira, martelete e parafusadeira só em gaveta **funda**; torquímetro,
-  chave de mandril e tipos pequenos em qualquer uma. Cada tipo tem uma pegada (largura × fundo do
-  recorte); a gaveta comporta o que couber na grade. Gaveta cheia: o cartão não deixa adicionar e diz
-  por quê (nada se sobrepõe). Rasa: até ~15 itens pequenos; funda: ~4 a 6 ferramentas grandes.
+- **Cabe ou não cabe é pelo tamanho, não pelo tipo** (Wel: "depende do tamanho do martelete ou da
+  furadeira"). Cada ferramenta tem largura, fundo e altura, vindos do modelo dela: da versão do código
+  ou, se houver, do GLB. Ela entra numa gaveta quando a altura cabe na altura útil da gaveta e a pegada
+  cabe no espaço que sobra na grade. Assim, uma furadeira compacta pode ir numa gaveta rasa e uma grande
+  só numa funda. Quando a gaveta está cheia ou a ferramenta é alta demais, o cartão não deixa adicionar e
+  diz por quê; nada fica por cima de outra coisa. Na prática: rasa com até ~15 itens pequenos, funda com
+  ~4 a 6 ferramentas grandes.
 - **Tipo desconhecido** (vindo de um backup de uma versão futura): não invalida o backup; aparece com uma
   forma genérica (caixa com o código). Inválido é só a estrutura: sem `id`, `drawers` fora de 7, ids
   repetidos, `out` sem `who`.
