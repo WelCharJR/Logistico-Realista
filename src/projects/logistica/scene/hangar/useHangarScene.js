@@ -10,6 +10,7 @@ import { createCameraRig } from "./cameraRig.js";
 import { createPicking } from "./picking.js";
 import { attachPointerInput } from "./pointerInput.js";
 import { createSearchFocus } from "./searchFocus.js";
+import { createCabinetLayer } from "./cabinetLayer.js";
 import { createDrawLoop } from "./drawLoop.js";
 import { entryView } from "../site/flyIn.js";
 import { createWarmup } from "./warmup.js";
@@ -74,6 +75,11 @@ export function useHangarScene({
   useEffect(() => {
     sceneApiRef.current?.placeKanbans(layout.kanbans);
   }, [kanbanPositions]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Gaveteiros: entram, saem, mudam de lugar e de estado sem recriar a cena.
+  const cabinetsKey = JSON.stringify(layout.cabinets || []);
+  useEffect(() => {
+    sceneApiRef.current?.syncCabinets(layoutRef.current.cabinets);
+  }, [cabinetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Área selecionada: linhas de abastecimento dos kanbans que têm os materiais dela.
   useEffect(() => {
     sceneApiRef.current?.showSupply(selectedId);
@@ -137,7 +143,10 @@ export function useHangarScene({
     const intro = createIntro(stage);
     const rig = createCameraRig(stage, deps);
     const { controls } = rig;
+    const cabinets = createCabinetLayer(stage);
+    cabinets.sync(layoutRef.current.cabinets);
     sceneApiRef.current = {
+      syncCabinets: (list) => cabinets.sync(list, { skip: controls.dragKind === "cabinet" ? controls.dragging : null }),
       showSupply: drawn.showSupply,
       syncDrawn,
       // mover/girar kanban: só reposiciona a estante (a que está sendo arrastada fica com o mouse)
@@ -228,6 +237,7 @@ export function useHangarScene({
       stage.dayNight.dispose();
       stage.dragFx.dispose();
       search.dispose();
+      cabinets.dispose();
       racks.forEach((g) => {
         setRackOpacity(g, 1);
         disposeFadeClones(g);

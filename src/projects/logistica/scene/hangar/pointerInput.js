@@ -1,18 +1,18 @@
 import * as THREE from "three";
 import { releaseGoal, trackVelocity, velocityOf } from "../core/orbitMomentum.js";
-import { alignTo, collisionAt } from "../../domain/hangar/placement.js";
 import { moveArea } from "../../domain/hangar/stationLayout.js";
 import { applyLod } from "./rackLod.js";
-import { lift } from "../motion/liftMotion.js";
+import { createItemDrag } from "./dragItem.js";
 
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
 export function attachPointerInput(stage, { rig, picking }, deps) {
-  const { camera, renderer, kanbanMeshes, drawnMeshes, dragFx, lifts, maxRadius, raycaster, reducedMotion, state } = stage;
+  const { camera, renderer, cabinetMeshes, drawnMeshes, maxRadius, raycaster, reducedMotion, state } = stage;
   const { controls } = rig;
   const { pickableRacks, snapPoint, showGhost, updateLabel, rayInHome, ghost, preview, hoverFx } = picking;
   const { layoutRef, toolRef, draftRef, presetRef, navRef, viewOnlyRef, selectedRef, focusRef } = deps;
   const { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft, setCursorWorld, setCursorScreen } = deps;
+  const drag = createItemDrag(stage, controls, deps);
   let clickStart = null;
   const pointer = new THREE.Vector2();
   const activePointers = new Map();
@@ -79,22 +79,25 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
       controls.down = false;
       return;
     }
-    let hits = raycaster.intersectObjects([...pickableRacks(), ...drawnMeshes], true);
+    let hits = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...drawnMeshes], true);
     // clicou onde a caixa puxada estava (ela saiu de baixo do mouse): o clique vale para ela
     let first = hits[0]?.object;
     while (first && !first.userData.slotId && !first.userData.id) first = first.parent;
     if (wasHovered && !first?.userData.slotId && rayInHome(wasHovered)) hits = [{ object: wasHovered.userData.crate }];
     if (hits.length) {
       const hitObject = hits[0].object;
-      let slotOwner = null;
+      let slotOwner = null,
+        drawerOwner = null;
       let o = hitObject;
       while (o.parent && !o.userData.id) {
         if (o.userData.slotId) slotOwner = o;
+        if (o.userData.drawerId) drawerOwner = o;
         o = o.parent;
       }
-      controls.dragging = viewOnlyRef.current || o.userData.kind ? null : o.userData.id;
-      controls.lastValid = controls.dragging ? { x: o.position.x, z: o.position.z } : null;
-      controls.blocked = null;
+      // estantes e gaveteiros se arrastam; áreas e caminhos não (a área tem o próprio arrasto)
+      if (!viewOnlyRef.current && (!o.userData.kind || o.userData.kind === "cabinet")) drag.begin(o);
+      else controls.dragging = null;
+      if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId };
       // Área já selecionada: arrastar move a área (a primeira vez só seleciona, para não atrapalhar a câmera).
       if (!viewOnlyRef.current && o.userData.kind === "area" && selectedRef?.current === o.userData.id && raycaster.ray.intersectPlane(plane, hit)) {
         controls.draggingArea = { id: o.userData.id, root: o, start: snapPoint(hit.x, hit.z), dx: 0, dz: 0 };
@@ -193,23 +196,7 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
     if (controls.dragging) {
       updatePointer(e);
       raycaster.setFromCamera(pointer, camera);
-      if (raycaster.ray.intersectPlane(plane, hit)) {
-        const m = kanbanMeshes.get(controls.dragging);
-        const id = controls.dragging;
-        const current = layoutRef.current;
-        const others = current.kanbans.filter((k) => k.id !== id);
-        const point = alignTo(snapPoint(hit.x, hit.z), others);
-        m.position.x = point.x;
-        m.position.z = point.z;
-        // cabe aqui? (outro kanban, estação ou caminho)
-        const rotation = current.kanbans.find((k) => k.id === id)?.rotation || 0;
-        const blocked = collisionAt({ id, x: point.x, z: point.z, rotation }, current);
-        if (!blocked) controls.lastValid = { x: point.x, z: point.z };
-        controls.blocked = blocked;
-        dragFx.show(point, rotation, blocked, point.guides);
-        // começou a arrastar de verdade: a estante sobe (um clique sozinho não levanta nada)
-        if (!reducedMotion && lifts.get(controls.dragging)?.kind !== "up") lifts.set(controls.dragging, lift("up", m.position.y, performance.now()));
-      }
+      if (raycaster.ray.intersectPlane(plane, hit)) drag.move(snapPoint(hit.x, hit.z));
     } else {
       // girar e afastar seguem o mouse/dedo 1:1 (sem suavizar); a velocidade fica guardada para o embalo
       const turn = -dx * 0.006;
@@ -226,6 +213,7 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
     if (clickStart && !activePointers.size && Math.hypot(e.clientX - clickStart.x, e.clientY - clickStart.y) < 6) {
       const bin = clickStart.bin;
       hoverFx.open(bin && bin !== hoverFx.opened() ? bin : null, performance.now());
+      if (clickStart.drawer) deps.onOpenDrawerRef?.current?.(clickStart.drawer.cabinetId, clickStart.drawer.drawerId);
     }
     clickStart = null;
     if (activePointers.size) { controls.down = true; return; }
@@ -239,30 +227,7 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
       }
     }
     if (controls.dragging) {
-      const id = controls.dragging,
-        m = kanbanMeshes.get(id);
-      dragFx.hide();
-      // não cabe onde soltou: volta deslizando para o último lugar livre
-      const back = controls.blocked && controls.lastValid;
-      const slide = back ? { from: { x: m.position.x, z: m.position.z }, to: { ...controls.lastValid } } : null;
-      if (back) {
-        const names = { kanban: "em cima do", area: "dentro da estação", path: "bloqueando o caminho" };
-        setNotice(`Não cabe ali (${names[controls.blocked.kind]} ${controls.blocked.id}). Voltou para o último lugar livre.`);
-        m.position.x = controls.lastValid.x;
-        m.position.z = controls.lastValid.z;
-      }
-      if (lifts.get(id)?.kind === "up" || slide) lifts.set(id, { ...lift("down", m.position.y, performance.now()), slide }); // solta: cai no lugar
-      const final = { x: m.position.x, z: m.position.z }; // guardado agora: a animação mexe na posição depois
-      controls.blocked = null;
-      controls.lastValid = null;
-      setLayout((prev) => ({
-        ...prev,
-        kanbans: prev.kanbans.map((k) =>
-          k.id === id ? { ...k, x: final.x, z: final.z } : k,
-        ),
-      }));
-      controls.dragging = null;
-      if (!back) setNotice("Posição salva neste navegador.");
+      drag.drop();
     } else if (orbitSamples.length && !reducedMotion) {
       // soltou girando: continua com a velocidade do gesto e desacelera
       controls.angleGoal = releaseGoal(controls.angle, velocityOf(orbitSamples, performance.now()));
@@ -273,9 +238,15 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
   const onDoubleClick = (e) => {
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(pickableRacks(), true)[0]?.object;
+    const hit = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values()], true)[0]?.object;
     let rack = hit;
     while (rack && !rack.userData.id) rack = rack.parent;
+    const cabinet = (layoutRef.current.cabinets || []).find((item) => item.id === rack?.userData.id);
+    if (cabinet) {
+      setSelected(cabinet.id);
+      focusRef.current(cabinet.x, cabinet.z, 5, THREE.MathUtils.degToRad(cabinet.rotation || 0));
+      return setNotice(cabinet.name + " · clique numa gaveta para abrir");
+    }
     const kanban = layoutRef.current.kanbans.find((item) => item.id === rack?.userData.id);
     const other = !kanban && stage.site?.pick(raycaster, [stage.layers.structure]); // outro prédio do pátio (as paredes tapam)
     if (!kanban) return other && deps.onEnterOtherRef?.current?.(other, rig.view()); // vista atual: o voo parte dela

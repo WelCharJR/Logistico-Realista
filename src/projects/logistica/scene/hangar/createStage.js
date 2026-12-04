@@ -127,6 +127,7 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
     props: { update() {} }, // enfeites (makeProps, agora ou por tarefa)
     dayNight,
     kanbanMeshes,
+    cabinetMeshes: new Map(), // gaveteiros (cabinetLayer)
     kanbanList,
     racks,
     slotGroups,
