@@ -101,4 +101,6 @@ test("vista da gaveta: câmera de frente para o gaveteiro, perto e na altura da 
   assert.ok(v.radius > 0.8 && v.radius < 2.5);
   assert.ok(Math.abs(v.x - 10.7) < 0.01, "deslocada para a direita da gaveta (vista de frente)");
   assert.ok(v.z < 5, "direita de quem olha de +x é -z");
+  const c = drawerFocus({ x: 10, z: 5, rotation: 90 }, { x: 10.7, y: 0.9, z: 5 }, 0);
+  assert.deepEqual([c.x, c.z], [10.7, 5], "tela estreita: centralizada");
 });

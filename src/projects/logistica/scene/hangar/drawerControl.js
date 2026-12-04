@@ -34,7 +34,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef }) {
     if (!moveCamera) return;
     const drawer = group.userData.drawers.find((d) => d.userData.drawerId === open.drawerId);
     const point = group.localToWorld(new THREE.Vector3(0, drawer.position.y, drawer.userData.closedZ + DRAWER.slide + DRAWER.interiorZ));
-    const v = drawerFocus(cabinet, point);
+    const v = drawerFocus(cabinet, point, stage.host.clientWidth > 900 ? 0.45 : 0); // estreita: cartão embaixo
     focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
   }
 
