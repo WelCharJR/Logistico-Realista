@@ -35,6 +35,21 @@ test("colisão: outro kanban, estação e caminho; área comum e kanban encostad
   assert.equal(collisionAt({ id: "K-9", x: 10, z: -12.5 }, layout), null, "ao lado do caminho, sem invadir");
 });
 
+test("colisão entre gaveteiro e kanban, nos dois sentidos", () => {
+  const layout = {
+    kanbans: [{ id: "K-1", x: 0, z: 0, rotation: 0 }],
+    cabinets: [{ id: "G-01", x: 10, z: 0, rotation: 0 }],
+    areas: [{ id: "A-gen", type: "generic", points: rect(-30, 20, -20, 30) }],
+    paths: [],
+  };
+  assert.deepEqual(collisionAt({ id: "G-02", x: 2, z: 0.5 }, layout, "cabinet"), { kind: "kanban", id: "K-1" });
+  assert.deepEqual(collisionAt({ id: "K-9", x: 8, z: 0 }, layout), { kind: "cabinet", id: "G-01" });
+  assert.deepEqual(collisionAt({ id: "G-02", x: 10.5, z: 0.2 }, layout, "cabinet"), { kind: "cabinet", id: "G-01" });
+  assert.equal(collisionAt({ id: "G-01", x: 10, z: 0 }, layout, "cabinet"), null, "não colide consigo mesmo");
+  assert.equal(collisionAt({ id: "G-02", x: 0, z: 2 }, layout, "cabinet"), null, "a 1 m do kanban");
+  assert.equal(collisionAt({ id: "G-02", x: -25, z: 25 }, layout, "cabinet"), null, "dentro de área comum");
+});
+
 test("alinhamento: encaixa no centro de outro kanban perto e devolve as guias", () => {
   const others = [{ x: 0, z: 0 }, { x: 10, z: 6 }];
   const a = alignTo({ x: 0.2, z: 6.3 }, others);
