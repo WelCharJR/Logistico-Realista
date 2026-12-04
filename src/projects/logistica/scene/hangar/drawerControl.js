@@ -71,6 +71,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
   return {
     sync,
     highlight: view.highlight,
+    hover: view.hover,
     pick: view.pick,
     update: view.update,
     dispose: () => {

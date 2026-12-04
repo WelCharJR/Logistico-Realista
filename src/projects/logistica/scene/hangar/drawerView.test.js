@@ -146,3 +146,35 @@ test("cada ferramenta ocupa exatamente o seu recorte (modelo com escala própria
     assert.ok(Math.abs(box.min.y - (holeBox.max.y)) < 0.002, "apoiada no fundo do recorte");
   }
 });
+
+// Wel: o código de cada ferramenta aparece ao passar o mouse sobre ela.
+test("mouse sobre a ferramenta mostra o código dela; sair tira e libera", async () => {
+  const { group, cabinet, view } = setup();
+  view.open(group, cabinet, "1");
+  await settle();
+  const sprites = () => {
+    const out = [];
+    group.traverse((o) => o.isSprite && out.push(o));
+    return out;
+  };
+  const base = sprites().length; // o selo "Falta" da 1-02
+  view.hover("1-01");
+  const shown = sprites();
+  assert.equal(shown.length, base + 1);
+  const tag = shown.find((s) => s.userData.hoverTag);
+  assert.equal(tag.userData.text, "FER-1-01");
+  view.hover("1-01");
+  assert.equal(sprites().find((s) => s.userData.hoverTag), tag, "mesma ferramenta: não refaz");
+  let freed = false;
+  tag.material.addEventListener("dispose", () => (freed = true));
+  view.hover(null);
+  assert.equal(sprites().length, base);
+  assert.equal(freed, true);
+  view.highlight("1-03");
+  view.hover("1-03");
+  assert.equal(sprites().filter((s) => s.userData.hoverTag).length, 0, "a destacada já mostra o código");
+  view.hover("1-02");
+  assert.equal(sprites().find((s) => s.userData.hoverTag)?.userData.text, "FER-1-02", "a que está fora também");
+  view.close();
+  assert.equal(sprites().length, 0);
+});

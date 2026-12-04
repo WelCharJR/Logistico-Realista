@@ -30,6 +30,7 @@ function label(text, bg) {
   sprite.renderOrder = 10;
   sprite.userData.drawerContent = true;
   sprite.raycast = () => {}; // selo não pega clique (o clique vai para o recorte embaixo)
+  sprite.userData.text = text;
   return sprite;
 }
 
@@ -40,6 +41,14 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
   let openKey = null; // "G-01/3" da gaveta aberta (null já ao começar a fechar)
   let marks = []; // destaque e selos (refeitos ao destacar)
   let highlighted = null;
+  let hoverTag = null; // código da ferramenta sob o mouse
+  const clearHover = () => {
+    if (!hoverTag) return;
+    hoverTag.parent?.remove(hoverTag);
+    hoverTag.material.map?.dispose();
+    hoverTag.material.dispose();
+    hoverTag = null;
+  };
   const setFlag = (v) => stage.state && (stage.state.drawerOpen = v);
 
   const clearMarks = () => {
@@ -78,6 +87,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
 
   function disposeCurrent() {
     if (!current) return;
+    clearHover();
     clearMarks();
     current.foam.dispose();
     current.tray.forEach((m) => m.geometry.dispose());
@@ -182,7 +192,26 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
       setFlag(false);
       animate(closing.drawer, closing.drawer.userData.closedZ, () => current?.key === closing.key && disposeCurrent());
     },
-    highlight: (toolId) => paintMarks(toolId),
+    highlight: (toolId) => {
+      if (toolId && hoverTag?.userData.toolId === toolId) clearHover();
+      paintMarks(toolId);
+    },
+    // mouse sobre uma ferramenta (ou o recorte dela): mostra o código; null tira
+    hover(toolId) {
+      if (!current || toolId === highlighted) toolId = null;
+      if ((hoverTag?.userData.toolId ?? null) === toolId) return;
+      clearHover();
+      const t = toolId && current.drawerData.tools.find((x) => x.id === toolId);
+      const s = t && current.spots.find((p) => p.toolId === toolId);
+      if (!s) return;
+      const { foam } = current;
+      hoverTag = label(t.code || t.id, "#1f2937");
+      hoverTag.userData.hoverTag = true;
+      hoverTag.userData.toolId = toolId;
+      // um pouco acima do selo "Falta", que fica no mesmo recorte
+      hoverTag.position.set(s.x, foam.group.position.y + current.thickness + (t.out ? 0.1 : 0.05), foam.group.position.z + s.z);
+      current.content.add(hoverTag);
+    },
     // dados novos da mesma gaveta sem mudar o que aparece em 3D (código, nome, calibração): só os selos
     setData(cabinet) {
       if (!current) return;

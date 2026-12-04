@@ -6,7 +6,7 @@ import { createItemDrag } from "./dragItem.js";
 
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
-export function attachPointerInput(stage, { rig, picking }, deps) {
+export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   const { camera, renderer, cabinetMeshes, drawnMeshes, maxRadius, raycaster, reducedMotion, state } = stage;
   const { controls } = rig;
   const { pickableRacks, snapPoint, showGhost, updateLabel, rayInHome, ghost, preview, hoverFx } = picking;
@@ -154,7 +154,10 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
           updateLabel(state.hoveredSlot);
         }
         hoverFx.hover(state.hoveredSlot, performance.now());
-        renderer.domElement.style.cursor = navRef?.current?.picking ? "crosshair" : state.hoveredSlot ? "pointer" : "grab";
+        // gaveta aberta: o código da ferramenta sob o mouse
+        const toolUnder = state.drawerOpen ? drawer?.pick(raycaster) : null;
+        drawer?.hover(toolUnder);
+        renderer.domElement.style.cursor = navRef?.current?.picking ? "crosshair" : state.hoveredSlot || toolUnder ? "pointer" : "grab";
       }
       if (toolRef.current === "area" && presetRef?.current) {
         hoverFx.hover(null, performance.now());
@@ -259,7 +262,7 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
     setNotice(kanban.name + " · passe o cursor sobre uma caixa para ver o conteúdo");
   };
   const onContextMenu = (e) => e.preventDefault();
-  const onLeave = () => { ghost.visible = false; state.hoveredSlot = null; updateLabel(null); renderer.domElement.style.cursor = "grab"; hoverFx.hover(null, performance.now()); };
+  const onLeave = () => { drawer?.hover(null); ghost.visible = false; state.hoveredSlot = null; updateLabel(null); renderer.domElement.style.cursor = "grab"; hoverFx.hover(null, performance.now()); };
   const listeners = [
     ["dblclick", onDoubleClick],
     ["contextmenu", onContextMenu],

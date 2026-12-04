@@ -182,7 +182,7 @@ export function useHangarScene({
     };
     const picking = createPicking(stage, deps);
     const { hoverFx } = picking;
-    const detach = attachPointerInput(stage, { rig, picking }, deps);
+    const detach = attachPointerInput(stage, { rig, picking, drawer }, deps);
     const search = createSearchFocus(stage, { rig, picking }, deps);
     const draw = createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, deps);
     if (stage.perf) Object.assign(stage.perf, { mountMs: performance.now() - mountStart, mountEnd: performance.now(), rendererMs: stage.rendererMs });
