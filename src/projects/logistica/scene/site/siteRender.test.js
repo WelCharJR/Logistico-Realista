@@ -50,13 +50,24 @@ test("render: automático só mede depois dos recursos, sobe para ultra e não g
   assert.deepEqual(seen, ["ultra"]);
 });
 
-test("render: depois de descer por lentidão, o automático não volta a subir nesta abertura", async () => {
+test("render: depois de descer por lentidão, só volta a subir após a espera (20 s, e dobra a cada descida)", async () => {
   const { r, stage, ready } = setup();
   await ready();
   for (let i = 0; i < 10; i++) r.frame(30);
   assert.equal(stage.quality.level, "padrao");
-  for (let i = 0; i < 40; i++) r.frame(16);
-  assert.equal(stage.quality.level, "padrao");
+  for (let i = 0; i < 1000; i++) r.frame(16); // 16 s
+  assert.equal(stage.quality.level, "padrao", "ainda na espera");
+  for (let i = 0; i < 400; i++) r.frame(16); // passa dos 20 s
+  assert.notEqual(stage.quality.level, "padrao", "voltou a subir");
+});
+
+test("render: quadro parado (aba escondida, janela minimizada, travada) não conta como lentidão", async () => {
+  const { r, stage, ready } = setup();
+  await ready();
+  for (let i = 0; i < 30; i++) r.frame(500);
+  assert.equal(stage.quality.level, "alto");
+  for (let i = 0; i < 20; i++) r.frame(8);
+  assert.equal(stage.quality.level, "ultra");
 });
 
 test("render: pixelRatio respeita a tela; só o ultra faz supersampling", () => {

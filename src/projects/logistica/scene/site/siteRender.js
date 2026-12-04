@@ -6,6 +6,9 @@ import { createSitePost } from "./sitePost.js";
 // sombra, sombra das árvores, passos do pós), mede o tempo de quadro e, no automático, troca de
 // nível e grava. Acrescenta ao palco: stage.quality, stage.setQuality(nível | "auto"),
 // stage.onQuality(cb) → desliga. Redimensionar mede de novo.
+const COOLDOWN_MS = 20000;
+const STALL_MS = 100; // quadro mais longo que isto é pausa (aba escondida, janela minimizada), não lentidão
+
 const storageOf = () => {
   try {
     return globalThis.localStorage ?? null;
@@ -22,7 +25,11 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
   let quality = readQuality(storage);
   let lastAvg = null;
   let measuring = !layer.ready; // mede só depois dos recursos (texturas e shaders novos pesam)
-  let droppedOnce = false; // depois de descer por lentidão, não sobe de novo nesta abertura
+  // depois de descer por lentidão, só volta a subir após uma espera (que dobra a cada descida):
+  // sem isso, um nível no limite ficaria subindo e descendo; com uma trava para sempre, uma
+  // lentidão passageira (outra janela, aba em segundo plano) deixava o pátio no padrão de vez
+  let waitMs = 0;
+  let cooldownMs = COOLDOWN_MS;
   let disposed = false;
   Promise.resolve(layer.ready).then(() => {
     if (disposed) return;
@@ -61,7 +68,8 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
   Object.defineProperty(stage, "quality", { get: () => ({ ...quality }), configurable: true });
   stage.setQuality = (level) => {
     if (level === "auto") {
-      droppedOnce = false;
+      waitMs = 0;
+      cooldownMs = COOLDOWN_MS;
       set({ level: "alto", manual: false });
     } else if (isLevel(level)) set({ level, manual: true });
   };
@@ -82,15 +90,23 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
       fx.setAoPaused(layer.isDragging?.() ?? false);
       fx.render();
       if (!measuring) return;
+      if (dtMs > STALL_MS || globalThis.document?.hidden) {
+        meter.reset(); // pausa: recomeça a medir quando os quadros voltarem
+        return;
+      }
+      waitMs = Math.max(0, waitMs - dtMs);
       const avg = meter.push(dtMs);
       if (avg === null) return;
       lastAvg = avg;
-      if (quality.manual) return;
+      if (quality.manual) return meter.reset();
       let level = pickLevel(quality.level, avg);
       const i = (l) => QUALITY_ORDER.indexOf(l);
-      if (i(level) < i(quality.level)) droppedOnce = true;
-      else if (droppedOnce) level = quality.level;
+      if (i(level) < i(quality.level)) {
+        waitMs = cooldownMs;
+        cooldownMs *= 2;
+      } else if (waitMs > 0) level = quality.level;
       if (level !== quality.level) set({ level, manual: false, auto: true });
+      else meter.reset(); // continua medindo: a espera acaba ou a cena fica mais leve/pesada
     },
     stats: () => ({ level: quality.level, avgMs: lastAvg }),
     dispose() {
