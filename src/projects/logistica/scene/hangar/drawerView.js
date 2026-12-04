@@ -4,6 +4,7 @@ import { packDrawer } from "../../domain/tools/drawerLayout.js";
 import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
 import { buildFoam } from "./foam.js";
+import { fitScale } from "../tools/toolFit.js";
 
 // Gaveta aberta (vista B): a gaveta desliza para fora, ganha bandeja, espuma recortada e os modelos
 // das ferramentas (pedidos só agora, a models.get); a que está fora deixa o recorte vazio com o selo
@@ -162,7 +163,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
         // o modelo já vem na caixa 1×1×1 pela escala e posição dele: quem escala é um suporte
         const holder = new THREE.Group();
         holder.add(model);
-        holder.scale.set(s.w, s.h, s.d);
+        holder.scale.set(...fitScale(model.userData.natural, s)); // deitada e sem deformar
         holder.position.set(s.x, bottomY + f.userData.floorY, DRAWER.interiorZ + s.z);
         holder.traverse((o) => {
           if (o.isMesh) o.castShadow = true;

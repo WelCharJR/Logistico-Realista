@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { isKnownType } from "../../domain/tools/toolTypes.js";
+import { normalizeTool } from "./toolFit.js";
 
 const material = (color, roughness = 0.72) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.12 });
 
@@ -84,24 +85,13 @@ function chuckKey() {
   return group;
 }
 
-function normalize(group) {
-  group.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(group);
-  const size = box.getSize(new THREE.Vector3());
-  const fitted = new THREE.Group();
-  fitted.add(group);
-  fitted.scale.set(1 / size.x, 1 / size.y, 1 / size.z);
-  fitted.position.set(-(box.min.x + box.max.x) / (2 * size.x), -box.min.y / size.y, -(box.min.z + box.max.z) / (2 * size.z));
-  fitted.updateMatrixWorld(true);
-  return fitted;
-}
-
 export function buildToolMesh(type) {
   if (!isKnownType(type)) {
     const group = new THREE.Group();
     addBox(group, [1, 1, 1], [0, 0.5, 0], material(0x888888));
+    group.userData.natural = null; // genérica: ocupa o recorte todo
     return group;
   }
   const group = type === "martelete" ? martelete() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : pistol(type);
-  return normalize(group);
+  return normalizeTool(group);
 }

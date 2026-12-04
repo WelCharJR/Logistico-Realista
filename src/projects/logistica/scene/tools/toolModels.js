@@ -1,21 +1,9 @@
 import * as THREE from "three";
 import { countTriangles } from "../models/loadModel.js";
 import { buildToolMesh } from "./toolMeshes.js";
+import { normalizeTool } from "./toolFit.js";
 
 const MAX_TRIANGLES = 4000;
-
-function normalize(model) {
-  model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model);
-  const size = box.getSize(new THREE.Vector3());
-  if (![size.x, size.y, size.z].every((n) => n > 0 && Number.isFinite(n))) return null;
-  const fitted = new THREE.Group();
-  fitted.add(model);
-  fitted.scale.set(1 / size.x, 1 / size.y, 1 / size.z);
-  fitted.position.set(-(box.min.x + box.max.x) / (2 * size.x), -box.min.y / size.y, -(box.min.z + box.max.z) / (2 * size.z));
-  fitted.updateMatrixWorld(true);
-  return fitted;
-}
 
 function defaultLoad(url) {
   return import("three/examples/jsm/loaders/GLTFLoader.js")
@@ -57,7 +45,7 @@ export function createToolModels({ base = "/recursos/ferramentas/", loadGltf = d
           warning(`Modelo de ferramenta ausente ou acima de ${MAX_TRIANGLES} triângulos: ${type}; usando o desenho em código.`);
           return buildToolMesh(type);
         }
-        return normalize(model) ?? buildToolMesh(type);
+        return normalizeTool(model) ?? buildToolMesh(type);
       })
       .catch(() => {
         warning(`Modelo de ferramenta não carregou: ${type}; usando o desenho em código.`);
