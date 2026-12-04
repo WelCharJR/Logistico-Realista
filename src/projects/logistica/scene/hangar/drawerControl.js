@@ -8,24 +8,46 @@ let shared = null;
 const toolModels = () => (shared ??= createToolModels());
 
 // Liga a gaveta aberta (estado do app: { cabinetId, drawerId } ou null) à cena e à câmera:
-// abrir leva a câmera até a gaveta; fechar volta para a vista de antes.
-export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = toolModels() }) {
+// abrir leva a câmera até a gaveta; fechar com o gaveteiro ainda selecionado (sync(null, { stay }))
+// deixa a câmera de frente para ele; fechar de vez volta para a vista de antes, depois de
+// restoreDelay ms (outra gaveta aberta logo em seguida cancela a volta: a câmera não sobe e desce).
+export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = toolModels(), restoreDelay = 250 }) {
   const view = createDrawerView(stage, { models, reducedMotion: stage.reducedMotion });
   let before = null; // vista da câmera antes da primeira gaveta
   let key = null;
+  let cabinetId = null; // gaveteiro da última gaveta aberta
+  let restore = null; // volta à vista de antes, agendada
   let shape = null; // o que a gaveta aberta mostra em 3D: ferramentas, tipo, tamanho e quem está fora
   const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out]));
 
-  function sync(open, { refresh = false } = {}) {
+  function sync(open, { refresh = false, stay = null } = {}) {
     const next = open ? open.cabinetId + "/" + open.drawerId : null;
     if (!next) {
+      const wasOpen = key;
       if (key) view.close();
       key = null;
       shape = null;
-      if (before) focusRef.current(before.x, before.z, before.radius, before.angle);
-      before = null;
+      if (!before) return;
+      const cabinet = (layoutRef.current.cabinets || []).find((c) => c.id === cabinetId);
+      if (stay && stay === cabinetId && cabinet) {
+        // gaveteiro ainda selecionado: de frente para ele (a vista de antes fica guardada)
+        if (wasOpen) {
+          const v = drawerFocus(cabinet, { x: cabinet.x, y: 0.5, z: cabinet.z }, 0);
+          focusRef.current(v.x, v.z, 3, v.angle, v.y);
+        }
+        return;
+      }
+      clearTimeout(restore);
+      restore = setTimeout(() => {
+        restore = null;
+        if (key || !before) return;
+        focusRef.current(before.x, before.z, before.radius, before.angle);
+        before = null;
+      }, restoreDelay);
       return;
     }
+    clearTimeout(restore); // abriu outra gaveta logo depois de fechar: a câmera vai direto para ela
+    restore = null;
     const cabinet = (layoutRef.current.cabinets || []).find((c) => c.id === open.cabinetId);
     const group = stage.cabinetMeshes.get(open.cabinetId);
     if (!cabinet || !group) return sync(null);
@@ -35,8 +57,9 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     // editar código ou nome: não refaz a gaveta (as ferramentas piscavam a cada letra)
     if (!moveCamera && nextShape === shape) return view.setData(cabinet);
     shape = nextShape;
-    if (!key) before = rig.view();
+    if (!key && !before) before = rig.view();
     key = next;
+    cabinetId = open.cabinetId;
     view.open(group, cabinet, open.drawerId, { instant: !moveCamera });
     if (!moveCamera) return;
     const drawer = group.userData.drawers.find((d) => d.userData.drawerId === open.drawerId);
@@ -50,6 +73,9 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     highlight: view.highlight,
     pick: view.pick,
     update: view.update,
-    dispose: view.dispose,
+    dispose: () => {
+      clearTimeout(restore);
+      view.dispose();
+    },
   };
 }

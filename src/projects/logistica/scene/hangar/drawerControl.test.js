@@ -18,7 +18,8 @@ function setup() {
   const stage = { scene, host: { clientWidth: 1400 }, cabinetMeshes: new Map([["G-01", group]]), reducedMotion: true, state: {} };
   const geo = new THREE.BoxGeometry(1, 1, 1);
   const models = { get: async () => new THREE.Mesh(geo, new THREE.MeshBasicMaterial()) };
-  const control = createDrawerControl(stage, { focusRef: { current: () => {} }, rig: { view: () => ({ x: 0, z: 0, radius: 30, angle: 0.6 }) }, layoutRef, models });
+  const flights = [];
+  const control = createDrawerControl(stage, { focusRef: { current: (x, z, radius, angle, y = 0) => flights.push({ x, z, radius, angle, y }) }, rig: { view: () => ({ x: 0, z: 0, radius: 30, angle: 0.6 }) }, layoutRef, models, restoreDelay: 40 });
   const placed = () => {
     const out = [];
     group.userData.drawers[0].traverse((o) => o.userData.toolModel && out.push(o));
@@ -29,7 +30,7 @@ function setup() {
     group.userData.drawers[0].traverse((o) => o.isSprite && out.push(o));
     return out.length;
   };
-  return { cabinet, layoutRef, control, placed, labels };
+  return { cabinet, layoutRef, control, placed, labels, flights };
 }
 
 // Revisão final: digitar no código ou no nome não pode refazer a gaveta (as ferramentas piscavam).
@@ -59,4 +60,20 @@ test("ferramenta de tipo desconhecido mostra o código em cima da caixa genéric
   control.sync({ cabinetId: "G-01", drawerId: "1" });
   await settle();
   assert.equal(labels(), 1);
+});
+
+// Wel: "quando clica em outra gaveta, a câmera sobe para a posição original do hangar e volta".
+test("trocar de gaveta (mesmo fechando antes) não volta a câmera para a vista do hangar", async () => {
+  const { control, flights } = setup();
+  control.sync({ cabinetId: "G-01", drawerId: "1" });
+  control.sync(null, { stay: "G-01" }); // "Gavetas" no cartão: o gaveteiro continua selecionado
+  control.sync({ cabinetId: "G-01", drawerId: "6" });
+  control.sync(null); // clique noutro gaveteiro: fecha e logo abre outra gaveta
+  control.sync({ cabinetId: "G-01", drawerId: "2" });
+  await settle();
+  await new Promise((r) => setTimeout(r, 80));
+  assert.ok(flights.every((f) => f.radius < 5), "nenhum voo para a vista do hangar: " + JSON.stringify(flights.map((f) => f.radius)));
+  control.sync(null);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.deepEqual(flights.at(-1), { x: 0, z: 0, radius: 30, angle: 0.6, y: 0 }, "fechou de vez: volta para onde estava antes da 1ª gaveta");
 });

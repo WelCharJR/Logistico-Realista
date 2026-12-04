@@ -89,9 +89,9 @@ export function useHangarScene({
   const selectedToolRef = useRef(selectedToolId);
   selectedToolRef.current = selectedToolId;
   useEffect(() => {
-    sceneApiRef.current?.drawer.sync(openDrawer);
+    sceneApiRef.current?.drawer.sync(openDrawer, { stay: selectedId }); // fechou com o gaveteiro selecionado: fica nele
     sceneApiRef.current?.drawer.highlight(selectedToolRef.current);
-  }, [openDrawer?.cabinetId, openDrawer?.drawerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [openDrawer?.cabinetId, openDrawer?.drawerId, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     sceneApiRef.current?.drawer.highlight(selectedToolId);
   }, [selectedToolId, cabinetsKey]);
