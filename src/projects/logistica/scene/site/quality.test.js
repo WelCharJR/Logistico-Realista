@@ -10,7 +10,7 @@ const mem = (init = {}) => {
 test("qualidade: três níveis na ordem", () => {
   assert.deepEqual(QUALITY_ORDER, ["padrao", "alto", "ultra"]);
   assert.equal(QUALITY_KEY, "logistico:qualidade");
-  assert.deepEqual(QUALITY.ultra, { ao: true, smaa: true, shadowMap: 8192, treeShadows: true, pixelRatio: 2, supersample: true });
+  assert.deepEqual(QUALITY.ultra, { ao: true, smaa: true, shadowMap: 4096, treeShadows: true, pixelRatio: 2, supersample: true });
   assert.equal(QUALITY.padrao.pixelRatio, 2, "padrão = visual de hoje (até 2× em telas retina)");
   assert.equal(QUALITY.padrao.ao, false);
 });
@@ -53,4 +53,12 @@ test("qualidade: medidor ignora o começo e devolve a média ao fechar a janela"
   let again = null;
   for (let i = 0; i < 200 && again === null; i++) again = m.push(20);
   assert.equal(again, 20);
+});
+
+// Medido na RX 6750 XT (Wel, fps baixo com as sombras das árvores no ultra): com ~10 mil árvores
+// balançando, o mapa de sombra é redesenhado a cada quadro; 8192 custava 23 ms por quadro na placa,
+// 6144 custava 17 ms e 4096, 8 ms. Nenhum nível passa de 4096.
+test("mapa de sombra no máximo 4096 em todos os níveis", () => {
+  for (const [level, q] of Object.entries(QUALITY)) assert.ok(q.shadowMap <= 4096, level + ": " + q.shadowMap);
+  assert.equal(QUALITY.ultra.treeShadows, true, "o ultra continua com a sombra das árvores");
 });

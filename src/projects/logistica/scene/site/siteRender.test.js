@@ -32,7 +32,7 @@ test("render: abre no nível salvo e aplica pixelRatio, sombra e árvores", () =
   const { stage, calls, renderer, sun } = setup({ stored: JSON.stringify({ level: "ultra", manual: true }) });
   assert.deepEqual(stage.quality, { level: "ultra", manual: true });
   assert.equal(renderer.ratio, 2);
-  assert.equal(sun.shadow.mapSize.x, 8192);
+  assert.equal(sun.shadow.mapSize.x, 4096); // ultra: 4096 (8192 derrubava o fps com as árvores)
   assert.deepEqual(calls.trees.at(-1), true);
   assert.equal(calls.level.at(-1), "ultra");
 });
