@@ -178,3 +178,34 @@ test("mouse sobre a ferramenta mostra o código dela; sair tira e libera", async
   view.close();
   assert.equal(sprites().length, 0);
 });
+
+// Wel: além do código, a ferramenta sob o mouse dá uma leve subida.
+test("mouse sobre a ferramenta: ela sobe um pouco e volta ao sair", async () => {
+  const scene = new THREE.Scene();
+  const cabinet = emptyCabinet("G-01", "Linha 3");
+  cabinet.drawers[0].tools = [tool("1-01"), tool("1-02")];
+  const group = buildCabinet(cabinet);
+  scene.add(group);
+  const view = createDrawerView({ scene }, { models: fakeModels(), reducedMotion: false });
+  view.open(group, cabinet, "1");
+  view.update(1); // termina de abrir
+  await settle();
+  const holders = {};
+  group.traverse((o) => o.userData.toolModel && (holders[o.userData.toolId] = o));
+  const base = holders["1-01"].position.y;
+  view.hover("1-01");
+  view.update(0.05);
+  const mid = holders["1-01"].position.y;
+  assert.ok(mid > base && mid < base + DRAWER.lift, "sobe aos poucos");
+  view.update(1);
+  assert.ok(Math.abs(holders["1-01"].position.y - (base + DRAWER.lift)) < 1e-4);
+  assert.equal(holders["1-02"].position.y, base, "as outras ficam");
+  view.hover("1-02");
+  view.update(1);
+  assert.ok(Math.abs(holders["1-01"].position.y - base) < 1e-4, "a anterior desce");
+  assert.ok(Math.abs(holders["1-02"].position.y - (base + DRAWER.lift)) < 1e-4);
+  view.hover(null);
+  view.update(1);
+  assert.ok(Math.abs(holders["1-02"].position.y - base) < 1e-4);
+  assert.ok(DRAWER.lift > 0.01 && DRAWER.lift <= 0.03, "subida leve");
+});

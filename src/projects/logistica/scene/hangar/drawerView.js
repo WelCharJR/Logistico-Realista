@@ -10,7 +10,7 @@ import { buildFoam } from "./foam.js";
 // "Falta". Ao fechar, tudo o que foi criado é descartado (os modelos são clones que compartilham a
 // geometria dos modelos-base: só saem da cena). Uma gaveta aberta por vez.
 
-export const DRAWER = { slide: 0.56, seconds: 0.6, interiorZ: -0.27, cut: 0.7 };
+export const DRAWER = { slide: 0.56, seconds: 0.6, interiorZ: -0.27, cut: 0.7, lift: 0.025 }; // lift: subida da ferramenta sob o mouse
 
 // Vista da câmera para a gaveta: de frente para o gaveteiro, perto, mirando um pouco à direita
 // da gaveta para ela ficar no lado esquerdo da tela (o cartão fica à direita).
@@ -42,6 +42,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
   let marks = []; // destaque e selos (refeitos ao destacar)
   let highlighted = null;
   let hoverTag = null; // código da ferramenta sob o mouse
+  let liftId = null; // ferramenta sob o mouse (sobe um pouco, mesmo a destacada)
   const clearHover = () => {
     if (!hoverTag) return;
     hoverTag.parent?.remove(hoverTag);
@@ -88,6 +89,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
   function disposeCurrent() {
     if (!current) return;
     clearHover();
+    liftId = null;
     clearMarks();
     current.foam.dispose();
     current.tray.forEach((m) => m.geometry.dispose());
@@ -167,6 +169,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
           o.userData.toolId = t.id;
         });
         holder.userData.toolModel = true;
+        holder.userData.baseY = holder.position.y;
         content.add(holder);
       });
     }
@@ -198,6 +201,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
     },
     // mouse sobre uma ferramenta (ou o recorte dela): mostra o código; null tira
     hover(toolId) {
+      liftId = current ? toolId : null;
       if (!current || toolId === highlighted) toolId = null;
       if ((hoverTag?.userData.toolId ?? null) === toolId) return;
       clearHover();
@@ -232,6 +236,16 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
     },
     openId: () => openKey,
     update(dt) {
+      // ferramenta sob o mouse sobe um pouco; as outras voltam (aproximação suave, ~0,15 s)
+      if (current) {
+        const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 25);
+        const lifted = liftId;
+        for (const o of current.content.children) {
+          if (!o.userData.toolModel) continue;
+          const target = o.userData.baseY + (o.userData.toolId === lifted ? DRAWER.lift : 0);
+          o.position.y += (target - o.position.y) * k;
+        }
+      }
       if (!motion) return;
       motion.t = Math.min(1, motion.t + dt / DRAWER.seconds);
       motion.drawer.position.z = motion.from + (motion.to - motion.from) * ease(motion.t);
