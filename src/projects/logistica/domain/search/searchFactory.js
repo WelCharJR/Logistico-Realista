@@ -25,9 +25,34 @@ export function factoryMatches(factory, query, { exactCode = null, firstId = nul
     .flatMap((b) => matchSlots(b.content?.kanbans || [], query, exactCode).map((r) => ({ buildingId: b.id, buildingName: b.name || "", ...r })));
 }
 
-// Resultado plano (sem os objetos da fábrica).
+// Ferramentas de uma lista de gaveteiros que batem com a busca: [{ cabinet, drawer, tool }].
+export function matchTools(cabinets, query, exactCode = null) {
+  const term = String(query || "").trim().toLocaleLowerCase();
+  if (!term) return [];
+  const exact = exactCode ? exactCode.toUpperCase() : null;
+  return (cabinets || []).flatMap((cabinet) =>
+    (cabinet.drawers || []).flatMap((drawer) =>
+      (drawer.tools || [])
+        .filter((tool) => tool.code && (exact ? tool.code.toUpperCase() === exact : (tool.code + " " + (tool.name || "")).toLocaleLowerCase().includes(term)))
+        .map((tool) => ({ cabinet, drawer, tool })),
+    ),
+  );
+}
+
+// Ferramentas da fábrica inteira, pela mesma ordem de hangares de factoryMatches.
+export function factoryToolMatches(factory, query, { exactCode = null, firstId = null } = {}) {
+  return [...(factory?.buildings || [])]
+    .sort(byHangar(firstId))
+    .flatMap((building) =>
+      matchTools(building.content?.cabinets || [], query, exactCode)
+        .map((match) => ({ buildingId: building.id, buildingName: building.name || "", ...match })),
+    );
+}
+
+// Resultado plano (sem os objetos da fábrica), primeiro materiais e depois ferramentas.
 export function searchFactory(factory, query, options) {
-  return factoryMatches(factory, query, options).map(({ buildingId, buildingName, kanban, slot }) => ({
+  const materials = factoryMatches(factory, query, options).map(({ buildingId, buildingName, kanban, slot }) => ({
+    kind: "material",
     buildingId,
     buildingName,
     kanbanId: kanban.id,
@@ -37,6 +62,18 @@ export function searchFactory(factory, query, options) {
     qty: slot.qty,
     unit: slot.unit || "un",
   }));
+  const tools = factoryToolMatches(factory, query, options).map(({ buildingId, buildingName, cabinet, drawer, tool }) => ({
+    kind: "ferramenta",
+    buildingId,
+    buildingName,
+    cabinetId: cabinet.id,
+    drawerId: drawer.id,
+    toolId: tool.id,
+    code: tool.code,
+    name: tool.name || "",
+    type: tool.type,
+  }));
+  return [...materials, ...tools];
 }
 
 // Código pedido em ?hangar= (como escrito, em maiúsculas) ou "" sem o parâmetro.

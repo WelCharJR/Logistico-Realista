@@ -1,24 +1,32 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { factoryMatches, parseHangarParam, searchFactory, spreadByHangar, withoutHangarParam } from "./searchFactory.js";
+import { factoryMatches, factoryToolMatches, matchTools, parseHangarParam, searchFactory, spreadByHangar, withoutHangarParam } from "./searchFactory.js";
 import { boxesByHangar, groupInventory } from "../stock/inventoryGroups.js";
 import { groupResults } from "../stock/stock.js";
 
-const building = (id, kanbans) => ({ id, type: "hangar", name: "Hangar " + id, x: 0, z: 0, rotation: 0, width: 60, depth: 44, content: { kanbans, areas: [], paths: [] } });
+const building = (id, kanbans, cabinets = []) => ({ id, type: "hangar", name: "Hangar " + id, x: 0, z: 0, rotation: 0, width: 60, depth: 44, content: { kanbans, cabinets, areas: [], paths: [] } });
 const factory = {
   version: 2,
   site: {},
   buildings: [
-    building("H-02", [{ id: "K-02", slots: [{ id: "A-1", code: "NAS1097", name: "Rebite", qty: 4, unit: "un" }, { id: "A-2", code: "MS21042", name: "Porca", qty: 8, unit: "un" }] }]),
-    building("H-01", [{ id: "K-01", slots: [{ id: "B-3", code: "NAS1097", name: "Rebite", qty: 10, unit: "un" }, { id: "B-4" }] }]),
+    building("H-02", [{ id: "K-02", slots: [{ id: "A-1", code: "NAS1097", name: "Rebite", qty: 4, unit: "un" }, { id: "A-2", code: "MS21042", name: "Porca", qty: 8, unit: "un" }] }], [
+      { id: "G-02", drawers: [{ id: "1", tools: [{ id: "1-01", code: "FER-0188", name: "Furadeira pneumática", type: "furadeira" }] }] },
+    ]),
+    building("H-01", [{ id: "K-01", slots: [{ id: "B-3", code: "NAS1097", name: "Rebite", qty: 10, unit: "un" }, { id: "B-4" }] }], [
+      { id: "G-01", drawers: [{ id: "1", tools: [
+        { id: "1-01", code: "NAS1097", name: "Chave de mandril", type: "chave-mandril" },
+        { id: "1-02", code: "FER-0187", name: "Furadeira compacta", type: "furadeira" },
+      ] }] },
+    ]),
   ],
 };
 
 test("busca acha o código em todos os hangares, agrupado por hangar", () => {
   const found = searchFactory(factory, "nas1097");
-  assert.equal(found.length, 2);
-  assert.deepEqual(found.map((r) => r.buildingId), ["H-01", "H-02"]);
-  assert.deepEqual(found[0], { buildingId: "H-01", buildingName: "Hangar H-01", kanbanId: "K-01", slotId: "B-3", code: "NAS1097", name: "Rebite", qty: 10, unit: "un" });
+  const materials = found.filter((result) => result.kind === "material");
+  assert.equal(materials.length, 2);
+  assert.deepEqual(materials.map((r) => r.buildingId), ["H-01", "H-02"]);
+  assert.deepEqual(materials[0], { kind: "material", buildingId: "H-01", buildingName: "Hangar H-01", kanbanId: "K-01", slotId: "B-3", code: "NAS1097", name: "Rebite", qty: 10, unit: "un" });
   // descrição também conta, como hoje
   assert.deepEqual(searchFactory(factory, "porca").map((r) => r.kanbanId), ["K-02"]);
   // dentro de um hangar, o próprio vem primeiro
@@ -49,7 +57,8 @@ test("parseHangarParam não abre prédio que não é hangar", () => {
 test("busca e gaveta ignoram prédio sem conteúdo", () => {
   const withOther = { ...factory, buildings: [...factory.buildings, { id: "P-01", type: "predio", name: "NAS1097", x: 200, z: 0, rotation: 0, width: 24, depth: 16, height: 8, model: null }] };
   const found = searchFactory(withOther, "NAS1097", { firstId: "P-01" });
-  assert.deepEqual(found.map((r) => r.buildingId), ["H-01", "H-02"]);
+  assert.deepEqual(found.filter((r) => r.kind === "material").map((r) => r.buildingId), ["H-01", "H-02"]);
+  assert.ok(found.every((r) => r.buildingId !== "P-01"));
   const boxes = groupInventory(withOther).flatMap((g) => g.boxes);
   assert.ok(boxes.length > 0 && boxes.every((b) => b.buildingId !== "P-01"));
 });
@@ -97,4 +106,24 @@ test("withoutHangarParam: tira só ?hangar= e mantém o resto", () => {
   assert.equal(withoutHangarParam("?hangar=x&data=many&foo=1"), "?data=many&foo=1");
   assert.equal(withoutHangarParam(""), "");
   assert.equal(withoutHangarParam("?data=one"), "?data=one");
+});
+
+test("busca exibe o mesmo código como material e ferramenta com kind distinto", () => {
+  const found = searchFactory(factory, "NAS1097");
+  assert.deepEqual(found.map((result) => result.kind), ["material", "material", "ferramenta"]);
+  assert.equal(found[2].toolId, "1-01");
+  assert.equal(found[2].type, "chave-mandril");
+});
+
+test("matchTools busca código e nome sem diferenciar maiúsculas", () => {
+  const cabinets = factory.buildings[0].content.cabinets;
+  assert.equal(matchTools(cabinets, "FURADEIRA").length, 1);
+  assert.equal(matchTools(cabinets, "fer-0188").length, 1);
+});
+
+test("matchTools e factoryToolMatches respeitam exactCode e a ordem dos hangares", () => {
+  const cabinets = factory.buildings[1].content.cabinets;
+  assert.deepEqual(matchTools(cabinets, "não bate", "fer-0187").map(({ tool }) => tool.code), ["FER-0187"]);
+  assert.deepEqual(factoryToolMatches(factory, "FER", { firstId: "H-02" }).map(({ buildingId }) => buildingId), ["H-02", "H-01"]);
+  assert.deepEqual(factoryToolMatches(factory, "qualquer", { exactCode: "nas1097" }).map(({ buildingId }) => buildingId), ["H-01"]);
 });
