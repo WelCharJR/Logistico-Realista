@@ -7,7 +7,8 @@ import { panLimits } from "./sitePan.js";
 
 // Palco do pátio: renderizador, cena, câmera, luzes com sombra cobrindo o terreno e uma câmera
 // que gira em volta de um alvo (mesmo giro, embalo e altura da câmera do hangar).
-export const SUN_DIR = new THREE.Vector3(-0.45, 0.78, 0.5).normalize();
+// sol a ~34° de altura, de lado para a câmera inicial: sombras visíveis, que dão volume vista de cima
+export const SUN_DIR = new THREE.Vector3(-0.555, 0.559, 0.616).normalize();
 const START_ANGLE = 0.63;
 export const spanOf = (b) => Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
 // Distância que enquadra os prédios (o terreno menos a margem, com uma folga), câmera a ~42° e abertura de 30°.
@@ -46,6 +47,8 @@ export function createSiteStage(host, bounds, shadowBounds = bounds, { assets = 
     assets,
     sunDir: SUN_DIR,
     hemi,
+    sun,
+    fill,
     makeEnvironment: (tex) => (pmrem ??= new THREE.PMREMGenerator(renderer)).fromEquirectangular(tex).texture,
   });
 

@@ -5,9 +5,13 @@ import * as THREE from "three";
 // sol dele coincidir com o sol direcional da cena (o sol é a referência das sombras); a neblina passa
 // a ser exponencial, na cor do horizonte do HDRI.
 const SKY = { top: "#7fb0e0", horizon: "#e3ecf4" };
-const HEMI_WITH_HDRI = 0.6;
+// Com o HDRI, a luz de ambiente vem dele: o céu, o preenchimento e o ambiente ficam fracos e o sol
+// forte, senão (medido na RX 6750 XT) o sol dava só ~11% do brilho e as sombras sumiam.
+const HEMI_WITH_HDRI = 0.25;
+const FILL_WITH_HDRI = 0.15;
+const SUN_WITH_HDRI = 5;
 // o HDRI ilumina por igual de todos os lados; mais fraco, o sol direcional ainda marca as sombras
-const ENV_INTENSITY = 0.5;
+const ENV_INTENSITY = 0.3;
 
 function gradientBackground() {
   if (typeof document === "undefined") return new THREE.Color(SKY.horizon);
@@ -50,7 +54,7 @@ export function horizonColor(image) {
   return new THREE.Color(sum[0] / width, sum[1] / width, sum[2] / width);
 }
 
-export function createSiteSky(scene, { assets = null, sunDir, hemi = null, makeEnvironment = null } = {}) {
+export function createSiteSky(scene, { assets = null, sunDir, hemi = null, sun = null, fill = null, makeEnvironment = null } = {}) {
   const gradient = gradientBackground();
   scene.background = gradient;
   scene.fog = new THREE.Fog(SKY.horizon, 400, 900);
@@ -78,6 +82,8 @@ export function createSiteSky(scene, { assets = null, sunDir, hemi = null, makeE
     scene.environmentRotation.set(0, rot, 0);
     scene.fog = new THREE.FogExp2(horizonColor(sky.texture.image), fogDensityFor(reach ?? 300));
     if (hemi) hemi.intensity = HEMI_WITH_HDRI;
+    if (fill) fill.intensity = FILL_WITH_HDRI;
+    if (sun) sun.intensity = SUN_WITH_HDRI;
     gradient.dispose?.();
     return true;
   });
