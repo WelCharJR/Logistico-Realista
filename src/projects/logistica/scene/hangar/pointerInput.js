@@ -3,6 +3,7 @@ import { releaseGoal, trackVelocity, velocityOf } from "../core/orbitMomentum.js
 import { moveArea } from "../../domain/hangar/stationLayout.js";
 import { applyLod } from "./rackLod.js";
 import { createItemDrag } from "./dragItem.js";
+import { clampRadius, orbitZoomStep } from "./zoomLimits.js";
 
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
@@ -121,7 +122,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     if (activePointers.size > 1) {
       const points = [...activePointers.values()];
       const nextDistance = Math.hypot(points[0].x-points[1].x, points[0].y-points[1].y);
-      controls.radiusGoal = Math.max(9, Math.min(maxRadius, controls.radiusGoal + (pinchDistance-nextDistance)*0.08));
+      controls.radiusGoal = clampRadius(controls.radiusGoal + (pinchDistance - nextDistance) * 0.08 * (state.closeUp ? controls.radius / 30 : 1), { maxRadius, closeUp: state.closeUp });
       controls.radius = controls.radiusGoal; // pinça segue os dedos 1:1
       pinchDistance = nextDistance;
       return;
@@ -207,7 +208,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       // girar e afastar seguem o mouse/dedo 1:1 (sem suavizar); a velocidade fica guardada para o embalo
       const turn = -dx * 0.006;
       controls.angleGoal += turn;
-      controls.radiusGoal = Math.max(28, Math.min(maxRadius, controls.radiusGoal + dy * 0.08));
+      controls.radiusGoal = clampRadius(controls.radiusGoal + orbitZoomStep(dy, controls.radius, state.closeUp), { maxRadius, closeUp: state.closeUp, orbit: true });
       controls.angle = controls.angleGoal;
       controls.radius = controls.radiusGoal;
       orbitSamples = trackVelocity(orbitSamples, turn, performance.now());

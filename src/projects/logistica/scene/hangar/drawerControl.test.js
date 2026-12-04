@@ -77,3 +77,32 @@ test("trocar de gaveta (mesmo fechando antes) não volta a câmera para a vista 
   await new Promise((r) => setTimeout(r, 80));
   assert.deepEqual(flights.at(-1), { x: 0, z: 0, radius: 30, angle: 0.6, y: 0 }, "fechou de vez: volta para onde estava antes da 1ª gaveta");
 });
+
+// Wel: "de vez em quando a câmera ainda sobe" — clique demorado numa gaveta de outro gaveteiro:
+// ao apertar o botão o gaveteiro selecionado muda e a gaveta aberta fecha antes de soltar.
+test("fechar porque outro gaveteiro foi selecionado não volta para a vista do hangar", async () => {
+  const { control, flights, layoutRef } = setup();
+  layoutRef.current = { cabinets: [...layoutRef.current.cabinets, { ...emptyCabinet("G-02", "B", 3, 0) }] };
+  control.sync({ cabinetId: "G-01", drawerId: "1" });
+  control.sync(null, { stay: "G-02" });
+  await new Promise((r) => setTimeout(r, 120)); // bem mais que a espera da volta
+  assert.ok(flights.every((f) => f.radius < 5), JSON.stringify(flights.map((f) => f.radius)));
+  assert.ok(Math.abs(flights.at(-1).x - 3) < 0.01, "de frente para o G-02");
+});
+
+test("câmera de perto (gaveta aberta ou de frente para o gaveteiro) até voltar à vista do hangar", async () => {
+  const scene = new THREE.Scene();
+  const cabinet = emptyCabinet("G-01", "A");
+  const group = buildCabinet(cabinet);
+  scene.add(group);
+  const stage = { scene, host: { clientWidth: 1400 }, cabinetMeshes: new Map([["G-01", group]]), reducedMotion: true, state: {} };
+  const control = createDrawerControl(stage, { focusRef: { current: () => {} }, rig: { view: () => ({ x: 0, z: 0, radius: 30, angle: 0 }) }, layoutRef: { current: { cabinets: [cabinet] } }, models: { get: async () => new THREE.Group() }, restoreDelay: 20 });
+  assert.ok(!stage.state.closeUp);
+  control.sync({ cabinetId: "G-01", drawerId: "1" });
+  assert.equal(stage.state.closeUp, true);
+  control.sync(null, { stay: "G-01" });
+  assert.equal(stage.state.closeUp, true, "de frente para o gaveteiro");
+  control.sync(null);
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(stage.state.closeUp, false);
+});

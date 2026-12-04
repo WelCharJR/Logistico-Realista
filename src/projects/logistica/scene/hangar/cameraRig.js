@@ -1,3 +1,4 @@
+import { clampRadius } from "./zoomLimits.js";
 import * as THREE from "three";
 import { createFlight } from "../core/cameraFlight.js";
 
@@ -66,7 +67,7 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
   zoomRef.current = (amount) => {
     if (controls.flight?.locked) return;
     stopFlight();
-    controls.radiusGoal = Math.max(9, Math.min(maxRadius, controls.radiusGoal + amount));
+    controls.radiusGoal = clampRadius(controls.radiusGoal + amount * (stage.state?.closeUp ? controls.radius / 30 : 1), { maxRadius, closeUp: stage.state?.closeUp });
   };
   // y: altura do ponto mirado (0 = chão; a busca mira na prateleira da caixa).
   focusRef.current = (x, z, radius = 10, angle = 0.63, y = 0) => {

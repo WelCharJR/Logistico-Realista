@@ -17,6 +17,8 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
   let key = null;
   let cabinetId = null; // gaveteiro da última gaveta aberta
   let restore = null; // volta à vista de antes, agendada
+  // câmera de perto dos gaveteiros (gaveta aberta ou de frente para um): zoom e giro usam os limites de perto
+  const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(before));
   let shape = null; // o que a gaveta aberta mostra em 3D: ferramentas, tipo, tamanho e quem está fora
   const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out]));
 
@@ -28,10 +30,13 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
       key = null;
       shape = null;
       if (!before) return;
-      const cabinet = (layoutRef.current.cabinets || []).find((c) => c.id === cabinetId);
-      if (stay && stay === cabinetId && cabinet) {
-        // gaveteiro ainda selecionado: de frente para ele (a vista de antes fica guardada)
-        if (wasOpen) {
+      // um gaveteiro continua selecionado (o mesmo, ou outro clicado agora): de frente para ele,
+      // e a vista de antes fica guardada para quando sair dos gaveteiros
+      const cabinet = stay && (layoutRef.current.cabinets || []).find((c) => c.id === stay);
+      if (cabinet) {
+        const moved = stay !== cabinetId;
+        cabinetId = stay;
+        if (wasOpen || moved) {
           const v = drawerFocus(cabinet, { x: cabinet.x, y: 0.5, z: cabinet.z }, 0);
           focusRef.current(v.x, v.z, 3, v.angle, v.y);
         }
@@ -43,6 +48,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
         if (key || !before) return;
         focusRef.current(before.x, before.z, before.radius, before.angle);
         before = null;
+        setCloseUp();
       }, restoreDelay);
       return;
     }
@@ -58,6 +64,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     if (!moveCamera && nextShape === shape) return view.setData(cabinet);
     shape = nextShape;
     if (!key && !before) before = rig.view();
+    setCloseUp();
     key = next;
     cabinetId = open.cabinetId;
     view.open(group, cabinet, open.drawerId, { instant: !moveCamera });
