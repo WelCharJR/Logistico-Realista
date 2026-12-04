@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { treeSpots } from "./treeSpots.js";
+import { TREE_HEIGHT } from "./treeHeight.js";
+import { createWind, patchTreeWind } from "./treeWind.js";
+
+export { TREE_HEIGHT };
 
 // Árvores do pátio. Com os modelos CC0 (public/recursos/arvore-N), cada ponto usa um modelo
 // (i % modelos) e cada parte do modelo (uma por material) vira uma malha instanciada. Sem modelos,
@@ -8,7 +12,6 @@ import { treeSpots } from "./treeSpots.js";
 // A sombra das árvores é ligada só no nível de qualidade "ultra" (setShadows).
 const TRUNK = "#7a5a3e";
 const LEAVES = "#5f8f45";
-export const TREE_HEIGHT = 7.5;
 // Muitos modelos low-poly vêm com cores escuras demais para o pátio iluminado de dia: se a cor mais
 // clara do modelo (em luminância linear) fica abaixo disto, todas as cores sobem pelo mesmo fator.
 const MIN_TREE_LUMINANCE = 0.12;
@@ -83,7 +86,8 @@ export function treeParts(model) {
   return parts;
 }
 
-export function createTrees(parent, { assets = null } = {}) {
+export function createTrees(parent, { assets = null, reducedMotion = false } = {}) {
+  const wind = createWind({ reducedMotion });
   const simple = { geometry: treeGeometry(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) };
   let models = []; // [[{ geometry, material }]] por modelo
   let meshes = [];
@@ -104,7 +108,9 @@ export function createTrees(parent, { assets = null } = {}) {
     meshes = [];
   };
   const instanced = (part, spots, name, model) => {
+    patchTreeWind(part.material, wind); // balança com o vento (a sombra também, pelo material de profundidade)
     const mesh = new THREE.InstancedMesh(part.geometry, part.material, spots.length);
+    mesh.customDepthMaterial = wind.depthMaterial();
     mesh.name = name;
     mesh.castShadow = shadows;
     mesh.userData.decor = true;
@@ -141,6 +147,8 @@ export function createTrees(parent, { assets = null } = {}) {
 
   return {
     ready,
+    wind,
+    tick: (dt) => wind.tick(dt),
     get mesh() {
       return meshes[0] ?? null;
     },
@@ -162,6 +170,7 @@ export function createTrees(parent, { assets = null } = {}) {
       clear();
       simple.geometry.dispose();
       simple.material.dispose();
+      wind.dispose();
       // os materiais são do modelo (cache da store), menos as cópias feitas aqui
       models.flat().forEach((p) => {
         p.geometry.dispose();

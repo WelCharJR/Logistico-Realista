@@ -29,7 +29,7 @@ let parked = null;
 
 function createCore(host, factory, { showAlerts }) {
   const stage = createSiteStage(host, siteBounds(factory), buildingBounds(factory), { assets: getAssetStore() });
-  const layer = createSiteLayer(stage.scene, factory, { showAlerts, assets: getAssetStore() });
+  const layer = createSiteLayer(stage.scene, factory, { showAlerts, assets: getAssetStore(), reducedMotion: stage.reducedMotion });
   const draftMarks = createRoadDraftMarks(layer.root);
   const view = createSiteRender(stage, layer); // antes do resize ser registrado: ele o envolve
   stage.renderer.info.autoReset = false;
@@ -158,7 +158,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       stage.flight?.update(time);
       const dt = timer.getDelta();
       stage.updateCamera(Math.min(0.1, dt));
-      layer.update(camera, renderer.getSize(size).y);
+      layer.update(camera, renderer.getSize(size).y, Math.min(0.1, dt));
       renderer.info.reset(); // o pós chama render() várias vezes: zera uma vez por quadro
       view.frame(dt * 1000);
       last.calls = renderer.info.render.calls;

@@ -31,14 +31,14 @@ function grassGeometry({ minX, maxX, minZ, maxZ }) {
 
 const NO_ALERTS = {};
 
-export function createSiteLayer(scene, factory, { models = defaultModels, showAlerts = true, assets = null } = {}) {
+export function createSiteLayer(scene, factory, { models = defaultModels, showAlerts = true, assets = null, reducedMotion = false } = {}) {
   let alertsOn = showAlerts;
   const root = new THREE.Group();
   root.name = "site";
   scene.add(root);
 
   const landscape = createLandscape(root, { assets });
-  const trees = createTrees(root, { assets });
+  const trees = createTrees(root, { assets, reducedMotion });
   const grassMat = new THREE.MeshStandardMaterial({ color: GRASS_COLOR, roughness: 0.95 });
   const grass = new THREE.Mesh(new THREE.BufferGeometry(), grassMat);
   grass.receiveShadow = true;
@@ -202,8 +202,9 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
       marks.ghost({ width: b.width, depth: b.depth, x: pose.x, z: pose.z, rotation: pose.rotation ?? b.rotation }, valid);
     },
     // Quadro: selos com tamanho fixo na tela e escondidos de longe.
-    update(camera, viewportHeight) {
+    update(camera, viewportHeight, dt = 0) {
       labels.update(camera, viewportHeight);
+      trees.tick(dt);
     },
     dispose() {
       disposed = true;

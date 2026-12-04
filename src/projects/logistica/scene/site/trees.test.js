@@ -98,3 +98,18 @@ test("árvores: modelo escuro demais é clareado por igual (folhas e tronco), se
   const same = treeParts(bright).find((p) => p.material.name === "copa").material;
   assert.equal(same, bright.children[1].children[0].material, "claro o bastante: usa o material como veio");
 });
+
+test("árvores: todas balançam com o vento (inclusive a sombra) e tick avança o relógio", async () => {
+  const parent = new THREE.Group();
+  const trees = createTrees(parent, { assets: store([fakeModel()]) });
+  await trees.ready;
+  trees.sync(factory());
+  for (const m of trees.meshes()) {
+    assert.match(m.material.customProgramCacheKey(), /tree-wind/);
+    assert.ok(m.customDepthMaterial?.isMeshDepthMaterial);
+  }
+  const t0 = trees.wind.uniforms.uTreeTime.value;
+  trees.tick(0.1);
+  assert.ok(trees.wind.uniforms.uTreeTime.value > t0);
+  trees.dispose();
+});
