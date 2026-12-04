@@ -113,8 +113,9 @@ export function createSiteStage(host, bounds, shadowBounds = bounds, { assets = 
   placeCamera();
 
   const resize = () => {
-    const w = Math.max(1, host.clientWidth);
-    const h = Math.max(1, host.clientHeight);
+    const box = renderer.domElement.parentElement ?? host; // o palco pode ser reaproveitado noutra tela
+    const w = Math.max(1, box.clientWidth);
+    const h = Math.max(1, box.clientHeight);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);

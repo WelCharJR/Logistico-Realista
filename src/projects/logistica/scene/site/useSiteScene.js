@@ -22,6 +22,29 @@ import { flyIn, flyOut } from "./flyIn.js";
 // closed }) ou null (ferramenta desligada); o trecho até o mouse é desenhado pela cena, sem React.
 // setters: os do sitePointer (setSelectedBuilding, onMove, onRotate, onEnter, onRoadPoint,
 // onRoadFinish, onMoveSurface, onRotateSurface).
+// O pátio é caro de montar (texturas 2K, céu HDRI, paisagem de 4096 px e ~3500 árvores sobem para
+// a placa a cada contexto novo). Ao entrar num hangar, o palco fica guardado aqui, parado, com tudo
+// já na placa; na volta, a mesma tela é reposta e só sincroniza a fábrica.
+let parked = null;
+
+function createCore(host, factory, { showAlerts }) {
+  const stage = createSiteStage(host, siteBounds(factory), buildingBounds(factory), { assets: getAssetStore() });
+  const layer = createSiteLayer(stage.scene, factory, { showAlerts, assets: getAssetStore() });
+  const draftMarks = createRoadDraftMarks(layer.root);
+  const view = createSiteRender(stage, layer); // antes do resize ser registrado: ele o envolve
+  stage.renderer.info.autoReset = false;
+  return { stage, layer, draftMarks, view };
+}
+
+function reuseCore(core, host, factory, { showAlerts }) {
+  host.appendChild(core.stage.renderer.domElement);
+  core.layer.sync(factory);
+  core.layer.setShowAlerts(showAlerts);
+  core.stage.fitBounds(core.layer.bounds(), core.layer.buildingBounds());
+  core.stage.resize();
+  return core;
+}
+
 export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = null, showAlerts = false, refs = {}, setters = {} }) {
   const factoryRef = useRef(factory);
   factoryRef.current = factory;
@@ -57,8 +80,14 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
     const host = canvas.current;
     if (!host) return undefined;
     const viewRef = refs.viewRef;
-    const stage = createSiteStage(host, siteBounds(factoryRef.current), buildingBounds(factoryRef.current), { assets: getAssetStore() });
+    const reused = parked;
+    parked = null;
+    const core = reused
+      ? reuseCore(reused, host, factoryRef.current, { showAlerts: showAlertsRef.current })
+      : createCore(host, factoryRef.current, { showAlerts: showAlertsRef.current });
+    const { stage, layer, draftMarks, view } = core;
     const { scene, camera, renderer, controls } = stage;
+    if (reused) stage.frame(layer.buildingBounds()); // como numa montagem nova: enquadra os prédios
     const framed = { angle: controls.angle, radius: controls.radius, x: controls.target.x, z: controls.target.z };
     const saved = viewRef?.current;
     if (saved && !saved.reset) {
@@ -66,13 +95,11 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       controls.target.set(saved.x, 0, saved.z);
       controls.targetGoal.copy(controls.target);
     }
-    const layer = createSiteLayer(scene, factoryRef.current, { showAlerts: showAlertsRef.current, assets: getAssetStore() });
     layer.setSelected(selectedRef.current);
 
     let known = new Set(factoryRef.current.buildings.map((b) => b.id));
     const frameAll = () => stage.frame(layer.buildingBounds(), { snap: false });
     // rascunho da rua: pontos do app mais o trecho até o mouse (hover só vive aqui)
-    const draftMarks = createRoadDraftMarks(layer.root);
     let hover = null;
     const drawDraft = () => {
       const d = draftRef.current;
@@ -121,9 +148,6 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       },
     });
 
-    // Desenho com pós-processamento e qualidade (antes do resize ser registrado: ele o envolve).
-    const view = createSiteRender(stage, layer);
-    renderer.info.autoReset = false;
     // Quadro: câmera suavizada, selos e desenho; guarda os números do último quadro.
     const last = { calls: 0, triangles: 0 };
     const timer = new THREE.Timer();
@@ -161,14 +185,18 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       if (refs.frameRef) refs.frameRef.current = () => {};
       if (refs.flyRef) refs.flyRef.current = null;
       stage.flight?.cancel();
-      // descarte fora do quadro da troca de tela (ele já está pesado: o hangar aparece nele)
+      // guarda o palco parado (com tudo na placa) para a próxima volta ao pátio; só um fica guardado
       renderer.domElement.remove();
-      setTimeout(() => {
-        draftMarks.dispose();
-        layer.dispose();
-        view.dispose();
-        stage.dispose();
-      }, 0);
+      draftMarks.set(null);
+      const old = parked;
+      parked = core;
+      if (old && old !== core)
+        setTimeout(() => {
+          old.draftMarks.dispose();
+          old.layer.dispose();
+          old.view.dispose();
+          old.stage.dispose();
+        }, 0);
       if ((import.meta.env?.DEV || import.meta.env?.VITE_PERF === "1") && window.__site?.renderer === renderer) delete window.__site;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
