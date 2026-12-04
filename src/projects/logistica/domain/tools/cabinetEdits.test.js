@@ -59,3 +59,34 @@ test("renomear, girar e remover gaveteiro", () => {
   assert.deepEqual([layout.cabinets[0].name, layout.cabinets[0].rotation], ["Linha 5", 345]);
   assert.equal(removeCabinet(layout, "G-01").cabinets.length, 0);
 });
+
+// Revisão final: editar ou remover uma ferramenta não pode empurrar outra para fora da gaveta.
+test("editar ou remover nunca deixa outra ferramenta sem lugar (2000 gavetas sorteadas)", async () => {
+  const { packDrawer } = await import("./drawerLayout.js");
+  const { emptyCabinet } = await import("./cabinet.js");
+  const types = [["furadeira", "compacta"], ["furadeira", "grande"], ["martelete", "grande"], ["parafusadeira", "compacta"], ["torquimetro", "unica"], ["chave-mandril", "unica"]];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const pick = () => types[Math.floor(rnd() * types.length)];
+  let edits = 0;
+  for (let trial = 0; trial < 2000; trial++) {
+    const n = 3 + Math.floor(rnd() * 10);
+    const c = emptyCabinet("G-01", "x");
+    c.drawers[5].tools = Array.from({ length: n }, (_, i) => {
+      const [type, size] = pick();
+      return { id: "6-" + String(i + 1).padStart(2, "0"), type, size, code: "C" + i, name: "", out: null };
+    });
+    if (packDrawer(c.drawers[5]).overflow.length) continue;
+    const layout = { cabinets: [c] };
+    const target = c.drawers[5].tools[Math.floor(rnd() * n)].id;
+    const [type, size] = pick();
+    const r = updateTool(layout, "G-01", target, { type, size });
+    if (!r.error) {
+      edits++;
+      assert.deepEqual(packDrawer(r.layout.cabinets[0].drawers[5]).overflow, [], "editar " + target);
+    }
+    const rm = removeTool(layout, "G-01", target);
+    assert.deepEqual(packDrawer(rm.cabinets[0].drawers[5]).overflow, [], "remover " + target);
+  }
+  assert.ok(edits > 100);
+});

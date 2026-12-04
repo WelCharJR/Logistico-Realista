@@ -239,6 +239,7 @@ export function attachPointerInput(stage, { rig, picking }, deps) {
     controls.down = false;
   };
   const onDoubleClick = (e) => {
+    if (state.drawerOpen) return; // gaveta aberta: o clique é na gaveta, a câmera fica nela
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values()], true)[0]?.object;

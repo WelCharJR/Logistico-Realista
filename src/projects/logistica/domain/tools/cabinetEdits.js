@@ -1,8 +1,17 @@
 // Edições do gaveteiro sobre o layout do hangar (funções puras: layout -> layout novo).
 // As que podem ser recusadas devolvem { layout } ou { error: "alta" | "cheia" } (motivo de canAdd).
 import { emptyCabinet, nextCabinetId, nextToolId } from "./cabinet.js";
-import { canAdd } from "./drawerLayout.js";
-import { TOOL_TYPES, defaultSize } from "./toolTypes.js";
+import { canAdd, packDrawer } from "./drawerLayout.js";
+import { TOOL_TYPES, defaultSize, toolSize } from "./toolTypes.js";
+
+// A distribuição segue a ordem das ferramentas: tirar ou trocar uma pode empurrar outra para fora.
+// Devolve as ferramentas numa ordem em que todas cabem (a atual, ou das mais fundas para as mais
+// rasas) ou null se nenhuma servir.
+function arrange(drawer, tools) {
+  if (!packDrawer({ ...drawer, tools }).overflow.length) return tools;
+  const sorted = [...tools].sort((a, b) => toolSize(b).d - toolSize(a).d || toolSize(b).w - toolSize(a).w);
+  return packDrawer({ ...drawer, tools: sorted }).overflow.length ? null : sorted;
+}
 
 const cabinetsOf = (layout) => layout.cabinets || [];
 const withCabinet = (layout, id, fn) => ({ ...layout, cabinets: cabinetsOf(layout).map((c) => (c.id === id ? fn(c) : c)) });
@@ -58,11 +67,19 @@ export function updateTool(layout, cabinetId, toolId, patch) {
     if (patch.type !== undefined && patch.size === undefined) next.size = defaultSize(next.type);
     const fit = canAdd({ ...found.drawer, tools: found.drawer.tools.filter((t) => t.id !== toolId) }, next);
     if (!fit.ok) return { error: fit.reason };
+    // a troca no lugar dela não pode tirar o lugar de outra ferramenta
+    const tools = arrange(found.drawer, found.drawer.tools.map((t) => (t.id === toolId ? next : t)));
+    if (!tools) return { error: "cheia" };
+    return { layout: withDrawers(layout, cabinetId, (d) => (d.id === found.drawer.id ? { ...d, tools } : d)) };
   }
   return { layout: withTool(layout, cabinetId, toolId, () => next) };
 }
 
-export const removeTool = (layout, cabinetId, toolId) => withDrawers(layout, cabinetId, (d) => ({ ...d, tools: d.tools.filter((t) => t.id !== toolId) }));
+export const removeTool = (layout, cabinetId, toolId) =>
+  withDrawers(layout, cabinetId, (d) => {
+    const tools = d.tools.filter((t) => t.id !== toolId);
+    return { ...d, tools: arrange(d, tools) || tools };
+  });
 
 export function checkOut(layout, cabinetId, toolId, who, now = Date.now()) {
   const name = String(who || "").trim();

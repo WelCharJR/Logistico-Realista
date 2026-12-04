@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CABINET } from "../../domain/tools/cabinet.js";
 import { packDrawer } from "../../domain/tools/drawerLayout.js";
+import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
 import { buildFoam } from "./foam.js";
 
@@ -38,6 +39,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
   let gen = 0;
   let openKey = null; // "G-01/3" da gaveta aberta (null já ao começar a fechar)
   let marks = []; // destaque e selos (refeitos ao destacar)
+  let highlighted = null;
   const setFlag = (v) => stage.state && (stage.state.drawerOpen = v);
 
   const clearMarks = () => {
@@ -52,6 +54,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
   const floorOf = (toolId) => current?.foam.floors.find((f) => f.userData.toolId === toolId);
   const addMark = (obj) => (current.content.add(obj), marks.push(obj), obj);
   const paintMarks = (highlightId) => {
+    highlighted = highlightId;
     clearMarks();
     if (!current) return;
     const { foam, drawerData } = current;
@@ -60,6 +63,8 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
       if (!f) continue;
       const top = foam.group.position.y + current.thickness + 0.05;
       if (t.out) addMark(label("Falta", "#e5484d")).position.set(f.position.x, top, foam.group.position.z + f.position.z);
+      // tipo que esta versão não conhece: caixa genérica com o código em cima
+      else if (!isKnownType(t.type) && t.id !== highlightId) addMark(label(t.code || t.id, "#5d6778")).position.set(f.position.x, top, foam.group.position.z + f.position.z);
       if (t.id === highlightId) {
         const s = current.spots.find((p) => p.toolId === t.id);
         const y = foam.group.position.y + current.thickness + 0.003;
@@ -142,14 +147,17 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
       models.get(t.type).then((model) => {
         if (!current || current.gen !== myGen) return;
         const f = floorOf(t.id);
-        model.scale.set(s.w, s.h, s.d);
-        model.position.set(s.x, bottomY + f.userData.floorY, DRAWER.interiorZ + s.z);
-        model.traverse((o) => {
+        // o modelo já vem na caixa 1×1×1 pela escala e posição dele: quem escala é um suporte
+        const holder = new THREE.Group();
+        holder.add(model);
+        holder.scale.set(s.w, s.h, s.d);
+        holder.position.set(s.x, bottomY + f.userData.floorY, DRAWER.interiorZ + s.z);
+        holder.traverse((o) => {
           if (o.isMesh) o.castShadow = true;
           o.userData.toolId = t.id;
         });
-        model.userData.toolModel = true;
-        content.add(model);
+        holder.userData.toolModel = true;
+        content.add(holder);
       });
     }
     if (instant) drawer.position.z = drawer.userData.closedZ + DRAWER.slide;
@@ -175,6 +183,14 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
       animate(closing.drawer, closing.drawer.userData.closedZ, () => current?.key === closing.key && disposeCurrent());
     },
     highlight: (toolId) => paintMarks(toolId),
+    // dados novos da mesma gaveta sem mudar o que aparece em 3D (código, nome, calibração): só os selos
+    setData(cabinet) {
+      if (!current) return;
+      const drawerData = cabinet.drawers.find((d) => d.id === current.drawerData.id);
+      if (!drawerData) return;
+      Object.assign(current, { cabinet, drawerData });
+      paintMarks(highlighted);
+    },
     // raio do mouse: id da ferramenta (modelo ou recorte) sob ele, ou null
     pick(raycaster) {
       if (!current) return null;

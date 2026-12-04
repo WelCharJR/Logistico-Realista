@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus, RotateCcw, RotateCw, Trash2, Wrench, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TOOL_TYPES } from "../../domain/tools/toolTypes.js";
 import { drawerSummary, toolBadge } from "./toolBadge.js";
 import ToolEditor, { NewToolForm } from "./ToolEditor.jsx";
@@ -14,6 +14,7 @@ export default function CabinetCard({ cab, viewOnly, onClose }) {
   const now = Date.now();
   const drawer = openDrawer && cabinet.drawers.find((d) => d.id === openDrawer.drawerId);
   const tool = drawer?.tools.find((t) => t.id === toolId);
+  useEffect(() => setAdding(false), [drawer?.id]); // outra gaveta: fecha o formulário de nova ferramenta
   return (
     <aside className="log-card log-detail-card log-cabinet-card">
       <header>
@@ -93,7 +94,7 @@ export default function CabinetCard({ cab, viewOnly, onClose }) {
             })}
             {!drawer.tools.length && <small className="log-empty">Gaveta vazia.</small>}
           </ul>
-          {tool && <ToolEditor tool={tool} viewOnly={viewOnly} cab={cab} now={now} />}
+          {tool && <ToolEditor key={tool.id} tool={tool} viewOnly={viewOnly} cab={cab} now={now} />}
           {!viewOnly &&
             (adding ? (
               <NewToolForm onAdd={(t) => cab.addTool(t) && setAdding(false)} onCancel={() => setAdding(false)} />

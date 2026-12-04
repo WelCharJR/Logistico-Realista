@@ -1,5 +1,6 @@
 import { alignTo, collisionAt } from "../../domain/hangar/placement.js";
 import { lift } from "../motion/liftMotion.js";
+import { CABINET } from "../../domain/tools/cabinet.js";
 
 // Arrastar um objeto do chão do hangar (estante de kanban ou gaveteiro): encaixe no alinhamento
 // dos outros, aviso de colisão e, ao soltar, volta ao último lugar livre se não couber.
@@ -34,7 +35,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       const blocked = collisionAt({ id, x: p.x, z: p.z, rotation }, current, kind);
       if (!blocked) controls.lastValid = { x: p.x, z: p.z };
       controls.blocked = blocked;
-      dragFx.show(p, rotation, blocked, p.guides);
+      dragFx.show(p, rotation, blocked, p.guides, kind === "cabinet" ? { halfX: CABINET.w / 2, halfZ: CABINET.d / 2 } : null);
       // começou a arrastar de verdade: a estante sobe (um clique sozinho não levanta nada)
       if (kind === "kanban" && !reducedMotion && lifts.get(id)?.kind !== "up") lifts.set(id, lift("up", m.position.y, performance.now()));
     },

@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { createDrawerControl } from "./drawerControl.js";
+import { buildCabinet } from "./buildCabinet.js";
+import { emptyCabinet } from "../../domain/tools/cabinet.js";
+
+const settle = () => new Promise((r) => setTimeout(r, 30));
+const tool = (id, extra = {}) => ({ id, type: "chave-mandril", size: "unica", code: "FER-" + id, name: "Chave", out: null, ...extra });
+
+function setup() {
+  const scene = new THREE.Scene();
+  const cabinet = emptyCabinet("G-01", "Linha 3");
+  cabinet.drawers[0].tools = [tool("1-01"), tool("1-02"), tool("1-03", { type: "lixadeira" })];
+  const group = buildCabinet(cabinet);
+  scene.add(group);
+  const layoutRef = { current: { cabinets: [cabinet] } };
+  const stage = { scene, host: { clientWidth: 1400 }, cabinetMeshes: new Map([["G-01", group]]), reducedMotion: true, state: {} };
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const models = { get: async () => new THREE.Mesh(geo, new THREE.MeshBasicMaterial()) };
+  const control = createDrawerControl(stage, { focusRef: { current: () => {} }, rig: { view: () => ({ x: 0, z: 0, radius: 30, angle: 0.6 }) }, layoutRef, models });
+  const placed = () => {
+    const out = [];
+    group.userData.drawers[0].traverse((o) => o.userData.toolModel && out.push(o));
+    return out;
+  };
+  const labels = () => {
+    const out = [];
+    group.userData.drawers[0].traverse((o) => o.isSprite && out.push(o));
+    return out.length;
+  };
+  return { cabinet, layoutRef, control, placed, labels };
+}
+
+// Revisão final: digitar no código ou no nome não pode refazer a gaveta (as ferramentas piscavam).
+test("editar código ou nome não refaz a gaveta; mudar o que aparece em 3D refaz", async () => {
+  const { cabinet, layoutRef, control, placed } = setup();
+  control.sync({ cabinetId: "G-01", drawerId: "1" });
+  await settle();
+  const first = placed();
+  assert.equal(first.length, 3);
+  const renamed = structuredClone(cabinet);
+  renamed.drawers[0].tools[0].code = "FER-9999";
+  layoutRef.current = { cabinets: [renamed] };
+  control.sync({ cabinetId: "G-01", drawerId: "1" }, { refresh: true });
+  await settle();
+  const again = placed();
+  assert.ok(again.length === first.length && again.every((o, i) => o === first[i]), "mesmos objetos: nada foi refeito");
+  const out = structuredClone(renamed);
+  out.drawers[0].tools[1].out = { who: "Ana", since: "2026-12-01T00:00:00Z" };
+  layoutRef.current = { cabinets: [out] };
+  control.sync({ cabinetId: "G-01", drawerId: "1" }, { refresh: true });
+  await settle();
+  assert.equal(placed().length, 2, "a que saiu some da espuma");
+});
+
+test("ferramenta de tipo desconhecido mostra o código em cima da caixa genérica", async () => {
+  const { control, labels } = setup();
+  control.sync({ cabinetId: "G-01", drawerId: "1" });
+  await settle();
+  assert.equal(labels(), 1);
+});

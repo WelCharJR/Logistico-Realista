@@ -27,8 +27,11 @@ export function createDragFx(scene) {
   });
   group.traverse((o) => o.layers.set(CONTENTS_LAYER));
   return {
-    show(pos, rotationDeg, hit, guideList) {
+    // size: meias-medidas do que é arrastado ({ halfX, halfZ }); sem ela, a estante de kanban
+    show(pos, rotationDeg, hit, guideList, size = null) {
       group.visible = true;
+      const h = size || { halfX: PLACE.rackHalfX, halfZ: PLACE.rackHalfZ };
+      foot.scale.set((h.halfX * 2 + 0.3) / (PLACE.rackHalfX * 2 + 0.3), (h.halfZ * 2 + 0.3) / (PLACE.rackHalfZ * 2 + 0.3), 1);
       foot.position.x = pos.x;
       foot.position.z = pos.z;
       foot.rotation.z = (rotationDeg * Math.PI) / 180; // plano deitado: girar em z = girar no chão

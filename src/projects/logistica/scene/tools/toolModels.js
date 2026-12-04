@@ -50,7 +50,7 @@ export function createToolModels({ base = "/recursos/ferramentas/", loadGltf = d
   const getTemplate = (type) => {
     if (templates.has(type)) return templates.get(type);
     const pending = Promise.resolve()
-      .then(() => loadGltf(`${base}${type}.glb`))
+      .then(() => loadGltf(`${base}${encodeURIComponent(type)}.glb`))
       .then((loaded) => {
         const model = loaded?.scene ?? loaded;
         if (!model || countTriangles(model) > MAX_TRIANGLES) {
@@ -63,8 +63,17 @@ export function createToolModels({ base = "/recursos/ferramentas/", loadGltf = d
         warning(`Modelo de ferramenta não carregou: ${type}; usando o desenho em código.`);
         return buildToolMesh(type);
       });
-    templates.set(type, pending);
-    return pending;
+    // as cópias usam as mesmas geometrias e materiais: marcados como compartilhados, a limpeza da
+    // cena (disposeTree) não os libera; só dispose() daqui
+    const marked = pending.then((model) => {
+      model.traverse((node) => {
+        if (node.geometry) node.geometry.userData.shared = true;
+        for (const item of [node.material].flat()) if (item) item.userData.shared = true;
+      });
+      return model;
+    });
+    templates.set(type, marked);
+    return marked;
   };
   return {
     async get(type) {

@@ -104,3 +104,45 @@ test("vista da gaveta: câmera de frente para o gaveteiro, perto e na altura da 
   const c = drawerFocus({ x: 10, z: 5, rotation: 90 }, { x: 10.7, y: 0.9, z: 5 }, 0);
   assert.deepEqual([c.x, c.z], [10.7, 5], "tela estreita: centralizada");
 });
+
+// Revisão final: o modelo normalizado vem com escala e posição próprias (caixa 1×1×1); a gaveta
+// não pode sobrescrevê-las, senão a ferramenta sai do tamanho e do lugar do recorte.
+test("cada ferramenta ocupa exatamente o seu recorte (modelo com escala própria)", async () => {
+  const scene = new THREE.Scene();
+  const cabinet = emptyCabinet("G-01", "Linha 3");
+  cabinet.drawers[0].tools = [tool("1-01", { type: "torquimetro" }), tool("1-02")];
+  const group = buildCabinet(cabinet);
+  scene.add(group);
+  const geo = new THREE.BoxGeometry(0.5, 0.25, 4);
+  const models = {
+    get: async () => {
+      const fitted = new THREE.Group(); // como normalize(): filho deslocado, escala que leva a 1×1×1
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial());
+      mesh.position.set(3, 0.125, -1);
+      fitted.add(mesh);
+      fitted.scale.set(2, 4, 0.25);
+      fitted.position.set(-6, 0, 0.25);
+      return fitted;
+    },
+  };
+  const view = createDrawerView({ scene }, { models, reducedMotion: true });
+  view.open(group, cabinet, "1");
+  await settle();
+  group.updateMatrixWorld(true);
+  const drawer = group.userData.drawers[0];
+  const placed = [];
+  drawer.traverse((o) => o.userData.toolModel && placed.push(o));
+  assert.equal(placed.length, 2);
+  for (const m of placed) {
+    const hole = [];
+    drawer.traverse((o) => o.userData.hole && o.userData.toolId === m.userData.toolId && hole.push(o));
+    const box = new THREE.Box3().setFromObject(m);
+    const size = box.getSize(new THREE.Vector3());
+    const holeBox = new THREE.Box3().setFromObject(hole[0]);
+    const want = m.userData.toolId === "1-01" ? [0.42, 0.035, 0.05] : [0.11, 0.02, 0.045];
+    assert.ok(Math.abs(size.x - want[0]) < 0.002 && Math.abs(size.y - want[1]) < 0.002 && Math.abs(size.z - want[2]) < 0.002, m.userData.toolId + " " + size.toArray());
+    const c = box.getCenter(new THREE.Vector3()), hc = holeBox.getCenter(new THREE.Vector3());
+    assert.ok(Math.abs(c.x - hc.x) < 0.002 && Math.abs(c.z - hc.z) < 0.002, "centrada no recorte");
+    assert.ok(Math.abs(box.min.y - (holeBox.max.y)) < 0.002, "apoiada no fundo do recorte");
+  }
+});

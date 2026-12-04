@@ -9,16 +9,19 @@ const toolModels = () => (shared ??= createToolModels());
 
 // Liga a gaveta aberta (estado do app: { cabinetId, drawerId } ou null) à cena e à câmera:
 // abrir leva a câmera até a gaveta; fechar volta para a vista de antes.
-export function createDrawerControl(stage, { focusRef, rig, layoutRef }) {
-  const view = createDrawerView(stage, { models: toolModels(), reducedMotion: stage.reducedMotion });
+export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = toolModels() }) {
+  const view = createDrawerView(stage, { models, reducedMotion: stage.reducedMotion });
   let before = null; // vista da câmera antes da primeira gaveta
   let key = null;
+  let shape = null; // o que a gaveta aberta mostra em 3D: ferramentas, tipo, tamanho e quem está fora
+  const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out]));
 
   function sync(open, { refresh = false } = {}) {
     const next = open ? open.cabinetId + "/" + open.drawerId : null;
     if (!next) {
       if (key) view.close();
       key = null;
+      shape = null;
       if (before) focusRef.current(before.x, before.z, before.radius, before.angle);
       before = null;
       return;
@@ -28,6 +31,10 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef }) {
     if (!cabinet || !group) return sync(null);
     if (next === key && !refresh) return;
     const moveCamera = next !== key;
+    const nextShape = shapeOf(cabinet, open.drawerId);
+    // editar código ou nome: não refaz a gaveta (as ferramentas piscavam a cada letra)
+    if (!moveCamera && nextShape === shape) return view.setData(cabinet);
+    shape = nextShape;
     if (!key) before = rig.view();
     key = next;
     view.open(group, cabinet, open.drawerId, { instant: !moveCamera });

@@ -47,7 +47,7 @@ export function buildFoam({ w, d, thickness, spots, cutDepth }) {
     const fill = Math.max(0.002, maxCut - cut);
     const m = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.008, fill, s.d + 0.008), floor);
     m.position.set(s.x, thickness - maxCut + fill / 2, s.z);
-    m.userData = { toolId: s.toolId, hole: true, floorY: thickness - cut };
+    m.userData = { toolId: s.toolId, hole: true, floorY: thickness - maxCut + fill }; // topo do fundo do recorte
     group.add(m);
     return m;
   });
