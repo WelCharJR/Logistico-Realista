@@ -17,6 +17,19 @@ test("arquivo inválido ou de formato antigo devolve null", () => {
   bad.factory.buildings[0].content.kanbans[0].slots = [];
   assert.equal(readBackup(JSON.parse(JSON.stringify(bad))), null);
 });
+test("gaveteiros: backup antigo sem eles abre; malformado é recusado; válido vai e volta", async () => {
+  const { emptyCabinet } = await import("../tools/cabinet.js");
+  const old = makeBackup(migrateV1(initialLayout), new Date());
+  delete old.factory.buildings[0].content.cabinets;
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(old))).buildings[0].content.cabinets, []);
+  const c = emptyCabinet("G-01", "Linha 3", 4, 4);
+  c.drawers[0].tools.push({ id: "1-01", type: "torquimetro", code: "TQ-0042", name: "Torquímetro", out: null, calibratedAt: "2026-06-01T00:00:00.000Z", calibrationDays: 180 });
+  const good = makeBackup(makeFactory([makeHangar({ ...initialLayout, cabinets: [c] })]), new Date());
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(good))).buildings[0].content.cabinets, [c]);
+  const bad = JSON.parse(JSON.stringify(good));
+  bad.factory.buildings[0].content.cabinets[0].drawers.pop();
+  assert.equal(readBackup(bad), null);
+});
 test("backup com prédio sem conteúdo é aceito", () => {
   const f = makeFactory([makeHangar(initialLayout), { id: "P-01", type: "predio", name: "P", x: 0, z: 0, rotation: 0, width: 24, depth: 16, height: 8, model: null }]);
   assert.equal(readBackup(JSON.parse(JSON.stringify(makeBackup(f, new Date())))).buildings.length, 2);
