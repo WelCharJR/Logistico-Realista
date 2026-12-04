@@ -5,6 +5,7 @@ import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
 import { buildFoam } from "./foam.js";
 import { fitScale } from "../tools/toolFit.js";
+import { toolSilhouette } from "../tools/toolSilhouette.js";
 
 // Gaveta aberta (vista B): a gaveta desliza para fora, ganha bandeja, espuma recortada e os modelos
 // das ferramentas (pedidos só agora, a models.get); a que está fora deixa o recorte vazio com o selo
@@ -52,6 +53,12 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
     hoverTag = null;
   };
   const setFlag = (v) => stage.state && (stage.state.drawerOpen = v);
+  const outlineCache = new Map(); // "tipo|tamanho|w|h|d" -> contorno (mesmo formato em toda gaveta)
+  const outlineFor = (t, s, model) => {
+    const k = [t.type, t.size, s.w, s.h, s.d].join("|");
+    if (!outlineCache.has(k)) outlineCache.set(k, toolSilhouette(model, fitScale(model.userData.natural, s)));
+    return outlineCache.get(k);
+  };
 
   const clearMarks = () => {
     marks.forEach((m) => {
@@ -62,12 +69,12 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
     });
     marks = [];
   };
-  const floorOf = (toolId) => current?.foam.floors.find((f) => f.userData.toolId === toolId);
+  const floorOf = (toolId) => current?.foam?.floors.find((f) => f.userData.toolId === toolId);
   const addMark = (obj) => (current.content.add(obj), marks.push(obj), obj);
   const paintMarks = (highlightId) => {
     highlighted = highlightId;
     clearMarks();
-    if (!current) return;
+    if (!current?.foam) return; // espuma ainda montando: os selos entram quando ela chegar
     const { foam, drawerData } = current;
     for (const t of drawerData.tools) {
       const f = floorOf(t.id);
@@ -92,7 +99,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
     clearHover();
     liftId = null;
     clearMarks();
-    current.foam.dispose();
+    current.foam?.dispose();
     current.tray.forEach((m) => m.geometry.dispose());
     current.trayMaterial.dispose();
     current.drawer.remove(current.content);
@@ -144,21 +151,26 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
       content.add(m);
       return m;
     });
-    const foam = buildFoam({ w, d, thickness, spots, cutDepth: (s) => s.h * DRAWER.cut });
-    foam.group.position.set(0, bottomY, DRAWER.interiorZ);
-    content.add(foam.group);
     drawer.add(content);
     const myGen = ++gen;
-    current = { key: cabinet.id + "/" + drawerId, drawer, content, foam, spots, cabinet, drawerData, thickness, tray, trayMaterial, gen: myGen };
+    current = { key: cabinet.id + "/" + drawerId, drawer, content, foam: null, spots, cabinet, drawerData, thickness, tray, trayMaterial, gen: myGen };
     openKey = current.key;
     setFlag(true);
-    paintMarks(null);
-    // modelos das ferramentas presentes, sob demanda
-    for (const s of spots) {
-      const t = drawerData.tools.find((x) => x.id === s.toolId);
-      if (!t || t.out) continue;
-      models.get(t.type).then((model) => {
-        if (!current || current.gen !== myGen) return;
+    highlighted = null;
+    // modelos de todas as ferramentas da gaveta, sob demanda: o contorno de cada uma recorta a
+    // espuma (também das que estão fora: o recorte vazio mostra qual falta); as presentes entram nele
+    const items = spots.map((s) => ({ s, t: drawerData.tools.find((x) => x.id === s.toolId) })).filter((x) => x.t);
+    Promise.all(items.map(({ t }) => models.get(t.type).catch(() => null))).then((loaded) => {
+      if (!current || current.gen !== myGen) return;
+      const outlines = new Map(items.map(({ s, t }, k) => [s.toolId, loaded[k] ? outlineFor(t, s, loaded[k]) : null]));
+      const foam = buildFoam({ w, d, thickness, spots, cutDepth: (s) => s.h * DRAWER.cut, outlines });
+      foam.group.position.set(0, bottomY, DRAWER.interiorZ);
+      content.add(foam.group);
+      current.foam = foam;
+      paintMarks(highlighted);
+      items.forEach(({ s, t }, k) => {
+        const model = loaded[k];
+        if (!model || t.out) return;
         const f = floorOf(t.id);
         // o modelo já vem na caixa 1×1×1 pela escala e posição dele: quem escala é um suporte
         const holder = new THREE.Group();
@@ -173,7 +185,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
         holder.userData.baseY = holder.position.y;
         content.add(holder);
       });
-    }
+    });
     if (instant) drawer.position.z = drawer.userData.closedZ + DRAWER.slide;
     else animate(drawer, drawer.userData.closedZ + DRAWER.slide, null);
   }
@@ -209,6 +221,7 @@ export function createDrawerView(stage, { models, reducedMotion = false, now = (
       const t = toolId && current.drawerData.tools.find((x) => x.id === toolId);
       const s = t && current.spots.find((p) => p.toolId === toolId);
       if (!s) return;
+      if (!current.foam) return;
       const { foam } = current;
       hoverTag = label(t.code || t.id, "#1f2937");
       hoverTag.userData.hoverTag = true;

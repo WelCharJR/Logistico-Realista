@@ -44,3 +44,11 @@ test("modelos de código ficam deitados (mais finos na altura)", () => {
     assert.ok(n.x >= n.z, type + " comprido em x");
   }
 });
+
+// Torquímetro saía com 17 cm (a cabeça do modelo era larga demais para o recorte de 5 cm).
+test("na gaveta cada ferramenta ocupa quase todo o comprimento do recorte", () => {
+  for (const [type, t] of Object.entries(TOOL_TYPES)) for (const [size, s] of Object.entries(t.sizes)) {
+    const [sx] = fitScale(buildToolMesh(type).userData.natural, s);
+    assert.ok(sx >= s.w * 0.85, `${type} ${size}: ${(sx * 100).toFixed(1)} de ${(s.w * 100).toFixed(1)} cm`);
+  }
+});

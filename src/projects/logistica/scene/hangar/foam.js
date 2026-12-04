@@ -4,6 +4,8 @@ import * as THREE from "three";
 // ferramenta; o fundo de cada recorte é amarelo, então um recorte vazio salta aos olhos.
 // Origem: centro da placa embaixo; x para a direita, z para a frente da gaveta (como packDrawer).
 // spots: [{ toolId, x, z, w, d, h }] · cutDepth(spot) = profundidade do recorte.
+// outlines: Map toolId -> contorno [[x, z], ...] da ferramenta (toolSilhouette), relativo ao centro
+// do recorte; sem contorno, o recorte é o retângulo arredondado.
 // Tudo o que é criado aqui é da gaveta aberta: dispose() libera.
 
 const TOP = "#24272d";
@@ -21,7 +23,14 @@ function roundedRect(shape, x, y, w, h, r) {
   shape.quadraticCurveTo(x, y, x + r, y);
 }
 
-export function buildFoam({ w, d, thickness, spots, cutDepth }) {
+// contorno no plano da forma (a forma vira o chão com rotation.x = -90°: y da forma = -z)
+const outlinePath = (path, s, poly) => {
+  poly.forEach(([x, z], k) => (k ? path.lineTo(s.x + x, -(s.z + z)) : path.moveTo(s.x + x, -(s.z + z))));
+  path.closePath();
+  return path;
+};
+
+export function buildFoam({ w, d, thickness, spots, cutDepth, outlines = new Map() }) {
   const group = new THREE.Group();
   const top = new THREE.MeshStandardMaterial({ color: TOP, roughness: 0.95 });
   const floor = new THREE.MeshStandardMaterial({ color: FLOOR, roughness: 0.9 });
@@ -32,11 +41,13 @@ export function buildFoam({ w, d, thickness, spots, cutDepth }) {
   group.add(base);
   const shape = new THREE.Shape();
   roundedRect(shape, -w / 2, -d / 2, w, d, 0.004);
-  for (const s of spots) {
-    const hole = new THREE.Path();
-    roundedRect(hole, s.x - s.w / 2 - 0.004, -s.z - s.d / 2 - 0.004, s.w + 0.008, s.d + 0.008, Math.min(0.012, s.d / 3));
-    shape.holes.push(hole);
-  }
+  const holeShape = (s, path) => {
+    const poly = outlines.get(s.toolId);
+    if (poly) return outlinePath(path, s, poly);
+    roundedRect(path, s.x - s.w / 2 - 0.004, -s.z - s.d / 2 - 0.004, s.w + 0.008, s.d + 0.008, Math.min(0.012, s.d / 3));
+    return path;
+  };
+  for (const s of spots) shape.holes.push(holeShape(s, new THREE.Path()));
   const layer = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: maxCut, bevelEnabled: false, curveSegments: 3 }), top);
   layer.rotation.x = -Math.PI / 2;
   layer.position.y = thickness - maxCut;
@@ -45,8 +56,11 @@ export function buildFoam({ w, d, thickness, spots, cutDepth }) {
   const floors = spots.map((s) => {
     const cut = Math.min(maxCut, cutDepth(s));
     const fill = Math.max(0.002, maxCut - cut);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.008, fill, s.d + 0.008), floor);
-    m.position.set(s.x, thickness - maxCut + fill / 2, s.z);
+    // fundo no mesmo formato do recorte (forma centrada no recorte, posição no centro dele)
+    const local = holeShape({ ...s, x: 0, z: 0 }, new THREE.Shape());
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(local, { depth: fill, bevelEnabled: false, curveSegments: 3 }), floor);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(s.x, thickness - maxCut, s.z);
     m.userData = { toolId: s.toolId, hole: true, floorY: thickness - maxCut + fill }; // topo do fundo do recorte
     group.add(m);
     return m;

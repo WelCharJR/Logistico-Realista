@@ -64,14 +64,15 @@ function martelete() {
 function torqueWrench() {
   const group = new THREE.Group();
   const steel = material(0xa2a8a8, 0.38), rubber = material(0x343a3d);
-  addCylinder(group, 0.055, 0.055, 0.82, [0, 0.5, 0], steel, 10);
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.13, 16), steel);
+  addCylinder(group, 0.045, 0.045, 0.82, [0, 0.5, 0], steel, 10);
+  // cabeça de catraca ~12% do comprimento (como num torquímetro real de 42 cm, cabeça de 5 cm)
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 16), steel);
   head.position.set(0.41, 0.5, 0);
   group.add(head);
-  const inset = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.135, 12), rubber);
+  const inset = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.105, 12), rubber);
   inset.position.copy(head.position);
   group.add(inset);
-  addCylinder(group, 0.07, 0.07, 0.25, [-0.47, 0.5, 0], rubber, 10);
+  addCylinder(group, 0.05, 0.05, 0.25, [-0.47, 0.5, 0], rubber, 10);
   return group;
 }
 

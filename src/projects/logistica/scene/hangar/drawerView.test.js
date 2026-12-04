@@ -142,7 +142,7 @@ test("cada ferramenta ocupa exatamente o seu recorte (modelo com escala própria
     const want = m.userData.toolId === "1-01" ? [0.42, 0.035, 0.05] : [0.11, 0.02, 0.045];
     assert.ok(Math.abs(size.x - want[0]) < 0.002 && Math.abs(size.y - want[1]) < 0.002 && Math.abs(size.z - want[2]) < 0.002, m.userData.toolId + " " + size.toArray());
     const c = box.getCenter(new THREE.Vector3()), hc = holeBox.getCenter(new THREE.Vector3());
-    assert.ok(Math.abs(c.x - hc.x) < 0.002 && Math.abs(c.z - hc.z) < 0.002, "centrada no recorte");
+    assert.ok(Math.abs(c.x - hc.x) < 0.002 && Math.abs(c.z - hc.z) < 0.002, "centrada no recorte " + [c.x - hc.x, c.z - hc.z]);
     assert.ok(Math.abs(box.min.y - (holeBox.max.y)) < 0.002, "apoiada no fundo do recorte");
   }
 });
@@ -208,4 +208,41 @@ test("mouse sobre a ferramenta: ela sobe um pouco e volta ao sair", async () => 
   view.update(1);
   assert.ok(Math.abs(holders["1-02"].position.y - base) < 1e-4);
   assert.ok(DRAWER.lift > 0.01 && DRAWER.lift <= 0.03, "subida leve");
+});
+
+// Wel: o recorte da espuma no formato exato da ferramenta (não um retângulo).
+test("recorte no formato da ferramenta: o canto vazio de um modelo em L continua sendo espuma", async () => {
+  const scene = new THREE.Scene();
+  const cabinet = emptyCabinet("G-01", "Linha 3");
+  cabinet.drawers[0].tools = [tool("1-01", { type: "lixadeira" }), tool("1-02", { type: "lixadeira", out: { who: "Ana", since: "2026-12-02T00:00:00Z" } })];
+  const group = buildCabinet(cabinet);
+  scene.add(group);
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const models = {
+    get: async () => {
+      const g = new THREE.Group(); // L na caixa 1×1×1: barra na frente (z+) e braço à esquerda
+      const bar = new THREE.Mesh(geo);
+      bar.scale.set(1, 1, 0.3);
+      bar.position.set(0, 0.5, 0.35);
+      const arm = new THREE.Mesh(geo);
+      arm.scale.set(0.3, 1, 0.7);
+      arm.position.set(-0.35, 0.5, -0.15);
+      g.add(bar, arm);
+      return g;
+    },
+  };
+  const view = createDrawerView({ scene }, { models, reducedMotion: true });
+  view.open(group, cabinet, "1");
+  await settle();
+  group.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const down = (x, z) => (ray.set(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0)), view.pick(ray));
+  for (const id of ["1-01", "1-02"]) {
+    const floors = [];
+    group.traverse((o) => o.userData.hole && o.userData.toolId === id && floors.push(o));
+    const c = floors[0].getWorldPosition(new THREE.Vector3());
+    // tamanho genérico 0,15 × 0,08: barra em z+ (frente), canto vazio em x+ z-
+    assert.equal(down(c.x - 0.02, c.z + 0.028), id, id + ": na barra do L é recorte");
+    assert.equal(down(c.x + 0.04, c.z - 0.02), null, id + ": no canto vazio do L é espuma");
+  }
 });
