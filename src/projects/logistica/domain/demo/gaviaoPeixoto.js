@@ -4,6 +4,7 @@ import { makeBuilding } from "../factory/buildingTypes.js";
 import { GPX_BUILDINGS } from "./gpxBuildings.js";
 import { GPX_SURFACES } from "./gpxTerrain.js";
 import { exampleKanbans } from "./exampleKanbans.js";
+import { exampleCabinets } from "./exampleCabinets.js";
 
 // Ordena do norte para o sul em faixas de 20 m (z / 20 arredondado) e, na mesma faixa, de oeste para
 // leste; numera `${prefix}-01`, `${prefix}-02`… sem mudar a lista recebida.
@@ -22,12 +23,17 @@ const surfaceCenter = (s) =>
   s.kind === "road" ? { x: s.points.reduce((t, p) => t + p[0], 0) / s.points.length, z: s.points.reduce((t, p) => t + p[1], 0) / s.points.length } : { x: s.x, z: s.z };
 
 // Conteúdo do hangar: kanbans de exemplo junto do fundo (quando a linha tem `examples`), sem áreas nem caminhos.
-const hallContent = ({ width, depth, height, examples }, now) => ({
-  kanbans: examples ? exampleKanbans({ width, depth }, examples, now) : [],
-  areas: [],
-  paths: [],
-  hall: { width, depth, height },
-});
+const hallContent = ({ width, depth, height, examples }, now) => {
+  const kanbans = examples ? exampleKanbans({ width, depth }, examples, now) : [];
+  const front = Math.max(0, ...kanbans.map((kanban) => Number(kanban.z) || 0));
+  return {
+    kanbans,
+    cabinets: examples ? exampleCabinets(now).map((cabinet) => ({ ...cabinet, z: front + 1.5 })) : [],
+    areas: [],
+    paths: [],
+    hall: { width, depth, height },
+  };
+};
 
 const hangar = (now) => (row) => makeHangar(hallContent(row, now), { id: row.id, name: row.name, x: row.x, z: row.z, rotation: 0, group: row.group });
 
