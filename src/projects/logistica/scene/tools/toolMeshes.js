@@ -1,0 +1,107 @@
+import * as THREE from "three";
+import { isKnownType } from "../../domain/tools/toolTypes.js";
+
+const material = (color, roughness = 0.72) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.12 });
+
+function addBox(group, size, position, mat) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
+  mesh.position.set(...position);
+  group.add(mesh);
+  return mesh;
+}
+
+function addCylinder(group, radiusTop, radiusBottom, length, position, mat, radial = 10) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, length, radial), mat);
+  mesh.rotation.z = Math.PI / 2;
+  mesh.position.set(...position);
+  group.add(mesh);
+  return mesh;
+}
+
+function addGrip(group, from, to, radius, mat) {
+  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+  const delta = new THREE.Vector3().subVectors(b, a);
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.8, radius, delta.length(), 8), mat);
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+  group.add(mesh);
+  return mesh;
+}
+
+function pistol(type) {
+  const group = new THREE.Group();
+  const body = material(type === "furadeira" ? 0x46535a : 0x52624f);
+  const rubber = material(0x292e30);
+  addCylinder(group, 0.18, 0.18, type === "parafusadeira" ? 0.53 : 0.62, [-0.02, 0.72, 0], body, 12);
+  addGrip(group, [0.08, 0.62, 0], [-0.12, 0.2, 0], 0.105, body);
+  addBox(group, [0.3, 0.12, 0.3], [-0.13, 0.08, 0], rubber);
+  addBox(group, [0.1, 0.42, 0.21], [-0.035, 0.38, 0], rubber);
+  if (type === "furadeira") {
+    const chuck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.2, 12), material(0x9aa1a4, 0.42));
+    chuck.rotation.z = Math.PI / 2;
+    chuck.position.set(0.39, 0.72, 0);
+    group.add(chuck);
+    addCylinder(group, 0.018, 0.018, 0.18, [0.58, 0.72, 0], rubber, 6);
+  } else {
+    addCylinder(group, 0.055, 0.055, 0.17, [0.34, 0.72, 0], rubber, 8);
+    addCylinder(group, 0.025, 0.025, 0.14, [0.495, 0.72, 0], material(0x9aa1a4), 6);
+  }
+  return group;
+}
+
+function martelete() {
+  const group = new THREE.Group();
+  const body = material(0x555b51), metal = material(0x9ba1a2, 0.4), rubber = material(0x292e30);
+  addCylinder(group, 0.19, 0.19, 0.65, [-0.02, 0.76, 0], body, 12);
+  addBox(group, [0.2, 0.25, 0.32], [-0.16, 0.76, 0], rubber);
+  addGrip(group, [0.12, 0.63, 0], [-0.1, 0.19, 0], 0.11, body);
+  addBox(group, [0.31, 0.12, 0.3], [-0.1, 0.07, 0], rubber);
+  addCylinder(group, 0.035, 0.035, 0.34, [0.475, 0.76, 0], metal, 8);
+  return group;
+}
+
+function torqueWrench() {
+  const group = new THREE.Group();
+  const steel = material(0xa2a8a8, 0.38), rubber = material(0x343a3d);
+  addCylinder(group, 0.055, 0.055, 0.82, [0, 0.5, 0], steel, 10);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.13, 16), steel);
+  head.position.set(0.41, 0.5, 0);
+  group.add(head);
+  const inset = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.135, 12), rubber);
+  inset.position.copy(head.position);
+  group.add(inset);
+  addCylinder(group, 0.07, 0.07, 0.25, [-0.47, 0.5, 0], rubber, 10);
+  return group;
+}
+
+function chuckKey() {
+  const group = new THREE.Group();
+  const steel = material(0x8f989a, 0.42);
+  addCylinder(group, 0.065, 0.065, 0.82, [0, 0.5, 0], steel, 8);
+  addCylinder(group, 0.045, 0.045, 0.52, [0, 0.5, 0], steel, 8).rotation.z = 0;
+  addCylinder(group, 0.075, 0.075, 0.16, [0.48, 0.5, 0], steel, 8);
+  for (let i = 0; i < 4; i++) addBox(group, [0.035, 0.08, 0.08], [0.36 + i * 0.045, 0.5, 0], steel);
+  return group;
+}
+
+function normalize(group) {
+  group.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(group);
+  const size = box.getSize(new THREE.Vector3());
+  const fitted = new THREE.Group();
+  fitted.add(group);
+  fitted.scale.set(1 / size.x, 1 / size.y, 1 / size.z);
+  fitted.position.set(-(box.min.x + box.max.x) / (2 * size.x), -box.min.y / size.y, -(box.min.z + box.max.z) / (2 * size.z));
+  fitted.updateMatrixWorld(true);
+  return fitted;
+}
+
+export function buildToolMesh(type) {
+  if (!isKnownType(type)) {
+    const group = new THREE.Group();
+    addBox(group, [1, 1, 1], [0, 0.5, 0], material(0x888888));
+    return group;
+  }
+  const group = type === "martelete" ? martelete() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : pistol(type);
+  return normalize(group);
+}
