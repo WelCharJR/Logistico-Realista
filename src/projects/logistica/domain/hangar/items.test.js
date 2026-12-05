@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addCabinetAt, addKanbanAt, removeItem } from "./items.js";
+import { addCabinetAt, addKanbanAt, removeItem, removeWithUndo, restoreItem } from "./items.js";
 
 const layout = {
   kanbans: [{ id: "K-1", x: 0, z: 0 }],
@@ -30,4 +30,14 @@ test("gaveteiro novo no ponto pedido", () => {
   const { layout: next, id } = addCabinetAt(layout, { x: -1, z: 5 });
   const c = next.cabinets.find((o) => o.id === id);
   assert.deepEqual([c.x, c.z], [-1, 5]);
+});
+
+test("apagar guarda o que saiu; Desfazer põe de volta no mesmo lugar da lista", () => {
+  const { layout: next, removed } = removeWithUndo(layout, "A-1");
+  assert.equal(next.areas.length, 0);
+  const back = restoreItem({ ...next, kanbans: [...next.kanbans, { id: "K-9" }] }, removed);
+  assert.deepEqual(back.areas, layout.areas);
+  assert.equal(back.kanbans.length, 2); // o que mudou depois fica
+  assert.equal(restoreItem(layout, removed), layout); // já existe: nada muda
+  assert.deepEqual(removeWithUndo(layout, "X"), { layout, removed: null });
 });

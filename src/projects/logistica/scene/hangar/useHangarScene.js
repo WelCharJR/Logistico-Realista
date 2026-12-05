@@ -261,7 +261,7 @@ export function useHangarScene({
       loopRef.current = null;
       warm.dispose();
       if (doorRef) doorRef.current = null;
-      if (!viewRef.current?.reset) viewRef.current = { angle: controls.angle, radius: controls.radius, x: controls.target.x, z: controls.target.z };
+      if (!viewRef.current?.reset) viewRef.current = { angle: controls.angle, radius: controls.radius, x: controls.target.x, z: controls.target.z, tilt: controls.tilt };
       renderer.setAnimationLoop(null);
       detach();
       picking.dispose();

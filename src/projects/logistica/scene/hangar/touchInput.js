@@ -59,7 +59,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     if (pointers.size === 1) {
       const t = touch();
       const dragItem = t.mode === "move" && !!t.movingId && pickAt(e)?.id === t.movingId;
-      start = { x: e.clientX, y: e.clientY, t: e.timeStamp, lastX: e.clientX, lastY: e.clientY, multi: false, dragItem };
+      start = { x: e.clientX, y: e.clientY, t: e.timeStamp, lastX: e.clientX, lastY: e.clientY, multi: false, dragItem, maxDist: 0 };
       return;
     }
     // segundo dedo: vira pinça/giro; o arrasto do móvel para onde está (sem soltar nele)
@@ -84,10 +84,11 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
       return;
     }
     if (!start) return;
+    start.maxDist = Math.max(start.maxDist || 0, Math.hypot(e.clientX - start.x, e.clientY - start.y));
     if (start.dragItem) {
       const p = floorAt(e);
       if (p) touch().onDragItem?.(p);
-    } else if (start.multi || classifyTouch({ dx: e.clientX - start.x, dy: e.clientY - start.y, ms: 0 }) === "drag") {
+    } else if (start.multi || classifyTouch({ dx: e.clientX - start.x, dy: e.clientY - start.y, ms: 0, maxDist: start.maxDist }) === "drag") {
       panBy(e.clientX - start.lastX, e.clientY - start.lastY);
     }
     start.lastX = e.clientX;
@@ -109,7 +110,13 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     pair = null;
     if (!s) return;
     if (s.dragItem) return void touch().onDragEnd?.();
-    if (s.multi || classifyTouch({ dx: e.clientX - s.x, dy: e.clientY - s.y, ms: e.timeStamp - s.t }) !== "tap") return;
+    if (s.multi || classifyTouch({ dx: e.clientX - s.x, dy: e.clientY - s.y, ms: e.timeStamp - s.t, maxDist: s.maxDist }) !== "tap") return;
+    // rota: "escolher minha posição" — o toque no chão vira a localização
+    if (deps.navRef?.current?.picking) {
+      const p = floorAt(e);
+      if (p) deps.navRef.current.onPick?.(p);
+      return;
+    }
     const t = touch();
     const got = pickAt(e);
     if (!got) return;

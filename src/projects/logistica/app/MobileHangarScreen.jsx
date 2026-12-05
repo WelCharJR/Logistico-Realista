@@ -109,11 +109,11 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
       )}
       {h.selected && sel.bubbles.length > 0 && !route.active && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
       {route.active && !sel.content && <MobileRoute nav={h.nav} route={route} layout={h.layout} setInset={setInset} />}
-      {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={(id) => goTo(id, "area")} />}
-      {sel.undo && (
+      {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={(id) => goTo(id, "area")} onRemove={sel.remove} />}
+      {sel.undo && !h.viewOnly && (
         <div className="log-m-undo" role="status">
           <span>{sel.undo.name} apagado</span>
-          <button onClick={() => (store.stepHistory(-1), sel.setUndo(null))}>Desfazer</button>
+          <button onClick={sel.undoRemove}>Desfazer</button>
         </div>
       )}
       {inspected && (

@@ -9,7 +9,7 @@ import { peekFor } from "../domain/mobile/peek.js";
 // Folha de conteúdo do celular: abre na metade com o kanban (caixas), o gaveteiro (gavetas) ou os
 // ajustes da área/caminho; puxar para baixo fecha. A cena centraliza o objeto acima dela.
 // h: useMobileHangar; content: { type, id }; setInset(px): altura por cima da cena.
-export default function MobileContent({ h, content, onClose, setInset, onRouteToArea }) {
+export default function MobileContent({ h, content, onClose, setInset, onRouteToArea, onRemove }) {
   const [snap, setSnap] = useState("mid");
   useEffect(() => setSnap("mid"), [content.id, content.type]);
   useEffect(() => () => setInset(0), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -33,7 +33,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
       timelapse={drawing.timelapse}
       onTimelapse={drawing.startTimelapse}
       onStopTimelapse={drawing.stopTimelapse}
-      onRemove={drawing.removeSelected}
+      onRemove={() => onRemove(content.id)}
     />
   );
   return (

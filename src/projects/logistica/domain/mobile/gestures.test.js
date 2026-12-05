@@ -41,3 +41,8 @@ test("alvo preso dentro do hangar e inclinação nos limites", () => {
   assert.equal(TILT.min, 0.58);
   assert.equal(TILT.max, 6);
 });
+
+test("arrasto rápido que volta perto do início não é toque", () => {
+  assert.equal(classifyTouch({ dx: 2, dy: 1, ms: 200, maxDist: 40 }), "drag");
+  assert.equal(classifyTouch({ dx: 2, dy: 1, ms: 200, maxDist: 8 }), "tap");
+});

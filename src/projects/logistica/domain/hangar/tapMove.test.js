@@ -101,3 +101,10 @@ test("móvel novo: guarda isNew; cancelar tira ele do layout", () => {
 test("arrastar com o dedo = mesmo posicionamento do toque", () => {
   assert.deepEqual(dragTo(started(), { x: 10.2, z: 6 }, layout).pose, placeAt(started(), { x: 10.2, z: 6 }, layout).pose);
 });
+
+test("móvel novo já começa ajustável: dá para confirmar no lugar se ele cabe", () => {
+  const s = startMove(layout, "K-1", { isNew: true });
+  assert.equal(s.phase, "adjust");
+  assert.deepEqual(s.pose, { x: 0, z: 0, rotation: 0 });
+  assert.equal(canConfirm(s), true);
+});

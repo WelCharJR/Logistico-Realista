@@ -15,6 +15,8 @@ export function startMove(layout, id, { isNew = false } = {}) {
   const kind = (layout.kanbans || []).some((k) => k.id === id) ? "kanban" : (layout.cabinets || []).some((c) => c.id === id) ? "cabinet" : null;
   if (!kind) return null;
   const item = layout[LIST[kind]].find((o) => o.id === id);
+  // recém-criado: já nasce num lugar (centro da tela) — dá para confirmar ali mesmo se couber
+  if (isNew) return withPose({ phase: "aim", id, kind, origin: { x: item.x, z: item.z, rotation: item.rotation || 0 }, pose: null, problem: null, isNew: true }, { x: item.x, z: item.z, rotation: item.rotation || 0 }, layout);
   return { phase: "aim", id, kind, origin: { x: item.x, z: item.z, rotation: item.rotation || 0 }, pose: null, problem: null, ...(isNew ? { isNew: true } : {}) };
 }
 

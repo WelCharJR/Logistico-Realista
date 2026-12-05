@@ -16,3 +16,21 @@ export function addKanbanAt(layout, { x, z }) {
 }
 
 export const addCabinetAt = (layout, { x, z }) => addCabinet(layout, "", x, z);
+
+// Apagar guardando o que saiu (lista e posição), para o "Desfazer" do celular pôr de volta só ele,
+// sem desfazer outras mudanças feitas depois. removed: { key, index, item } | null.
+export function removeWithUndo(layout, id) {
+  const key = LISTS.find((k) => (layout[k] || []).some((o) => o.id === id));
+  if (!key) return { layout, removed: null };
+  const index = layout[key].findIndex((o) => o.id === id);
+  return { layout: removeItem(layout, id), removed: { key, index, item: layout[key][index] } };
+}
+
+export function restoreItem(layout, removed) {
+  if (!removed) return layout;
+  const list = layout[removed.key] || [];
+  if (list.some((o) => o.id === removed.item.id)) return layout;
+  const next = [...list];
+  next.splice(Math.min(removed.index, next.length), 0, removed.item);
+  return { ...layout, [removed.key]: next };
+}

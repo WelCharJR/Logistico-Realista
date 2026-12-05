@@ -4,7 +4,8 @@ export const TOUCH = { tap: 10, tapMs: 350 };
 export const PAN = { factor: 1.1 };
 export const TILT = { min: 0.58, max: 6 }; // altura/distância da câmera: ~30° a ~80° do chão
 
-export const classifyTouch = ({ dx, dy, ms }) => (Math.hypot(dx, dy) <= TOUCH.tap && ms <= TOUCH.tapMs ? "tap" : "drag");
+// maxDist: o maior afastamento do dedo durante o toque (um arrasto que volta não vira toque).
+export const classifyTouch = ({ dx, dy, ms, maxDist = Math.hypot(dx, dy) }) => (Math.max(maxDist, Math.hypot(dx, dy)) <= TOUCH.tap && ms <= TOUCH.tapMs ? "tap" : "drag");
 
 // O chão acompanha o dedo. Câmera em alvo + (sin a, cos a)·r: dedo para cima traz o alvo para
 // perto da câmera; dedo para a direita leva o alvo para a esquerda da tela.
