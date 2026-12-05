@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { overviewFor, useHangarScene } from "../scene/hangar/useHangarScene.js";
 import { useCabinet } from "./useCabinet.js";
+import { useOpenDispatch, usePescador } from "./usePescador.js";
 import { useMaterialSearch } from "./useMaterialSearch.js";
 import { useHangarNav } from "./useHangarNav.js";
 import { useHangarActions } from "./useHangarActions.js";
@@ -50,9 +51,11 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
     focusRef.current(view.x, view.z, view.radius, view.angle);
   };
   const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa tocada no 3D
   const search = useMaterialSearch({
     factory, activeId: store.activeId, onOtherHangar, active: true, pickRef, arriveRef,
-    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool,
+    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell,
   });
   selectedRef.current = selected;
   marksRef.current = new Set([selected, ...search.localResults.map((r) => r.kanban.id)].filter((id) => layout.kanbans.some((k) => k.id === id)));
@@ -76,18 +79,18 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
 
   useHangarScene({
     canvas, layout, kanbanPositions, selectedId: selected, showStructure: prefs.showStructure, showGrid: prefs.showGrid, factory: null, activeId: store.activeId,
-    active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, touch: true,
+    active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId, touch: true,
     refs: {
       toolRef: drawing.toolRef, draftRef: drawing.draftRef, pathTypeRef: drawing.pathTypeRef, snapRef: drawing.snapRef, layerRefs: prefs.layerRefs,
       clearPreviewRef: drawing.clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef, marksRef, openSlotRef, navRef: nav.navRef, selectedRef,
       presetRef: drawing.presetRef, dayModeRef: prefs.dayModeRef, timelapseRef: drawing.timelapseRef, xrayRef: search.xrayRef, overlayRef,
-      arriveRef, onOpenDrawerRef: cab.onOpenDrawerRef, ...refs,
+      arriveRef, onOpenDrawerRef, ...refs,
     },
     setters: { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft: drawing.setDraft, setCursorWorld: drawing.setCursorWorld, setCursorScreen: drawing.setCursorScreen },
   });
 
   return {
     canvas, layout, setLayout, factory, selected, setSelected, viewOnly, toggleViewOnly, inspectedKanban, setInspectedKanban,
-    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, search, nav, actions, drawing, refs, focusRef, prefs,
+    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, pes, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs,
   };
 }

@@ -4,6 +4,7 @@ import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import DetailCard from "../ui/hangar/DetailCard.jsx";
 import TrackCard from "../ui/hangar/TrackCard.jsx";
 import CabinetCard from "../ui/hangar/CabinetCard.jsx";
+import PescadorCard from "../ui/hangar/PescadorCard.jsx";
 import { peekFor } from "../domain/mobile/peek.js";
 
 // Folha de conteúdo do celular: abre na metade com o kanban (caixas), o gaveteiro (gavetas) ou os
@@ -60,6 +61,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
         </>
       )}
       {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} viewOnly={viewOnly} onClose={onClose} />}
+      {content.type === "pescador" && h.pes.pescador && <PescadorCard pes={h.pes} viewOnly={viewOnly} onClose={onClose} />}
       {content.type === "edit" && detail}
     </MobileSheet>
   );

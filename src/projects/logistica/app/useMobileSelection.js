@@ -4,15 +4,15 @@ import { removeWithUndo, restoreItem } from "../domain/hangar/items.js";
 import { routeTap } from "../domain/mobile/tap.js";
 
 // Seleção no celular: o toque escolhe o objeto (bolhas ao lado), as bolhas abrem o conteúdo na
-// folha ou apagam. content: null | { type: "kanban" | "cabinet" | "edit", id }.
+// folha ou apagam. content: null | { type: "kanban" | "cabinet" | "pescador" | "edit", id }.
 // extra: { onGo(id, kind), onMove(id) } — rota e mover (outras partes da tela).
 export function useMobileSelection(h, extra) {
-  const { layout, setLayout, selected, setSelected, viewOnly, cab, actions } = h;
+  const { layout, setLayout, selected, setSelected, viewOnly, cab, pes, actions } = h;
   const [content, setContent] = useState(null);
   const [undo, setUndo] = useState(null); // { name, removed }: "Desfazer" põe de volta só o apagado
   const kindOf = (id) =>
-    layout.kanbans.some((k) => k.id === id) ? "kanban" : (layout.cabinets || []).some((c) => c.id === id) ? "cabinet" : layout.areas.some((a) => a.id === id) ? "area" : layout.paths.some((p) => p.id === id) ? "path" : null;
-  const nameOf = (id) => [...layout.kanbans, ...(layout.cabinets || []), ...layout.areas, ...layout.paths].find((o) => o.id === id)?.name || id;
+    layout.kanbans.some((k) => k.id === id) ? "kanban" : (layout.cabinets || []).some((c) => c.id === id) ? "cabinet" : (layout.pescadores || []).some((p) => p.id === id) ? "pescador" : layout.areas.some((a) => a.id === id) ? "area" : layout.paths.some((p) => p.id === id) ? "path" : null;
+  const nameOf = (id) => [...layout.kanbans, ...(layout.cabinets || []), ...(layout.pescadores || []), ...layout.areas, ...layout.paths].find((o) => o.id === id)?.name || id;
   // o objeto sumiu (apagado aqui ou por outro editor): fecha bolhas e folha
   useEffect(() => {
     if (selected && !kindOf(selected)) setSelected(null);
@@ -20,13 +20,13 @@ export function useMobileSelection(h, extra) {
   }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onTap = (hit) => {
-    const r = routeTap(hit, { selected, contentId: content?.id ?? null, openCabinetId: cab.cabinet?.id ?? null });
+    const r = routeTap(hit, { selected, contentId: content?.id ?? null, openCabinetId: cab.cabinet?.id ?? null, openPescadorId: pes?.pescador?.id ?? null });
     if (r.type === "openBox") {
       if (r.closeContent) setContent(null);
       setSelected(r.id);
       return h.setSelectedSlotId(r.slotId);
     }
-    if (r.type === "openDrawer") return cab.onOpenDrawerRef.current?.(r.id, r.drawerId, r.toolId);
+    if (r.type === "openDrawer") return h.onOpenDrawerRef.current?.(r.id, r.drawerId, r.toolId); // gaveta ou caixa
     if (r.closeContent) setContent(null);
     setSelected(r.type === "select" ? r.id : null);
   };
@@ -48,6 +48,7 @@ export function useMobileSelection(h, extra) {
     const kind = kindOf(id);
     if (action === "Ver conteúdo") setContent({ type: "kanban", id });
     else if (action === "Ver ferramentas") setContent({ type: "cabinet", id });
+    else if (action === "Ver caixas") setContent({ type: "pescador", id });
     else if (action === "Editar") setContent({ type: "edit", id });
     else if (action === "Ir até") extra.onGo(id, kind);
     else if (action === "Mover") extra.onMove(id);

@@ -9,7 +9,7 @@ import { useMobileSelection } from "./useMobileSelection.js";
 import MoveControls from "../ui/mobile/MoveControls.jsx";
 import AddButton from "../ui/mobile/AddButton.jsx";
 import { useTapMove } from "./useTapMove.js";
-import { addCabinetAt, addKanbanAt } from "../domain/hangar/items.js";
+import { addCabinetAt, addKanbanAt, addPescadorAt } from "../domain/hangar/items.js";
 import { useMobileDraw } from "./useMobileDraw.js";
 import { focusView } from "../domain/mobile/focus.js";
 import { peekFor } from "../domain/mobile/peek.js";
@@ -43,13 +43,14 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
     move.start(id, opts);
   };
   const sel = useMobileSelection(h, { onGo: goTo, onMove: startMove });
-  // "+": kanban/gaveteiro nascem no centro da tela e já entram no mover (✕ desiste e ele some)
+  // "+": kanban/gaveteiro/pescador nascem no centro da tela e já entram no mover (✕ desiste e ele some)
   const add = (kind) => {
     const t = h.refs.rigRef.current?.controls.target || { x: 0, z: 0 };
     const at = { x: Math.round(t.x * 2) / 2, z: Math.round(t.z * 2) / 2 };
-    if (kind === "kanban" || kind === "cabinet") {
-      const r = kind === "kanban" ? addKanbanAt(h.layout, at) : addCabinetAt(h.layout, at);
-      const key = kind === "kanban" ? "kanbans" : "cabinets";
+    const ADD = { kanban: [addKanbanAt, "kanbans"], cabinet: [addCabinetAt, "cabinets"], pescador: [addPescadorAt, "pescadores"] };
+    if (ADD[kind]) {
+      const [create, key] = ADD[kind];
+      const r = create(h.layout, at);
       const item = r.layout[key].find((o) => o.id === r.id);
       h.setLayout((l) => ({ ...l, [key]: [...(l[key] || []), item] }));
       h.setSelected(r.id);
