@@ -45,3 +45,33 @@
 }
 @keyframes log-m-toast { 0% { opacity: 0; transform: translateY(6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .log-m-toast { animation: none; } }
+
+/* bolhas de ação (presas ao objeto tocado) */
+.log-mobile .log-m-bubbles { position: absolute; z-index: 15; top: 0; left: 0; display: flex; flex-wrap: wrap; gap: 6px; max-width: 300px; padding: 6px; border-radius: 16px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 20px rgba(24, 39, 75, 0.2); visibility: hidden; }
+.log-mobile .log-m-bubbles button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #eef1f7; color: var(--ink); font-weight: 600; font-size: 14px; transition: transform 120ms var(--ease-out), background-color 120ms; }
+.log-mobile .log-m-bubbles button:active { transform: scale(0.96); background: #e1e7f2; }
+.log-mobile .log-m-bubbles button.danger { background: #fff1f1; color: var(--red); }
+
+/* "Desfazer" depois de apagar */
+.log-mobile .log-m-undo { position: absolute; z-index: 23; left: 50%; translate: -50% 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 14px; background: rgba(29, 36, 51, 0.94); color: #fff; font-size: 14px; }
+.log-mobile .log-m-undo button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; }
+
+/* folha de conteúdo (MobileSheet) */
+.log-mobile .log-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 24; display: flex; flex-direction: column;
+  padding: 0 calc(12px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(12px + env(safe-area-inset-left, 0px));
+  background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 28px rgba(24, 39, 75, 0.14);
+  transition: height 220ms var(--ease-out), transform 220ms var(--ease-out);
+}
+.log-mobile .log-sheet.dragging { transition: none; }
+.log-mobile .log-sheet.hidden { transform: translateY(110%); }
+.log-mobile .log-sheet-head { flex: none; padding: 8px 4px 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.log-mobile .log-sheet-grab { display: block; width: 40px; height: 5px; margin: 0 auto 10px; border-radius: 5px; background: #cfd7e4; }
+.log-mobile .log-sheet-peek { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.log-mobile .log-sheet-peek > div { flex: 1; min-width: 0; display: grid; }
+.log-mobile .log-sheet-peek b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-mobile .log-sheet-peek small { color: var(--muted); font-size: 13px; }
+.log-mobile .log-sheet-peek .log-close { width: 40px; height: 40px; }
+.log-mobile .log-sheet-body { flex: 1; min-height: 0; display: grid; align-content: start; gap: 10px; padding-bottom: 12px; overflow-y: auto; overscroll-behavior: contain; }
+.log-mobile .log-sheet .log-card { position: static !important; inset: auto !important; width: auto !important; max-height: none !important; height: auto; transform: none; box-shadow: none; border: 1px solid var(--line); }
+.log-mobile .log-sheet input, .log-mobile .log-sheet select, .log-mobile .log-sheet textarea { font-size: 16px; }

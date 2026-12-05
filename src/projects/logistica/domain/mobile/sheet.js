@@ -16,11 +16,14 @@ export function sheetHeights(viewportH, safeBottom = 0) {
 }
 
 // velocity > 0: o dedo subiu. Com embalo vai uma altura no sentido do gesto; senão, a mais perto.
+// "closed": soltou abaixo do resumo ou puxou o resumo para baixo (a tela fecha a folha).
 export function snapSheet(heights, heightPx, velocity) {
   let near = 0;
   ORDER.forEach((key, i) => {
     if (Math.abs(heights[key] - heightPx) < Math.abs(heights[ORDER[near]] - heightPx)) near = i;
   });
+  // perto do resumo e puxando para baixo (ou já abaixo dele): fecha
+  if (near === 0 && (velocity <= -SHEET.flick || heightPx < heights.low * 0.75)) return "closed";
   if (Math.abs(velocity) >= SHEET.flick) near = Math.min(ORDER.length - 1, Math.max(0, near + Math.sign(velocity)));
   return ORDER[near];
 }

@@ -29,5 +29,11 @@ test("soltar com embalo vai uma altura no sentido do gesto, sem pular duas", () 
   assert.equal(snapSheet(h800, 200, 0.8), "mid");
   assert.equal(snapSheet(h800, 340, -0.8), "low");
   assert.equal(snapSheet(h800, 700, 0.9), "full");
-  assert.equal(snapSheet(h800, 130, -SHEET.flick), "low");
+  assert.equal(snapSheet(h800, 130, -SHEET.flick), "closed"); // embaixo de tudo, puxando para baixo: fecha
+});
+
+test("puxar para baixo a partir do resumo fecha a folha", () => {
+  assert.equal(snapSheet(h800, 100, -0.8), "closed");
+  assert.equal(snapSheet(h800, 60, 0), "closed");
+  assert.equal(snapSheet(h800, 130, 0), "low");
 });
