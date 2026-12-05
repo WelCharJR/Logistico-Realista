@@ -1,1 +1,8 @@
 *{box-sizing:border-box}html,body,#root{min-width:320px;min-height:100%;margin:0}body{background:#e4ebf5;font-family:Inter,system-ui,sans-serif}button,input,select{font:inherit}
+
+/* Celular: sem o flash cinza do toque, sem "puxar para atualizar" no app, sem atraso de 300 ms e sem selecionar o texto dos botões ao segurar. */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,a,[role="button"],label,select{touch-action:manipulation}
+button,[role="button"]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* iOS dá zoom no campo com fonte menor que 16px e não volta: em tela de toque os campos ficam com 16px. */
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}

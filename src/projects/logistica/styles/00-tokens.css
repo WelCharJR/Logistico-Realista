@@ -25,6 +25,7 @@
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   position: relative;
   height: 100svh;
+  height: 100dvh; /* acompanha a barra do navegador que aparece e some */
   min-height: 620px;
   overflow: hidden;
   background: var(--bg);
@@ -43,18 +44,23 @@
 .log-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; font-weight: 500; font-size: 13px; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out); }
 .log-btn:active:not(:disabled), .log-icon-btn:active { transform: scale(0.97); }
 .log-btn.primary { background: var(--blue); color: #fff; }
-.log-btn.primary:hover:not(:disabled) { background: #2649cc; }
+.log-btn.primary:active:not(:disabled) { background: #2649cc; }
+@media (hover: hover) and (pointer: fine) { .log-btn.primary:hover:not(:disabled) { background: #2649cc; } }
 .log-btn.ghost { background: #fff; border-color: var(--line-strong); color: var(--ink); }
-.log-btn.ghost:hover { border-color: var(--blue); color: var(--blue); }
+.log-btn.ghost:active { border-color: var(--blue); color: var(--blue); }
+@media (hover: hover) and (pointer: fine) { .log-btn.ghost:hover { border-color: var(--blue); color: var(--blue); } }
 .log-btn.danger { background: #fff1f1; color: var(--red); border-color: #f6d0d0; }
-.log-btn.danger:hover { background: #ffe4e4; }
+.log-btn.danger:active { background: #ffe4e4; }
+@media (hover: hover) and (pointer: fine) { .log-btn.danger:hover { background: #ffe4e4; } }
 .log-btn.wide { width: 100%; }
 .log-icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; color: var(--faint); transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-out); }
 .log-icon-btn.on { color: var(--blue); background: var(--blue-soft); border-color: #cdd9ff; }
 .log-icon-btn.on.view { color: #fff; background: var(--green); border-color: var(--green); }
-.log-icon-btn:hover { border-color: var(--blue); }
+.log-icon-btn:active { border-color: var(--blue); }
+@media (hover: hover) and (pointer: fine) { .log-icon-btn:hover { border-color: var(--blue); } }
 .log-close { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
-.log-close:hover { color: var(--ink); border-color: var(--line-strong); }
+.log-close:active { color: var(--ink); border-color: var(--line-strong); }
+@media (hover: hover) and (pointer: fine) { .log-close:hover { color: var(--ink); border-color: var(--line-strong); } }
 
 /* ---------- cena ---------- */
 .log-stage { position: absolute; inset: 0; }

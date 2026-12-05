@@ -4,6 +4,7 @@ import { moveArea } from "../../domain/hangar/stationLayout.js";
 import { applyLod } from "./rackLod.js";
 import { createItemDrag } from "./dragItem.js";
 import { clampRadius, orbitZoomStep } from "./zoomLimits.js";
+import { createDoubleTap } from "../doubleTap.js";
 
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
@@ -29,8 +30,11 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
   let orbitSamples = []; // últimos movimentos do giro (para o embalo ao soltar)
+  const doubleTap = createDoubleTap();
+  let lastPointerType = "mouse";
   const onDown = (e) => {
     if (e.button !== 0) return;
+    lastPointerType = e.pointerType || "mouse";
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     rig.stop();
     if (activePointers.size > 1) {
@@ -221,6 +225,11 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       const bin = clickStart.bin;
       hoverFx.open(bin && bin !== hoverFx.opened() ? bin : null, performance.now());
       if (clickStart.drawer) deps.onOpenDrawerRef?.current?.(clickStart.drawer.cabinetId, clickStart.drawer.drawerId, clickStart.drawer.toolId);
+      if (e.pointerType !== "mouse") {
+        // dedo não passa por cima: o toque na ferramenta mostra o código e a levanta (no vazio, apaga)
+        if (state.drawerOpen) { updatePointer(e); raycaster.setFromCamera(pointer, camera); drawer?.hover(drawer.pick(raycaster)); }
+        if (doubleTap(e)) onDoubleClick(e, true);
+      }
     }
     clickStart = null;
     if (activePointers.size) { controls.down = true; return; }
@@ -242,7 +251,8 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     orbitSamples = [];
     controls.down = false;
   };
-  const onDoubleClick = (e) => {
+  const onDoubleClick = (e, fromTap = false) => {
+    if (!fromTap && lastPointerType !== "mouse") return; // no toque quem decide é o duplo toque acima (o iOS nem sempre manda o dblclick)
     if (state.drawerOpen) return; // gaveta aberta: o clique é na gaveta, a câmera fica nela
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
@@ -253,14 +263,14 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     if (cabinet) {
       setSelected(cabinet.id);
       focusRef.current(cabinet.x, cabinet.z, 5, THREE.MathUtils.degToRad(cabinet.rotation || 0));
-      return setNotice(cabinet.name + " · clique numa gaveta para abrir");
+      return setNotice(cabinet.name + (fromTap ? " · toque numa gaveta para abrir" : " · clique numa gaveta para abrir"));
     }
     const kanban = layoutRef.current.kanbans.find((item) => item.id === rack?.userData.id);
     const other = !kanban && stage.site?.pick(raycaster, [stage.layers.structure]); // outro prédio do pátio (as paredes tapam)
     if (!kanban) return other && deps.onEnterOtherRef?.current?.(other, rig.view()); // vista atual: o voo parte dela
     setSelected(kanban.id);
     focusRef.current(kanban.x, kanban.z, 11, THREE.MathUtils.degToRad(kanban.rotation || 0));
-    setNotice(kanban.name + " · passe o cursor sobre uma caixa para ver o conteúdo");
+    setNotice(kanban.name + (fromTap ? " · toque numa caixa para ver o conteúdo" : " · passe o cursor sobre uma caixa para ver o conteúdo"));
   };
   const onContextMenu = (e) => e.preventDefault();
   const onLeave = () => { drawer?.hover(null); ghost.visible = false; state.hoveredSlot = null; updateLabel(null); renderer.domElement.style.cursor = "grab"; hoverFx.hover(null, performance.now()); };

@@ -20,7 +20,8 @@
 .log-inv-row[data-leaving] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
 .log-inv-cols { min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 4px 4px 0; border-bottom: 1px solid var(--line); }
 .log-inv-main { display: block; min-width: 0; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; }
-.log-inv-main:hover { background: var(--blue-soft); }
+.log-inv-main:active { background: var(--blue-soft); }
+@media (hover: hover) and (pointer: fine) { .log-inv-main:hover { background: var(--blue-soft); } }
 .log-inv-main b { display: block; font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--ink); }
 .log-inv-main small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); }
 .log-inventory em { font-style: normal; font-size: 12px; font-weight: 500; }

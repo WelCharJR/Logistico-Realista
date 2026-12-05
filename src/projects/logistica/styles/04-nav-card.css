@@ -13,7 +13,8 @@
 @keyframes log-ping { 75%, 100% { transform: scale(2); opacity: 0; } }
 .log-nav-me.picking b { color: var(--blue); }
 .log-nav-mini { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; font-size: 12px; font-weight: 500; color: var(--ink); }
-.log-nav-mini:hover, .log-nav-mini[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); }
+.log-nav-mini[aria-pressed="true"], .log-nav-mini:active { border-color: var(--blue); color: var(--blue); }
+@media (hover: hover) and (pointer: fine) { .log-nav-mini:hover { border-color: var(--blue); color: var(--blue); } }
 .log-nav-banner { padding: 12px; border-radius: 14px; background: var(--blue); }
 .log-nav-banner b { color: #fff; font-size: 14px; }
 .log-nav-banner small { color: rgba(255, 255, 255, 0.78); }
@@ -46,7 +47,8 @@
 .log-nav-others button { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; text-align: left; font-size: 12.5px; }
 .log-nav-others button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .log-nav-others button em { font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; }
-.log-nav-others button:hover:not(:disabled) { border-color: var(--blue); }
+.log-nav-others button:active:not(:disabled) { border-color: var(--blue); }
+@media (hover: hover) and (pointer: fine) { .log-nav-others button:hover:not(:disabled) { border-color: var(--blue); } }
 .log-nav-others button.active { border-color: var(--blue); background: var(--blue-soft); }
 .log-nav-others button.active b { color: var(--blue); }
 

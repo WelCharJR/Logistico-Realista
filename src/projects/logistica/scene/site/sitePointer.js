@@ -3,6 +3,7 @@ import { releaseGoal, trackVelocity, velocityOf } from "../core/orbitMomentum.js
 import { canPlace, snapPose } from "../../domain/factory/site.js";
 import { isHangar } from "../../domain/factory/buildingTypes.js";
 import { createSurfaceDrag } from "./surfacePointer.js";
+import { createDoubleTap } from "../doubleTap.js";
 
 // Mouse, toque e teclado do pátio:
 // - clique numa casca seleciona; sem casca, a peça de terreno sob o ponto (surfaceAt); fora tira a seleção;
@@ -36,6 +37,8 @@ export function attachSitePointer(stage, layer, { getFactory, getSelected, getTo
   let pinch = 0;
   let down = null; // { x, y, lastX, lastY, id?, offset?, start?, pose?, lastValid?, valid?, dragging }
   let samples = [];
+  let lastPointerType = "mouse";
+  const doubleTap = createDoubleTap();
   const call = (name, ...args) => setters?.[name]?.(...args);
   const road = () => getTool() === "road";
   const surfaces = createSurfaceDrag(layer, { getFactory, call });
@@ -58,6 +61,7 @@ export function attachSitePointer(stage, layer, { getFactory, getSelected, getTo
 
   const onDown = (e) => {
     if (e.button !== 0) return;
+    lastPointerType = e.pointerType || "mouse";
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     el.setPointerCapture?.(e.pointerId);
     if (pointers.size > 1) {
@@ -178,6 +182,8 @@ export function attachSitePointer(stage, layer, { getFactory, getSelected, getTo
     const d = down;
     down = null;
     if (!d.dragging) {
+      // dedo: dois toques rápidos fazem o papel do duplo clique (entrar no hangar, fechar a rua)
+      if (doubleTap(e)) return onDoubleClick(e, true);
       if (road()) {
         if (e.detail >= 2) return; // 2º clique do duplo clique: o dblclick conclui, sem ponto a mais
         const at = groundUnder(e);
@@ -223,9 +229,10 @@ export function attachSitePointer(stage, layer, { getFactory, getSelected, getTo
     down = null;
   };
 
-  const onDoubleClick = (e) => {
+  const onDoubleClick = (e, fromTap = false) => {
+    if (!fromTap && lastPointerType !== "mouse") return; // no toque quem decide é o duplo toque
     if (road()) {
-      e.preventDefault();
+      e.preventDefault?.();
       call("onRoadFinish");
       return;
     }

@@ -6,7 +6,8 @@
 .kanban-modal > header h2 { margin: 4px 0; font-size: 20px; font-weight: 600; }
 .kanban-modal > header small { color: var(--muted); font-size: 12px; }
 .kanban-modal > header button { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: #fff; font-weight: 500; }
-.kanban-modal > header button:hover { border-color: var(--blue); color: var(--blue); }
+.kanban-modal > header button:active { border-color: var(--blue); color: var(--blue); }
+@media (hover: hover) and (pointer: fine) { .kanban-modal > header button:hover { border-color: var(--blue); color: var(--blue); } }
 .kanban-inspect-body { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; padding: 18px; }
 .kanban-rack { min-width: 0; overflow: auto; padding: 14px; border-radius: 14px; background: #f4f6fa; border: 1px solid var(--line); }
 .kanban-columns { display: grid; grid-template-columns: repeat(10, minmax(56px, 1fr)); gap: 7px; min-width: 650px; perspective: 900px; }
@@ -25,7 +26,8 @@
 .log-stock-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .log-stock-row small { font-size: 11.5px; color: var(--muted); }
 .log-stock-row button { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; font-size: 12px; font-weight: 500; color: var(--ink); }
-.log-stock-row button:hover { border-color: var(--blue); color: var(--blue); }
+.log-stock-row button:active { border-color: var(--blue); color: var(--blue); }
+@media (hover: hover) and (pointer: fine) { .log-stock-row button:hover { border-color: var(--blue); color: var(--blue); } }
 .log-stock-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 .log-stock-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .tone-green .log-stock-badge, .log-stock-badge.tone-green { background: #e5f6ec; color: #16884a; }
