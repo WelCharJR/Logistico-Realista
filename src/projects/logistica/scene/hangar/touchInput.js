@@ -35,15 +35,19 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     aim(e);
     const first = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...drawnMeshes], true)[0]?.object;
     const out = {};
+    let bin = null;
     let o = first;
     while (o && !o.userData.id) {
-      if (o.userData.slotId && !out.slotId) out.slotId = o.userData.slotId;
+      if (o.userData.slotId && !out.slotId) {
+        out.slotId = o.userData.slotId;
+        bin = o;
+      }
       if (o.userData.drawerId && !out.drawerId) out.drawerId = o.userData.drawerId;
       if (o.userData.toolId && !out.toolId) out.toolId = o.userData.toolId;
       o = o.parent;
     }
     if (state.drawerOpen && !out.toolId) out.toolId = drawer?.pick(raycaster) || undefined;
-    if (o) return { ...out, id: o.userData.id, kind: o.userData.kind || "kanban" };
+    if (o) return { ...out, bin, id: o.userData.id, kind: o.userData.kind || "kanban" };
     const floor = floorAt(e);
     return floor ? { floor } : null;
   };
@@ -125,6 +129,8 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     if (!got) return;
     // desenhando: o toque no chão vira ponto já na malha
     if ((t.mode === "draw" || t.mode === "preset") && got.floor) return t.onTap?.({ floor: snapPoint(got.floor.x, got.floor.z) });
+    // caixa tocada sai da estante e mostra a etiqueta (de novo na mesma fecha; fora dela, fecha)
+    if (t.mode === "camera") picking.hoverFx.open(got.bin && got.bin !== picking.hoverFx.opened() ? got.bin : null, performance.now());
     // dois toques no mesmo objeto: vista aproximada dele (o primeiro toque já selecionou)
     if (t.mode === "camera" && doubleTap(e) && got.id) return t.onDoubleTap?.(got);
     t.onTap?.(got);

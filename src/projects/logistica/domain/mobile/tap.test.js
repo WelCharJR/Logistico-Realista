@@ -14,6 +14,10 @@ test("chão: tira a seleção e fecha a folha", () => {
   assert.deepEqual(routeTap(null, ctx), { type: "deselect", closeContent: true });
 });
 test("caixa do kanban selecionado abre a caixa; gaveta do gaveteiro aberto abre a gaveta", () => {
-  assert.deepEqual(routeTap({ id: "K-1", kind: "kanban", slotId: "A-1" }, { selected: "K-1", contentId: null }), { type: "openBox", id: "K-1", slotId: "A-1" });
+  assert.deepEqual(routeTap({ id: "K-1", kind: "kanban", slotId: "A-1" }, { selected: "K-1", contentId: null }), { type: "openBox", id: "K-1", slotId: "A-1", closeContent: false });
   assert.deepEqual(routeTap({ id: "G-1", kind: "cabinet", drawerId: "3", toolId: "T-1" }, { selected: "G-1", contentId: "G-1", openCabinetId: "G-1" }), { type: "openDrawer", id: "G-1", drawerId: "3", toolId: "T-1" });
+});
+
+test("caixa de um kanban não selecionado: seleciona o kanban e já mostra a caixa (como no PC)", () => {
+  assert.deepEqual(routeTap({ id: "K-2", kind: "kanban", slotId: "B-3" }, { selected: "A-1", contentId: "A-1" }), { type: "openBox", id: "K-2", slotId: "B-3", closeContent: true });
 });

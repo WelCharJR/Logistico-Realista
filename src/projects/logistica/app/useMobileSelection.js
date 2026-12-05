@@ -21,7 +21,11 @@ export function useMobileSelection(h, extra) {
 
   const onTap = (hit) => {
     const r = routeTap(hit, { selected, contentId: content?.id ?? null, openCabinetId: cab.cabinet?.id ?? null });
-    if (r.type === "openBox") return actions.openKanban(r.id, r.slotId);
+    if (r.type === "openBox") {
+      if (r.closeContent) setContent(null);
+      setSelected(r.id);
+      return h.setSelectedSlotId(r.slotId);
+    }
     if (r.type === "openDrawer") return cab.onOpenDrawerRef.current?.(r.id, r.drawerId, r.toolId);
     if (r.closeContent) setContent(null);
     setSelected(r.type === "select" ? r.id : null);
