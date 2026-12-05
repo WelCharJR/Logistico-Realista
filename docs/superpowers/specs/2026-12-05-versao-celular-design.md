@@ -1,6 +1,6 @@
 # Logistico — versão própria para celular
 
-Data: 2026-12-05 · Aprovação: pendente (Wel) · Substitui a "camada de celular" de `2026-12-04-celular-design.md`
+Data: 2026-12-05 · Aprovação: Wel aprovou, pedindo para incluir criar/apagar móveis e desenhar áreas e caminhos · Substitui a "camada de celular" de `2026-12-04-celular-design.md`
 
 ## Por quê
 
@@ -41,12 +41,18 @@ O uso continua o mesmo do design anterior: alguém andando pelo hangar **acha as
   - lugar inválido deixa o móvel vermelho e o ✓ desligado.
   
   O arrasto só vale depois de tocar em Mover. Fora disso, um dedo sempre move a câmera.
+- **Criar e apagar, só em Editar (pedido do Wel na aprovação).** Um botão **+** flutuante (canto de baixo, à direita) abre: **Kanban**, **Gaveteiro**, **Área**, **Caminho**.
+  - Kanban ou gaveteiro novo nasce no centro da tela e já entra no **Mover**: arrasta, ✓ grava e ✕ desiste e o novo some.
+  - **Apagar** é uma bolha a mais, em Editar, para kanban, gaveteiro, área e caminho. Pede confirmação ("Apagar K-12?") e pode ser desfeita.
+- **Desenhar áreas e caminhos dentro do hangar (pedido do Wel na aprovação), só em Editar.**
+  - **Estação pronta:** escolher o tipo e o tamanho numa folha (os mesmos presets do PC). Um contorno acompanha o centro da tela; arrastar a cena posiciona, ⟲ gira e ✓ coloca.
+  - **Área livre e caminho:** cada **toque** no chão marca um ponto (arrastar continua movendo a câmera). Uma barra embaixo tem **Desfazer ponto**, **Concluir** e **Cancelar**. No caminho, ela também tem o tipo (pessoas ou empilhadeira).
+  - **Área ou caminho tocado:** bolha **Editar**, que abre na folha os mesmos ajustes do PC (nome, tipo, largura, girar, ajustar), e **Apagar**.
 
 ## Fora do escopo (por enquanto)
 
 - **Pátio no celular:** não aparece, e não se edita a planta da fábrica (prédios, ruas, terrenos). "No futuro talvez mude isso."
-- **Ferramentas do PC:** desenhar áreas ou caminhos e mudar o tamanho do hangar ficam fora.
-- **Criar e apagar no celular:** não se cria kanban ou gaveteiro, nem se apaga nada.
+- **Mudar o tamanho do hangar:** fica fora (é parte da planta da fábrica).
 - **GPS real e bússola:** fora, como antes.
 
 ## O que não pode acontecer
