@@ -17,43 +17,54 @@ function setup() {
   const flights = [];
   const control = createPescadorControl(stage, { focusRef: { current: (x, z, radius, angle, y = 0) => flights.push({ x, z, radius, angle, y }) }, rig: { view: () => ({ x: 0, z: 0, radius: 30, angle: 0.6 }) }, layoutRef, restoreDelay: 10 });
   const box = (id) => group.userData.boxes.find((b) => b.userData.drawerId === id);
+  const doors = () => group.userData.doors.map((d) => Math.round(THREE.MathUtils.radToDeg(d.rotation.y)) + 0);
+  const lidOf = (b, cellId) => {
+    let lid = null;
+    b.traverse((o) => o.userData.lidOf === cellId && (lid = o));
+    return lid;
+  };
   const cellsIn = (b) => {
     const out = [];
     b.traverse((o) => o.userData.toolId && out.push(o.userData.toolId));
     return out;
   };
-  return { stage, control, flights, box, cellsIn, layoutRef };
+  return { stage, control, flights, box, cellsIn, layoutRef, doors, lidOf };
 }
 
-test("abrir a caixa 3: sai, abre a tampa, mostra as caixinhas e leva a câmera", () => {
-  const { stage, control, flights, box, cellsIn } = setup();
+test("abrir a caixa 3: portas abrem, a caixa sai, caixinhas com tampinha e a câmera vai até ela", () => {
+  const { stage, control, flights, box, cellsIn, doors, lidOf } = setup();
   control.sync({ pescadorId: "PE-01", boxId: "3" });
   control.update(1);
   const b = box("3");
   assert.equal(stage.state.boxOpen, true);
   assert.equal(flights.length, 1);
   assert.ok(Math.abs(b.position.z - (b.userData.closedZ + BOX_OPEN.slide)) < 1e-9);
-  assert.ok(Math.abs(b.userData.lid.rotation.x + THREE.MathUtils.degToRad(BOX_OPEN.lidDeg)) < 1e-9);
+  assert.deepEqual(doors(), [-BOX_OPEN.doorDeg, BOX_OPEN.doorDeg]);
+  assert.ok(["A1", "A2", "A3", "B1", "B2", "B3"].every((c) => lidOf(b, c)), "cada caixinha com a própria tampa");
+  assert.ok(Math.abs(lidOf(b, "A2").rotation.x) < 1e-9); // tampas fechadas até destacar
   assert.deepEqual(cellsIn(b), ["A1", "A2", "A3", "B1", "B2", "B3"]);
   assert.deepEqual(cellsIn(box("1")), []);
 });
 
-test("fechar: volta, sem caixinhas e sem a marca de aberta", async () => {
-  const { stage, control, box, cellsIn } = setup();
+test("fechar: volta, portas fecham, sem caixinhas e sem a marca de aberta", async () => {
+  const { stage, control, box, cellsIn, doors } = setup();
   control.sync({ pescadorId: "PE-01", boxId: "3" });
   control.update(1);
   control.sync(null);
   control.update(1);
   const b = box("3");
   assert.equal(stage.state.boxOpen, false);
+  assert.deepEqual(doors(), [0, 0]);
   assert.ok(Math.abs(b.position.z - b.userData.closedZ) < 1e-9);
   assert.deepEqual(cellsIn(b), []);
 });
 
-test("trocar de caixa fecha a anterior; armário que não existe não abre nada", () => {
-  const { stage, control, box, cellsIn } = setup();
+test("trocar de caixa fecha a anterior e as portas continuam abertas; armário que não existe não abre nada", () => {
+  const { stage, control, box, cellsIn, doors } = setup();
   control.sync({ pescadorId: "PE-01", boxId: "3" });
+  control.update(1);
   control.sync({ pescadorId: "PE-01", boxId: "5" });
+  assert.deepEqual(doors(), [-BOX_OPEN.doorDeg, BOX_OPEN.doorDeg]);
   control.update(1);
   assert.deepEqual(cellsIn(box("3")), []);
   assert.equal(cellsIn(box("5")).length, 10);
@@ -62,10 +73,17 @@ test("trocar de caixa fecha a anterior; armário que não existe não abre nada"
   assert.equal(stage.state.boxOpen, false);
 });
 
-test("destacar uma caixinha da caixa aberta", () => {
-  const { control } = setup();
+test("destacar uma caixinha abre só a tampa dela", () => {
+  const { control, box, lidOf } = setup();
   control.sync({ pescadorId: "PE-01", boxId: "3" });
   assert.equal(control.highlight("A2"), true);
+  control.update(1);
+  const lid = THREE.MathUtils.degToRad(BOX_OPEN.lidDeg);
+  assert.ok(Math.abs(Math.abs(lidOf(box("3"), "A2").rotation.x) - lid) < 1e-9);
+  assert.ok(Math.abs(lidOf(box("3"), "B1").rotation.x) < 1e-9);
+  control.highlight("B1");
+  control.update(1);
+  assert.ok(Math.abs(lidOf(box("3"), "A2").rotation.x) < 1e-9);
   assert.equal(control.highlight("Z9"), false);
 });
 
@@ -79,7 +97,7 @@ test("conteúdo da caixa aberta mudou: refaz as caixinhas sem mexer na câmera",
   assert.equal(flights.length, 1);
   assert.equal(cellsIn(box("3")).length, 8);
   const b = box("3");
-  assert.ok(Math.abs(b.position.z - (b.userData.closedZ + 0.35)) < 1e-9);
+  assert.ok(Math.abs(b.position.z - (b.userData.closedZ + BOX_OPEN.slide)) < 1e-9);
 });
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

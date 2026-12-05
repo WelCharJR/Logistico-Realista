@@ -3,42 +3,61 @@ import { drawerFocus } from "./drawerView.js";
 import { BOX } from "./buildPescador.js";
 import { textTexture } from "../core/theme.js";
 
-// Caixa aberta do armário pescador (estado do app: { pescadorId, boxId } ou null): a caixa sai da
-// prateleira, a tampa abre e as caixinhas aparecem com o nome (ou o código) em cima. A câmera vai
-// até ela e volta como a da gaveta do gaveteiro (fechar com o armário selecionado fica de frente
-// para ele). Uma caixa aberta por vez; o que foi criado ao abrir é descartado ao fechar.
+// Caixa aberta do armário pescador (estado do app: { pescadorId, boxId } ou null): as portas abrem,
+// a caixa desliza para fora e as caixinhas aparecem, cada uma com a própria tampinha transparente
+// (dobradiça na espinha do meio) e o nome em cima. Destacar uma caixinha abre só a tampa dela.
+// A câmera vai até a caixa e volta como a da gaveta do gaveteiro. Uma caixa aberta por vez; o que
+// foi criado ao abrir é descartado ao fechar.
 // Marca própria (stage.state.boxOpen) e a vista de antes dividida com a gaveta (stage.closeUpMem):
 // passar de uma gaveta aberta para uma caixa (ou o contrário) não devolve a câmera no meio.
-export const BOX_OPEN = { slide: 0.35, lidDeg: 100, seconds: 0.22 };
+export const BOX_OPEN = { slide: 0.42, doorDeg: 105, lidDeg: 110, seconds: 0.26 };
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);
-const CELL = { free: "#dfe6f2", full: "#ffffff", mark: "#f2b51d" };
+const CELL = { free: "#55645e", full: "#e8ecef", mark: "#f2b51d", lid: "#d6ecff" };
+const rad = THREE.MathUtils.degToRad;
 
+// Caixinhas (malha com toolId = alvo do clique) e tampinhas (pivô na espinha; não pegam clique,
+// que passa para a caixinha embaixo). Devolve { added, lids: Map(cellId -> pivô) }.
 function addCells(box, data) {
   const added = [];
-  const cw = (BOX.w - 0.02) / data.perSide;
-  const cd = (BOX.d - 0.02) / 2;
+  const lids = new Map();
+  const h = box.userData.height;
+  const cw = (BOX.w - 0.03) / data.perSide;
+  const cd = (BOX.d - BOX.spine) / 2 - 0.012;
+  const lidMat = new THREE.MeshStandardMaterial({ color: CELL.lid, roughness: 0.15, transparent: true, opacity: 0.38 });
+  added.push({ material: lidMat, shared: true }); // descartado junto
   data.cells.forEach((cell) => {
-    const side = cell.id[0] === "A" ? 1 : -1; // A na frente, B atrás
+    const side = cell.id[0] === "A" ? 1 : -1; // A na frente (+z), B atrás
     const col = Number(cell.id.slice(1)) - 1;
-    const x = -BOX.w / 2 + 0.01 + cw * (col + 0.5);
+    const x = -BOX.w / 2 + 0.015 + cw * (col + 0.5);
+    const z = box.userData.rows[cell.id[0]];
     const filled = Boolean(cell.name || cell.code);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.008, box.userData.height * 0.55, cd - 0.008), new THREE.MeshStandardMaterial({ color: filled ? CELL.full : CELL.free, roughness: 0.6 }));
-    m.position.set(x, -box.userData.height * 0.15, (side * cd) / 2);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.01, 0.006, cd - 0.006), new THREE.MeshStandardMaterial({ color: filled ? CELL.full : CELL.free, roughness: 0.7 }));
+    m.position.set(x, -h / 2 + BOX.base + 0.004, z);
     m.userData.toolId = cell.id;
     box.add(m);
     added.push(m);
+    const pivot = new THREE.Group();
+    pivot.position.set(x, h / 2 - 0.004, (side * BOX.spine) / 2);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.006, 0.006, cd), lidMat);
+    plate.position.z = (side * cd) / 2;
+    plate.raycast = () => {};
+    pivot.add(plate);
+    pivot.userData = { lidOf: cell.id, side };
+    box.add(pivot);
+    added.push(pivot, plate);
+    lids.set(cell.id, pivot);
     if (!filled) return;
     const text = (cell.name || cell.code).slice(0, 18);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, { width: 256, height: 64, font: "700 30px Inter, system-ui, sans-serif" }), depthTest: false }));
-    sprite.scale.set(Math.min(0.16, cw * 1.6), 0.04, 1);
-    sprite.position.set(x, box.userData.height * 0.45, (side * cd) / 2);
+    sprite.scale.set(Math.min(0.15, cw * 0.95), 0.036, 1);
+    sprite.position.set(0, 0.024, (side * cd) / 2);
     sprite.renderOrder = 10;
     sprite.raycast = () => {}; // o nome não pega clique (vai para a caixinha embaixo)
-    box.add(sprite);
+    pivot.add(sprite);
     added.push(sprite);
   });
-  return added;
+  return { added, lids };
 }
 
 export function createPescadorControl(stage, { focusRef, rig, layoutRef, restoreDelay = 250 }) {
@@ -47,33 +66,40 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
   const mem = (stage.closeUpMem ??= { before: null }); // vista antes da 1ª gaveta/caixa (dividida)
   let restore = null;
   let lastId = null; // armário da última caixa aberta
-  const motions = new Map(); // caixa -> { from, to, t }
+  const motions = new Map(); // objeto -> { apply(k), from, to, t, now }
   const flag = (v) => stage.state && (stage.state.boxOpen = v);
   const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(mem.before));
   const otherOpen = () => Boolean(stage.state?.drawerOpen);
   const isCabinet = (id) => (layoutRef.current.cabinets || []).some((c) => c.id === id);
-  const pose = (box, k) => {
-    box.position.z = box.userData.closedZ + BOX_OPEN.slide * k;
-    box.userData.lid.rotation.x = -THREE.MathUtils.degToRad(BOX_OPEN.lidDeg) * k;
+  const slide = (box) => (k) => (box.position.z = box.userData.closedZ + BOX_OPEN.slide * k);
+  const swing = (group) => (k) => group.userData.doors.forEach((d) => (d.rotation.y = d.userData.side * rad(BOX_OPEN.doorDeg) * k));
+  const hinge = (pivot) => (k) => (pivot.rotation.x = -pivot.userData.side * rad(BOX_OPEN.lidDeg) * k);
+  // anima obj de onde está até to (0 fechado, 1 aberto); com movimento reduzido, vai direto
+  const animate = (obj, apply, to) => {
+    const from = motions.get(obj)?.now ?? obj.userData.openK ?? 0;
+    obj.userData.openK = to;
+    if (stage.reducedMotion || from === to) return apply(to), motions.delete(obj);
+    motions.set(obj, { apply, from, to, t: 0, now: from });
   };
-  const animate = (box, to) => {
-    const from = motions.get(box)?.now ?? (to ? 0 : 1);
-    if (stage.reducedMotion) return pose(box, to), motions.delete(box);
-    motions.set(box, { from, to, t: 0, now: from });
-  };
+  const pose = (box, k) => animate(box, slide(box), k);
   const drop = () => {
+    for (const l of current?.lids.values() || []) motions.delete(l);
     for (const o of current?.added || []) {
-      current.box.remove(o);
-      o.geometry?.dispose();
-      o.material.map?.dispose();
-      o.material.dispose();
+      if (o.isObject3D) o.parent?.remove(o);
+      if (!o.isSprite) o.geometry?.dispose();
+      o.material?.map?.dispose();
+      o.material?.dispose();
     }
   };
   const clear = () => {
     if (!current) return;
     drop();
-    animate(current.box, 0);
+    pose(current.box, 0);
     current = null;
+  };
+  const doors = (pescadorId, to) => {
+    const group = stage.pescadorMeshes?.get(pescadorId);
+    if (group) animate(group, swing(group), to);
   };
   const find = (id) => (layoutRef.current.pescadores || []).find((p) => p.id === id);
 
@@ -92,6 +118,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       const wasOpen = Boolean(key);
       if (key) {
         clear();
+        doors(key.split("/")[0], 0);
         key = null;
         flag(false);
       }
@@ -123,14 +150,20 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       if (!r) return sync(null, { stay });
       // a caixa aberta não mudou (digitando o nome do armário, edição noutra caixa): nada a refazer
       if (r.box === current?.box && JSON.stringify(r.data) === current.dataKey) return;
+      const mark = current?.mark ?? null;
       drop();
-      current = { box: r.box, added: addCells(r.box, r.data), dataKey: JSON.stringify(r.data) };
+      current = { box: r.box, ...addCells(r.box, r.data), dataKey: JSON.stringify(r.data), mark: null };
       motions.delete(r.box);
-      return pose(r.box, 1);
+      r.box.userData.openK = 1;
+      slide(r.box)(1);
+      doors(open.pescadorId, 1);
+      return highlight(mark);
     }
     if (next === key) return;
     const r = resolve(open);
     if (!r) return;
+    const samePescador = key && key.split("/")[0] === open.pescadorId;
+    if (key && !samePescador) doors(key.split("/")[0], 0); // outro armário: o anterior fecha as portas
     clear();
     const { p, group, data, box } = r;
     clearTimeout(restore);
@@ -140,29 +173,34 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     flag(true);
     key = next;
     lastId = open.pescadorId;
-    current = { box, added: addCells(box, data), dataKey: JSON.stringify(data) };
-    animate(box, 1);
+    current = { box, ...addCells(box, data), dataKey: JSON.stringify(data), mark: null };
+    pose(box, 1);
+    doors(open.pescadorId, 1); // trocar de caixa no mesmo armário: as portas já estão abertas
     const point = group.localToWorld(new THREE.Vector3(0, box.position.y, box.userData.closedZ + BOX_OPEN.slide));
     const v = drawerFocus(p, point, stage.host.clientWidth > 900 ? 0.45 : 0);
     focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
   }
 
-  // Destaca a caixinha (busca, toque): pinta a de cima de amarelo; devolve se achou.
+  // Destaca a caixinha (busca, toque): abre a tampa dela (fecha a da anterior) e pinta o fundo;
+  // devolve se achou.
   function highlight(cellId) {
     if (!current) return false;
-    for (const o of current.added) if (o.isMesh) o.material.emissive?.set(o.userData.toolId === cellId ? CELL.mark : "#000000");
-    return current.added.some((o) => o.userData.toolId === cellId);
+    const found = current.lids.has(cellId);
+    for (const [id, pivot] of current.lids) animate(pivot, hinge(pivot), found && id === cellId ? 1 : 0);
+    for (const o of current.added) if (o.isMesh && o.userData.toolId) o.material.emissive?.set(o.userData.toolId === cellId ? CELL.mark : "#000000");
+    current.mark = found ? cellId : null;
+    return found;
   }
 
   return {
     sync,
     highlight,
     update(dt) {
-      for (const [box, m] of motions) {
+      for (const [obj, m] of motions) {
         m.t = Math.min(1, m.t + dt / BOX_OPEN.seconds);
         m.now = m.from + (m.to - m.from) * ease(m.t);
-        pose(box, m.now);
-        if (m.t >= 1) motions.delete(box);
+        m.apply(m.now);
+        if (m.t >= 1) motions.delete(obj);
       }
     },
     dispose() {
