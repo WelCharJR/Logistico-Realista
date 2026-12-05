@@ -121,6 +121,21 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     pointers.delete(e.pointerId);
     if (!pointers.size) start = pair = null;
   };
+  // desenho no celular: o app pede os pontos (toque) e o contorno da estação pronta (centro da tela)
+  const setPoints = (next) => {
+    deps.draftRef.current = next;
+    deps.setDraft(next);
+    deps.setCursorWorld(next[next.length - 1] || null);
+    picking.preview.refresh(next, null);
+  };
+  if (deps.drawRef) {
+    deps.drawRef.current = {
+      addPoint: (p) => setPoints([...deps.draftRef.current, p]),
+      undoPoint: () => setPoints(deps.draftRef.current.slice(0, -1)),
+      ghostAt: (p) => picking.showGhost(snapPoint(p.x, p.z)),
+      hideGhost: () => (picking.ghost.visible = false),
+    };
+  }
   const onContextMenu = (e) => e.preventDefault();
   const listeners = [
     ["pointerdown", onDown],
@@ -130,5 +145,8 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     ["contextmenu", onContextMenu],
   ];
   listeners.forEach(([type, fn]) => el.addEventListener(type, fn));
-  return () => listeners.forEach(([type, fn]) => el.removeEventListener(type, fn));
+  return () => {
+    listeners.forEach(([type, fn]) => el.removeEventListener(type, fn));
+    if (deps.drawRef) deps.drawRef.current = null;
+  };
 }

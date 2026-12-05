@@ -93,3 +93,16 @@
 .log-mobile .log-m-add-menu { position: absolute; right: 0; bottom: 66px; display: grid; gap: 4px; min-width: 190px; padding: 6px; border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgba(24, 39, 75, 0.22); }
 .log-mobile .log-m-add-menu button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; font-weight: 600; text-align: left; }
 .log-mobile .log-m-add-menu button:active { background: #eaf0ff; }
+
+/* barra de desenho (área/caminho) */
+.log-mobile .log-m-drawbar {
+  position: absolute; z-index: 24; left: 0; right: 0; bottom: 0; display: grid; gap: 10px;
+  padding: 14px calc(14px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+  background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 -8px 28px rgba(24, 39, 75, 0.16);
+}
+.log-mobile .log-m-drawbar p { margin: 0; text-align: center; font-weight: 600; font-size: 14px; }
+.log-mobile .log-m-drawbar > div:last-child { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.log-mobile .log-m-drawbar .log-btn { height: 46px; padding: 0 8px; font-size: 14px; }
+.log-mobile .log-m-seg { display: flex; padding: 3px; border-radius: 12px; background: #eef1f7; }
+.log-mobile .log-m-seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-weight: 600; font-size: 14px; }
+.log-mobile .log-m-seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(24, 39, 75, 0.12); }

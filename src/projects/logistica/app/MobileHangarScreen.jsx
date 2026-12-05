@@ -11,6 +11,10 @@ import MoveControls from "../ui/mobile/MoveControls.jsx";
 import AddButton from "../ui/mobile/AddButton.jsx";
 import { useTapMove } from "./useTapMove.js";
 import { addCabinetAt, addKanbanAt } from "../domain/hangar/items.js";
+import { useMobileDraw } from "./useMobileDraw.js";
+import DrawBar from "../ui/mobile/DrawBar.jsx";
+import MobileSheet from "../ui/mobile/MobileSheet.jsx";
+import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
 // Visitante (sem permissão de editor) que toca em Editar vê o login, não o modo de edição.
@@ -49,9 +53,15 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
       h.setSelected(r.id);
       return startMove(r.id, { isNew: true });
     }
-    drawRef.current?.(kind);
+    sel.setContent(null);
+    h.setSelected(null);
+    mdraw.start(kind);
   };
-  const drawRef = useRef(null); // Task 8: desenhar área/caminho
+  const mdraw = useMobileDraw(h);
+  // voltou para Ver no meio do desenho: desiste
+  useEffect(() => {
+    if (h.viewOnly && mdraw.draw) mdraw.end();
+  }, [h.viewOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // chegou: fecha a rota e abre o conteúdo do destino
   arrivedRef.current = () => {
     const id = h.nav.destination?.id;
@@ -63,7 +73,9 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
   // a cena manda o toque para cá (touchInput lê touchRef a cada toque)
   h.refs.touchRef.current = move.state
     ? { mode: "move", movingId: move.state.id, onDragItem: move.drag, onDragEnd: () => {}, onTap: (hit) => hit?.floor && move.drag(hit.floor) }
-    : { mode: "camera", onTap: sel.onTap };
+    : mdraw.draw
+      ? { mode: mdraw.draw.stage === "preset" ? "preset" : "draw", onTap: mdraw.onTap }
+      : { mode: "camera", onTap: sel.onTap };
   // "Desfazer" depois de apagar: some em 5 s
   useEffect(() => {
     if (!sel.undo) return;
@@ -86,8 +98,16 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
         </div>
       )}
       {move.state && <MoveControls screenOfRef={h.refs.screenOfRef} state={move.state} onRotate={move.rotate} onConfirm={move.confirm} onCancel={move.cancel} />}
-      {!h.viewOnly && !move.state && !route.active && !sel.content && <AddButton onAdd={add} />}
-      {h.selected && sel.bubbles.length > 0 && !route.active && !move.state && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
+      {!h.viewOnly && !move.state && !route.active && !sel.content && !mdraw.draw && <AddButton onAdd={add} />}
+      {mdraw.draw?.stage === "choose" && (
+        <MobileSheet snap="mid" onSnap={(st) => st === "closed" && mdraw.end()} onHeight={setInset} peek={<div className="log-sheet-peek"><div><b>Nova área</b><small>Escolha uma estação pronta ou desenhe livre</small></div></div>}>
+          <AreaPresetCard preset={h.drawing.areaPreset} onChoose={mdraw.choose} onRotate={h.drawing.rotatePreset} onClose={mdraw.end} />
+        </MobileSheet>
+      )}
+      {mdraw.draw && mdraw.draw.stage !== "choose" && (
+        <DrawBar draw={mdraw.draw} points={mdraw.points} canFinish={mdraw.canFinish} pathType={h.drawing.pathType} onPathType={h.drawing.choosePathType} onUndo={() => h.refs.drawRef.current?.undoPoint()} onFinish={mdraw.finish} onCancel={mdraw.end} onRotate={h.drawing.rotatePreset} onPlace={mdraw.place} />
+      )}
+      {h.selected && sel.bubbles.length > 0 && !route.active && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
       {route.active && !sel.content && <MobileRoute nav={h.nav} route={route} layout={h.layout} setInset={setInset} />}
       {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={(id) => goTo(id, "area")} />}
       {sel.undo && (
