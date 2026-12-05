@@ -1,6 +1,6 @@
 # Armário pescador — design
 
-Data: 2026-12-05 · Aprovação: pendente (Wel)
+Data: 2026-12-05 · Aprovação: pendente (Wel) · Lido por um revisor; perguntas respondidas
 
 ## Por quê
 
@@ -14,11 +14,12 @@ O que as pessoas querem saber no app: **onde a caixa está** e **o que tem dentr
 
 ## Metas
 
-1. **Móvel novo no hangar: "Armário pescador".** Criar, mover, girar, renomear e apagar como o gaveteiro, no PC e no celular (incluindo o "+" e o arrastar do celular). Código próprio `P-NN` (o próximo livre) e um nome.
+1. **Móvel novo no hangar: "Armário pescador".** Criar, mover, girar, renomear e apagar como o gaveteiro, no PC e no celular (incluindo o "+" e o arrastar do celular). Código próprio `PE-NN` (o próximo livre no hangar, como o `G-NN` do gaveteiro; `P-NN` já é usado pelos prédios do pátio) e um nome.
 2. **Caixas empilhadas.**
    - O armário nasce com **10 caixas**, numeradas de baixo para cima (Caixa 1 é a de baixo).
    - No modo Editar dá para **pôr e tirar caixas**: a quantidade varia muito de área para área.
-   - Tirar uma caixa que ainda tem conteúdo pede confirmação, dizendo quantas caixinhas preenchidas se perdem.
+   - *(decisão do Claude)* Pôr e tirar caixas acontece sempre **no topo da pilha**, como numa pilha de verdade, então as caixas de baixo nunca mudam de número e "Caixa 3" continua sendo a mesma caixa. Para esvaziar uma caixa do meio, limpam-se as caixinhas dela.
+   - Tirar a caixa de cima com conteúdo pede confirmação, dizendo quantas caixinhas preenchidas se perdem.
 3. **Caixinhas.**
    - Cada caixa nasce no formato **2 × 5**: lado A (A1–A5) e lado B (B1–B5).
    - O formato muda raramente. No modo Editar dá para trocar o formato **de uma caixa**: 2 lados × 3 a 8 caixinhas por lado.
@@ -29,6 +30,8 @@ O que as pessoas querem saber no app: **onde a caixa está** e **o que tem dentr
    - O resultado mostra "Pescador P-01 · Caixa 3 · A2".
    - Escolher o resultado leva até o armário (entrando no outro hangar, se for o caso), puxa a caixa para fora e destaca a caixinha.
    - O mesmo código no kanban e no pescador aparece nos dois grupos.
+   - *(decisão do Claude)* A comparação é **a mesma da busca de kanban** (`matchSlots`): o código escolhido precisa ser igual (sem diferenciar maiúsculas), e o texto digitado é procurado dentro de "código + nome". Não é a regra `sameMaterial` das estações, para que o mesmo código apareça sempre nos dois grupos.
+   - *(decisão do Claude)* Uma caixinha **só com nome** (sem código) também aparece na busca por texto. Escolhê-la leva até a caixinha sem travar a busca num código.
 5. **3D.**
    - Um armário baixo e aberto na frente, com as caixas empilhadas em prateleiras (o formato do armário acompanha a quantidade de caixas).
    - Tocar/clicar numa caixa a puxa para fora e abre a tampa, como acontece com a caixa do kanban. As caixinhas mostram o nome em cima. Fora do modo aproximado, um clique no armário o seleciona.
@@ -36,14 +39,20 @@ O que as pessoas querem saber no app: **onde a caixa está** e **o que tem dentr
    - lista as caixas, e cada caixa mostra a grade das caixinhas com nome e código;
    - no modo Editar dá para preencher ou limpar uma caixinha, pôr ou tirar caixas e trocar o formato de uma caixa;
    - no celular, abre na folha de conteúdo.
-7. **Funciona com tudo o que já existe:** nuvem (sincronização por prédio), sem internet (fila de pendentes), desfazer e refazer, backup exportado e importado (normalizado e validado como o gaveteiro), lista "Objetos do hangar" e "Ir até" do celular.
+7. **As estações consideram as caixas pescador** (decisão do Wel).
+   - Hoje uma estação marca como "Não encontrado" (`missing`) o material que nenhum kanban tem, e isso pode pô-la em "aguardando material".
+   - Com o pescador: material que **não está em kanban** mas está numa caixinha passa a ter um estado próprio, `pescador`. O cartão da área mostra "No pescador PE-01 · Caixa 3 · A2".
+   - Esse estado **não** bloqueia a estação nem gera aviso de estoque: sem quantidade, o app só sabe que o material tem lugar.
+   - Se o material está **também** num kanban, vale o estado do kanban, como hoje, e o pescador aparece como lugar a mais.
+   - Para casar o código da estação com o da caixinha, usa-se a mesma regra das estações com kanban (`sameMaterial`, que aceita sufixo).
+8. **Funciona com tudo o que já existe:** nuvem (sincronização por prédio), sem internet (fila de pendentes), desfazer e refazer, backup exportado e importado (normalizado e validado como o gaveteiro), lista "Objetos do hangar" e "Ir até" do celular.
 
 ## Não metas
 
 - **Quantidade, mínimo, alertas de estoque, "conferido em":** ninguém atualizaria isso no dia a dia, e o número ficaria errado. As caixinhas **não entram** nos números de estoque nem nos alertas do hangar.
 - **Registrar "saiu para o posto X":** o Wel decidiu que as pessoas dificilmente marcariam, então o lugar mostrado é sempre o armário.
 - **Ligar uma caixinha a um kanban específico:** a relação existe só pelo código igual, e a busca mostra os dois.
-- **Mudar o kanban ou o gaveteiro:** nada no comportamento deles muda.
+- **Mudar o kanban ou o gaveteiro:** nada no comportamento deles muda. A única mudança fora do pescador é a das estações (meta 7).
 
 ## O que não pode acontecer
 
@@ -74,7 +83,8 @@ O que as pessoas querem saber no app: **onde a caixa está** e **o que tem dentr
   - `CabinetCard` → `PescadorCard`;
   - `matchTools` → `matchPescador` em `searchFactory`;
   - no celular: `items.js` (`LISTS`, `addPescadorAt`), as bolhas (`actionsFor`) e o menu "+".
-- **Busca:** código igual ao do kanban, com a mesma regra de comparação de código (`sameMaterial`) e de texto que os kanbans usam.
+- **Busca:** a mesma regra de comparação de `matchSlots` (ver meta 4).
+- **Colisões e arrastar:** `placement.js` e `dragItem.js` ganham a nova lista, como o gaveteiro.
 
 ## Restrições
 
@@ -82,6 +92,7 @@ O que as pessoas querem saber no app: **onde a caixa está** e **o que tem dentr
 - Tema claro e escuro, PC e celular.
 - Testes `node --test` para:
   - criação, normalização e validação;
+  - o estado do material na estação: só no pescador, no kanban e no pescador, e em nenhum;
   - pôr e tirar caixas, trocar formato e preencher caixinha, incluindo o aviso de perda;
   - busca;
   - os itens do celular (criar, apagar e desfazer).
