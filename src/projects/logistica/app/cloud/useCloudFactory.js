@@ -7,6 +7,7 @@ import { canEdit } from "./editState.js";
 import { removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff.js";
 import { nextBuildingId } from "../../domain/factory/ids.js";
 import { downloadBackup } from "../backupFile.js";
+import { createPullTimer } from "./pullTimer.js";
 
 const who = (name) => name || "Outra pessoa";
 const sessionId = () => globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2);
@@ -112,8 +113,11 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
     const goOffline = () => void sync.setOnline(false);
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
+    // ao voltar para o app e a cada 5 min: envia o pendente e relê a nuvem (além do tempo real)
+    const pulls = createPullTimer({ pull: () => sync.setOnline(true) });
     return () => {
       alive = false;
+      pulls.dispose();
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
       void sync.flush();
