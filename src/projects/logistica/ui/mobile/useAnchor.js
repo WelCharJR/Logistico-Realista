@@ -18,6 +18,10 @@ export function useAnchor(ref, screenOfRef, id) {
           const p = bubbleAt(at, { w: box.width, h: box.height }, { w: window.innerWidth, h: window.innerHeight, top: TOP, bottom: window.innerHeight - 70 });
           el.style.visibility = "visible";
           el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
+          // a setinha aponta para o objeto: em cima ou embaixo do cartão, na altura certa
+          const below = p.below ? "1" : "0";
+          if (el.dataset.below !== below) el.dataset.below = below;
+          el.style.setProperty("--tail-x", Math.round(Math.min(box.width - 22, Math.max(22, at.x - p.x))) + "px");
         }
       }
       raf = requestAnimationFrame(tick);

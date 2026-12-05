@@ -12,6 +12,7 @@ import { useTapMove } from "./useTapMove.js";
 import { addCabinetAt, addKanbanAt } from "../domain/hangar/items.js";
 import { useMobileDraw } from "./useMobileDraw.js";
 import { focusView } from "../domain/mobile/focus.js";
+import { peekFor } from "../domain/mobile/peek.js";
 import DrawBar from "../ui/mobile/DrawBar.jsx";
 import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
@@ -100,7 +101,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
       {mdraw.draw && mdraw.draw.stage !== "choose" && (
         <DrawBar draw={mdraw.draw} points={mdraw.points} canFinish={mdraw.canFinish} pathType={h.drawing.pathType} onPathType={h.drawing.choosePathType} onUndo={() => h.refs.drawRef.current?.undoPoint()} onFinish={mdraw.finish} onCancel={mdraw.end} onRotate={h.drawing.rotatePreset} onPlace={mdraw.place} />
       )}
-      {h.selected && sel.bubbles.length > 0 && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
+      {h.selected && sel.bubbles.length > 0 && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} {...peekFor({ layout: h.layout, selected: h.selected })} actions={sel.bubbles} onAction={sel.onAction} />}
       {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={goTo} onRemove={sel.remove} />}
       {sel.undo && !h.viewOnly && (
         <div className="log-m-undo" role="status">

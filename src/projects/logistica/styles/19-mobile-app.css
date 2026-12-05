@@ -46,11 +46,38 @@
 @keyframes log-m-toast { 0% { opacity: 0; transform: translateY(6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .log-m-toast { animation: none; } }
 
-/* bolhas de ação (presas ao objeto tocado) */
-.log-mobile .log-m-bubbles { position: absolute; z-index: 15; top: 0; left: 0; display: flex; flex-wrap: wrap; gap: 6px; max-width: 300px; padding: 6px; border-radius: 16px; background: rgba(255, 255, 255, 0.96); box-shadow: 0 6px 20px rgba(24, 39, 75, 0.2); visibility: hidden; }
-.log-mobile .log-m-bubbles button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #eef1f7; color: var(--ink); font-weight: 600; font-size: 14px; transition: transform 120ms var(--ease-out), background-color 120ms; }
-.log-mobile .log-m-bubbles button:active { transform: scale(0.96); background: #e1e7f2; }
-.log-mobile .log-m-bubbles button.danger { background: #fff1f1; color: var(--red); }
+/* menu de ações preso ao objeto tocado: cartão com o nome, ações em colunas iguais e setinha */
+.log-mobile .log-m-bubbles { position: absolute; z-index: 15; top: 0; left: 0; width: min(316px, calc(100vw - 16px)); visibility: hidden; --tail-x: 50%; }
+.log-mobile .log-m-bubbles-card {
+  padding: 10px 8px 8px; border-radius: 18px; background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 1px 2px rgba(24, 39, 75, 0.08), 0 12px 32px rgba(24, 39, 75, 0.22);
+  transform-origin: var(--tail-x) 100%;
+  animation: log-m-pop 180ms var(--ease-out) both;
+}
+.log-mobile .log-m-bubbles[data-below="1"] .log-m-bubbles-card { transform-origin: var(--tail-x) 0; }
+@keyframes log-m-pop { from { opacity: 0; transform: scale(0.94) translateY(4px); } }
+.log-mobile .log-m-bubbles header { display: grid; gap: 1px; padding: 0 8px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.log-mobile .log-m-bubbles header b { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-mobile .log-m-bubbles header small { font-size: 12.5px; color: var(--muted); }
+.log-mobile .log-m-bubbles-actions { display: grid; gap: 4px; }
+.log-mobile .log-m-bubbles-actions button {
+  display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 64px; padding: 6px 2px;
+  border: 0; border-radius: 12px; background: none; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.15;
+  transition: transform 120ms var(--ease-out), background-color 120ms ease;
+}
+.log-mobile .log-m-bubbles-actions button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-mobile .log-m-bubbles-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--blue-soft); color: var(--blue); }
+.log-mobile .log-m-bubbles-actions button:active { transform: scale(0.95); background: #f2f5fb; }
+.log-mobile .log-m-bubbles-actions button.danger { color: var(--red); }
+.log-mobile .log-m-bubbles-actions button.danger .log-m-bubbles-ico { background: #fff1f1; color: var(--red); }
+.log-mobile .log-m-bubbles-tail {
+  position: absolute; left: var(--tail-x); bottom: -6px; width: 14px; height: 14px; margin-left: -7px;
+  background: rgba(255, 255, 255, 0.97); border-radius: 0 0 3px 0; transform: rotate(45deg);
+  box-shadow: 3px 3px 6px rgba(24, 39, 75, 0.1);
+}
+.log-mobile .log-m-bubbles[data-below="1"] .log-m-bubbles-tail { top: -6px; bottom: auto; border-radius: 3px 0 0 0; box-shadow: -2px -2px 5px rgba(24, 39, 75, 0.06); }
+@media (prefers-reduced-motion: reduce) { .log-mobile .log-m-bubbles-card { animation: log-m-fade 160ms ease both; } }
+@keyframes log-m-fade { from { opacity: 0; } }
 
 /* "Desfazer" depois de apagar */
 .log-mobile .log-m-undo { position: absolute; z-index: 23; left: 50%; translate: -50% 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 14px; background: rgba(29, 36, 51, 0.94); color: #fff; font-size: 14px; }
