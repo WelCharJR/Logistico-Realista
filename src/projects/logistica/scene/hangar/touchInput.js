@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { classifyTouch, panDelta, twoFinger } from "../../domain/mobile/gestures.js";
 import { hallBounds } from "../../domain/hangar/hallSize.js";
 import { clampRadius } from "./zoomLimits.js";
+import { createDoubleTap } from "../doubleTap.js";
 
 // Toque do celular (no lugar do pointerInput do PC), estilo The Sims Mobile:
 //   1 dedo arrastando = desliza pelo chão; pinça = zoom; dois dedos girando = gira;
@@ -19,6 +20,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
     hit = new THREE.Vector3();
   const pointers = new Map();
+  const doubleTap = createDoubleTap(); // dedo; com mouse (teste no PC) vale o dblclick abaixo
   let start = null; // primeiro dedo: { x, y, t, lastX, lastY, multi, dragItem }
   let pair = null; // dois dedos: posições do quadro anterior
 
@@ -122,7 +124,14 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     if (!got) return;
     // desenhando: o toque no chão vira ponto já na malha
     if ((t.mode === "draw" || t.mode === "preset") && got.floor) return t.onTap?.({ floor: snapPoint(got.floor.x, got.floor.z) });
+    // dois toques no mesmo objeto: vista aproximada dele (o primeiro toque já selecionou)
+    if (t.mode === "camera" && doubleTap(e) && got.id) return t.onDoubleTap?.(got);
     t.onTap?.(got);
+  };
+  const onDoubleClick = (e) => {
+    const t = touch();
+    const got = t.mode === "camera" && pickAt(e);
+    if (got?.id) t.onDoubleTap?.(got);
   };
   const onCancel = (e) => {
     pointers.delete(e.pointerId);
@@ -150,6 +159,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     ["pointerup", onUp],
     ["pointercancel", onCancel],
     ["contextmenu", onContextMenu],
+    ["dblclick", onDoubleClick],
   ];
   listeners.forEach(([type, fn]) => el.addEventListener(type, fn));
   return () => {

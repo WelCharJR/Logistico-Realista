@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { useMobileHangar } from "./useMobileHangar.js";
 import MobileTop from "../ui/mobile/MobileTop.jsx";
@@ -6,12 +6,12 @@ import KanbanModal from "../ui/hangar/KanbanModal.jsx";
 import ActionBubbles from "../ui/mobile/ActionBubbles.jsx";
 import MobileContent from "./MobileContent.jsx";
 import { useMobileSelection } from "./useMobileSelection.js";
-import MobileRoute, { useMobileRoute } from "./MobileRoute.jsx";
 import MoveControls from "../ui/mobile/MoveControls.jsx";
 import AddButton from "../ui/mobile/AddButton.jsx";
 import { useTapMove } from "./useTapMove.js";
 import { addCabinetAt, addKanbanAt } from "../domain/hangar/items.js";
 import { useMobileDraw } from "./useMobileDraw.js";
+import { focusView } from "../domain/mobile/focus.js";
 import DrawBar from "../ui/mobile/DrawBar.jsx";
 import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
@@ -20,8 +20,7 @@ import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
 // Visitante (sem permissão de editor) que toca em Editar vê o login, não o modo de edição.
 export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, onOtherHangar }) {
   const [loginOpen, setLoginOpen] = useState(false);
-  const arrivedRef = useRef(() => {});
-  const h = useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHangar, onArrive: () => arrivedRef.current() });
+  const h = useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHangar, onArrive: () => {} });
   const toggle = () => {
     if (!h.toggleViewOnly()) setLoginOpen(true);
   };
@@ -30,10 +29,12 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
     h.refs.insetRef.current = px;
     h.refs.insetFnRef.current(px);
   };
-  const route = useMobileRoute(h.nav);
-  const goTo = (id, kind) => {
-    sel.setContent(null);
-    route.go(id, kind);
+  // "Ir até" e o duplo toque: a câmera vai para a vista aproximada do objeto (sem rota)
+  const goTo = (id) => {
+    const v = focusView(h.layout, id);
+    if (!v) return;
+    h.setSelected(id);
+    h.focusRef.current(v.x, v.z, v.radius, v.angle);
   };
   const move = useTapMove({ layout: h.layout, setLayout: h.setLayout, setNotice, enabled: !h.viewOnly, previewRef: h.refs.movePreviewRef, tapMoveRef: h.refs.tapMoveRef });
   const startMove = (id, opts) => {
@@ -62,20 +63,12 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
   useEffect(() => {
     if (h.viewOnly && mdraw.draw) mdraw.end();
   }, [h.viewOnly]); // eslint-disable-line react-hooks/exhaustive-deps
-  // chegou: fecha a rota e abre o conteúdo do destino
-  arrivedRef.current = () => {
-    const id = h.nav.destination?.id;
-    route.stop();
-    if (!id) return;
-    h.setSelected(id);
-    if (h.layout.kanbans.some((k) => k.id === id)) sel.setContent({ type: "kanban", id });
-  };
   // a cena manda o toque para cá (touchInput lê touchRef a cada toque)
   h.refs.touchRef.current = move.state
     ? { mode: "move", movingId: move.state.id, onDragItem: move.drag, onDragEnd: () => {}, onTap: (hit) => hit?.floor && move.drag(hit.floor) }
     : mdraw.draw
       ? { mode: mdraw.draw.stage === "preset" ? "preset" : "draw", onTap: mdraw.onTap }
-      : { mode: "camera", onTap: sel.onTap };
+      : { mode: "camera", onTap: sel.onTap, onDoubleTap: (hit) => goTo(hit.id) };
   // "Desfazer" depois de apagar: some em 5 s
   useEffect(() => {
     if (!sel.undo) return;
@@ -98,7 +91,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
         </div>
       )}
       {move.state && <MoveControls screenOfRef={h.refs.screenOfRef} state={move.state} onRotate={move.rotate} onConfirm={move.confirm} onCancel={move.cancel} />}
-      {!h.viewOnly && !move.state && !route.active && !sel.content && !mdraw.draw && <AddButton onAdd={add} />}
+      {!h.viewOnly && !move.state && !sel.content && !mdraw.draw && <AddButton onAdd={add} />}
       {mdraw.draw?.stage === "choose" && (
         <MobileSheet snap="mid" onSnap={(st) => st === "closed" && mdraw.end()} onHeight={setInset} peek={<div className="log-sheet-peek"><div><b>Nova área</b><small>Escolha uma estação pronta ou desenhe livre</small></div></div>}>
           <AreaPresetCard preset={h.drawing.areaPreset} onChoose={mdraw.choose} onRotate={h.drawing.rotatePreset} onClose={mdraw.end} />
@@ -107,9 +100,8 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
       {mdraw.draw && mdraw.draw.stage !== "choose" && (
         <DrawBar draw={mdraw.draw} points={mdraw.points} canFinish={mdraw.canFinish} pathType={h.drawing.pathType} onPathType={h.drawing.choosePathType} onUndo={() => h.refs.drawRef.current?.undoPoint()} onFinish={mdraw.finish} onCancel={mdraw.end} onRotate={h.drawing.rotatePreset} onPlace={mdraw.place} />
       )}
-      {h.selected && sel.bubbles.length > 0 && !route.active && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
-      {route.active && !sel.content && <MobileRoute nav={h.nav} route={route} layout={h.layout} setInset={setInset} />}
-      {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={(id) => goTo(id, "area")} onRemove={sel.remove} />}
+      {h.selected && sel.bubbles.length > 0 && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
+      {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={goTo} onRemove={sel.remove} />}
       {sel.undo && !h.viewOnly && (
         <div className="log-m-undo" role="status">
           <span>{sel.undo.name} apagado</span>

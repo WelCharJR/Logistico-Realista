@@ -27,13 +27,13 @@ O uso continua o mesmo do design anterior: alguém andando pelo hangar **acha as
   O movimento tem embalo ao soltar e limites para não sair do hangar nem atravessar o chão.
 - **Toque num objeto mostra bolhas de ação ao lado dele**, presas ao objeto na tela:
   - kanban: **Ver conteúdo**, **Ir até**, e **Mover** em Editar;
-  - gaveteiro: **Ver ferramentas**, e **Mover** em Editar;
+  - gaveteiro: **Ver ferramentas**, **Ir até**, e **Mover** em Editar;
   - estação: **Ir até**.
   
   Tocar no vazio fecha as bolhas.
 - **Conteúdo sob demanda.** "Ver conteúdo" e "Ver ferramentas" abrem uma folha que sobe de baixo com o conteúdo, usando os mesmos dados e as mesmas edições de conteúdo que já existem. A cena continua visível em cima, com o objeto enquadrado acima da folha.
 - **Busca.** O resultado leva a câmera até o kanban e a caixa e mostra as bolhas dele. Se o material estiver em outro hangar, troca de hangar direto.
-- **Rota.** "Ir até" mostra o caminho e uma etiqueta embaixo com a próxima instrução e a distância. Ao chegar, abre o conteúdo.
+- **Ir até e duplo toque (ajuste do Wel depois do primeiro teste).** "Ir até" leva a câmera para a vista aproximada do objeto, a mesma do duplo clique do PC (kanban, gaveteiro e estação), sem fazer rota. Dois toques num objeto fazem o mesmo.
 - **Mover estilo Sims, só em Editar:**
   - tocar em **Mover** faz o móvel subir um pouco;
   - **arrastar com o dedo** leva ele pelo chão, alinhado como no PC;
@@ -90,7 +90,6 @@ O Wel deixou a escolha com o Claude.
 - **Folha de conteúdo:** só existe quando aberta, por "Ver conteúdo" ou "Ver ferramentas". Ela abre na metade e pode ser puxada para cheia ou fechada arrastando para baixo. Dentro dela:
   - **kanban:** as caixas e o conteúdo, com edição em Editar, como no KanbanModal de hoje;
   - **gaveteiro:** gavetas e ferramentas, como no CabinetCard.
-- **Rota:** sem folha, só a etiqueta embaixo. Tocar nela mostra os passos.
 - **Notificações curtas** (ex.: "Posição salva.", "Não cabe aqui"): aparecem como um aviso pequeno que some sozinho. Hoje, no celular, os avisos da barra do PC não aparecem.
 
 ## Restrições

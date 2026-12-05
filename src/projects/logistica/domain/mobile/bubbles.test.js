@@ -5,7 +5,8 @@ import { actionsFor, bubbleAt } from "./bubbles.js";
 test("ações de cada objeto, com as de edição só em Editar", () => {
   assert.deepEqual(actionsFor("kanban", false), ["Ver conteúdo", "Ir até"]);
   assert.deepEqual(actionsFor("kanban", true), ["Ver conteúdo", "Ir até", "Mover", "Apagar"]);
-  assert.deepEqual(actionsFor("cabinet", true), ["Ver ferramentas", "Mover", "Apagar"]);
+  assert.deepEqual(actionsFor("cabinet", true), ["Ver ferramentas", "Ir até", "Mover", "Apagar"]);
+  assert.deepEqual(actionsFor("cabinet", false), ["Ver ferramentas", "Ir até"]);
   assert.deepEqual(actionsFor("area", false), ["Ir até"]);
   assert.deepEqual(actionsFor("area", true), ["Ir até", "Editar", "Apagar"]);
   assert.deepEqual(actionsFor("path", false), []);
