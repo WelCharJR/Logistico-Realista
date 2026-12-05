@@ -50,7 +50,7 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
       // estação: tipo, aeronave, progresso e a situação (cor do andon) no selo
       const a = sanitizeArea(raw);
       if (!hasModel(a.type)) return { id: a.id, name: a.name, sub: `${a.points.length} vértices`, pill: "Área", tone: "area" };
-      const st = stationState(a, layout.kanbans);
+      const st = stationState(a, layout.kanbans, Date.now(), layout.pescadores || []);
       return {
         id: a.id,
         name: a.name,

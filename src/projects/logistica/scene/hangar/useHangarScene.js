@@ -104,10 +104,10 @@ export function useHangarScene({
   useEffect(() => {
     sceneApiRef.current?.showSupply(selectedId);
   }, [selectedId, slotsKey, layout.areas, kanbanPositions]); // eslint-disable-line react-hooks/exhaustive-deps
-  // slotsKey também: uma caixa que acaba pode deixar uma estação "aguardando material".
+  // slotsKey e pescadores também: uma caixa que acaba (ou um material guardado no pescador) muda a estação.
   useEffect(() => {
     sceneApiRef.current?.syncDrawn(layout.areas, layout.paths);
-  }, [layout.areas, layout.paths, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [layout.areas, layout.paths, slotsKey, layout.pescadores]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pátio em volta: a fábrica mudou (outro prédio movido, renomeado, alertas...) só sincroniza.
   const factoryRef = useRef(factory);

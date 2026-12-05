@@ -103,7 +103,7 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
       const id = "area:" + area.id;
       seen.add(id);
       const a = sanitizeArea(area);
-      const state = stationState(area, kanbans);
+      const state = stationState(area, kanbans, Date.now(), layoutRef.current.pescadores || []);
       const before = stationOf(drawnById.get(id)?.root)?.userData.station;
       // refaz a área só se mudar algo que aparece: forma, peça, etapa, nome, progresso ou andon
       putDrawn(id, JSON.stringify([a.points, a.type, a.aircraft, a.stage, a.name, Math.round(a.progress), state.status]), () => {

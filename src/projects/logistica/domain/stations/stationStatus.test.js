@@ -117,3 +117,18 @@ test("estação nova e fluxo da linha", () => {
     assert.deepEqual(flowLinks(areas.filter((a) => a.type !== "final")), []);
   }
 });
+
+test("pescador: material guardado só no pescador não bloqueia a estação; kanban continua valendo", () => {
+  const pes = [{ id: "PE-01", name: "P", x: 0, z: 0, boxes: [{ id: "3", sides: 2, perSide: 5, cells: [{ id: "A2", name: "Arruela", code: "AN960" }, { id: "A3", name: "Porca", code: "MS21042" }] }] }];
+  const only = stationState(station({ materials: ["AN960"] }), kanbans, NOW, pes);
+  assert.deepEqual([only.status, only.reasons.length, only.warnings.length], ["working", 0, 0]);
+  assert.equal(only.materials[0].status, "pescador");
+  assert.deepEqual(only.materials[0].stash, [{ pescadorId: "PE-01", boxId: "3", cellId: "A2" }]);
+  const none = stationState(station({ materials: ["XX-999"] }), kanbans, NOW, pes);
+  assert.deepEqual([none.status, none.materials[0].status], ["waiting", "missing"]);
+  const both = materialState("MS21042", kanbans, NOW, pes);
+  assert.equal(both.status, "full");
+  assert.equal(both.stash.length, 1);
+  assert.equal(materialState("MS21042L3", [], NOW, pes).status, "pescador"); // código da estação com sufixo
+  assert.deepEqual(materialState("AN960", kanbans, NOW).stash, []); // sem pescadores: como antes
+});

@@ -1,7 +1,7 @@
 // Estação "funcionando": situação, progresso por etapas, materiais ligados aos kanbans, gabarito
 // com verificação periódica e fluxo da linha. Sem React nem Three.js, para testar no Node.
 //
-//   stationState(area, kanbans) -> { status, andon, reasons, warnings, materials, jig, step }
+//   stationState(area, kanbans, now, pescadores) -> { status, andon, reasons, warnings, materials, jig, step }
 //     status: working (em montagem) · waiting (aguardando material) · stopped (parada) · idle (livre)
 //   flowLinks(areas) -> [{ from, to }]  fuselagem/asa/cauda -> montagem final da mesma aeronave
 
@@ -80,28 +80,31 @@ export function sameMaterial(a, b) {
   return short.length >= 5 && long.startsWith(short);
 }
 
-// Situação de um material no hangar: o melhor kanban onde ele está.
-// missing = não está em nenhum kanban.
-export function materialState(code, kanbans, now = Date.now()) {
+// Situação de um material no hangar: o melhor kanban onde ele está; stash = caixinhas de armário
+// pescador com ele. missing = não está em nenhum kanban nem pescador; pescador = só no pescador (sem
+// quantidade: tem lugar, não bloqueia a estação nem gera aviso).
+export function materialState(code, kanbans, now = Date.now(), pescadores = []) {
+  const stash = [];
+  for (const p of pescadores || []) for (const box of p.boxes || []) for (const cell of box.cells || []) if (sameMaterial(cell.code, code)) stash.push({ pescadorId: p.id, boxId: box.id, cellId: cell.id });
   const where = [];
   for (const k of kanbans) {
     const slots = (k.slots || []).filter((s) => sameMaterial(s.code, code));
     if (!slots.length) continue;
     where.push({ kanbanId: k.id, ...kanbanStock(slots, now) });
   }
-  if (!where.length) return { code, status: "missing", where };
+  if (!where.length) return { code, status: stash.length ? "pescador" : "missing", where, stash };
   where.sort((a, b) => STOCK_STATUS[a.status].order - STOCK_STATUS[b.status].order);
-  return { code, status: where[0].status, where };
+  return { code, status: where[0].status, where, stash };
 }
 
 // Estado completo da estação. A situação escolhida vale, a não ser que algo impeça o trabalho:
 // gabarito vencido -> parada; material que acabou/não existe -> aguardando material.
-export function stationState(rawArea, kanbans = [], now = Date.now()) {
+export function stationState(rawArea, kanbans = [], now = Date.now(), pescadores = []) {
   const area = sanitizeArea(rawArea);
   const step = stepOf(area);
   if (!hasModel(area.type)) return { status: "idle", andon: "off", reasons: [], warnings: [], materials: [], jig: { status: "none" }, step };
   const manual = STATION_STATUS[area.status] ? area.status : area.type === "jigs" ? "idle" : "working";
-  const materials = (area.materials || []).map((code) => materialState(code, kanbans, now));
+  const materials = (area.materials || []).map((code) => materialState(code, kanbans, now, pescadores));
   const jig = jigState(area.jig, now);
   const reasons = [],
     warnings = [];

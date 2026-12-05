@@ -126,6 +126,7 @@ export default function DetailCard({
       <AreaCard
         area={area}
         kanbans={layout.kanbans}
+        pescadores={layout.pescadores || []}
         viewOnly={viewOnly}
         onClose={onClose}
         onUpdate={onUpdateArea}

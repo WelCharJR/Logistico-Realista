@@ -3,30 +3,19 @@ import HoldButton from "../common/HoldButton.jsx";
 import { ClipboardCheck, Clapperboard, Navigation, Plus, RotateCcw, RotateCw, Square, Trash2, X } from "lucide-react";
 import { AIRCRAFT, AREA_TYPES, STAGES, hasModel, hasStage, presetSize, sanitizeArea, stageFromProgress, stationFit } from "../../domain/hangar/stationLayout.js";
 import { STATION_STATUS, stationState } from "../../domain/stations/stationStatus.js";
-import { STATUS as STOCK_STATUS, checkedText } from "../../domain/stock/stock.js";
+import { MATERIAL_LABEL, MATERIAL_TONE, materialText } from "../../domain/stations/materialText.js";
 
 const m = (v) => String(v).replace(".", ",");
 
-// Texto curto de onde está o material (o melhor kanban) ou por que falta.
-function materialText(mat) {
-  if (mat.status === "missing") return "não está em nenhum kanban";
-  const best = mat.where[0];
-  if (mat.status === "out") return "acabou em " + mat.where.map((w) => w.kanbanId).join(", ");
-  if (mat.status === "unknown") return best.kanbanId + " · " + checkedText(best.lastDays);
-  return best.kanbanId + " · " + best.qty + " un" + (mat.where.length > 1 ? " (+" + (mat.where.length - 1) + " kanban)" : "");
-}
-const MATERIAL_TONE = { full: "green", ok: "green", low: "amber", unknown: "gray", out: "red", missing: "red" };
-const MATERIAL_LABEL = { ...Object.fromEntries(Object.entries(STOCK_STATUS).map(([k, v]) => [k, v.label])), missing: "Não encontrado" };
-
 // Card de uma área/estação de montagem: situação (andon), progresso, materiais, gabarito, rota.
-export default function AreaCard({ area: rawArea, kanbans, viewOnly, onClose, onUpdate, onRotate, onFit, onRoute, onRemove, timelapse = null, onTimelapse = () => {}, onStopTimelapse = () => {} }) {
+export default function AreaCard({ area: rawArea, kanbans, pescadores = [], viewOnly, onClose, onUpdate, onRotate, onFit, onRoute, onRemove, timelapse = null, onTimelapse = () => {}, onStopTimelapse = () => {} }) {
   const [newCode, setNewCode] = useState("");
   const a = sanitizeArea(rawArea);
   const fit = stationFit(a);
   const type = AREA_TYPES[a.type];
-  const state = stationState(a, kanbans);
+  const state = stationState(a, kanbans, Date.now(), pescadores);
   const model = hasModel(a.type);
-  const codes = [...new Set(kanbans.flatMap((k) => k.slots.filter((s) => s.code).map((s) => s.code)))].sort();
+  const codes = [...new Set([...kanbans.flatMap((k) => k.slots.map((s) => s.code)), ...pescadores.flatMap((p) => p.boxes.flatMap((b) => b.cells.map((c) => c.code)))].filter(Boolean))].sort();
   const addMaterial = () => {
     const code = newCode.trim().toUpperCase();
     if (!code || (a.materials || []).includes(code)) return setNewCode("");
