@@ -49,7 +49,25 @@ export function factoryToolMatches(factory, query, { exactCode = null, firstId =
     );
 }
 
-// Resultado plano (sem os objetos da fábrica), primeiro materiais e depois ferramentas.
+// Caixinhas dos armários pescador que batem com a busca: [{ pescador, box, cell }]. Mesmas regras
+// dos kanbans, mas a caixinha só com nome (sem código) entra na busca por texto: há material que só
+// existe no pescador, às vezes sem código na tampa.
+export function matchPescador(pescadores, query, exactCode = null) {
+  const term = String(query || "").trim().toLocaleLowerCase();
+  if (!term) return [];
+  const exact = exactCode ? exactCode.toUpperCase() : null;
+  const hit = (c) => (exact ? !!c.code && c.code.toUpperCase() === exact : (c.name || c.code) && ((c.code || "") + " " + (c.name || "")).toLocaleLowerCase().includes(term));
+  return (pescadores || []).flatMap((pescador) => (pescador.boxes || []).flatMap((box) => (box.cells || []).filter(hit).map((cell) => ({ pescador, box, cell }))));
+}
+
+// Caixinhas da fábrica inteira, pela mesma ordem de hangares de factoryMatches.
+export function factoryPescadorMatches(factory, query, { exactCode = null, firstId = null } = {}) {
+  return [...(factory?.buildings || [])]
+    .sort(byHangar(firstId))
+    .flatMap((b) => matchPescador(b.content?.pescadores || [], query, exactCode).map((r) => ({ buildingId: b.id, buildingName: b.name || "", ...r })));
+}
+
+// Resultado plano (sem os objetos da fábrica): materiais, ferramentas e caixinhas do pescador.
 export function searchFactory(factory, query, options) {
   const materials = factoryMatches(factory, query, options).map(({ buildingId, buildingName, kanban, slot }) => ({
     kind: "material",
@@ -73,7 +91,17 @@ export function searchFactory(factory, query, options) {
     name: tool.name || "",
     type: tool.type,
   }));
-  return [...materials, ...tools];
+  const cells = factoryPescadorMatches(factory, query, options).map(({ buildingId, buildingName, pescador, box, cell }) => ({
+    kind: "pescador",
+    buildingId,
+    buildingName,
+    pescadorId: pescador.id,
+    boxId: box.id,
+    cellId: cell.id,
+    code: cell.code,
+    name: cell.name || "",
+  }));
+  return [...materials, ...tools, ...cells];
 }
 
 // Código pedido em ?hangar= (como escrito, em maiúsculas) ou "" sem o parâmetro.

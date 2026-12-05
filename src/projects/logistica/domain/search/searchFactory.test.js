@@ -127,3 +127,26 @@ test("matchTools e factoryToolMatches respeitam exactCode e a ordem dos hangares
   assert.deepEqual(factoryToolMatches(factory, "FER", { firstId: "H-02" }).map(({ buildingId }) => buildingId), ["H-02", "H-01"]);
   assert.deepEqual(factoryToolMatches(factory, "qualquer", { exactCode: "nas1097" }).map(({ buildingId }) => buildingId), ["H-01"]);
 });
+
+test("pescador: mesmo código acha o kanban e a caixinha; nome sozinho também acha; hangar atual primeiro", async () => {
+  const { factoryPescadorMatches, matchPescador } = await import("./searchFactory.js");
+  const cell = (id, name, code) => ({ id, name, code });
+  const box = (id, cells) => ({ id, sides: 2, perSide: 5, cells });
+  const pe = (id, boxes) => ({ id, name: id, x: 0, z: 0, rotation: 0, boxes });
+  const h = (id, content) => ({ id, type: "hangar", name: "Hangar " + id, content: { kanbans: [], cabinets: [], pescadores: [], areas: [], paths: [], ...content } });
+  const factory = {
+    buildings: [
+      h("H-01", { pescadores: [pe("PE-01", [box("1", [cell("A1", "Arruela lisa", ""), cell("A2", "Porca", "AN960-10")])])] }),
+      h("H-02", { kanbans: [{ id: "K-1", slots: [{ id: "A-01", code: "AN960", name: "Arruela" }] }], pescadores: [pe("PE-01", [box("3", [cell("B2", "Arruela", "AN960")])])] }),
+    ],
+  };
+  assert.equal(factoryMatches(factory, "AN960").length, 1);
+  const both = factoryPescadorMatches(factory, "AN960", { firstId: "H-02" });
+  assert.deepEqual(both.map((r) => [r.buildingId, r.pescador.id, r.box.id, r.cell.id]), [["H-02", "PE-01", "3", "B2"], ["H-01", "PE-01", "1", "A2"]]);
+  assert.deepEqual(factoryPescadorMatches(factory, "arruela").map((r) => r.cell.id), ["A1", "B2"]);
+  assert.deepEqual(factoryPescadorMatches(factory, "AN960", { exactCode: "an960" }).map((r) => r.cell.id), ["B2"]);
+  assert.deepEqual(matchPescador([], "x"), []);
+  assert.deepEqual(matchPescador(factory.buildings[0].content.pescadores, "  "), []);
+  const flat = searchFactory(factory, "AN960", { firstId: "H-02" });
+  assert.deepEqual(flat.at(-1), { kind: "pescador", buildingId: "H-01", buildingName: "Hangar H-01", pescadorId: "PE-01", boxId: "1", cellId: "A2", code: "AN960-10", name: "Porca" });
+});
