@@ -36,7 +36,8 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       /* navegador sem armazenamento: os pendentes valem só nesta sessão */
     }
   };
-  const settle = () => setStatus(!online ? "offline" : pending.size && loaded && !empty ? "saving" : "synced");
+  // "synced" só depois de a nuvem responder (lida) e sem nada pendente: nunca um verde falso
+  const settle = () => setStatus(!online ? "offline" : pending.size && !empty ? "saving" : loaded ? "synced" : status);
   const mark = (id, extra = {}) => {
     const cur = pending.get(id);
     pending.set(id, { baseRev: cur ? cur.baseRev : revs.get(id) ?? null, offline: cur ? cur.offline || !online : !online, ...extra });
@@ -126,6 +127,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
 
   async function run() {
     if (!canSend()) return settle();
+    if (!pending.size) return; // nada a enviar: quem decide o status é a próxima leitura
     setStatus("saving");
     let failed = false;
     for (const [id, p] of [...pending]) {
@@ -208,9 +210,9 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       onRemote?.({ table: "site", type: "upsert", id: SITE_ID, ...res.site });
     }
   }
+  // tentar de novo: o status só muda quando a rede responder (ler ou enviar), sem pisca-pisca
   async function reconnect() {
     online = true;
-    settle();
     if (!loaded) {
       if (await load()) await flush(); // leu agora: o que ficou esperando sobe já
       return;

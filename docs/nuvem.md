@@ -66,6 +66,10 @@ sozinho**, em menos de um minuto.
 
 - **Android:** abrir o endereço no Chrome → menu ⋮ → **Instalar app**.
 - **iPhone:** abrir no **Safari** → Compartilhar → **Adicionar à Tela de Início**.
+  Atenção: no iPhone o app da tela de início tem um armazenamento separado do Safari, e o link do
+  e-mail abre no Safari, então **o login para editar pode não chegar ao app instalado** (ver funciona).
+  Quem precisa editar no iPhone usa o endereço direto no Safari, que também abre sem internet depois
+  da primeira visita.
 
 **Sem internet:** abra o app **uma vez com internet** depois de instalar (ou depois de uma versão nova):
 é aí que ele se guarda no aparelho. Daí em diante abre e edita sem rede; o ponto no chip do hangar

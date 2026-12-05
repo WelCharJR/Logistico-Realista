@@ -203,7 +203,7 @@ test("falha de rede: fica sem conexão, guarda o pendente e tenta de novo ao vol
   server.down = true;
   a.sync.change(f0, factory([B("H-01", { name: "x" }), B("H-02")]));
   await a.sync.flush();
-  assert.equal(a.events.status.at(-1), "offline");
+  assert.equal(a.events.status.at(-1) ?? "offline", "offline"); // sem evento = continuou "offline"
   assert.equal(a.sync.isPending("H-01"), true);
   server.down = false;
   await a.sync.setOnline(true);
@@ -272,7 +272,7 @@ test("nuvem que não responde: desiste no tempo e fica sem conexão", async () =
   server.hang = true;
   const a = client(server, "A", { loadTimeoutMs: 20 });
   assert.equal(await a.sync.load(), null);
-  assert.equal(a.events.status.at(-1), "offline");
+  assert.equal(a.events.status.at(-1) ?? "offline", "offline"); // sem evento = continuou "offline"
   a.sync.dispose();
 });
 
@@ -344,4 +344,31 @@ test("conta as mudanças guardadas sem rede e zera depois do envio", async () =>
   server.down = false;
   await a.sync.setOnline(true);
   assert.equal(a.sync.pendingCount(), 0);
+});
+
+test("Wi-Fi sem internet: com mudanças guardadas, tentar de novo nunca mostra 'synced'", async (t) => {
+  const server = fakeServer();
+  server.down = true;
+  const a = client(server, "A", { retryMs: 60_000 });
+  t.after(() => a.sync.dispose());
+  const f0 = factory([B("H-01")]);
+  a.sync.setLatest(f0);
+  await a.sync.load(); // abriu sem rede
+  a.sync.change(f0, factory([B("H-01", { name: "x" })]));
+  a.events.status.length = 0;
+  await a.sync.setOnline(true); // a busca periódica tenta; a rede continua caída
+  assert.ok(!a.events.status.includes("synced"), a.events.status.join(","));
+  assert.equal(a.events.status.at(-1) ?? "offline", "offline"); // sem evento = continuou "offline"
+  a.sync.dispose();
+});
+
+test("já lido e sem nada pendente: tentar de novo sem rede não pisca 'synced'", async (t) => {
+  const { server, a } = await seeded();
+  t.after(() => a.sync.dispose());
+  await a.sync.setOnline(false);
+  server.down = true;
+  a.events.status.length = 0;
+  await a.sync.setOnline(true);
+  assert.deepEqual(a.events.status, []); // continua "offline", sem pisca-pisca
+  a.sync.dispose();
 });

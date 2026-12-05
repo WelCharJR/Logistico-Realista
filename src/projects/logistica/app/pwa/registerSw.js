@@ -20,16 +20,25 @@ export async function registerSw({ nav = globalThis.navigator, doc = globalThis.
   doc?.addEventListener("visibilitychange", () => {
     if (doc.visibilityState === "visible") Promise.resolve(reg.update()).catch(() => {});
   });
+  // Versão nova assumiu esta aba (o "Atualizar" foi tocado aqui ou noutra aba): se foi aqui,
+  // recarrega; se foi noutra, mostra o aviso (esta aba ainda roda o código antigo).
+  const hadController = !!sw.controller;
+  let wantReload = false;
   let reloading = false;
+  const reloadOnce = () => {
+    if (reloading) return;
+    reloading = true;
+    reload();
+  };
+  sw.addEventListener("controllerchange", () => {
+    if (wantReload) reloadOnce();
+    else if (hadController) onUpdate();
+  });
   return {
     apply() {
-      if (!reg.waiting) return;
-      sw.addEventListener("controllerchange", () => {
-        if (reloading) return;
-        reloading = true;
-        reload();
-      });
-      reg.waiting.postMessage({ type: "SKIP_WAITING" });
+      wantReload = true;
+      if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+      else reloadOnce(); // já assumiu (por outra aba): só falta recarregar
     },
   };
 }

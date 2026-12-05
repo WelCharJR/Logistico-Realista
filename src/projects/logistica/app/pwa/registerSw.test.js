@@ -22,7 +22,10 @@ function fake({ waiting = null, controller = null } = {}) {
       this.registered = { url, opts };
       return Promise.resolve(reg);
     },
-    addEventListener() {},
+    swListeners: {},
+    addEventListener(t, f) {
+      this.swListeners[t] = f;
+    },
   };
   const doc = { visibilityState: "visible", addEventListener: (t, f) => (docListeners[t] = f) };
   return { nav: { serviceWorker: sw }, doc, reg, listeners, docListeners };
@@ -98,4 +101,40 @@ test("armazenamento persistente: pede quando dá, não quebra quando não dá", 
   assert.equal(await requestPersist({ storage: { persist: () => Promise.resolve(true) } }), true);
   assert.equal(await requestPersist({}), false);
   assert.equal(await requestPersist({ storage: { persist: () => Promise.reject(new Error("x")) } }), false);
+});
+
+test("outra aba trocou a versão (o worker novo assumiu esta aba): mostra o aviso", async () => {
+  const f = fake({ controller: {} });
+  let n = 0;
+  await registerSw({ nav: f.nav, doc: f.doc, prod: true, onUpdate: () => n++ });
+  f.nav.serviceWorker.swListeners.controllerchange();
+  assert.equal(n, 1);
+});
+
+test("primeira instalação assumindo a aba não é 'versão nova'", async () => {
+  const f = fake({ controller: null });
+  let n = 0;
+  await registerSw({ nav: f.nav, doc: f.doc, prod: true, onUpdate: () => n++ });
+  f.nav.serviceWorker.swListeners.controllerchange();
+  assert.equal(n, 0);
+});
+
+test("Atualizar sem versão esperando (já assumiu por outra aba): recarrega uma vez", async () => {
+  const f = fake({ controller: {} });
+  let reloads = 0;
+  const api = await registerSw({ nav: f.nav, doc: f.doc, prod: true, onUpdate() {}, reload: () => reloads++ });
+  api.apply();
+  api.apply();
+  assert.equal(reloads, 1);
+});
+
+test("Atualizar com versão esperando: recarrega quando ela assume", async () => {
+  const w = worker("installed");
+  const f = fake({ waiting: w, controller: {} });
+  let reloads = 0;
+  const api = await registerSw({ nav: f.nav, doc: f.doc, prod: true, onUpdate() {}, reload: () => reloads++ });
+  api.apply();
+  assert.equal(reloads, 0);
+  f.nav.serviceWorker.swListeners.controllerchange();
+  assert.equal(reloads, 1);
 });
