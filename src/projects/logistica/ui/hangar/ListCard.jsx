@@ -3,6 +3,7 @@ import { ChevronRight, X } from "lucide-react";
 import { pathTypes } from "../../domain/constants.js";
 import { AIRCRAFT, AREA_TYPES, hasModel, hasStage, sanitizeArea } from "../../domain/hangar/stationLayout.js";
 import { STATION_STATUS, stationState } from "../../domain/stations/stationStatus.js";
+import { filledCount } from "../../domain/pescador/pescadorEdits.js";
 
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 const meters = (m) => Number(m).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m";
@@ -10,6 +11,7 @@ const EMPTY = {
   kanbans: "Nenhum kanban ainda. Use + Kanban.",
   areas: "Nenhuma área desenhada. Use a ferramenta Área.",
   paths: "Nenhum caminho desenhado. Use a ferramenta Caminho.",
+  pescadores: "Nenhum armário pescador.",
 };
 
 // Lista do layout em abas (canto inferior direito). Clicar seleciona e leva a câmera até o item.
@@ -30,6 +32,7 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
     ["kanbans", "Kanbans", layout.kanbans.length],
     ["areas", "Áreas", layout.areas.length],
     ["paths", "Caminhos", layout.paths.length],
+    ...((layout.pescadores || []).length ? [["pescadores", "Pescadores", layout.pescadores.length]] : []),
   ];
   let rows = [];
   if (tab === "kanbans")
@@ -59,6 +62,14 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
         tone: "st-" + STATION_STATUS[st.status].tone,
       };
     });
+  if (tab === "pescadores")
+    rows = (layout.pescadores || []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      sub: plural(p.boxes.length, "caixa", "caixas") + " · " + plural(p.boxes.reduce((n, b) => n + filledCount(b), 0), "caixinha preenchida", "caixinhas preenchidas"),
+      pill: "Pescador",
+      tone: "mid",
+    }));
   if (tab === "paths")
     rows = layout.paths.map((p) => ({
       id: p.id,

@@ -137,6 +137,8 @@ export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack
         onPickResult={search.pickResult}
         toolResults={search.toolResults}
         onPickTool={search.pickTool}
+        pescadorResults={search.pescadorResults}
+        onPickPescador={search.pickPescador}
         recent={search.searchMemory.recent}
         favs={search.searchMemory.favs}
         onToggleFav={search.toggleFav}

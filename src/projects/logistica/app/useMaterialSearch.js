@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { COLS, ROWS } from "../domain/constants.js";
-import { factoryMatches, factoryToolMatches } from "../domain/search/searchFactory.js";
+import { factoryMatches, factoryPescadorMatches, factoryToolMatches } from "../domain/search/searchFactory.js";
+import { focusView } from "../domain/mobile/focus.js";
 import { loadMemory, pushRecent, saveMemory, toggleFav as toggleFavCode } from "../domain/search/searchMemory.js";
 import { groupResults, slotStatus } from "../domain/stock/stock.js";
 
@@ -10,7 +11,8 @@ import { groupResults, slotStatus } from "../domain/stock/stock.js";
 // Pinos, raio-X e rota usam só os do hangar atual (localResults/localGroups).
 // pickRef/arriveRef/active: caixa pedida antes de entrar (achada quando a tela aparece, depois da chegada).
 // onToolHere({ cabinetId, drawerId, toolId }): ferramenta escolhida neste hangar (abre a gaveta).
-export function useMaterialSearch({ factory, activeId = null, onOtherHangar, active = false, pickRef, arriveRef, layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere }) {
+// onPescadorHere({ pescadorId, boxId, cellId }): caixinha de armário pescador neste hangar (abre a caixa).
+export function useMaterialSearch({ factory, activeId = null, onOtherHangar, active = false, pickRef, arriveRef, layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere, onPescadorHere }) {
   const [query, setQuery] = useState("");
   // Material escolhido na lista da busca: a busca passa a ser exata (só esse código), e não as
   // sugestões parecidas que apareciam enquanto digitava.
@@ -33,6 +35,8 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
   }, [factory, query, exactCode, activeId]);
   // Ferramentas dos gaveteiros (mesmas regras; o hangar atual primeiro).
   const toolResults = useMemo(() => factoryToolMatches(factory, query, { exactCode, firstId: activeId }), [factory, query, exactCode, activeId]);
+  // Caixinhas dos armários pescador (mesmas regras; caixinha só com nome entra na busca por texto).
+  const pescadorResults = useMemo(() => factoryPescadorMatches(factory, query, { exactCode, firstId: activeId }), [factory, query, exactCode, activeId]);
   // Raio-X da busca: kanbans e caixas com o material (a cena deixa o resto translúcido).
   const xrayKey = localResults.map((r) => r.kanban.id + "|" + r.slot.id + ":" + slotStatus(r.slot).status).sort().join(",");
   const xrayRef = useRef(null);
@@ -78,14 +82,22 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
     onToolHere?.(pick);
     setNotice((tool.code || tool.id) + " · " + cabinet.id + " · gaveta " + drawer.id);
   };
+  const pickPescador = ({ buildingId, pescador, box, cell }) => {
+    document.activeElement?.blur?.();
+    const pick = { buildingId, pescadorId: pescador.id, boxId: box.id, cellId: cell.id, code: cell.code };
+    if (query.trim()) setSearchMemory((m) => ({ ...m, recent: pushRecent(m.recent, cell.code || cell.name || query) }));
+    if (buildingId !== activeId || !activeId) return onOtherHangar?.(pick);
+    onPescadorHere?.(pick);
+    setNotice((cell.code || cell.name) + " · " + pescador.id + " · Caixa " + box.id + " · " + cell.id);
+  };
   // Caixa pedida antes de entrar neste hangar (busca no pátio, noutro hangar ou na gaveta): quando a
   // tela aparece, voa até ela. Com a chegada pelo portão ainda pendente, voa no lugar da vista padrão.
   useEffect(() => {
     const pick = pickRef?.current;
     if (!active || !pick || pick.buildingId !== activeId) return;
     pickRef.current = null;
-    if (pick.cabinetId) {
-      const go = () => onToolHere?.(pick);
+    if (pick.cabinetId || pick.pescadorId) {
+      const go = () => (pick.pescadorId ? onPescadorHere : onToolHere)?.(pick);
       if (arriveRef?.current) arriveRef.current = { ...arriveRef.current, onArrive: go };
       else go();
       return;
@@ -101,6 +113,8 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
   const pickFromList = (id) => {
     setSelected(id);
     const kanban = layout.kanbans.find((k) => k.id === id);
+    const furniture = !kanban && (layout.pescadores || []).some((p) => p.id === id) && focusView(layout, id);
+    if (furniture) return focusRef.current(furniture.x, furniture.z, furniture.radius, furniture.angle);
     const shape = layout.areas.find((a) => a.id === id) || layout.paths.find((p) => p.id === id);
     if (kanban) {
       setSelectedSlotId(kanban.slots.find((s) => s.code)?.id || null);
@@ -113,5 +127,5 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
     }
   };
 
-  return { toolResults, pickTool, query, changeQuery, pickedCode, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList };
+  return { toolResults, pickTool, pescadorResults, pickPescador, query, changeQuery, pickedCode, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList };
 }

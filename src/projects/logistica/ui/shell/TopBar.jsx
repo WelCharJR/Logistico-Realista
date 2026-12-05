@@ -44,7 +44,10 @@ export default function TopBar({
   onToggleStructure,
   onAddKanban,
   onAddCabinet,
+  onAddPescador,
   toolResults,
+  pescadorResults,
+  onPickPescador,
   onPickTool,
   onOpenInventory,
   onOpenHall,
@@ -116,7 +119,7 @@ export default function TopBar({
       </div>
 
       {onQuery ? (
-        <SearchBox query={query} onQuery={onQuery} searchResults={searchResults} searchGroups={searchGroups} onPickResult={onPickResult} toolResults={toolResults} onPickTool={onPickTool} recent={recent} favs={favs} onToggleFav={onToggleFav} />
+        <SearchBox query={query} onQuery={onQuery} searchResults={searchResults} searchGroups={searchGroups} onPickResult={onPickResult} toolResults={toolResults} onPickTool={onPickTool} pescadorResults={pescadorResults} onPickPescador={onPickPescador} recent={recent} favs={favs} onToggleFav={onToggleFav} />
       ) : (
         <SearchBox query="" onQuery={() => {}} disabled placeholder="Entre num hangar para buscar" />
       )}
@@ -188,6 +191,11 @@ export default function TopBar({
           {onAddCabinet && !viewOnly && (
             <button className="log-icon-btn" onClick={onAddCabinet} title="Adicionar gaveteiro de ferramentas" aria-label="Adicionar gaveteiro de ferramentas">
               <Wrench size={17} />
+            </button>
+          )}
+          {onAddPescador && !viewOnly && (
+            <button className="log-icon-btn" onClick={onAddPescador} title="Adicionar armário pescador" aria-label="Adicionar armário pescador">
+              <Package size={17} />
             </button>
           )}
           {themeBtn}

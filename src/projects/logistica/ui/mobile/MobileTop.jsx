@@ -14,6 +14,8 @@ export default function MobileTop({ search, viewOnly, onToggle }) {
         onPickResult={search.pickResult}
         toolResults={search.toolResults}
         onPickTool={search.pickTool}
+        pescadorResults={search.pescadorResults}
+        onPickPescador={search.pickPescador}
         recent={search.searchMemory.recent}
         favs={search.searchMemory.favs}
         onToggleFav={search.toggleFav}

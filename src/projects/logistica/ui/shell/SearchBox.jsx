@@ -17,7 +17,7 @@ function stockDetail({ stock, unit }) {
 // Busca de material da barra de cima: campo, favoritos, buscas recentes e resultados
 // ("H-02 · K-01" + código; onPickResult(kanban, slot, buildingId)).
 // disabled: o campo fica desligado com o placeholder dado.
-export default function SearchBox({ query, onQuery, searchResults, searchGroups = [], onPickResult, toolResults = [], onPickTool = () => {}, recent = [], favs = [], onToggleFav = () => {}, disabled = false, placeholder = "Buscar material por código ou descrição…" }) {
+export default function SearchBox({ query, onQuery, searchResults, searchGroups = [], onPickResult, toolResults = [], onPickTool = () => {}, pescadorResults = [], onPickPescador = () => {}, recent = [], favs = [], onToggleFav = () => {}, disabled = false, placeholder = "Buscar material por código ou descrição…" }) {
   const fav = favs.includes(query.trim().toUpperCase());
   if (disabled)
     return (
@@ -38,6 +38,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
           // Enter: vai direto para o primeiro resultado
           if (e.key === "Enter" && searchGroups[0]) onPickResult(searchGroups[0].kanban, searchGroups[0].slot, searchGroups[0].buildingId);
           else if (e.key === "Enter" && toolResults[0]) onPickTool(toolResults[0]);
+          else if (e.key === "Enter" && pescadorResults[0]) onPickPescador(pescadorResults[0]);
         }}
         placeholder={placeholder}
         aria-label="Localizar material"
@@ -84,7 +85,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
       )}
       {query.trim() && (
         <div className="log-search-results">
-          <SearchSummary results={searchResults} groups={searchGroups} />
+          {(searchResults.length > 0 || (!toolResults.length && !pescadorResults.length)) && <SearchSummary results={searchResults} groups={searchGroups} />}
           {searchGroups.length ? (
             spreadByHangar(searchGroups, 10).map((g) => {
               const Icon = STATUS_ICON[g.stock.status] || Package;
@@ -113,7 +114,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
               );
             })
           ) : (
-            !toolResults.length && <small className="log-empty">Nenhum material encontrado.</small>
+            !toolResults.length && !pescadorResults.length && <small className="log-empty">Nenhum material encontrado.</small>
           )}
           {toolResults.length > 0 && <span className="log-eyebrow">Ferramentas</span>}
           {toolResults.slice(0, 8).map((r) => {
@@ -136,6 +137,23 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
               </button>
             );
           })}
+          {pescadorResults.length > 0 && <span className="log-eyebrow">Pescador</span>}
+          {pescadorResults.slice(0, 8).map((r) => (
+            <button key={r.buildingId + "-" + r.pescador.id + "-" + r.box.id + "-" + r.cell.id} onMouseDown={(e) => e.preventDefault()} onClick={() => onPickPescador(r)}>
+              <span className="log-result-icon">
+                <Package size={15} />
+              </span>
+              <span>
+                <span className="log-result-head">
+                  <b>
+                    <span className="log-code">{r.buildingId + " · " + r.pescador.id}</span>
+                    {r.cell.code || r.cell.name}
+                  </b>
+                </span>
+                <small>{(r.cell.code && r.cell.name ? r.cell.name + " · " : "") + "Caixa " + r.box.id + " · " + r.cell.id}</small>
+              </span>
+            </button>
+          ))}
         </div>
       )}
     </div>
