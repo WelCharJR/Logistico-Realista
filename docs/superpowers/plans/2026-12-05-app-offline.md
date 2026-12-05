@@ -32,7 +32,7 @@
 
 ---
 
-### Tarefa 1: Service worker e o plugin que o monta
+### Task 1: Service worker e o plugin que o monta
 
 **Files:**
 - Create: `src/pwa/swRoutes.js`, `src/pwa/swRoutes.test.js`
@@ -83,7 +83,7 @@
 
 - [ ] **Passo 5:** commit `feat(pwa): service worker com lista gerada no build (app abre sem internet)`.
 
-### Tarefa 2: Instalável — manifest, ícones e registro
+### Task 2: Instalável — manifest, ícones e registro
 
 **Files:**
 - Create: `public/manifest.webmanifest`, `public/icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` (180), `public/icons/icon.svg` (fonte), `public/favicon.svg`
@@ -125,7 +125,7 @@
   - `npm run build` → `dist/manifest.webmanifest` e os ícones aparecem na lista do `sw.js`.
 - [ ] **Passo 5:** commit `feat(pwa): app instalável (manifest, ícones) e aviso de versão nova`.
 
-### Tarefa 3: Buscar da nuvem ao voltar e a cada 5 minutos
+### Task 3: Buscar da nuvem ao voltar e a cada 5 minutos
 
 **Files:**
 - Create: `src/projects/logistica/app/cloud/pullTimer.js`, `pullTimer.test.js`
@@ -148,7 +148,7 @@
 - [ ] **Passo 4:** `npm test` → PASS.
 - [ ] **Passo 5:** commit `feat(nuvem): busca as mudanças ao voltar para o app e a cada 5 minutos`.
 
-### Tarefa 4: Indicador de sincronização no celular
+### Task 4: Indicador de sincronização no celular
 
 **Files:**
 - Create: `src/projects/logistica/domain/cloud/syncLabel.js`, `syncLabel.test.js`
@@ -181,7 +181,7 @@
 - [ ] **Passo 4:** `npm test` → PASS (inclui `noLooseColors`/`contrast`).
 - [ ] **Passo 5:** commit `feat(celular): estado da sincronização no chip do hangar`.
 
-### Tarefa 5: Guia — publicação na Vercel
+### Task 5: Guia — publicação na Vercel
 
 **Files:** Modify: `docs/nuvem.md`
 
@@ -195,7 +195,7 @@
   - as texturas do pátio ficam para depois.
 - [ ] **Passo 2:** commit `docs(nuvem): publicar na Vercel e instalar no celular`.
 
-### Tarefa 6: Conferir de verdade
+### Task 6: Conferir de verdade
 
 - [ ] **Passo 1: ponta a ponta no workspace.** Com `npm run build && npx vite preview --port 4173` e o Chromium do Playwright (script descartável fora do repositório):
   1. abrir `http://localhost:4173/?celular=1` e esperar `navigator.serviceWorker.ready`;
