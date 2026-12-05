@@ -45,13 +45,6 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       renderer.domElement.setPointerCapture(e.pointerId);
       return;
     }
-    if (deps.tapMoveRef?.current?.active) {
-      // mover por toque (celular): o toque vale só como ponto no chão; arrastar gira a câmera
-      Object.assign(controls, { down: true, lastX: e.clientX, lastY: e.clientY });
-      orbitSamples = [];
-      clickStart = { x: e.clientX, y: e.clientY, bin: null, tapMove: true };
-      return;
-    }
     const wasHovered = state.hoveredSlot; // a caixa puxada pelo hover (o clique pode cair no "buraco" dela)
     hoverFx.hover(null, performance.now());
     state.hoveredSlot = null;
@@ -110,8 +103,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       }
       // estantes e gaveteiros se arrastam; áreas e caminhos não (a área tem o próprio arrasto)
       // com uma gaveta aberta o gaveteiro não sai do lugar (o clique é na gaveta ou na ferramenta)
-      // no celular arrastar sempre gira a câmera: o móvel muda de lugar pelo "Mover"
-      if (!viewOnlyRef.current && !deps.phoneRef?.current && (!o.userData.kind || (o.userData.kind === "cabinet" && !state.drawerOpen))) drag.begin(o);
+      if (!viewOnlyRef.current && (!o.userData.kind || (o.userData.kind === "cabinet" && !state.drawerOpen))) drag.begin(o);
       else controls.dragging = null;
       if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
       // Área já selecionada: arrastar move a área (a primeira vez só seleciona, para não atrapalhar a câmera).
@@ -229,10 +221,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   const onUp = (e) => {
     activePointers.delete(e.pointerId);
     // Clique sem arrastar: abre a caixa clicada (de novo na mesma fecha; no vazio, fecha).
-    if (clickStart?.tapMove && !activePointers.size && Math.hypot(e.clientX - clickStart.x, e.clientY - clickStart.y) < 6) {
-      updatePointer(e), raycaster.setFromCamera(pointer, camera);
-      if (raycaster.ray.intersectPlane(plane, hit)) deps.tapMoveRef.current.onFloor?.({ x: hit.x, z: hit.z });
-    } else if (clickStart && !clickStart.tapMove && !activePointers.size && Math.hypot(e.clientX - clickStart.x, e.clientY - clickStart.y) < 6) {
+    if (clickStart && !activePointers.size && Math.hypot(e.clientX - clickStart.x, e.clientY - clickStart.y) < 6) {
       const bin = clickStart.bin;
       hoverFx.open(bin && bin !== hoverFx.opened() ? bin : null, performance.now());
       if (clickStart.drawer) deps.onOpenDrawerRef?.current?.(clickStart.drawer.cabinetId, clickStart.drawer.drawerId, clickStart.drawer.toolId);

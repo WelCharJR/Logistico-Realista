@@ -20,7 +20,6 @@
 
 /* ---------- celular: cena no topo, cards empilhados abaixo ---------- */
 @media (max-width: 820px) {
-  /* pátio no celular: cena no topo e cards empilhados; o hangar usa o layout de 18-mobile.css (.log-phone) */
   .log-app { --gap: 10px; height: auto; min-height: 100svh; overflow: visible; display: flex; flex-direction: column; }
   .log-top { position: sticky; top: 0; z-index: 20; height: auto; flex-wrap: wrap; gap: 8px; margin: 0; padding: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) 10px calc(10px + env(safe-area-inset-left, 0px)); border-radius: 0; }
   .log-brand { flex: 1; }
