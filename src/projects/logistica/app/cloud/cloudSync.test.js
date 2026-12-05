@@ -1,0 +1,226 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCloudSync, PENDING_KEY } from "./cloudSync.js";
+
+// Servidor falso com o contrato de supabaseApi: revisões, inserir sem sobrescrever, aviso a todos.
+function fakeServer() {
+  const server = { rows: new Map(), site: null, subs: new Set(), calls: [], down: false };
+  const emit = (ev) => server.subs.forEach((fn) => fn(ev));
+  server.api = (sessionId, email = sessionId + "@x") => {
+    const guard = () => {
+      if (server.down) throw new Error("sem rede");
+    };
+    return {
+      async fetchAll() {
+        guard();
+        return { site: server.site && { ...server.site }, rows: [...server.rows.values()].map((r) => ({ ...r })) };
+      },
+      async insertBuilding({ id, ord, data }) {
+        guard();
+        server.calls.push(["insert", sessionId, id]);
+        if (server.rows.has(id)) return { taken: true };
+        const r = { id, ord, rev: 1, data, updated_by: email, session_id: sessionId };
+        server.rows.set(id, r);
+        emit({ table: "building", type: "upsert", ...r });
+        return { ok: true, rev: 1 };
+      },
+      async updateBuilding({ id, ord, data }, { expectRev = null } = {}) {
+        guard();
+        server.calls.push(["update", sessionId, id, expectRev]);
+        const cur = server.rows.get(id);
+        if (!cur) return { gone: true };
+        if (expectRev != null && cur.rev !== expectRev) return { conflict: true, remote: { ...cur } };
+        const r = { id, ord, rev: cur.rev + 1, data, updated_by: email, session_id: sessionId };
+        server.rows.set(id, r);
+        emit({ table: "building", type: "upsert", ...r });
+        return { ok: true, rev: r.rev };
+      },
+      async deleteBuilding(id) {
+        guard();
+        server.calls.push(["delete", sessionId, id]);
+        server.rows.delete(id);
+        emit({ table: "building", type: "delete", id, updated_by: null, session_id: sessionId });
+        return { ok: true };
+      },
+      async saveSite(data, { expectRev = null } = {}) {
+        guard();
+        server.calls.push(["site", sessionId, expectRev]);
+        if (expectRev != null && server.site && server.site.rev !== expectRev) return { conflict: true, remote: { ...server.site } };
+        server.site = { rev: (server.site?.rev ?? 0) + 1, data, updated_by: email, session_id: sessionId };
+        emit({ table: "site", type: "upsert", id: "@site", ...server.site });
+        return { ok: true, rev: server.site.rev };
+      },
+      subscribe(fn) {
+        server.subs.add(fn);
+        return () => server.subs.delete(fn);
+      },
+    };
+  };
+  return server;
+}
+
+const mem = (init = {}) => {
+  const m = new Map(Object.entries(init));
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
+};
+const factory = (buildings) => ({ version: 2, site: { ground: "grass", surfaces: [] }, buildings });
+const B = (id, extra = {}) => ({ id, type: "hangar", name: id, ...extra });
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+function client(server, sessionId, opts = {}) {
+  const events = { remote: [], conflict: [], gone: [], taken: [], status: [] };
+  const sync = createCloudSync({
+    api: server.api(sessionId),
+    storage: opts.storage ?? mem(),
+    sessionId,
+    delayMs: opts.delayMs ?? 0,
+    onRemote: (ev) => events.remote.push(ev),
+    onConflict: (id, local, remote) => events.conflict.push({ id, local, remote }),
+    onGone: (id, by) => events.gone.push({ id, by }),
+    onIdTaken: (id) => events.taken.push(id),
+    onStatus: (s) => events.status.push(s),
+  });
+  return { sync, events };
+}
+
+async function seeded() {
+  const server = fakeServer();
+  const a = client(server, "A");
+  const f0 = factory([B("H-01"), B("H-02")]);
+  await a.sync.load();
+  a.sync.change(factory([]), f0); // sobe a fábrica inicial (dois inserts e o pátio)
+  await a.sync.flush();
+  server.calls.length = 0;
+  return { server, a, f0 };
+}
+
+test("envia só o prédio alterado; mudanças seguidas viram um envio", async () => {
+  const { server, a, f0 } = await seeded();
+  const f1 = factory([B("H-01", { name: "x" }), B("H-02")]);
+  const f2 = factory([B("H-01", { name: "xy" }), B("H-02")]);
+  a.sync.change(f0, f1);
+  a.sync.change(f1, f2);
+  await a.sync.flush();
+  assert.deepEqual(server.calls, [["update", "A", "H-01", null]]);
+  assert.equal(server.rows.get("H-01").data.name, "xy");
+  assert.equal(a.sync.isPending("H-01"), false);
+});
+
+test("ao vivo vale a última mudança; prédio apagado por outro não volta", async () => {
+  const { server, a, f0 } = await seeded();
+  server.rows.get("H-01").rev = 7; // alguém mexeu
+  a.sync.change(f0, factory([B("H-01", { name: "meu" }), B("H-02")]));
+  await a.sync.flush();
+  assert.equal(server.rows.get("H-01").data.name, "meu");
+  server.rows.delete("H-02");
+  a.sync.change(f0, factory([B("H-01", { name: "meu" }), B("H-02", { name: "z" })]));
+  await a.sync.flush();
+  assert.equal(server.rows.has("H-02"), false);
+  assert.deepEqual(a.events.gone.map((g) => g.id), ["H-02"]);
+});
+
+test("mudança feita sem rede que encontra versão mais nova: a nuvem vale e avisa", async () => {
+  const { server, a, f0 } = await seeded();
+  a.sync.setOnline(false);
+  const local = factory([B("H-01", { name: "offline" }), B("H-02", { name: "só eu" })]);
+  a.sync.change(f0, local);
+  await a.sync.flush();
+  assert.equal(server.calls.length, 0, "sem rede não envia");
+  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 9, data: B("H-01", { name: "colega" }), updated_by: "colega@x" });
+  await a.sync.setOnline(true);
+  assert.equal(server.rows.get("H-01").data.name, "colega", "a da nuvem fica");
+  assert.equal(server.rows.get("H-02").data.name, "só eu", "o que ninguém mexeu sobe");
+  assert.equal(a.events.conflict.length, 1);
+  assert.equal(a.events.conflict[0].id, "H-01");
+  assert.equal(a.events.conflict[0].local.name, "offline");
+  assert.equal(a.events.conflict[0].remote.updated_by, "colega@x");
+  assert.equal(a.sync.isPending("H-01"), false);
+});
+
+test("pendentes guardados no navegador sobem na próxima vez, com conferência de revisão", async () => {
+  const { server } = await seeded();
+  const storage = mem({ [PENDING_KEY]: JSON.stringify({ pending: { "H-02": { baseRev: 1, offline: false } }, revs: { "H-02": 1 } }) });
+  const b = client(server, "B", { storage });
+  await b.sync.load();
+  b.sync.change(factory([B("H-01"), B("H-02")]), factory([B("H-01"), B("H-02", { name: "depois" })]));
+  await b.sync.flush();
+  assert.deepEqual(server.calls.at(-1), ["update", "B", "H-02", 1], "carregado do navegador conta como feito sem rede");
+});
+
+test("prédio novo é inserido; código já usado por outro avisa para trocar", async () => {
+  const { server, a, f0 } = await seeded();
+  const b = client(server, "B");
+  await b.sync.load();
+  b.sync.change(f0, factory([B("H-01"), B("H-02"), B("H-03")]));
+  await b.sync.flush();
+  assert.equal(server.rows.get("H-03").updated_by, "B@x");
+  a.sync.change(f0, factory([B("H-01"), B("H-02"), B("H-03", { name: "do A" })]));
+  await a.sync.flush();
+  assert.deepEqual(a.events.taken, ["H-03"]);
+  assert.equal(server.rows.get("H-03").data.name, "H-03", "não sobrescreveu o do B");
+});
+
+test("o próprio envio não volta como mudança remota; o outro recebe", async () => {
+  const { server, a, f0 } = await seeded();
+  const b = client(server, "B");
+  await b.sync.load();
+  b.sync.start();
+  a.sync.start();
+  a.events.remote.length = 0;
+  a.sync.change(f0, factory([B("H-01", { name: "A" }), B("H-02")]));
+  await a.sync.flush();
+  assert.equal(a.events.remote.length, 0);
+  assert.deepEqual(b.events.remote.map((e) => [e.id, e.data.name]), [["H-01", "A"]]);
+});
+
+test("mudança remota num prédio com envio local esperando fica segurada e é descartada", async () => {
+  const { server, a, f0 } = await seeded();
+  const b = client(server, "B", { delayMs: 60_000 }); // B digitando: o envio espera juntar as letras
+  await b.sync.load();
+  b.sync.start();
+  b.sync.change(f0, factory([B("H-01", { name: "B digitando" }), B("H-02")]));
+  a.sync.change(f0, factory([B("H-01", { name: "A" }), B("H-02")]));
+  await a.sync.flush();
+  assert.equal(b.events.remote.length, 0, "segurada");
+  await b.sync.flush();
+  await tick();
+  assert.equal(b.events.remote.filter((e) => e.id === "H-01").length, 0, "o local era mais novo");
+  assert.equal(b.events.conflict.length, 0, "ao vivo não é conflito");
+  assert.equal(server.rows.get("H-01").data.name, "B digitando", "vale a última");
+  b.sync.dispose();
+});
+
+test("falha de rede: fica sem conexão, guarda o pendente e tenta de novo ao voltar", async () => {
+  const { server, a, f0 } = await seeded();
+  server.down = true;
+  a.sync.change(f0, factory([B("H-01", { name: "x" }), B("H-02")]));
+  await a.sync.flush();
+  assert.equal(a.events.status.at(-1), "offline");
+  assert.equal(a.sync.isPending("H-01"), true);
+  server.down = false;
+  await a.sync.setOnline(true);
+  assert.equal(server.rows.get("H-01").data.name, "x");
+  assert.equal(a.events.status.at(-1), "synced");
+});
+
+test("apagar prédio e mudar o pátio", async () => {
+  const { server, a, f0 } = await seeded();
+  const next = { ...factory([B("H-01")]), site: { ground: "dirt", surfaces: [] } };
+  a.sync.change(f0, next);
+  await a.sync.flush();
+  assert.equal(server.rows.has("H-02"), false);
+  assert.equal(server.site.data.site.ground, "dirt");
+});
+
+test("ao voltar a rede, busca o que mudou enquanto estava sem conexão", async () => {
+  const { server, a } = await seeded();
+  server.rows.set("H-03", { id: "H-03", ord: 2, rev: 1, data: B("H-03"), updated_by: "c@x", session_id: "C" });
+  await a.sync.load(); // já conhece o H-03 do colega, sem mudança desde então
+  a.sync.start();
+  a.sync.setOnline(false);
+  server.rows.set("H-02", { ...server.rows.get("H-02"), rev: 5, data: B("H-02", { name: "novo" }), updated_by: "c@x", session_id: "C" });
+  server.rows.delete("H-01");
+  a.events.remote.length = 0;
+  await a.sync.setOnline(true);
+  assert.deepEqual(a.events.remote.map((e) => [e.type, e.id]).sort(), [["delete", "H-01"], ["upsert", "H-02"]]);
+});
