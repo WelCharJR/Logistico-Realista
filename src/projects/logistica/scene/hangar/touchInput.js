@@ -61,6 +61,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     if (pointers.size === 1) {
       const t = touch();
       const dragItem = t.mode === "move" && !!t.movingId && pickAt(e)?.id === t.movingId;
+      if (dragItem) t.onDragStart?.(floorAt(e)); // onde o dedo pegou (o móvel não pula para o dedo)
       start = { x: e.clientX, y: e.clientY, t: e.timeStamp, lastX: e.clientX, lastY: e.clientY, multi: false, dragItem, maxDist: 0 };
       return;
     }

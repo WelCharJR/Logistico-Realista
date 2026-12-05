@@ -14,9 +14,18 @@ export function createTapMovePreview(stage) {
     mesh.position.z = z;
     mesh.rotation.y = THREE.MathUtils.degToRad(rotation || 0);
   };
+  let last = null; // último estado mostrado (a área se move por deslocamento a partir da origem)
+  const areaRoot = (id) => stage.drawnById?.get("area:" + id)?.root;
   return {
     show(state) {
       if (!state?.pose) return;
+      last = state;
+      if (state.kind === "area") {
+        // a área inteira desliza (como o arrasto do PC); a cena a refaz nos pontos novos ao gravar
+        const root = areaRoot(state.id);
+        if (root) root.position.set(state.pose.x - state.origin.x, 0, state.pose.z - state.origin.z);
+        return;
+      }
       stage.state.tapMoving = state.id;
       const mesh = meshOf(state.kind, state.id);
       if (mesh) {
@@ -30,6 +39,14 @@ export function createTapMovePreview(stage) {
     },
     // restore: { id, kind, x, z, rotation } (cancelMove ou a pose gravada)
     clear(restore) {
+      if (last?.kind === "area") {
+        // cancelou: volta; gravou: fica deslocada até a cena trocar pela área refeita
+        const root = areaRoot(last.id);
+        if (root) root.position.set(restore ? restore.x - last.origin.x : 0, 0, restore ? restore.z - last.origin.z : 0);
+        last = null;
+        return;
+      }
+      last = null;
       stage.state.tapMoving = null;
       dragFx.hide();
       for (const m of [...kanbanMeshes.values(), ...cabinetMeshes.values()]) {

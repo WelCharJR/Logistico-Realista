@@ -65,7 +65,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
   }, [h.viewOnly]); // eslint-disable-line react-hooks/exhaustive-deps
   // a cena manda o toque para cá (touchInput lê touchRef a cada toque)
   h.refs.touchRef.current = move.state
-    ? { mode: "move", movingId: move.state.id, onDragItem: move.drag, onDragEnd: () => {}, onTap: (hit) => hit?.floor && move.drag(hit.floor) }
+    ? { mode: "move", movingId: move.state.id, onDragStart: move.dragStart, onDragItem: move.drag, onDragEnd: () => {}, onTap: (hit) => hit?.floor && (move.dragStart(null), move.drag(hit.floor)) }
     : mdraw.draw
       ? { mode: mdraw.draw.stage === "preset" ? "preset" : "draw", onTap: mdraw.onTap }
       : { mode: "camera", onTap: sel.onTap, onDoubleTap: (hit) => goTo(hit.id) };

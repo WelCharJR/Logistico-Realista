@@ -8,7 +8,7 @@ test("ações de cada objeto, com as de edição só em Editar", () => {
   assert.deepEqual(actionsFor("cabinet", true), ["Ver ferramentas", "Ir até", "Mover", "Apagar"]);
   assert.deepEqual(actionsFor("cabinet", false), ["Ver ferramentas", "Ir até"]);
   assert.deepEqual(actionsFor("area", false), ["Ir até"]);
-  assert.deepEqual(actionsFor("area", true), ["Ir até", "Editar", "Apagar"]);
+  assert.deepEqual(actionsFor("area", true), ["Ir até", "Mover", "Editar", "Apagar"]);
   assert.deepEqual(actionsFor("path", false), []);
   assert.deepEqual(actionsFor("path", true), ["Editar", "Apagar"]);
   assert.deepEqual(actionsFor("?", true), []);

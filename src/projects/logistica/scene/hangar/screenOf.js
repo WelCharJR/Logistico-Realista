@@ -22,7 +22,8 @@ export function createScreenOf(stage, layoutRef) {
       const item = (l.areas || []).find((a) => a.id === id) || (l.paths || []).find((p) => p.id === id);
       const c = item && center(item.points);
       if (!c) return null;
-      v.set(c.x, 0, c.z);
+      const root = stage.drawnById?.get("area:" + id)?.root; // área sendo movida: segue o deslocamento
+      v.set(c.x + (root?.position.x || 0), 0, c.z + (root?.position.z || 0));
     }
     v.project(camera);
     const el = renderer.domElement;

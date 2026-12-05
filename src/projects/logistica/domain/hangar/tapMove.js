@@ -2,27 +2,44 @@ import { PLACE, alignTo, collisionAt, corners } from "./placement.js";
 import { hallBounds } from "./hallSize.js";
 import { CABINET } from "../tools/cabinet.js";
 import { removeItem } from "./items.js";
+import { clampCenter, moveArea, orientedRect } from "./stationLayout.js";
 
 // Mover por toque (celular): escolhe o móvel, toca no chão onde ele está agora e ajusta com
 // girar e setas. Tudo puro: o estado é um objeto simples e só "Pronto" (commitMove) muda o layout.
 //   state = { phase: "aim" | "adjust", id, kind: "kanban" | "cabinet", origin, pose, problem }
 export const MOVE = { step: 0.5 }; // metros por toque na seta
 
-const LIST = { kanban: "kanbans", cabinet: "cabinets" };
+const LIST = { kanban: "kanbans", cabinet: "cabinets", area: "areas" };
+
+// Pose de um objeto do layout: kanban/gaveteiro pela posição; área pelo centro (não gira aqui).
+function poseOf(item, kind) {
+  if (kind !== "area") return { x: item.x, z: item.z, rotation: item.rotation || 0 };
+  const r = orientedRect(item.points);
+  return { x: r.cx, z: r.cz, rotation: 0 };
+}
+const kindIn = (layout, id) => Object.keys(LIST).find((k) => (layout[LIST[k]] || []).some((o) => o.id === id)) || null;
 const HALF = { kanban: { halfX: PLACE.rackHalfX, halfZ: PLACE.rackHalfZ }, cabinet: { halfX: CABINET.w / 2, halfZ: CABINET.d / 2 } };
 
 export function startMove(layout, id, { isNew = false } = {}) {
-  const kind = (layout.kanbans || []).some((k) => k.id === id) ? "kanban" : (layout.cabinets || []).some((c) => c.id === id) ? "cabinet" : null;
-  if (!kind) return null;
-  const item = layout[LIST[kind]].find((o) => o.id === id);
+  const kind = kindIn(layout, id);
+  if (!kind || (kind === "area" && !((layout.areas.find((a) => a.id === id).points || []).length >= 3))) return null;
+  const origin = poseOf(layout[LIST[kind]].find((o) => o.id === id), kind);
   // recém-criado: já nasce num lugar (centro da tela) — dá para confirmar ali mesmo se couber
-  if (isNew) return withPose({ phase: "aim", id, kind, origin: { x: item.x, z: item.z, rotation: item.rotation || 0 }, pose: null, problem: null, isNew: true }, { x: item.x, z: item.z, rotation: item.rotation || 0 }, layout);
-  return { phase: "aim", id, kind, origin: { x: item.x, z: item.z, rotation: item.rotation || 0 }, pose: null, problem: null, ...(isNew ? { isNew: true } : {}) };
+  if (isNew) return withPose({ phase: "aim", id, kind, origin, pose: null, problem: null, isNew: true }, { ...origin }, layout);
+  return { phase: "aim", id, kind, origin, pose: null, problem: null };
 }
 
 // O que impede o móvel de ficar ali: parede ({ kind: "wall" }), outro objeto ({ kind, id }) ou nada.
 export function placeProblem(item, kind, layout) {
   const b = hallBounds(layout.hall);
+  if (kind === "area") {
+    // a área inteira tem de caber no hangar (como no arrasto do PC, que a mantém dentro)
+    const area = layout.areas.find((a) => a.id === item.id);
+    if (!area) return null;
+    const r = orientedRect(area.points);
+    const c = clampCenter(item.x, item.z, r.length, r.width, r.angle, b);
+    return Math.abs(c.x - item.x) > 1e-6 || Math.abs(c.z - item.z) > 1e-6 ? { kind: "wall" } : null;
+  }
   const out = corners({ x: item.x, z: item.z, rotation: item.rotation || 0, ...HALF[kind] }).some((c) => c.x < b.minX || c.x > b.maxX || c.z < b.minZ || c.z > b.maxZ);
   if (out) return { kind: "wall" };
   return collisionAt(item, layout, kind);
@@ -32,6 +49,7 @@ const withPose = (state, pose, layout) => ({ ...state, phase: "adjust", pose, pr
 const rotationOf = (state) => state.pose?.rotation ?? state.origin.rotation;
 
 export function placeAt(state, point, layout) {
+  if (state.kind === "area") return withPose(state, { x: Math.round(point.x * 2) / 2, z: Math.round(point.z * 2) / 2, rotation: 0 }, layout);
   const others = [...(layout.kanbans || []), ...(layout.cabinets || [])].filter((o) => o.id !== state.id);
   const p = alignTo(point, others);
   return withPose(state, { x: p.x, z: p.z, rotation: rotationOf(state) }, layout);
@@ -55,6 +73,7 @@ export function nudgeMove(state, dir, cameraAngle, layout) {
 }
 
 export function rotateMove(state, layout) {
+  if (state.kind === "area") return state; // área gira pelo "Editar"
   const base = state.pose || state.origin;
   return withPose(state, { x: base.x, z: base.z, rotation: (rotationOf(state) + 90) % 360 }, layout);
 }
@@ -66,6 +85,7 @@ export function commitMove(layout, state) {
   const key = LIST[state.kind];
   if (!(layout[key] || []).some((o) => o.id === state.id)) return layout;
   const { x, z, rotation } = state.pose;
+  if (state.kind === "area") return { ...layout, areas: layout.areas.map((a) => (a.id === state.id ? { ...a, points: moveArea(a.points, x - state.origin.x, z - state.origin.z) } : a)) };
   return { ...layout, [key]: layout[key].map((o) => (o.id === state.id ? { ...o, x, z, rotation } : o)) };
 }
 
@@ -80,7 +100,7 @@ export function revalidateMove(state, layout) {
 // ou sem o móvel, para a posição de quando começou.
 export function cancelMove(state, layout = null) {
   const item = layout && (layout[LIST[state.kind]] || []).find((o) => o.id === state.id);
-  const at = item ? { x: item.x, z: item.z, rotation: item.rotation || 0 } : state.origin;
+  const at = item ? poseOf(item, state.kind) : state.origin;
   return { id: state.id, kind: state.kind, ...at };
 }
 

@@ -108,3 +108,17 @@ test("móvel novo já começa ajustável: dá para confirmar no lugar se ele cab
   assert.deepEqual(s.pose, { x: 0, z: 0, rotation: 0 });
   assert.equal(canConfirm(s), true);
 });
+
+const withArea = { ...layout, areas: [{ id: "A-1", points: [{ x: -4, z: 8 }, { x: 4, z: 8 }, { x: 4, z: 12 }, { x: -4, z: 12 }] }] };
+test("área: mover arrastando leva a área inteira; não sai do hangar; não gira", () => {
+  const s = startMove(withArea, "A-1");
+  assert.equal(s.kind, "area");
+  assert.deepEqual(s.origin, { x: 0, z: 10, rotation: 0 });
+  const moved = dragTo(s, { x: 5.2, z: 3.9 }, withArea);
+  assert.deepEqual(moved.pose, { x: 5, z: 4, rotation: 0 });
+  assert.equal(moved.problem, null);
+  assert.deepEqual(commitMove(withArea, moved).areas[0].points, [{ x: 1, z: 2 }, { x: 9, z: 2 }, { x: 9, z: 6 }, { x: 1, z: 6 }]);
+  assert.deepEqual(dragTo(s, { x: 28, z: 0 }, withArea).problem, { kind: "wall" });
+  assert.equal(rotateMove(moved, withArea), moved);
+  assert.deepEqual(cancelMove(moved, withArea), { id: "A-1", kind: "area", x: 0, z: 10, rotation: 0 });
+});

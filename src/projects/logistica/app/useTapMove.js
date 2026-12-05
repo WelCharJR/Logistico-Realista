@@ -38,7 +38,14 @@ export function useTapMove({ layout, setLayout, setNotice, enabled, previewRef, 
     update(s);
   }, [layout, pending]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const drag = (point) => stateRef.current && update(dragTo(stateRef.current, point, layoutRef.current));
+  // pegar: guarda a distância entre o dedo e o móvel, para ele andar junto sem pular para o dedo
+  const grab = useRef({ dx: 0, dz: 0 });
+  const dragStart = (point) => {
+    const s = stateRef.current;
+    const at = s && (s.pose || s.origin);
+    grab.current = at && point ? { dx: at.x - point.x, dz: at.z - point.z } : { dx: 0, dz: 0 };
+  };
+  const drag = (point) => stateRef.current && update(dragTo(stateRef.current, { x: point.x + grab.current.dx, z: point.z + grab.current.dz }, layoutRef.current));
   const rotate = () => stateRef.current && update(rotateMove(stateRef.current, layoutRef.current));
   const removed = () => {
     finish(null);
@@ -74,5 +81,5 @@ export function useTapMove({ layout, setLayout, setNotice, enabled, previewRef, 
     if (!enabled && stateRef.current) cancel();
   }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { state, start, drag, rotate, confirm, cancel };
+  return { state, start, dragStart, drag, rotate, confirm, cancel };
 }
