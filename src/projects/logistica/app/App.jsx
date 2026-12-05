@@ -7,6 +7,10 @@ import { useHangarTransition } from "./useHangarTransition.js";
 import HangarScreen from "./HangarScreen.jsx";
 import SiteScreen from "./SiteScreen.jsx";
 import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
+import { getClient } from "./cloud/supabaseApi.js";
+import { useAuth } from "./cloud/useAuth.js";
+import { editState } from "./cloud/editState.js";
+import { useCloudFactory } from "./cloud/useCloudFactory.js";
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
 // (pátio ou hangar), com o voo entre elas (useHangarTransition). O último hangar visitado fica
@@ -15,7 +19,12 @@ export default function Logistica() {
   // ?data=worst|empty|one|many|factory|factory-many|planta|demo… (só em desenvolvimento): dados de teste no lugar do layout salvo
   const [devData] = useState(devDataset);
   const [notice, setNotice] = useState("");
+  // nuvem (Supabase): só com .env.local configurado; sem ela, tudo como sempre (só o navegador)
+  const client = getClient();
+  const auth = useAuth(client);
+  const editing = editState({ configured: Boolean(client), session: auth.session, isEditor: auth.isEditor });
   const store = useLayoutStore({ devData, setNotice });
+  const cloud = useCloudFactory({ client, store, devData, setNotice, state: editing });
   const devToggle = import.meta.env.DEV ? <DevDataToggle current={devData?.key || null} /> : null;
   const siteViewRef = useRef(null); // câmera do pátio entre as idas ao hangar
   const enteredRef = useRef(false); // já esteve num hangar: o pátio volta com ele selecionado

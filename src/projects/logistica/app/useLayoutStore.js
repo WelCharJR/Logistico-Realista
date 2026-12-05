@@ -161,6 +161,21 @@ export function useLayoutStore({ devData, setNotice }) {
     loadLayout(layoutOf(first));
     bumpHistory((n) => n + 1);
   };
+  // Mudança vinda da nuvem (outra pessoa): troca a fábrica sem entrar no histórico; o desfazer do
+  // prédio que mudou (ou do pátio, "@site") é zerado, senão o Ctrl+Z voltaria por cima da mudança
+  // do outro. Se for o hangar aberto, recarrega o layout dele; se ele sumiu, abre o primeiro hangar.
+  const applyRemote = (next, changedId = null) => {
+    if (changedId === "@site" || changedId === "*") siteHistoryRef.current = emptyHistory();
+    for (const b of factoryNowRef.current.buildings) if (b.id === changedId || changedId === "*" || !next.buildings.some((o) => o.id === b.id)) historiesRef.current.delete(b.id);
+    const active = next.buildings.find((b) => b.id === activeId && isHangar(b)) || hangarsOf(next)[0];
+    setBase(next);
+    if (active.id !== activeId || changedId === active.id || changedId === "*") {
+      setActiveId(active.id);
+      loadLayout(layoutOf(active));
+    }
+    factoryNowRef.current = withLayout(next, active.id, active.id === activeId && changedId !== active.id && changedId !== "*" ? layoutNowRef.current : layoutOf(active));
+    bumpHistory((n) => n + 1);
+  };
   const stepHistory = mode === "site" ? stepSiteHistory : stepHangarHistory;
   const current = mode === "site" ? siteHistoryRef.current : historyOf(activeId);
 
@@ -217,5 +232,6 @@ export function useLayoutStore({ devData, setNotice }) {
     siteHistory: siteHistoryRef.current,
     resizeActive,
     replaceFactory,
+    applyRemote,
   };
 }
