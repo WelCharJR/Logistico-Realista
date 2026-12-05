@@ -1,0 +1,54 @@
+# Fábrica na nuvem (Supabase)
+
+A fábrica fica no projeto Supabase **Logistico** (`uimjlvxqmdoggnunvlrs`): uma linha do pátio e uma
+linha por prédio. Quem entra com um e-mail da lista de editores edita; quem não entra só vê.
+Sem a configuração abaixo o app funciona como antes (só no navegador).
+
+## 1. Ligar o app à nuvem
+
+Crie o arquivo `.env.local` na raiz do projeto (ele não vai para o git) com:
+
+```
+VITE_SUPABASE_URL=https://uimjlvxqmdoggnunvlrs.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_mhIBpHLPjpFIkCuiNL_vpA_dKYiITc4
+```
+
+A chave é a **pública** do projeto (feita para ficar no navegador); quem grava ou não é decidido pelas
+regras do banco. Reinicie o `npm run dev` depois de criar o arquivo.
+
+## 2. Endereços do login
+
+No painel do Supabase: **Authentication → URL Configuration**
+
+- **Site URL:** `http://localhost:5173`
+- **Redirect URLs:** `http://localhost:5173/**` e qualquer outro endereço onde o app rodar
+  (outro computador na rede, site publicado…).
+
+O link que chega no e-mail só funciona para endereços dessa lista.
+
+## 3. Quem pode editar
+
+Duas coisas para cada pessoa:
+
+1. **Convidar** (cria a conta): **Authentication → Users → Invite user** com o e-mail dela.
+   O app não cria contas sozinho: sem convite, o "Entrar" responde que o e-mail não foi convidado.
+2. **Pôr na lista de editores** (SQL Editor):
+
+   ```sql
+   insert into public.editors (email) values ('pessoa@exemplo.com');
+   ```
+
+   Para tirar: `delete from public.editors where email = 'pessoa@exemplo.com';`
+
+Quem entrou mas não está na lista vê a fábrica com o aviso "Seu e-mail não tem permissão para editar".
+
+## Como funciona
+
+- Cada computador guarda uma cópia da fábrica no navegador: **sem internet o app abre e edita
+  normalmente**; o que mudou sobe quando a conexão voltar.
+- Mudanças de outras pessoas aparecem em poucos segundos ("Fulano alterou este hangar").
+- Duas pessoas no mesmo hangar ao mesmo tempo: vale a última mudança.
+- Mudança feita **sem internet** num hangar que outra pessoa mudou nesse meio-tempo: a da nuvem vale, e
+  a sua é baixada como `backup-conflito-<código>-<data>.json` (dá para importar depois).
+- Importar backup ou restaurar a planta padrão **troca a fábrica de todos**: o app pede confirmação.
+- Esquema do banco: `supabase/migrations/20261205000000_fabrica_compartilhada.sql`.
