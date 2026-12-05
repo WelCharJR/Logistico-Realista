@@ -6,3 +6,6 @@ public/models/_test/
 
 # recursos baixados (npm run recursos)
 public/recursos/
+
+# configuração local (chaves)
+.env.local
