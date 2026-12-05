@@ -22,6 +22,7 @@ import { useScreenPrefs } from "./useScreenPrefs.js";
 import HangarCards from "./HangarCards.jsx";
 import MobileHangar from "./MobileHangar.jsx";
 import { useMobileHangar } from "./useMobileHangar.js";
+import { useTapMove } from "./useTapMove.js";
 
 // Tela do hangar: estado da tela, ligação dos hooks (app/use*.js) com a cena 3D e os cards.
 // store: o que vem de useLayoutStore (o hangar ativo); notice/setNotice: a mensagem da barra de cima.
@@ -100,11 +101,12 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     if (flying || toolRef.current !== "select") return;
     if (onEnterOther?.(id, view)) setSelected(null); // prédio que não é hangar: hop devolve false e nada muda
   };
+  const move = useTapMove({ layout, setLayout, setNotice, enabled: mobile.phone && !viewOnly && active });
   useHangarScene({
     canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
-      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef: cab.onOpenDrawerRef, ...mobile.refs,
+      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef: cab.onOpenDrawerRef, ...mobile.refs, ...move.refs,
     },
     setters: { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft, setCursorWorld, setCursorScreen },
   });
@@ -216,7 +218,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
         canRedo={canRedo}
       />
       {mobile.phone ? (
-        <MobileHangar mobile={mobile} layout={layout} selected={selected} navCard={navCard} route={{ walking: !!walk, destination, steps, walked, onGo: () => openNav(), onStop: () => (setWalk(null), closeNav()) }}>
+        <MobileHangar mobile={mobile} move={move} viewOnly={viewOnly} layout={layout} selected={selected} navCard={navCard} route={{ walking: !!walk, destination, steps, walked, onGo: () => openNav(), onStop: () => (setWalk(null), closeNav()) }}>
           {cards}
         </MobileHangar>
       ) : (
