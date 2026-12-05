@@ -4,12 +4,12 @@
 // Estrutura: { id: "PE-NN", name, x, z, rotation, boxes: [{ id: "1".."N", sides: 2, perSide, cells: [{ id: "A1", name, code }] }] }
 
 export const PESCADOR = {
-  w: 0.62,
-  d: 0.46,
-  feet: 0.06,
-  boxH: 0.085,
+  w: 0.9,
+  d: 0.45,
+  feet: 0.08, // rodízios
+  boxH: 0.06,
   gap: 0.012,
-  top: 0.03,
+  top: 0.025,
   minBoxes: 1,
   maxBoxes: 20,
   boxes: 10,

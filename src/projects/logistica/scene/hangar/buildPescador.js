@@ -2,30 +2,40 @@ import * as THREE from "three";
 import { addBox, mat, textTexture } from "../core/theme.js";
 import { PESCADOR, pescadorHeight } from "../../domain/pescador/pescador.js";
 
-// Armário pescador: armário baixo de aço, aberto na frente (+z local), com as caixas empilhadas
-// (1 = a de baixo). Cada caixa é um grupo (userData.drawerId = id da caixa) que desliza em z, com a
-// tampa num pivô na aresta de trás (userData.lid, gira em x). As caixinhas e os nomes só existem
-// com a caixa aberta (pescadorControl): uma malha escondida ainda pegaria o clique.
+// Armário pescador (como o do Wel): móvel baixo branco, duas portas com puxador, sobre rodízios; as
+// caixas pescador ficam deitadas lá dentro, empilhadas (1 = a de baixo). A frente é +z local.
+// Cada porta é um pivô na aresta de fora (userData.door, gira em y). Cada caixa é uma bandeja rasa
+// de base escura com uma espinha no meio (userData.drawerId = id da caixa; rows.A/B = z de cada
+// fileira de caixinhas, A na frente). As caixinhas e as tampinhas transparentes só existem com a
+// caixa aberta (pescadorControl): uma malha escondida ainda pegaria o clique.
 
-const COLOR = { body: "#5b6b82", feet: "#2a2d33", box: "#2f6fe4", lid: "#9cc0ff", label: "#1d2433" };
-const WALL = 0.02;
-export const BOX = { w: PESCADOR.w - 2 * WALL - 0.02, d: PESCADOR.d - 0.06, wall: 0.008 };
+const COLOR = { body: "#f2f3f5", edge: "#d9dce1", handle: "#b8bec7", wheel: "#2a2d33", tray: "#3c4a45", spine: "#2c3833", label: "#1d2433" };
+const WALL = 0.018;
+export const BOX = { w: PESCADOR.w - 2 * WALL - 0.04, d: PESCADOR.d - 0.07, spine: 0.022, base: 0.012, rim: 0.03 };
 
-function addPescadorBox(group, id, y) {
+function addDoor(group, side, height) {
+  const w = PESCADOR.w / 2 - 0.004;
+  const pivot = new THREE.Group(); // aresta de fora, na frente
+  pivot.position.set((side * PESCADOR.w) / 2, PESCADOR.feet + height / 2, PESCADOR.d / 2 + 0.009);
+  addBox(pivot, w, height - 0.006, 0.016, (-side * w) / 2, 0, 0, mat(COLOR.body, { roughness: 0.45 }), { radius: 0.004 });
+  addBox(pivot, 0.12, 0.012, 0.018, -side * (w - 0.1), height / 2 - 0.05, 0.016, mat(COLOR.handle, { roughness: 0.3, metalness: 0.7 }), { radius: 0.005, cast: false });
+  pivot.userData = { door: true, side };
+  group.add(pivot);
+  return pivot;
+}
+
+function addTray(group, id, y) {
   const box = new THREE.Group();
-  const closedZ = 0.01;
+  const closedZ = -0.01;
   box.position.set(0, y, closedZ);
   const h = PESCADOR.boxH;
-  const shell = mat(COLOR.box, { roughness: 0.35, transparent: true, opacity: 0.55 });
-  addBox(box, BOX.w, 0.006, BOX.d, 0, -h / 2 + 0.003, 0, shell, { radius: 0.003, cast: false }); // fundo
-  for (const sx of [-1, 1]) addBox(box, BOX.wall, h - 0.012, BOX.d, (sx * (BOX.w - BOX.wall)) / 2, 0, 0, shell, { radius: 0.002, cast: false });
-  for (const sz of [-1, 1]) addBox(box, BOX.w, h - 0.012, BOX.wall, 0, 0, (sz * (BOX.d - BOX.wall)) / 2, shell, { radius: 0.002, cast: false });
-  // tampa: pivô na aresta de trás, em cima; a placa vai para a frente
-  const lid = new THREE.Group();
-  lid.position.set(0, h / 2, -BOX.d / 2);
-  addBox(lid, BOX.w + 0.006, 0.008, BOX.d + 0.006, 0, 0, BOX.d / 2, mat(COLOR.lid, { roughness: 0.3, transparent: true, opacity: 0.7 }), { radius: 0.003, cast: false });
-  box.add(lid);
-  box.userData = { drawerId: id, closedZ, lid, height: h };
+  const tray = mat(COLOR.tray, { roughness: 0.6 });
+  addBox(box, BOX.w, BOX.base, BOX.d, 0, -h / 2 + BOX.base / 2, 0, tray, { radius: 0.006, cast: false });
+  for (const sx of [-1, 1]) addBox(box, 0.012, BOX.rim, BOX.d, (sx * (BOX.w - 0.012)) / 2, -h / 2 + BOX.rim / 2, 0, tray, { radius: 0.003, cast: false });
+  for (const sz of [-1, 1]) addBox(box, BOX.w, BOX.rim, 0.012, 0, -h / 2 + BOX.rim / 2, (sz * (BOX.d - 0.012)) / 2, tray, { radius: 0.003, cast: false });
+  addBox(box, BOX.w, h * 0.7, BOX.spine, 0, -h / 2 + (h * 0.7) / 2, 0, mat(COLOR.spine, { roughness: 0.5 }), { radius: 0.004, cast: false }); // espinha das dobradiças
+  const row = (BOX.d - BOX.spine) / 4 + BOX.spine / 2;
+  box.userData = { drawerId: id, closedZ, height: h, rows: { A: row, B: -row } };
   group.add(box);
   return box;
 }
@@ -34,26 +44,34 @@ export function buildPescador(pescador) {
   const g = new THREE.Group();
   const n = pescador.boxes.length;
   const H = pescadorHeight(n);
-  const body = mat(COLOR.body, { roughness: 0.55, metalness: 0.35 });
-  for (const [x, z] of [[-0.27, -0.19], [0.27, -0.19], [-0.27, 0.19], [0.27, 0.19]]) addBox(g, 0.05, PESCADOR.feet, 0.05, x, PESCADOR.feet / 2, z, mat(COLOR.feet), { radius: 0.008 });
-  for (const sx of [-1, 1]) addBox(g, WALL, H - PESCADOR.feet, PESCADOR.d, (sx * (PESCADOR.w - WALL)) / 2, PESCADOR.feet + (H - PESCADOR.feet) / 2, 0, body, { radius: 0.006 });
-  addBox(g, PESCADOR.w, H - PESCADOR.feet, WALL, 0, PESCADOR.feet + (H - PESCADOR.feet) / 2, -(PESCADOR.d - WALL) / 2, body, { radius: 0.006 });
-  addBox(g, PESCADOR.w, PESCADOR.top, PESCADOR.d, 0, H - PESCADOR.top / 2, 0, body, { radius: 0.008 });
+  const inner = H - PESCADOR.feet;
+  const body = mat(COLOR.body, { roughness: 0.5 });
+  // rodízios
+  for (const [x, z] of [[-0.38, -0.16], [0.38, -0.16], [-0.38, 0.16], [0.38, 0.16]]) {
+    addBox(g, 0.03, 0.05, 0.06, x, 0.03, z, mat(COLOR.wheel, { roughness: 0.7 }), { radius: 0.014 });
+    addBox(g, 0.05, 0.02, 0.05, x, PESCADOR.feet - 0.012, z, mat(COLOR.handle, { metalness: 0.6, roughness: 0.4 }), { radius: 0.004, cast: false });
+  }
+  // caixa do armário: laterais, fundo, base e tampo (a frente são as portas)
+  for (const sx of [-1, 1]) addBox(g, WALL, inner, PESCADOR.d, (sx * (PESCADOR.w - WALL)) / 2, PESCADOR.feet + inner / 2, 0, body, { radius: 0.004 });
+  addBox(g, PESCADOR.w, inner, WALL, 0, PESCADOR.feet + inner / 2, -(PESCADOR.d - WALL) / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.004 });
+  addBox(g, PESCADOR.w, WALL, PESCADOR.d, 0, PESCADOR.feet + WALL / 2, 0, body, { radius: 0.004 });
+  addBox(g, PESCADOR.w + 0.012, PESCADOR.top, PESCADOR.d + 0.012, 0, H - PESCADOR.top / 2, 0, body, { radius: 0.006 });
   const boxes = pescador.boxes.map((b, i) => {
-    const bottom = PESCADOR.feet + i * (PESCADOR.boxH + PESCADOR.gap);
-    addBox(g, PESCADOR.w - 2 * WALL, 0.006, PESCADOR.d - WALL, 0, bottom - 0.003, WALL / 2, body, { radius: 0.002, cast: false }); // prateleira
-    return addPescadorBox(g, b.id, bottom + PESCADOR.boxH / 2);
+    const bottom = PESCADOR.feet + WALL + i * (PESCADOR.boxH + PESCADOR.gap);
+    if (i) addBox(g, PESCADOR.w - 2 * WALL, 0.006, PESCADOR.d - WALL, 0, bottom - PESCADOR.gap / 2, -WALL / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.002, cast: false }); // prateleira
+    return addTray(g, b.id, bottom + PESCADOR.boxH / 2);
   });
+  const doors = [addDoor(g, -1, inner), addDoor(g, 1, inner)];
   const label = new THREE.Mesh(
     new THREE.PlaneGeometry(0.3, 0.075),
     new THREE.MeshBasicMaterial({ map: textTexture(pescador.id, { width: 256, height: 64, bg: COLOR.label, font: "700 40px Inter, system-ui, sans-serif" }) }),
   );
   label.rotation.x = -Math.PI / 2;
-  label.position.set(0, H + 0.001, 0.08);
+  label.position.set(0, H + 0.001, 0.1);
   g.add(label);
   g.position.set(pescador.x, 0, pescador.z);
   g.rotation.y = THREE.MathUtils.degToRad(pescador.rotation || 0);
-  g.userData = { id: pescador.id, kind: "pescador", boxes, height: H };
+  g.userData = { id: pescador.id, kind: "pescador", boxes, doors, height: H };
   return g;
 }
 
