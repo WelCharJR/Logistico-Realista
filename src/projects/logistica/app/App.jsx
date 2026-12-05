@@ -14,6 +14,8 @@ import { devToolsAllowed } from "./cloud/devAccess.js";
 import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
 import MobileApp from "./MobileApp.jsx";
+import { usePwa } from "./pwa/usePwa.js";
+import UpdateBanner from "../ui/common/UpdateBanner.jsx";
 import { isMobileDevice } from "../domain/mobile/device.js";
 import { useTheme } from "./useTheme.js";
 
@@ -25,6 +27,8 @@ export default function Logistica() {
   const [devData] = useState(devDataset);
   const theme = useTheme(); // claro/escuro (o index.html já aplicou antes da primeira pintura)
   const [notice, setNotice] = useState("");
+  const pwa = usePwa(); // app instalável: aviso de versão nova (só recarrega quando a pessoa toca)
+  const update = pwa.updateReady ? <UpdateBanner onUpdate={pwa.applyUpdate} /> : null;
   // nuvem (Supabase): só com .env.local configurado; sem ela, tudo como sempre (só o navegador)
   const client = getClient();
   const auth = useAuth(client);
@@ -64,7 +68,13 @@ export default function Logistica() {
   const [mobile] = useState(() => isMobileDevice({ coarseNarrow: typeof matchMedia === "function" && matchMedia("(max-width: 820px) and (pointer: coarse)").matches, search: location.search }));
   const onSite = phase === "site" || phase === "entering";
   const flying = phase === "entering" || phase === "leaving";
-  if (mobile) return <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} theme={theme} />;
+  if (mobile)
+    return (
+      <>
+        <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} theme={theme} />
+        {update}
+      </>
+    );
   return (
     <>
       {onSite && (
@@ -104,6 +114,7 @@ export default function Logistica() {
           theme={theme}
         />
       )}
+      {update}
     </>
   );
 }

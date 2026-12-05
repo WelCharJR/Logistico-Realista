@@ -1,0 +1,6 @@
+/* Aviso de versão nova (PC e celular): acima da faixa de baixo, sem cobrir o chip do hangar. */
+.log-update { position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--panel-solid); color: var(--ink); box-shadow: var(--shadow-lg); font-size: 13px; transform: translateX(-50%); transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out); }
+@starting-style { .log-update { opacity: 0; transform: translate(-50%, 8px); } }
+.log-update button { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--blue); color: var(--on-accent); font: inherit; font-weight: 600; touch-action: manipulation; transition: transform 120ms var(--ease-out); }
+.log-update button:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .log-update { transition: none; } }
