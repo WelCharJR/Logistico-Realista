@@ -10,7 +10,7 @@ import { ROUTE, buildGrid, rankKanbans, routeSteps } from "../scene/nav/route.js
 // A localização é simulada: começa na entrada do hangar e pode ser trocada clicando no chão.
 const DEMO_SPEED = 3; // a caminhada anima 3x mais rápido que o passo real
 
-export function useHangarNav({ layout, kanbanPositions, query, searchGroups, pickResult, setSelected, setHallOpen, setNotice, focusRef }) {
+export function useHangarNav({ layout, kanbanPositions, query, searchGroups, pickResult, setSelected, setHallOpen, setNotice, focusRef, onArrive = () => {} }) {
   const [navOpen, setNavOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [me, setMe] = useState(null);
@@ -114,12 +114,13 @@ export function useHangarNav({ layout, kanbanPositions, query, searchGroups, pic
       const r = orientedRect(targetArea.points);
       focusRef.current(r.cx, r.cz, Math.max(16, r.length * 1.3), 0.63);
       setNotice("Você chegou à estação " + (targetArea.name || targetArea.id));
-      return;
+      return onArrive();
     }
     const hit = searchGroups.find((g) => g.kanban.id === destination.id); // caixa com material, se houver
     if (hit) pickResult(hit.kanban, hit.slot);
     else if (kanban) focusRef.current(kanban.x, kanban.z, 11, ((kanban.rotation || 0) * Math.PI) / 180);
     setNotice("Você chegou ao " + destination.id + (hit ? " · caixa " + hit.slot.id : ""));
+    onArrive();
   };
   navRef.current = {
     me: navOpen && !locating ? me : null,

@@ -41,4 +41,16 @@
   .log-sheet[data-snap="mid"] .log-sheet-body { overflow-y: auto; overscroll-behavior: contain; }
   .log-sheet .log-card { position: static !important; inset: auto !important; width: auto !important; max-height: none !important; height: auto; transform: none; box-shadow: none; border: 1px solid var(--line); }
   .log-sheet .log-kpis, .log-sheet .log-kpi-panel { position: static; }
+
+  /* etiqueta da rota (andando) */
+  .log-route-pill {
+    position: absolute; z-index: 25; left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; border-radius: 18px; background: #fff; box-shadow: 0 8px 26px rgba(24, 39, 75, 0.2);
+  }
+  .log-route-pill-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; }
+  .log-route-pill-main > span:last-child { display: grid; min-width: 0; }
+  .log-route-pill-main b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-route-pill-main small { color: var(--muted); font-size: 12px; }
+  .log-route-pill-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--blue); color: #fff; }
+  .log-route-pill .log-close { width: 40px; height: 40px; }
 }

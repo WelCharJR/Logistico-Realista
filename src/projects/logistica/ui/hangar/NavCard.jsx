@@ -2,7 +2,7 @@ import { ArrowUp, CornerUpLeft, CornerUpRight, Crosshair, Flag, Footprints, Load
 import { walkSeconds } from "../../scene/nav/route.js";
 import { STATUS } from "../../domain/stock/stock.js";
 
-const meters = (m) => (m < 10 ? m.toFixed(1).replace(".", ",") : Math.round(m)) + " m";
+export const meters = (m) => (m < 10 ? m.toFixed(1).replace(".", ",") : Math.round(m)) + " m";
 const duration = (m) => {
   if (m < 0.3) return "0 s";
   const s = Math.max(1, Math.round(walkSeconds(m)));
@@ -11,7 +11,7 @@ const duration = (m) => {
 
 const TURN_ICON = { left: CornerUpLeft, right: CornerUpRight };
 const STEP_ICON = { start: ArrowUp, left: CornerUpLeft, right: CornerUpRight, road: Route, trail: Waypoints, arrive: Flag };
-const iconFor = (step) => (step.type === "road" || step.type === "trail" ? TURN_ICON[step.turn] || STEP_ICON[step.type] : STEP_ICON[step.type]);
+export const iconFor = (step) => (step.type === "road" || step.type === "trail" ? TURN_ICON[step.turn] || STEP_ICON[step.type] : STEP_ICON[step.type]);
 const side = (turn) => (turn === "left" ? " à esquerda" : turn === "right" ? " à direita" : "");
 export function stepText(step, destination) {
   if (step.type === "arrive") return "Chegou ao " + destination;
@@ -24,7 +24,7 @@ export function stepText(step, destination) {
 }
 
 // Passo atual da caminhada: o primeiro cujo trecho ainda não terminou.
-function currentStep(steps, walked) {
+export function currentStep(steps, walked) {
   let end = 0;
   for (let i = 0; i < steps.length; i++) {
     end += steps[i].distance;

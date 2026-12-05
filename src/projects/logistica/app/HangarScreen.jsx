@@ -74,7 +74,8 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   marksRef.current = new Set([selected, ...localResults.map((r) => r.kanban.id)].filter((id) => layout.kanbans.some((k) => k.id === id)));
   const kanbanPositions = layout.kanbans.map(({ id, x, z, rotation }) => id + ":" + x + ":" + z + ":" + (rotation || 0)).join("|");
 
-  const nav = useHangarNav({ layout, kanbanPositions, query, searchGroups: localGroups, pickResult, setSelected, setHallOpen, setNotice, focusRef });
+  const mobile = useMobileHangar({ selected });
+  const nav = useHangarNav({ layout, kanbanPositions, query, searchGroups: localGroups, pickResult, setSelected, setHallOpen, setNotice, focusRef, onArrive: mobile.arrived });
   const { navRef, navOpen, setNavOpen, openNav, closeNav, locating, me, picking, setPicking, ranked, destination, setDestId, steps, walk, setWalk, walked, startWalk } = nav;
   const { grid, stockByKanban, skipped, targetArea, navTerm } = nav;
 
@@ -99,7 +100,6 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     if (flying || toolRef.current !== "select") return;
     if (onEnterOther?.(id, view)) setSelected(null); // prédio que não é hangar: hop devolve false e nada muda
   };
-  const mobile = useMobileHangar({ selected });
   useHangarScene({
     canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId,
     refs: {
@@ -216,7 +216,9 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
         canRedo={canRedo}
       />
       {mobile.phone ? (
-        <MobileHangar mobile={mobile} layout={layout} selected={selected} navCard={navCard}>{cards}</MobileHangar>
+        <MobileHangar mobile={mobile} layout={layout} selected={selected} navCard={navCard} route={{ walking: !!walk, destination, steps, walked, onGo: () => openNav(), onStop: () => (setWalk(null), closeNav()) }}>
+          {cards}
+        </MobileHangar>
       ) : (
         <>
           <div className="log-cards">{cards}</div>
