@@ -1,6 +1,7 @@
 import { PLACE, alignTo, collisionAt, corners } from "./placement.js";
 import { hallBounds } from "./hallSize.js";
 import { CABINET } from "../tools/cabinet.js";
+import { removeItem } from "./items.js";
 
 // Mover por toque (celular): escolhe o móvel, toca no chão onde ele está agora e ajusta com
 // girar e setas. Tudo puro: o estado é um objeto simples e só "Pronto" (commitMove) muda o layout.
@@ -10,11 +11,11 @@ export const MOVE = { step: 0.5 }; // metros por toque na seta
 const LIST = { kanban: "kanbans", cabinet: "cabinets" };
 const HALF = { kanban: { halfX: PLACE.rackHalfX, halfZ: PLACE.rackHalfZ }, cabinet: { halfX: CABINET.w / 2, halfZ: CABINET.d / 2 } };
 
-export function startMove(layout, id) {
+export function startMove(layout, id, { isNew = false } = {}) {
   const kind = (layout.kanbans || []).some((k) => k.id === id) ? "kanban" : (layout.cabinets || []).some((c) => c.id === id) ? "cabinet" : null;
   if (!kind) return null;
   const item = layout[LIST[kind]].find((o) => o.id === id);
-  return { phase: "aim", id, kind, origin: { x: item.x, z: item.z, rotation: item.rotation || 0 }, pose: null, problem: null };
+  return { phase: "aim", id, kind, origin: { x: item.x, z: item.z, rotation: item.rotation || 0 }, pose: null, problem: null, ...(isNew ? { isNew: true } : {}) };
 }
 
 // O que impede o móvel de ficar ali: parede ({ kind: "wall" }), outro objeto ({ kind, id }) ou nada.
@@ -33,6 +34,9 @@ export function placeAt(state, point, layout) {
   const p = alignTo(point, others);
   return withPose(state, { x: p.x, z: p.z, rotation: rotationOf(state) }, layout);
 }
+
+// Arrastar com o dedo (celular): mesmo posicionamento do toque no chão.
+export const dragTo = (state, point, layout) => placeAt(state, point, layout);
 
 // Setas relativas à tela, presas ao eixo do hangar mais parecido. A câmera fica em
 // alvo + (sin a, cos a)·r, então "para cima" no chão é (-sin a, -cos a) e "direita" é (cos a, -sin a).
@@ -77,3 +81,6 @@ export function cancelMove(state, layout = null) {
   const at = item ? { x: item.x, z: item.z, rotation: item.rotation || 0 } : state.origin;
   return { id: state.id, kind: state.kind, ...at };
 }
+
+// ✕ num móvel recém-criado pelo "+": ele some do layout. Num móvel que já existia, nada muda.
+export const createdCancel = (layout, state) => (state?.isNew ? removeItem(layout, state.id) : layout);

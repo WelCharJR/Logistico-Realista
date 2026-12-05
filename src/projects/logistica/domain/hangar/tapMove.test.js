@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MOVE, canConfirm, cancelMove, commitMove, nudgeMove, placeAt, placeProblem, revalidateMove, rotateMove, startMove } from "./tapMove.js";
+import { MOVE, canConfirm, cancelMove, commitMove, createdCancel, dragTo, nudgeMove, placeAt, placeProblem, revalidateMove, rotateMove, startMove } from "./tapMove.js";
 
 const layout = {
   hall: { width: 60, depth: 44, height: 8.5 },
@@ -89,4 +89,15 @@ test("Cancelar depois que outro editor moveu: volta para onde o layout diz agora
 test("em cima de um caminho ou de uma estação: problema", () => {
   const withPath = { ...layout, paths: [{ id: "P-1", points: [{ x: 0, z: 15 }, { x: 20, z: 15 }], width: 2.4 }] };
   assert.equal(placeAt(started(), { x: 5, z: 15 }, withPath).problem.kind, "path");
+});
+
+test("móvel novo: guarda isNew; cancelar tira ele do layout", () => {
+  const s = startMove(layout, "K-1", { isNew: true });
+  assert.equal(s.isNew, true);
+  assert.equal(createdCancel(layout, s).kanbans.some((k) => k.id === "K-1"), false);
+  assert.equal(createdCancel(layout, startMove(layout, "K-1")), layout);
+});
+
+test("arrastar com o dedo = mesmo posicionamento do toque", () => {
+  assert.deepEqual(dragTo(started(), { x: 10.2, z: 6 }, layout).pose, placeAt(started(), { x: 10.2, z: 6 }, layout).pose);
 });

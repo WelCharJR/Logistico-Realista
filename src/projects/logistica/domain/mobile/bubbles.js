@@ -1,0 +1,20 @@
+// Bolhas de ação do celular: o que cada objeto tocado oferece e onde a bolha fica na tela.
+const VIEW = { kanban: ["Ver conteúdo", "Ir até"], cabinet: ["Ver ferramentas"], area: ["Ir até"], path: [] };
+const EDIT = { kanban: ["Mover", "Apagar"], cabinet: ["Mover", "Apagar"], area: ["Editar", "Apagar"], path: ["Editar", "Apagar"] };
+
+export function actionsFor(kind, editing) {
+  if (!(kind in VIEW)) return [];
+  return [...VIEW[kind], ...(editing ? EDIT[kind] : [])];
+}
+
+const GAP = 12,
+  EDGE = 8;
+
+// anchor: ponto do objeto na tela; size: tamanho da bolha; viewport: { w, h, top, bottom } (top =
+// fim da barra de cima). Acima do objeto, centralizada e presa na tela; sem espaço em cima, embaixo.
+export function bubbleAt(anchor, size, viewport) {
+  const x = Math.min(viewport.w - EDGE - size.w, Math.max(EDGE, anchor.x - size.w / 2));
+  const above = anchor.y - GAP - size.h;
+  if (above >= viewport.top) return { x, y: above, below: false };
+  return { x, y: Math.min(viewport.bottom - size.h, anchor.y + GAP), below: true };
+}
