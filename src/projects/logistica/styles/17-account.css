@@ -4,10 +4,10 @@
 .log-account-pop p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .log-account-pop input { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; font: inherit; font-size: 13px; }
 .log-account-pop .log-account-warn { color: var(--red); }
-.log-account-pop .log-account-ok { color: var(--green, #1f8a4c); }
+.log-account-pop .log-account-ok { color: var(--green); }
 .log-account-btn span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-cloud-status { display: inline-flex; align-items: center; gap: 6px; }
-.log-cloud-status.is-offline { color: var(--amber, #b7791f); }
+.log-cloud-status.is-offline { color: var(--yellow); }
 .log-cloud-status.is-saving svg { animation: log-spin 1.2s linear infinite; }
 @keyframes log-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .log-cloud-status.is-saving svg { animation: none; } }
