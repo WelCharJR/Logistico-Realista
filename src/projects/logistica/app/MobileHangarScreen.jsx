@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useMobileHangar } from "./useMobileHangar.js";
 import MobileTop from "../ui/mobile/MobileTop.jsx";
@@ -6,12 +6,14 @@ import KanbanModal from "../ui/hangar/KanbanModal.jsx";
 import ActionBubbles from "../ui/mobile/ActionBubbles.jsx";
 import MobileContent from "./MobileContent.jsx";
 import { useMobileSelection } from "./useMobileSelection.js";
+import MobileRoute, { useMobileRoute } from "./MobileRoute.jsx";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
 // Visitante (sem permissão de editor) que toca em Editar vê o login, não o modo de edição.
 export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, onOtherHangar }) {
   const [loginOpen, setLoginOpen] = useState(false);
-  const h = useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHangar, onArrive: () => {} });
+  const arrivedRef = useRef(() => {});
+  const h = useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHangar, onArrive: () => arrivedRef.current() });
   const toggle = () => {
     if (!h.toggleViewOnly()) setLoginOpen(true);
   };
@@ -20,8 +22,20 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
     h.refs.insetRef.current = px;
     h.refs.insetFnRef.current(px);
   };
-  const goTo = (id, kind) => h.nav.openNav(kind === "area" ? id : undefined);
+  const route = useMobileRoute(h.nav);
+  const goTo = (id, kind) => {
+    sel.setContent(null);
+    route.go(id, kind);
+  };
   const sel = useMobileSelection(h, { onGo: goTo, onMove: () => {} });
+  // chegou: fecha a rota e abre o conteúdo do destino
+  arrivedRef.current = () => {
+    const id = h.nav.destination?.id;
+    route.stop();
+    if (!id) return;
+    h.setSelected(id);
+    if (h.layout.kanbans.some((k) => k.id === id)) sel.setContent({ type: "kanban", id });
+  };
   // a cena manda o toque para cá (touchInput lê touchRef a cada toque)
   h.refs.touchRef.current = { mode: "camera", onTap: sel.onTap };
   // "Desfazer" depois de apagar: some em 5 s
@@ -45,7 +59,8 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
           </button>
         </div>
       )}
-      {h.selected && sel.bubbles.length > 0 && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
+      {h.selected && sel.bubbles.length > 0 && !route.active && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
+      {route.active && !sel.content && <MobileRoute nav={h.nav} route={route} layout={h.layout} setInset={setInset} />}
       {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={(id) => goTo(id, "area")} />}
       {sel.undo && (
         <div className="log-m-undo" role="status">
