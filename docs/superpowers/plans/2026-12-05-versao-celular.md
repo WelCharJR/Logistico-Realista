@@ -62,12 +62,10 @@ Paths are relative to `src/projects/logistica/` unless they start with `src/` or
 - `isMobileDevice({ coarseNarrow: boolean, search: string }) -> boolean`. `?celular=1` → true, `?celular=0` → false, otherwise `coarseNarrow`.
 - `startHangarId(factory) -> string`, following the Global Constraints rule. It uses `hangarsOf` from `../factory/buildingTypes.js`.
 - `TOUCH = { tap: 10, tapMs: 350 }` and `classifyTouch({ dx, dy, ms }) -> "tap" | "drag"`. It is a tap when `hypot ≤ TOUCH.tap` and `ms ≤ TOUCH.tapMs`.
-- `PAN = { factor: 1.1 }` and `panDelta(dxPx, dyPx, angle, radius, viewportH) -> { dx, dz }` (world). "The ground follows the finger". With `k = radius * PAN.factor / viewportH`:
-  ```
-  dx = -(dxPx·cos a)·k + (dyPx·sin a)·k
-  dz =  (dxPx·sin a)·k + (dyPx·cos a)·k
-  ```
-  Check: at a = 0, dragging up (dyPx < 0) gives dz < 0? No — with the camera at +z, dragging the ground up shows what's nearer, so the target comes **toward** the camera: `dz > 0` when `dyPx < 0`. Derive the sign that makes `panDelta(0, -100, 0, 10, 1000).dz > 0` and `panDelta(100, 0, 0, 10, 1000).dx < 0`; the test is what decides.
+- `PAN = { factor: 1.1 }` and `panDelta(dxPx, dyPx, angle, radius, viewportH) -> { dx, dz }` (world): "the ground follows the finger", with magnitude `hypot(dxPx, dyPx) * radius * PAN.factor / viewportH`.
+  - The camera sits at `target + (sin a, cos a)·r`. Dragging the finger up (`dyPx < 0`) brings the target toward the camera (+(sin a, cos a)).
+  - Dragging it right (`dxPx > 0`) takes the target to the left on screen (−(cos a, −sin a)).
+  - The tests below fix the signs.
 - `twoFinger(prev: [p, q], next: [p, q]) -> { zoom, rotate, tilt, pan: {x, y} }`:
   - `zoom` = prevDist / nextDist (>1 shrinks the radius… multiply `radius` by `zoom`);
   - `rotate` = the change in the p→q angle (rad);
@@ -209,7 +207,11 @@ Paths are relative to `src/projects/logistica/` unless they start with `src/` or
     - "Editar" (area/path) → sheet with `DetailCard`;
     - "Apagar" → `window.confirm("Apagar " + nome + "?")` → `setLayout(l => removeItem(l, id))` + `setSelected(null)` + closes the sheet if it was showing that item.
   - The sheet sets the inset (`insetFnRef`) so the camera centres above it.
-- [ ] **Step 1:** Add `"closed"` to MobileSheet (a test in `domain/mobile/sheet.test.js`: `snapSheet(h800, 100, -0.8)` → `"closed"` when coming from `low`; add the `"closed"` value to `snapSheet` only for that case) — RED, then GREEN.
+- [ ] **Step 1:** Sheet that closes — RED, then GREEN.
+  - The rule: `snapSheet` returns `"closed"` when the nearest level is `low` and (`velocity <= -SHEET.flick` or `heightPx < heights.low * 0.75`).
+  - Tests in `domain/mobile/sheet.test.js`: `snapSheet(h800, 100, -0.8)` → `"closed"`; `snapSheet(h800, 60, 0)` → `"closed"`; `snapSheet(h800, 130, 0)` → `"low"`.
+  - The old case `snapSheet(h800, 130, -SHEET.flick) → "low"` becomes `"closed"` (ledger Ruling: the sheet is now only on the phone, where pulling down closes it).
+  - In `MobileSheet`, `onSnap("closed")` passes it to the screen, which closes the content.
 - [ ] **Step 2:** Implement the rest.
 - [ ] **Step 3:** `npm test && npm run build`. Expected: PASS.
 - [ ] **Step 4:** Browser (mobile, `?celular=1`):
