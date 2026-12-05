@@ -1,0 +1,14 @@
+// Resumo da folha do celular quando ela está baixa: o que está selecionado ou a lista do hangar.
+const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+
+export function peekFor({ layout, selected }) {
+  const kanban = layout.kanbans.find((k) => k.id === selected);
+  if (kanban) return { title: kanban.name || kanban.id, subtitle: count((kanban.slots || []).filter((s) => s.code || s.name).length, "caixa", "caixas") };
+  const cabinet = (layout.cabinets || []).find((c) => c.id === selected);
+  if (cabinet) return { title: cabinet.name || cabinet.id, subtitle: count((cabinet.drawers || []).length, "gaveta", "gavetas") };
+  const area = layout.areas.find((a) => a.id === selected);
+  if (area) return { title: area.name || area.id, subtitle: "Estação" };
+  const path = (layout.paths || []).find((p) => p.id === selected);
+  if (path) return { title: path.name || path.id, subtitle: "Caminho" };
+  return { title: "Lista", subtitle: count(layout.kanbans.length, "kanban", "kanbans") + " · " + count(layout.areas.length, "área", "áreas") };
+}

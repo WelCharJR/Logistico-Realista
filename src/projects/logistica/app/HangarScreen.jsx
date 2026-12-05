@@ -3,7 +3,6 @@ import { overviewFor, useHangarScene } from "../scene/hangar/useHangarScene.js";
 import { DAY_MODES } from "../scene/core/dayNight.js";
 import { sanitizeHall } from "../domain/hangar/hallSize.js";
 import { alertBadge, stockAlertsCached } from "../domain/stock/stock.js";
-import { List } from "lucide-react";
 import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
 import NavCard from "../ui/hangar/NavCard.jsx";
 import HallSizeCard from "../ui/hangar/HallSizeCard.jsx";
@@ -11,10 +10,6 @@ import TopBar from "../ui/shell/TopBar.jsx";
 import ScenePanel from "../ui/shell/ScenePanel.jsx";
 import KanbanModal from "../ui/hangar/KanbanModal.jsx";
 import KpiCards from "../ui/shell/KpiCards.jsx";
-import DetailCard from "../ui/hangar/DetailCard.jsx";
-import ListCard from "../ui/hangar/ListCard.jsx";
-import TrackCard from "../ui/hangar/TrackCard.jsx";
-import CabinetCard from "../ui/hangar/CabinetCard.jsx";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { useCabinet } from "./useCabinet.js";
 import InventoryDrawer from "../ui/inventory/InventoryDrawer.jsx";
@@ -24,6 +19,9 @@ import { useHangarActions } from "./useHangarActions.js";
 import { useDrawingTools } from "./useDrawingTools.js";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts.js";
 import { useScreenPrefs } from "./useScreenPrefs.js";
+import HangarCards from "./HangarCards.jsx";
+import MobileHangar from "./MobileHangar.jsx";
+import { useMobileHangar } from "./useMobileHangar.js";
 
 // Tela do hangar: estado da tela, ligação dos hooks (app/use*.js) com a cena 3D e os cards.
 // store: o que vem de useLayoutStore (o hangar ativo); notice/setNotice: a mensagem da barra de cima.
@@ -101,11 +99,12 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     if (flying || toolRef.current !== "select") return;
     if (onEnterOther?.(id, view)) setSelected(null); // prédio que não é hangar: hop devolve false e nada muda
   };
+  const mobile = useMobileHangar({ selected });
   useHangarScene({
     canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
-      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef: cab.onOpenDrawerRef,
+      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef: cab.onOpenDrawerRef, ...mobile.refs,
     },
     setters: { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft, setCursorWorld, setCursorScreen },
   });
@@ -132,9 +131,35 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   useEffect(() => {
     if (focusedSlotId) document.getElementById("slot-" + focusedSlotId)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [focusedSlotId, inspectedKanban]);
+  const detail = { onRenameKanban: renameKanban, onRotateKanban: rotateKanban, onPathWidth: setPathWidth, onUpdateArea: updateArea, onRotateArea: rotateAreaBy, onFitArea: fitArea,
+    onRouteToArea: (id) => openNav(id), timelapse, onTimelapse: startTimelapse, onStopTimelapse: stopTimelapse, onRemove: removeSelected, showHelp: helpOpen, onCloseHelp: closeHelp };
+  const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, listOpen, setListOpen, pickFromList, openKanban, detail }} phone={mobile.phone} />;
+  const navCard = navOpen && (
+    <NavCard
+      locating={locating}
+      me={me}
+      picking={picking}
+      ranked={ranked}
+      destination={destination}
+      steps={steps}
+      walking={!!walk}
+      walked={walked}
+      searchTerm={navTerm}
+      hasRoads={grid.hasRoads}
+      stockOf={(id) => stockByKanban.get(id)}
+      skipped={skipped}
+      kanbanName={(id) => (layout.kanbans.find((k) => k.id === id) || layout.areas.find((a) => a.id === id))?.name || ""}
+      title={targetArea ? "Rota até a estação" : null}
+      onPickPosition={() => setPicking((p) => !p)}
+      onChooseDestination={(id) => setDestId(id)}
+      onStart={startWalk}
+      onStop={() => setWalk(null)}
+      onClose={closeNav}
+    />
+  );
   return (
     <div className={"log-app" + (viewOnly ? " log-view-only" : "") + (flying ? " log-flying" : "")} style={active ? undefined : { display: "none" }} inert={flying ? "" : undefined}>
-      <TopBar cloud={cloud /* { status, readOnly, account, confirmShared }: nuvem; readOnly = modo visualização */}
+      <TopBar cloud={cloud /* { status, readOnly, account, confirmShared }: nuvem; readOnly = modo visualização */} phone={mobile.phone}
         building={factory.buildings.find((b) => b.id === store.activeId)}
         onGoSite={onLeave || (() => store.setMode("site"))}
         query={query}
@@ -190,63 +215,13 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
         canUndo={canUndo}
         canRedo={canRedo}
       />
-      <div className="log-cards">
-        <DetailCard
-          layout={layout}
-          selected={selected}
-          viewOnly={viewOnly}
-          selectedSlotId={selectedSlotId}
-          onClose={() => setSelected(null)}
-          onRenameKanban={renameKanban}
-          onRotateKanban={rotateKanban}
-          onOpenKanban={openKanban}
-          onPathWidth={setPathWidth}
-          onUpdateArea={updateArea}
-          onRotateArea={rotateAreaBy}
-          onFitArea={fitArea}
-          onRouteToArea={(id) => openNav(id)}
-          timelapse={timelapse}
-          onTimelapse={startTimelapse}
-          onStopTimelapse={stopTimelapse}
-          onRemove={removeSelected}
-          showHelp={helpOpen}
-          onCloseHelp={closeHelp}
-        />
-        {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
-        {layout.kanbans.some((k) => k.id === selected) && <TrackCard layout={layout} selected={selected} selectedSlotId={selectedSlotId} onOpenKanban={openKanban} />}
-        {listOpen ? (
-          <ListCard layout={layout} selected={selected} onPick={pickFromList} onClose={() => setListOpen(false)} />
-        ) : (
-          <button className="log-card log-list-pill" onClick={() => setListOpen(true)} title="Abrir a lista de kanbans, áreas e caminhos">
-            <List size={16} /> Lista
-            <small>
-              {layout.kanbans.length} {layout.kanbans.length === 1 ? "kanban" : "kanbans"} · {layout.areas.length} {layout.areas.length === 1 ? "área" : "áreas"}
-            </small>
-          </button>
-        )}
-      </div>
-      {navOpen && (
-        <NavCard
-          locating={locating}
-          me={me}
-          picking={picking}
-          ranked={ranked}
-          destination={destination}
-          steps={steps}
-          walking={!!walk}
-          walked={walked}
-          searchTerm={navTerm}
-          hasRoads={grid.hasRoads}
-          stockOf={(id) => stockByKanban.get(id)}
-          skipped={skipped}
-          kanbanName={(id) => (layout.kanbans.find((k) => k.id === id) || layout.areas.find((a) => a.id === id))?.name || ""}
-          title={targetArea ? "Rota até a estação" : null}
-          onPickPosition={() => setPicking((p) => !p)}
-          onChooseDestination={(id) => setDestId(id)}
-          onStart={startWalk}
-          onStop={() => setWalk(null)}
-          onClose={closeNav}
-        />
+      {mobile.phone ? (
+        <MobileHangar mobile={mobile} layout={layout} selected={selected} navCard={navCard}>{cards}</MobileHangar>
+      ) : (
+        <>
+          <div className="log-cards">{cards}</div>
+          {navCard}
+        </>
       )}
       {tool === "area" && !viewOnly && (
         <AreaPresetCard

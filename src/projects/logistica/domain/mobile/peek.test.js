@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { peekFor } from "./peek.js";
+
+const box = (code) => ({ id: "A-1", code, name: code ? "Rebite" : "", qty: code ? 4 : 0 });
+const layout = {
+  kanbans: [
+    { id: "K-1", name: "Rebites", slots: [box("R1"), box("R2"), box("R3"), box(""), box("")] },
+    { id: "K-2", name: "", slots: [box("")] },
+  ],
+  cabinets: [{ id: "G-1", name: "Gaveteiro A", drawers: Array.from({ length: 7 }, (_, i) => ({ id: String(i + 1) })) }],
+  areas: [{ id: "E-1", name: "Montagem asa" }],
+  paths: [],
+};
+
+test("kanban selecionado: nome e caixas com material", () => {
+  assert.deepEqual(peekFor({ layout, selected: "K-1" }), { title: "Rebites", subtitle: "3 caixas" });
+  assert.deepEqual(peekFor({ layout, selected: "K-2" }), { title: "K-2", subtitle: "0 caixas" });
+});
+
+test("gaveteiro selecionado: nome e gavetas", () => {
+  assert.deepEqual(peekFor({ layout, selected: "G-1" }), { title: "Gaveteiro A", subtitle: "7 gavetas" });
+});
+
+test("área selecionada", () => {
+  assert.deepEqual(peekFor({ layout, selected: "E-1" }), { title: "Montagem asa", subtitle: "Estação" });
+});
+
+test("nada selecionado: a lista, com singular e plural", () => {
+  assert.deepEqual(peekFor({ layout, selected: null }), { title: "Lista", subtitle: "2 kanbans · 1 área" });
+  assert.deepEqual(peekFor({ layout: { ...layout, kanbans: [layout.kanbans[0]], areas: [] }, selected: null }), { title: "Lista", subtitle: "1 kanban · 0 áreas" });
+});

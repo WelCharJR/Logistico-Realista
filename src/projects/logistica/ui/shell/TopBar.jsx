@@ -5,6 +5,8 @@ import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
 import { useDismiss } from "../common/useDismiss.js";
+import ModeSwitch from "../mobile/ModeSwitch.jsx";
+import MoreMenu from "../mobile/MoreMenu.jsx";
 
 const DAY = {
   day: { icon: Sun, label: "Dia" },
@@ -59,6 +61,7 @@ export default function TopBar({
   favs = [],
   onToggleFav = () => {},
   cloud = null, // { status, readOnly, account }: nuvem (estado, só ver, botão Entrar/Sair)
+  phone = false, // celular: Ver | Editar à vista e o resto das ações no ⋯
 }) {
   const site = mode === "site";
   const [kpiOpen, setKpiOpen] = useState(false);
@@ -73,6 +76,14 @@ export default function TopBar({
     { icon: DayIcon, label: (DAY[dayMode] || DAY.day).label, hint: "clique para trocar", on: dayMode !== "day", run: onCycleDayMode },
     { icon: Eye, label: "Modo visualização", hint: "sem edição", on: viewOnly, run: onToggleViewOnly },
     ...(viewOnly ? [] : [{ icon: Ruler, label: "Tamanho do hangar", on: hallOpen, run: () => (setViewOpen(false), onOpenHall()) }]),
+  ];
+  // celular: grade, estrutura e dia/noite do menu de visualização + as ações da barra
+  const phoneItems = [
+    ...viewItems.slice(0, 3),
+    { icon: Package, label: "Materiais", run: onOpenInventory },
+    { icon: Navigation, label: "Rota", on: navOpen, run: onOpenNav },
+    { icon: CircleHelp, label: "Ajuda", on: helpOpen, run: onToggleHelp },
+    ...(viewOnly ? [] : [{ icon: Plus, label: "Kanban", run: onAddKanban }, ...(onAddCabinet ? [{ icon: Wrench, label: "Gaveteiro", run: onAddCabinet }] : [])]),
   ];
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -116,7 +127,7 @@ export default function TopBar({
       )}
 
       {/* indicadores: um selo com a pior situação; clique abre os cards */}
-      {!site && (
+      {!site && !phone && (
         <div className="log-pop-anchor" ref={kpiRef}>
           <button className={"log-badge tone-" + badge.tone + (kpiOpen ? " on" : "")} onClick={() => setKpiOpen((o) => !o)} aria-expanded={kpiOpen} title="Indicadores do hangar">
             <BadgeIcon size={15} /> <span>{badge.label}</span>
@@ -141,6 +152,12 @@ export default function TopBar({
         <div className="log-actions">
           <FactoryMenu onRestoreDefault={cloud?.readOnly ? null : onRestoreDefault} onExportBackup={onExportBackup} />
           {!cloud?.readOnly && <SiteAddMenus onAddBuilding={onAddBuilding} onAddSurface={onAddSurface} onStartRoad={onStartRoad} />}
+          {cloud?.account}
+        </div>
+      ) : phone ? (
+        <div className="log-actions">
+          {!cloud?.readOnly && <ModeSwitch viewOnly={viewOnly} onChange={onToggleViewOnly} />}
+          <MoreMenu items={phoneItems} />
           {cloud?.account}
         </div>
       ) : (
