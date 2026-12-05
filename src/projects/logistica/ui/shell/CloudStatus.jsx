@@ -1,18 +1,15 @@
-import { Cloud, CloudOff, RefreshCw } from "lucide-react";
+import { syncLabel } from "../../domain/cloud/syncLabel.js";
 
-const TEXT = {
-  synced: { icon: Cloud, label: "Salvo na nuvem" },
-  saving: { icon: RefreshCw, label: "Salvando…" },
-  offline: { icon: CloudOff, label: "Sem conexão — salvo neste computador" },
-};
-
-// Estado da nuvem na barra de cima (no lugar do "Salvo · hora" do navegador).
-export default function CloudStatus({ status }) {
-  const t = TEXT[status] || TEXT.saving;
-  const Icon = t.icon;
+// Estado da nuvem na barra de cima do PC, sempre visível (no lugar do "Salvo · hora" do navegador):
+// ponto colorido + "Online" / "Offline · N guardadas" / "Enviando…" / "Conflito: backup baixado".
+// sync: { status, pending, conflict } (useCloudFactory).
+export default function CloudStatus({ sync }) {
+  const label = syncLabel(sync ?? {});
+  if (!label) return null;
   return (
-    <div className={"log-site log-cloud-status is-" + (status || "saving")} title={t.label} role="status">
-      <Icon size={14} aria-hidden="true" /> <small>{t.label}</small>
+    <div className={"log-site log-cloud-status is-" + label.tone} title={label.text} role="status">
+      <span className={"log-sync-dot is-" + label.tone} aria-hidden="true" />
+      <small>{label.bar}</small>
     </div>
   );
 }

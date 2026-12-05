@@ -136,11 +136,10 @@
 
 .log-m-chip-list .log-m-chip-theme { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; color: var(--muted); }
 
-/* estado da sincronização: ponto no chip do hangar + linha no topo da lista */
-.log-m-sync-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
-.log-m-sync-dot.is-busy { background: var(--blue); animation: log-m-sync-pulse 1.2s ease-in-out infinite; }
-.log-m-sync-dot.is-warn { background: var(--yellow); }
-.log-m-sync-dot.is-alert { background: var(--red); }
-@keyframes log-m-sync-pulse { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .log-m-sync-dot.is-busy { animation: none; } }
+/* estado da sincronização: palavra sempre visível no chip (nunca encolhe; o nome do hangar sim) + linha no topo da lista */
+.log-m-chip { max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+.log-m-chip-sync { flex: none; display: inline-flex; align-items: center; gap: 6px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
+.log-m-chip-sync.is-warn { color: var(--yellow); }
+.log-m-chip-sync.is-alert { color: var(--red); }
+.log-m-chip-name { min-width: 0; }
 .log-m-sync { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }

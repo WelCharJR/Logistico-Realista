@@ -12,7 +12,7 @@ export default function HangarChip({ hangars, activeId, onPick, theme = null, sy
   const ref = useDismiss(open, () => setOpen(false));
   const here = hangars.find((h) => h.id === activeId);
   const label = syncLabel(sync ?? {});
-  const dot = label && <span className={"log-m-sync-dot is-" + label.tone} aria-hidden="true" />;
+  const dot = label && <span className={"log-sync-dot is-" + label.tone} aria-hidden="true" />;
   return (
     <div className="log-m-chip-anchor" ref={ref}>
       {open && (
@@ -39,7 +39,12 @@ export default function HangarChip({ hangars, activeId, onPick, theme = null, sy
         </div>
       )}
       <button className="log-m-chip" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={label ? `Trocar de hangar · ${label.text}` : "Trocar de hangar"}>
-        {dot}
+        {label && (
+          <span className={"log-m-chip-sync is-" + label.tone}>
+            {dot}
+            {label.short}
+          </span>
+        )}
         <span className="log-code">{here?.id}</span>
         <span className="log-m-chip-name">{here?.name || "Sem nome"}</span>
         <ChevronDown size={14} />

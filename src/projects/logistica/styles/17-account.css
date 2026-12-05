@@ -6,8 +6,14 @@
 .log-account-pop .log-account-warn { color: var(--red); }
 .log-account-pop .log-account-ok { color: var(--green); }
 .log-account-btn span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.log-cloud-status { display: inline-flex; align-items: center; gap: 6px; }
-.log-cloud-status.is-offline { color: var(--yellow); }
-.log-cloud-status.is-saving svg { animation: log-spin 1.2s linear infinite; }
-@keyframes log-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .log-cloud-status.is-saving svg { animation: none; } }
+.log-cloud-status { display: inline-flex; align-items: center; gap: 7px; }
+.log-cloud-status small { white-space: nowrap; font-weight: 600; }
+.log-cloud-status.is-warn small { color: var(--yellow); }
+.log-cloud-status.is-alert small { color: var(--red); }
+/* ponto do estado da nuvem (barra do PC e chip do celular) */
+.log-sync-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.log-sync-dot.is-busy { background: var(--blue); animation: log-sync-pulse 1.2s ease-in-out infinite; }
+.log-sync-dot.is-warn { background: var(--yellow); }
+.log-sync-dot.is-alert { background: var(--red); }
+@keyframes log-sync-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .log-sync-dot.is-busy { animation: none; } }

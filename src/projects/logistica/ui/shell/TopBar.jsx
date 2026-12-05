@@ -136,7 +136,7 @@ export default function TopBar({
       </p>
 
       {cloud?.status ? (
-        <CloudStatus status={cloud.status} />
+        <CloudStatus sync={cloud.sync} />
       ) : (
         <div className="log-site" title="Salvo neste navegador">
           <small>Salvo · {time}</small>
