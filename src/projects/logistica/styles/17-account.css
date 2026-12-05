@@ -1,0 +1,8 @@
+/* Conta (entrar/sair) e estado da nuvem na barra de cima. */
+.log-account-pop { right: 0; width: 300px; display: grid; gap: 10px; padding: 14px; }
+.log-account-pop form { display: grid; gap: 10px; }
+.log-account-pop p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.log-account-pop input { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; font: inherit; font-size: 13px; }
+.log-account-pop .log-account-warn { color: var(--red); }
+.log-account-pop .log-account-ok { color: var(--green, #1f8a4c); }
+.log-account-btn span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
