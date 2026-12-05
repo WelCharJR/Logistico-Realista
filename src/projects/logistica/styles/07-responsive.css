@@ -33,14 +33,14 @@
   .log-stage { position: relative; inset: auto; height: clamp(380px, 60svh, 560px); flex: none; }
   .log-kpis { position: static; order: 2; display: grid; grid-template-columns: repeat(5, minmax(140px, 1fr)); gap: 8px; padding: 10px var(--gap) 0; overflow-x: auto; pointer-events: auto; }
   .log-kpis .log-kpi:nth-child(n) { display: flex; }
-  .log-kpi { box-shadow: 0 1px 3px rgba(24, 39, 75, 0.08); }
+  .log-kpi { box-shadow: var(--shadow); }
   .log-tools { top: var(--gap); }
   .log-rail button { width: 44px; height: 44px; }
   .log-rail button span { display: none; }
   .log-view-rail { top: var(--gap); right: var(--gap); }
   .log-draw-card { top: var(--gap); left: calc(var(--gap) + 66px); right: calc(var(--gap) + 66px); width: auto; }
   .log-cards { order: 3; display: grid; gap: 10px; padding: 10px calc(var(--gap) + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(var(--gap) + env(safe-area-inset-left, 0px)); }
-  .log-card { position: static; width: auto !important; max-height: none !important; height: auto; box-shadow: 0 1px 3px rgba(24, 39, 75, 0.08); }
+  .log-card { position: static; width: auto !important; max-height: none !important; height: auto; box-shadow: var(--shadow); }
   .log-list-card { height: auto; max-height: 360px !important; }
   .log-track-card { flex-direction: column; }
   .log-track-item { width: auto; }

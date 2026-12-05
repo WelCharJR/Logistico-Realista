@@ -11,6 +11,7 @@
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   --display-track: -0.025em;
   --bin: #2f55e4; /* caixas do kanban: sempre azuis (padrão da empresa) */
+  --on-bin: #ffffff; /* texto sobre a caixa azul */
 }
 :root,
 :root[data-theme="light"] {

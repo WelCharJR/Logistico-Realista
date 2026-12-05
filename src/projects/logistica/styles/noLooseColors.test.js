@@ -4,11 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 // Cor solta (hex, rgb/rgba com número) só em 00-tokens.css: o resto usa os tokens, senão o tema
 // escuro fica com pedaços claros. PENDING: arquivos ainda não migrados (esvazia até zerar).
-const PENDING = [
-  "03-cards.css", "04-nav-card.css", "05-drawer.css", "06-kanban-modal.css", "07-responsive.css", "08-hold-timelapse.css",
-  "14-inventory-groups.css", "16-cabinet.css",
-  "19-mobile-app.css",
-];
+const PENDING = [];
 const LOOSE = /#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/g;
 const dir = new URL("./", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".css") && f !== "00-tokens.css");
