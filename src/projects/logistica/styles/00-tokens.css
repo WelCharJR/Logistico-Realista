@@ -1,28 +1,75 @@
 /* =========================================================================
-   Hangar Digital · tema claro
-   A cena 3D ocupa a tela inteira; a interface flutua por cima em cards.
+   Hangar Digital · estilo C (minimalista premium), tema claro e escuro
+   Todas as cores do app moram aqui, em tokens com nome; os outros arquivos só usam var(--…).
+   O tema vem de <html data-theme="light|dark"> (index.html aplica antes da primeira pintura).
    ========================================================================= */
-.log-app {
+:root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --bg: #e4ebf5;
-  --card: rgba(255, 255, 255, 0.94);
-  --line: #e4e9f2;
-  --line-strong: #d3dbe8;
-  --ink: #1d2433;
-  --muted: #6b7487;
-  --faint: #98a2b5;
-  --blue: #2f55e4;
-  --blue-2: #3a63ef;
-  --blue-soft: #eaf0ff;
-  --green: #1f9d5c;
-  --green-soft: #e3f6ec;
-  --yellow: #f2b51d;
-  --red: #d64545;
-  --radius: 16px;
-  --shadow: 0 1px 2px rgba(24, 39, 75, 0.06), 0 10px 30px rgba(24, 39, 75, 0.1);
+  --radius: 12px;
   --gap: 14px;
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  --display-track: -0.025em;
+  --bin: #2f55e4; /* caixas do kanban: sempre azuis (padrão da empresa) */
+}
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --card: rgba(255, 255, 255, 0.92);
+  --panel-solid: #ffffff;
+  --field: #f6f6f7;
+  --hover: #f4f4f5;
+  --line: #ececee;
+  --line-strong: #d4d4d8;
+  --ink: #111113;
+  --muted: #6b6b74;
+  --faint: #a1a1aa;
+  --blue: #2f55e4;
+  --blue-2: #3a63ef;
+  --blue-soft: #edf1fe;
+  --on-accent: #ffffff;
+  --green: #18794e;
+  --green-soft: #e9f6ef;
+  --yellow: #b45309;
+  --warn-soft: #fdf3e4;
+  --red: #cd2b31;
+  --red-soft: #fdeeee;
+  --code-bg: #f2f2f4;
+  --code-ink: #3f3f46;
+  --overlay: rgba(10, 10, 11, 0.32);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.06), 0 24px 60px rgba(0, 0, 0, 0.16);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --card: rgba(20, 20, 22, 0.88);
+  --panel-solid: #141416;
+  --field: #19191c;
+  --hover: #1d1d21;
+  --line: #26262a;
+  --line-strong: #3a3a40;
+  --ink: #ededee;
+  --muted: #8b8b93;
+  --faint: #5f5f67;
+  --blue: #6d8bff;
+  --blue-2: #8aa2ff;
+  --blue-soft: rgba(109, 139, 255, 0.14);
+  --on-accent: #0a0a0b;
+  --green: #3dd68c;
+  --green-soft: rgba(61, 214, 140, 0.12);
+  --yellow: #f5a524;
+  --warn-soft: rgba(245, 165, 36, 0.13);
+  --red: #ff6369;
+  --red-soft: rgba(255, 99, 105, 0.13);
+  --code-bg: #1f1f23;
+  --code-ink: #c7c7cc;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 16px 40px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 28px 70px rgba(0, 0, 0, 0.65);
+}
+.log-app {
   position: relative;
   height: 100svh;
   height: 100dvh; /* acompanha a barra do navegador que aparece e some */
@@ -41,24 +88,24 @@
 .log-empty { margin: 0; padding: 12px 4px; color: var(--muted); font-size: 12px; }
 
 /* ---------- botões ---------- */
-.log-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; font-weight: 500; font-size: 13px; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out); }
+.log-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; font-weight: 500; font-size: 13px; letter-spacing: -0.01em; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out); }
 .log-btn:active:not(:disabled), .log-icon-btn:active { transform: scale(0.97); }
-.log-btn.primary { background: var(--blue); color: #fff; }
-.log-btn.primary:active:not(:disabled) { background: #2649cc; }
-@media (hover: hover) and (pointer: fine) { .log-btn.primary:hover:not(:disabled) { background: #2649cc; } }
-.log-btn.ghost { background: #fff; border-color: var(--line-strong); color: var(--ink); }
+.log-btn.primary { background: var(--blue); color: var(--on-accent); }
+.log-btn.primary:active:not(:disabled) { background: var(--blue-2); }
+@media (hover: hover) and (pointer: fine) { .log-btn.primary:hover:not(:disabled) { background: var(--blue-2); } }
+.log-btn.ghost { background: var(--field); border-color: var(--line); color: var(--ink); }
 .log-btn.ghost:active { border-color: var(--blue); color: var(--blue); }
 @media (hover: hover) and (pointer: fine) { .log-btn.ghost:hover { border-color: var(--blue); color: var(--blue); } }
-.log-btn.danger { background: #fff1f1; color: var(--red); border-color: #f6d0d0; }
-.log-btn.danger:active { background: #ffe4e4; }
-@media (hover: hover) and (pointer: fine) { .log-btn.danger:hover { background: #ffe4e4; } }
+.log-btn.danger { background: var(--red-soft); color: var(--red); border-color: transparent; }
+.log-btn.danger:active { background: color-mix(in srgb, var(--red) 20%, transparent); }
+@media (hover: hover) and (pointer: fine) { .log-btn.danger:hover { background: color-mix(in srgb, var(--red) 20%, transparent); } }
 .log-btn.wide { width: 100%; }
-.log-icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; color: var(--faint); transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-out); }
-.log-icon-btn.on { color: var(--blue); background: var(--blue-soft); border-color: #cdd9ff; }
-.log-icon-btn.on.view { color: #fff; background: var(--green); border-color: var(--green); }
+.log-icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--muted); transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-out); }
+.log-icon-btn.on { color: var(--blue); background: var(--blue-soft); border-color: color-mix(in srgb, var(--blue) 35%, transparent); }
+.log-icon-btn.on.view { color: var(--on-accent); background: var(--green); border-color: var(--green); }
 .log-icon-btn:active { border-color: var(--blue); }
 @media (hover: hover) and (pointer: fine) { .log-icon-btn:hover { border-color: var(--blue); } }
-.log-close { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
+.log-close { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--muted); }
 .log-close:active { color: var(--ink); border-color: var(--line-strong); }
 @media (hover: hover) and (pointer: fine) { .log-close:hover { color: var(--ink); border-color: var(--line-strong); } }
 
