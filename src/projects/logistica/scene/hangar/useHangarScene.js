@@ -10,6 +10,7 @@ import { createCameraRig } from "./cameraRig.js";
 import { createPicking } from "./picking.js";
 import { attachPointerInput } from "./pointerInput.js";
 import { applyViewInset } from "../core/viewInset.js";
+import { createTapMovePreview } from "./tapMovePreview.js";
 import { createSearchFocus } from "./searchFocus.js";
 import { createCabinetLayer } from "./cabinetLayer.js";
 import { createDrawerControl } from "./drawerControl.js";
@@ -168,14 +169,14 @@ export function useHangarScene({
     }
     sceneApiRef.current = {
       drawer,
-      syncCabinets: (list) => cabinets.sync(list, { skip: controls.dragKind === "cabinet" ? controls.dragging : null }),
+      syncCabinets: (list) => cabinets.sync(list, { skip: controls.dragKind === "cabinet" ? controls.dragging : state.tapMoving }),
       showSupply: drawn.showSupply,
       syncDrawn,
       // mover/girar kanban: só reposiciona a estante (a que está sendo arrastada fica com o mouse)
       placeKanbans: (kanbans) =>
         kanbans.forEach((k) => {
           const m = kanbanMeshes.get(k.id);
-          if (!m || controls.dragging === k.id) return;
+          if (!m || controls.dragging === k.id || state.tapMoving === k.id) return;
           m.rotation.y = THREE.MathUtils.degToRad(k.rotation || 0);
           if (lifts.get(k.id)?.slide) return; // voltando deslizando: a animação termina no lugar salvo
           m.position.set(k.x, m.position.y, k.z); // a altura é da animação de pegar/soltar
@@ -184,6 +185,8 @@ export function useHangarScene({
     const picking = createPicking(stage, deps);
     const { hoverFx } = picking;
     const detach = attachPointerInput(stage, { rig, picking, drawer }, deps);
+    if (refs.movePreviewRef) refs.movePreviewRef.current = createTapMovePreview(stage);
+    if (refs.cameraAngleRef) refs.cameraAngleRef.current = () => controls.angle;
     const search = createSearchFocus(stage, { rig, picking }, deps);
     const draw = createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, deps);
     if (stage.perf) Object.assign(stage.perf, { mountMs: performance.now() - mountStart, mountEnd: performance.now(), rendererMs: stage.rendererMs });
@@ -257,6 +260,7 @@ export function useHangarScene({
       draw.dispose();
       window.removeEventListener("resize", resize);
       if (refs.insetFnRef) refs.insetFnRef.current = () => {};
+      if (refs.movePreviewRef) refs.movePreviewRef.current = null;
       picking.preview.clear();
       clearPreviewRef.current = () => {};
       sceneApiRef.current = null;
