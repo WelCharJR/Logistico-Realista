@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { canConfirm, cancelMove, commitMove, nudgeMove, placeAt, revalidateMove, rotateMove, startMove } from "../domain/hangar/tapMove.js";
+import { canConfirm, cancelMove, commitMove, createdCancel, dragTo, revalidateMove, rotateMove, startMove } from "../domain/hangar/tapMove.js";
 
-// Mover por toque (celular, modo Editar): liga a lógica pura (domain/hangar/tapMove) à cena.
-// A cena manda o toque no chão por tapMoveRef e mostra a prévia por movePreviewRef; só o
-// "Pronto" grava no layout (um passo do desfazer, pelo setLayout guardado da nuvem).
-// enabled: celular + Editar + tela ativa; se deixar de valer no meio, cancela.
-export function useTapMove({ layout, setLayout, setNotice, enabled }) {
+// Mover estilo Sims (celular, modo Editar): o móvel sobe, você arrasta com o dedo, gira e confirma.
+// Liga a lógica pura (domain/hangar/tapMove) à cena: a prévia vai por previewRef; só o ✓ grava
+// (um passo do desfazer, pelo setLayout guardado da nuvem). Móvel recém-criado pelo "+": ✕ apaga.
+// tapMoveRef.current.resync(): a cena foi refeita no meio (kanban novo) e mostra a prévia de novo.
+// enabled: Editar + tela ativa; se deixar de valer no meio, cancela.
+export function useTapMove({ layout, setLayout, setNotice, enabled, previewRef, tapMoveRef }) {
   const [state, setState] = useState(null);
-  const tapMoveRef = useRef({ active: false });
-  const movePreviewRef = useRef(null);
-  const cameraAngleRef = useRef(() => 0.63);
+  const [pending, setPending] = useState(null); // { id, isNew }: espera o móvel aparecer no layout
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
   const stateRef = useRef(state);
@@ -18,26 +17,29 @@ export function useTapMove({ layout, setLayout, setNotice, enabled }) {
   const update = (next) => {
     stateRef.current = next;
     setState(next);
-    if (next?.pose) movePreviewRef.current?.show(next);
+    if (next) previewRef.current?.show({ ...next, pose: next.pose || { ...next.origin } });
   };
   const finish = (restore) => {
-    movePreviewRef.current?.clear(restore);
-    tapMoveRef.current = { active: false };
+    previewRef.current?.clear(restore);
     stateRef.current = null;
     setState(null);
   };
-  const start = (id) => {
-    const s = startMove(layoutRef.current, id);
-    if (!s) return;
-    tapMoveRef.current = {
-      active: true,
-      onFloor: (point) => stateRef.current && update(placeAt(stateRef.current, point, layoutRef.current)),
-      resync: () => stateRef.current && update(stateRef.current), // cena refeita no meio: mostra a prévia de novo
-    };
-    update(s);
+  if (tapMoveRef) tapMoveRef.current = { resync: () => stateRef.current && update(stateRef.current) };
+  const start = (id, opts = {}) => {
+    const s = startMove(layoutRef.current, id, opts);
+    if (s) update(s);
+    else setPending({ id, ...opts }); // acabou de ser criado: o layout ainda não tem
   };
+  useEffect(() => {
+    if (!pending) return;
+    const s = startMove(layout, pending.id, pending);
+    if (!s) return;
+    setPending(null);
+    update(s);
+  }, [layout, pending]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const drag = (point) => stateRef.current && update(dragTo(stateRef.current, point, layoutRef.current));
   const rotate = () => stateRef.current && update(rotateMove(stateRef.current, layoutRef.current));
-  const nudge = (dir) => stateRef.current && update(nudgeMove(stateRef.current, dir, cameraAngleRef.current(), layoutRef.current));
   const removed = () => {
     finish(null);
     setNotice("Outro editor removeu este móvel.");
@@ -54,21 +56,23 @@ export function useTapMove({ layout, setLayout, setNotice, enabled }) {
     });
     setNotice("Posição salva.");
   };
-  const cancel = () => stateRef.current && finish(cancelMove(stateRef.current, layoutRef.current));
+  const cancel = () => {
+    const s = stateRef.current;
+    if (!s) return;
+    finish(cancelMove(s, layoutRef.current));
+    if (s.isNew) setLayout((l) => createdCancel(l, s));
+  };
 
-  // o layout mudou no meio (outro editor, kanban novo, hangar redimensionado): recalcula o
-  // vermelho/verde; se o móvel sumiu, encerra avisando
+  // o layout mudou no meio (outro editor, kanban novo): recalcula; se o móvel sumiu, encerra
   useEffect(() => {
     if (!stateRef.current) return;
     const fresh = revalidateMove(stateRef.current, layout);
     if (!fresh) removed();
     else if (fresh !== stateRef.current) update(fresh);
   }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // trocou para Ver, saiu do hangar ou a tela virou PC no meio: cancela sem deixar fantasma
   useEffect(() => {
     if (!enabled && stateRef.current) cancel();
   }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { state, start, rotate, nudge, confirm, cancel, refs: { tapMoveRef, movePreviewRef, cameraAngleRef } };
+  return { state, start, drag, rotate, confirm, cancel };
 }

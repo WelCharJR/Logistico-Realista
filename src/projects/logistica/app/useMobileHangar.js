@@ -40,6 +40,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
     insetFnRef: useRef(() => {}),
     insetRef: useRef(0),
     movePreviewRef: useRef(null),
+    tapMoveRef: useRef({}),
     cameraAngleRef: useRef(() => 0.63),
   };
   const prefs = useScreenPrefs();

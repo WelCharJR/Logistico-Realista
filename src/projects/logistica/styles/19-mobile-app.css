@@ -75,3 +75,21 @@
 .log-mobile .log-sheet-body { flex: 1; min-height: 0; display: grid; align-content: start; gap: 10px; padding-bottom: 12px; overflow-y: auto; overscroll-behavior: contain; }
 .log-mobile .log-sheet .log-card { position: static !important; inset: auto !important; width: auto !important; max-height: none !important; height: auto; transform: none; box-shadow: none; border: 1px solid var(--line); }
 .log-mobile .log-sheet input, .log-mobile .log-sheet select, .log-mobile .log-sheet textarea { font-size: 16px; }
+
+/* mover (estilo Sims): controles presos ao móvel */
+.log-mobile .log-m-move { position: absolute; z-index: 16; top: 0; left: 0; display: grid; justify-items: center; gap: 6px; visibility: hidden; }
+.log-mobile .log-m-move p { margin: 0; padding: 4px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.95); font-size: 13px; font-weight: 600; }
+.log-mobile .log-m-move p.bad { color: var(--red); }
+.log-mobile .log-m-move > div { display: flex; gap: 8px; }
+.log-mobile .log-m-move button { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(24, 39, 75, 0.22); transition: transform 120ms var(--ease-out); }
+.log-mobile .log-m-move button:active { transform: scale(0.94); }
+.log-mobile .log-m-move button.ok { background: var(--green); color: #fff; }
+.log-mobile .log-m-move button:disabled { background: #e5e9f0; color: var(--faint); }
+
+/* "+" criar */
+.log-mobile .log-m-add { position: absolute; z-index: 21; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.log-mobile .log-m-add-btn { display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--blue); color: #fff; box-shadow: 0 8px 22px rgba(47, 85, 228, 0.4); transition: transform 120ms var(--ease-out); }
+.log-mobile .log-m-add-btn:active { transform: scale(0.94); }
+.log-mobile .log-m-add-menu { position: absolute; right: 0; bottom: 66px; display: grid; gap: 4px; min-width: 190px; padding: 6px; border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgba(24, 39, 75, 0.22); }
+.log-mobile .log-m-add-menu button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; font-weight: 600; text-align: left; }
+.log-mobile .log-m-add-menu button:active { background: #eaf0ff; }

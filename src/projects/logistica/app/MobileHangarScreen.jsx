@@ -7,6 +7,10 @@ import ActionBubbles from "../ui/mobile/ActionBubbles.jsx";
 import MobileContent from "./MobileContent.jsx";
 import { useMobileSelection } from "./useMobileSelection.js";
 import MobileRoute, { useMobileRoute } from "./MobileRoute.jsx";
+import MoveControls from "../ui/mobile/MoveControls.jsx";
+import AddButton from "../ui/mobile/AddButton.jsx";
+import { useTapMove } from "./useTapMove.js";
+import { addCabinetAt, addKanbanAt } from "../domain/hangar/items.js";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
 // Visitante (sem permissão de editor) que toca em Editar vê o login, não o modo de edição.
@@ -27,7 +31,27 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
     sel.setContent(null);
     route.go(id, kind);
   };
-  const sel = useMobileSelection(h, { onGo: goTo, onMove: () => {} });
+  const move = useTapMove({ layout: h.layout, setLayout: h.setLayout, setNotice, enabled: !h.viewOnly, previewRef: h.refs.movePreviewRef, tapMoveRef: h.refs.tapMoveRef });
+  const startMove = (id, opts) => {
+    sel.setContent(null);
+    move.start(id, opts);
+  };
+  const sel = useMobileSelection(h, { onGo: goTo, onMove: startMove });
+  // "+": kanban/gaveteiro nascem no centro da tela e já entram no mover (✕ desiste e ele some)
+  const add = (kind) => {
+    const t = h.refs.rigRef.current?.controls.target || { x: 0, z: 0 };
+    const at = { x: Math.round(t.x * 2) / 2, z: Math.round(t.z * 2) / 2 };
+    if (kind === "kanban" || kind === "cabinet") {
+      const r = kind === "kanban" ? addKanbanAt(h.layout, at) : addCabinetAt(h.layout, at);
+      const key = kind === "kanban" ? "kanbans" : "cabinets";
+      const item = r.layout[key].find((o) => o.id === r.id);
+      h.setLayout((l) => ({ ...l, [key]: [...(l[key] || []), item] }));
+      h.setSelected(r.id);
+      return startMove(r.id, { isNew: true });
+    }
+    drawRef.current?.(kind);
+  };
+  const drawRef = useRef(null); // Task 8: desenhar área/caminho
   // chegou: fecha a rota e abre o conteúdo do destino
   arrivedRef.current = () => {
     const id = h.nav.destination?.id;
@@ -37,7 +61,9 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
     if (h.layout.kanbans.some((k) => k.id === id)) sel.setContent({ type: "kanban", id });
   };
   // a cena manda o toque para cá (touchInput lê touchRef a cada toque)
-  h.refs.touchRef.current = { mode: "camera", onTap: sel.onTap };
+  h.refs.touchRef.current = move.state
+    ? { mode: "move", movingId: move.state.id, onDragItem: move.drag, onDragEnd: () => {}, onTap: (hit) => hit?.floor && move.drag(hit.floor) }
+    : { mode: "camera", onTap: sel.onTap };
   // "Desfazer" depois de apagar: some em 5 s
   useEffect(() => {
     if (!sel.undo) return;
@@ -59,7 +85,9 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
           </button>
         </div>
       )}
-      {h.selected && sel.bubbles.length > 0 && !route.active && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
+      {move.state && <MoveControls screenOfRef={h.refs.screenOfRef} state={move.state} onRotate={move.rotate} onConfirm={move.confirm} onCancel={move.cancel} />}
+      {!h.viewOnly && !move.state && !route.active && !sel.content && <AddButton onAdd={add} />}
+      {h.selected && sel.bubbles.length > 0 && !route.active && !move.state && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} actions={sel.bubbles} onAction={sel.onAction} />}
       {route.active && !sel.content && <MobileRoute nav={h.nav} route={route} layout={h.layout} setInset={setInset} />}
       {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={(id) => goTo(id, "area")} />}
       {sel.undo && (
