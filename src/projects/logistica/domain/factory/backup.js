@@ -1,6 +1,7 @@
 import { sanitizeFactory } from "./factory.js";
 import { typeOf } from "./buildingTypes.js";
 import { validCabinet } from "../tools/cabinet.js";
+import { validPescador } from "../pescador/pescador.js";
 
 export const makeBackup = (factory, now) => ({ format: "logistica-fabrica", version: 2, exportedAt: now.toISOString(), factory });
 
@@ -13,8 +14,9 @@ export function readBackup(parsed) {
   if (!raw || !Array.isArray(raw.buildings)) return null;
   // Valida os kanbans crus antes de sanitizar: a normalização completaria caixas faltantes e esconderia o defeito.
   const cabinetsOk = (c) => c?.cabinets == null || (Array.isArray(c.cabinets) && c.cabinets.every(validCabinet));
+  const pescadoresOk = (c) => c?.pescadores == null || (Array.isArray(c.pescadores) && c.pescadores.every(validPescador));
   const ok = raw.buildings.every(
-    (b) => typeOf(b?.type) !== "hangar" || (Array.isArray(b?.content?.kanbans) && b.content.kanbans.every(validKanban) && cabinetsOk(b.content)),
+    (b) => typeOf(b?.type) !== "hangar" || (Array.isArray(b?.content?.kanbans) && b.content.kanbans.every(validKanban) && cabinetsOk(b.content) && pescadoresOk(b.content)),
   );
   if (!ok) return null;
   return sanitizeFactory(raw)?.factory ?? null;

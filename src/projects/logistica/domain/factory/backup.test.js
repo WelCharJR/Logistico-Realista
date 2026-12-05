@@ -43,3 +43,16 @@ test("backup leva group e tipos novos", () => {
   assert.deepEqual([r.buildings[1].type, r.buildings[1].group], ["cobertura", "Ala"]);
   assert.equal(r.site.surfaces[0].kind, "bus_stop");
 });
+test("pescadores: backup antigo sem eles abre; malformado é recusado; válido vai e volta", async () => {
+  const { emptyPescador } = await import("../pescador/pescador.js");
+  const old = makeBackup(migrateV1(initialLayout), new Date());
+  delete old.factory.buildings[0].content.pescadores;
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(old))).buildings[0].content.pescadores, []);
+  const p = emptyPescador("PE-01", "Linha 3", 4, 4);
+  p.boxes[2].cells[1] = { id: "A2", name: "Arruela", code: "AN960" };
+  const good = makeBackup(makeFactory([makeHangar({ ...initialLayout, pescadores: [p] })]), new Date());
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(good))).buildings[0].content.pescadores, [p]);
+  const bad = JSON.parse(JSON.stringify(good));
+  bad.factory.buildings[0].content.pescadores[0].boxes = [];
+  assert.equal(readBackup(bad), null);
+});

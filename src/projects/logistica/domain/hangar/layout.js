@@ -2,6 +2,7 @@ import { ROWS, COLS } from "../constants.js";
 import { HALL_DEFAULT, hallBounds, sanitizeHall } from "./hallSize.js";
 import { demoAreas } from "../demo/demoAreas.js";
 import { normalizeCabinet } from "../tools/cabinet.js";
+import { normalizePescador } from "../pescador/pescador.js";
 
 export const emptySlots = () =>
   ROWS.flatMap((row) =>
@@ -99,6 +100,7 @@ export function normalizeLayout(saved) {
     areas: saved.areas || [],
     paths: saved.paths || [],
     cabinets: (saved.cabinets || []).map(normalizeCabinet),
+    pescadores: (saved.pescadores || []).map(normalizePescador),
     hall: sanitizeHall(saved.hall),
   };
 }
