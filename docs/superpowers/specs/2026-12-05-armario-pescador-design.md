@@ -111,3 +111,19 @@ O que as pessoas querem saber no app: **onde a caixa está** e **o que tem dentr
 - O limite de caixas por armário (mínimo 1, sugestão de máximo 20).
 - O ícone e a cor do móvel na lista e no "+".
 - A ordem das tarefas.
+
+## Ajuste do visual (Wel, 2026-12-05, com fotos)
+
+O 3D da primeira versão não correspondia ao real. O que vale agora (dados, cartão, busca e estações não mudam):
+
+- **Armário:** móvel baixo **branco**, mais largo que alto, com **duas portas** de puxador e **rodízios**. As caixas ficam dentro, atrás das portas. Código em cima.
+- **Caixa pescador:** **bandeja rasa e larga** de base escura, com as caixinhas em **duas fileiras** (A na frente, B atrás), uma de cada lado de uma **espinha central**. **Cada caixinha tem a própria tampa transparente**, com dobradiça na espinha; o nome (ou o código) fica na tampa.
+- **Abrir uma caixa:** as **portas abrem**, a caixa desliza para fora deitada, e as caixinhas e tampas aparecem. A caixinha destacada (pela busca ou pelo toque) **abre a própria tampa**. Fechar: a caixa volta e as portas fecham.
+- **Clique:**
+  - com as portas fechadas, clicar no armário só o seleciona;
+  - as caixas se abrem pelo cartão ("Ver caixas" no celular);
+  - com as portas abertas, clicar noutra caixa a abre.
+- **Medidas (decisão do Claude):**
+  - armário com 0,90 m de largura e 0,45 m de profundidade;
+  - caixa de 6 cm de altura;
+  - a altura do armário acompanha o número de caixas (10 caixas ≈ 0,83 m).
