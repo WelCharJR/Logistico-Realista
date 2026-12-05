@@ -48,9 +48,10 @@ function addCells(box, data) {
     added.push(pivot, plate);
     lids.set(cell.id, pivot);
     if (!filled) return;
-    const text = (cell.name || cell.code).slice(0, 18);
+    const text = (cell.name || cell.code).slice(0, 14);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, { width: 256, height: 64, font: "700 30px Inter, system-ui, sans-serif" }), depthTest: false }));
-    sprite.scale.set(Math.min(0.15, cw * 0.95), 0.036, 1);
+    const lw = Math.min(0.15, cw * 1.05);
+    sprite.scale.set(lw, lw / 4, 1); // proporção da imagem do texto (256 × 64)
     sprite.position.set(x, h / 2 + 0.024, z); // em cima da caixinha (fica no lugar com a tampa aberta)
     sprite.renderOrder = 10;
     sprite.raycast = () => {}; // o nome não pega clique (vai para a caixinha embaixo)
@@ -181,7 +182,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     current = { box, ...addCells(box, data), dataKey: JSON.stringify(data), mark: null };
     pose(box, 1);
     doors(open.pescadorId, 1); // trocar de caixa no mesmo armário: as portas já estão abertas
-    const point = group.localToWorld(new THREE.Vector3(0, box.position.y, box.userData.closedZ + BOX_OPEN.slide));
+    const point = group.localToWorld(new THREE.Vector3(box.position.x, box.position.y, box.userData.closedZ + BOX_OPEN.slide));
     const v = drawerFocus(p, point, stage.host.clientWidth > 900 ? 0.45 : 0);
     focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
   }

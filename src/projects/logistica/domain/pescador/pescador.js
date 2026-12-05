@@ -8,7 +8,8 @@ export const PESCADOR = {
   d: 0.45,
   feet: 0.08, // rodízios
   floor: 0.018, // fundo do armário (a pilha começa em cima dele)
-  boxH: 0.06,
+  boxH: 0.09,
+  perLevel: 2, // duas caixas lado a lado em cada prateleira (1 e 2 embaixo, esquerda e direita)
   gap: 0.012,
   top: 0.025,
   minBoxes: 1,
@@ -24,7 +25,8 @@ const pad = (n) => String(n).padStart(2, "0");
 const text = (v) => (typeof v === "string" ? v.trim() : "");
 const clampSide = (n) => Math.min(PESCADOR.maxPerSide, Math.max(PESCADOR.minPerSide, Math.round(Number(n)) || PESCADOR.perSide));
 
-export const pescadorHeight = (boxCount) => PESCADOR.feet + PESCADOR.floor + boxCount * (PESCADOR.boxH + PESCADOR.gap) + PESCADOR.top;
+export const levelsOf = (boxCount) => Math.ceil(boxCount / PESCADOR.perLevel);
+export const pescadorHeight = (boxCount) => PESCADOR.feet + PESCADOR.floor + levelsOf(boxCount) * (PESCADOR.boxH + PESCADOR.gap) + PESCADOR.top;
 
 export const cellIds = (perSide) => ["A", "B"].flatMap((side) => Array.from({ length: perSide }, (_, i) => side + (i + 1)));
 

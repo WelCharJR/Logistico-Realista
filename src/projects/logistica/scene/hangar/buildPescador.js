@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { addBox, mat, textTexture } from "../core/theme.js";
-import { PESCADOR, pescadorHeight } from "../../domain/pescador/pescador.js";
+import { PESCADOR, levelsOf, pescadorHeight } from "../../domain/pescador/pescador.js";
 
 // Armário pescador (como o do Wel): móvel baixo branco, duas portas com puxador, sobre rodízios; as
-// caixas pescador ficam deitadas lá dentro, empilhadas (1 = a de baixo). A frente é +z local.
+// caixas pescador ficam deitadas lá dentro, duas por prateleira (1 e 2 embaixo, à esquerda e à
+// direita; 3 e 4 na de cima...). A frente é +z local.
 // Cada porta é um pivô na aresta de fora (userData.door, gira em y). Cada caixa é uma bandeja rasa
 // de base escura com uma espinha no meio (userData.drawerId = id da caixa; rows.A/B = z de cada
 // fileira de caixinhas, A na frente). As caixinhas e as tampinhas transparentes só existem com a
@@ -11,7 +12,8 @@ import { PESCADOR, pescadorHeight } from "../../domain/pescador/pescador.js";
 
 const COLOR = { body: "#f2f3f5", edge: "#d9dce1", handle: "#b8bec7", wheel: "#2a2d33", tray: "#3c4a45", spine: "#2c3833", label: "#1d2433" };
 const WALL = 0.018;
-export const BOX = { w: PESCADOR.w - 2 * WALL - 0.04, d: PESCADOR.d - 0.07, spine: 0.022, base: 0.012, rim: 0.03 };
+export const BOX = { w: (PESCADOR.w - 2 * WALL - 0.05) / 2, d: PESCADOR.d - 0.07, spine: 0.022, base: 0.012, rim: 0.045 };
+const COLUMN_X = BOX.w / 2 + 0.012; // centro de cada caixa: -x (esquerda) e +x (direita)
 
 function addDoor(group, side, height) {
   const w = PESCADOR.w / 2 + 0.002; // as duas se cruzam no meio: sem fresta para o clique passar
@@ -24,10 +26,10 @@ function addDoor(group, side, height) {
   return pivot;
 }
 
-function addTray(group, id, y) {
+function addTray(group, id, x, y) {
   const box = new THREE.Group();
   const closedZ = -0.01;
-  box.position.set(0, y, closedZ);
+  box.position.set(x, y, closedZ);
   const h = PESCADOR.boxH;
   const tray = mat(COLOR.tray, { roughness: 0.6 });
   addBox(box, BOX.w, BOX.base, BOX.d, 0, -h / 2 + BOX.base / 2, 0, tray, { radius: 0.006, cast: false });
@@ -56,10 +58,12 @@ export function buildPescador(pescador) {
   addBox(g, PESCADOR.w, inner, WALL, 0, PESCADOR.feet + inner / 2, -(PESCADOR.d - WALL) / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.004 });
   addBox(g, PESCADOR.w, PESCADOR.floor, PESCADOR.d, 0, PESCADOR.feet + PESCADOR.floor / 2, 0, body, { radius: 0.004 });
   addBox(g, PESCADOR.w + 0.012, PESCADOR.top, PESCADOR.d + 0.012, 0, H - PESCADOR.top / 2, 0, body, { radius: 0.006 });
+  const levelBottom = (level) => PESCADOR.feet + PESCADOR.floor + level * (PESCADOR.boxH + PESCADOR.gap);
+  for (let level = 1; level < levelsOf(n); level++) addBox(g, PESCADOR.w - 2 * WALL, 0.006, PESCADOR.d - WALL, 0, levelBottom(level) - PESCADOR.gap / 2, -WALL / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.002, cast: false }); // prateleiras
   const boxes = pescador.boxes.map((b, i) => {
-    const bottom = PESCADOR.feet + PESCADOR.floor + i * (PESCADOR.boxH + PESCADOR.gap);
-    if (i) addBox(g, PESCADOR.w - 2 * WALL, 0.006, PESCADOR.d - WALL, 0, bottom - PESCADOR.gap / 2, -WALL / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.002, cast: false }); // prateleira
-    return addTray(g, b.id, bottom + PESCADOR.boxH / 2);
+    const level = Math.floor(i / PESCADOR.perLevel);
+    const x = i % PESCADOR.perLevel ? COLUMN_X : -COLUMN_X;
+    return addTray(g, b.id, x, levelBottom(level) + PESCADOR.boxH / 2);
   });
   const doors = [addDoor(g, -1, inner), addDoor(g, 1, inner)];
   const label = new THREE.Mesh(

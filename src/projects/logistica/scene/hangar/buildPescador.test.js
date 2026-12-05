@@ -12,7 +12,8 @@ test("armário: duas portas, caixas de baixo para cima, sem caixinhas antes de a
   assert.equal(g.userData.doors.length, 2);
   const boxes = g.userData.boxes;
   assert.deepEqual(boxes.map((b) => b.userData.drawerId), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
-  assert.ok(boxes.every((b, i) => i === 0 || b.position.y > boxes[i - 1].position.y));
+  // duas caixas por prateleira: 1 e 2 embaixo (esquerda, direita), 3 e 4 na de cima...
+  assert.ok(boxes.every((b, i) => (i % 2 ? b.position.x > 0 && Math.abs(b.position.y - boxes[i - 1].position.y) < 1e-9 : b.position.x < 0 && (i === 0 || b.position.y > boxes[i - 1].position.y))));
   assert.ok(boxes.every((b) => b.userData.rows.A > b.userData.rows.B)); // A na frente (+z), B atrás
   assert.ok(Math.abs(g.userData.height - pescadorHeight(10)) < 1e-9);
   assert.deepEqual([g.position.x, g.position.z], [2, 3]);
@@ -22,8 +23,13 @@ test("armário: duas portas, caixas de baixo para cima, sem caixinhas antes de a
   assert.equal(cells, 0);
 });
 
-test("medidas do armário real (0,90 × 0,45, caixas de 6 cm)", () => {
-  assert.deepEqual([PESCADOR.w, PESCADOR.d, PESCADOR.boxH], [0.9, 0.45, 0.06]);
+test("medidas do armário real (0,90 × 0,45), duas caixas de 9 cm por prateleira", () => {
+  assert.deepEqual([PESCADOR.w, PESCADOR.d, PESCADOR.boxH, PESCADOR.perLevel], [0.9, 0.45, 0.09, 2]);
+  const g = build();
+  const [a, b] = g.userData.boxes;
+  const width = (box) => new THREE.Box3().setFromObject(box).getSize(new THREE.Vector3()).x;
+  assert.ok(width(a) < PESCADOR.w / 2, "cada caixa cabe em meia prateleira");
+  assert.ok(a.position.x + width(a) / 2 < b.position.x - width(b) / 2, "as duas não se encostam");
 });
 
 test("portas fechadas: um raio de frente acerta a porta, não a caixa de trás", () => {
