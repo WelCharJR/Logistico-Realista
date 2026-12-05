@@ -49,6 +49,34 @@ Duas coisas para cada pessoa:
 
 Quem entrou mas não está na lista vê a fábrica com o aviso "Seu e-mail não tem permissão para editar".
 
+## 4. Publicar (Vercel) e instalar no celular
+
+O app fica publicado em **https://logistico-realista-slu4.vercel.app** (projeto `logistico-realista-slu4`
+na Vercel, ligado ao repositório `WelCharJR/Logistico-Realista`). **Cada envio para a `main` publica
+sozinho**, em menos de um minuto.
+
+- **Variáveis na Vercel** (Settings → Environment Variables): `VITE_SUPABASE_URL`,
+  `VITE_SUPABASE_ANON_KEY` e `VITE_DEV_EMAIL`, as mesmas do `.env.local`. Mudou alguma? Publique de novo
+  (Deployments → Redeploy): elas entram no app na hora da publicação.
+- **No Supabase** (Authentication → URL Configuration): `https://logistico-realista-slu4.vercel.app` como
+  **Site URL** e `https://logistico-realista-slu4.vercel.app/**` em **Redirect URLs**. Sem isso o link do
+  e-mail volta para o endereço errado.
+
+**Instalar no celular** (vira um ícone "Hangar" que abre em tela cheia):
+
+- **Android:** abrir o endereço no Chrome → menu ⋮ → **Instalar app**.
+- **iPhone:** abrir no **Safari** → Compartilhar → **Adicionar à Tela de Início**.
+
+**Sem internet:** abra o app **uma vez com internet** depois de instalar (ou depois de uma versão nova):
+é aí que ele se guarda no aparelho. Daí em diante abre e edita sem rede; o ponto no chip do hangar
+mostra o estado (verde: sincronizado · amarelo: sem internet, com quantas mudanças estão guardadas ·
+azul: enviando · vermelho: conflito, backup baixado). Com o app aberto ele busca as mudanças dos
+outros ao voltar para a tela e a cada 5 minutos. Versão nova aparece como "Nova versão disponível ·
+Atualizar": ele só recarrega quando você toca, e as mudanças guardadas continuam lá.
+
+As texturas realistas do pátio (`npm run recursos`) ainda não vão para a publicação: lá o pátio
+aparece com cores lisas.
+
 ## Como funciona
 
 - Cada computador guarda uma cópia da fábrica no navegador: **sem internet o app abre e edita
