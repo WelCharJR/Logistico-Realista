@@ -122,3 +122,11 @@ test("área: mover arrastando leva a área inteira; não sai do hangar; não gir
   assert.equal(rotateMove(moved, withArea), moved);
   assert.deepEqual(cancelMove(moved, withArea), { id: "A-1", kind: "area", x: 0, z: 10, rotation: 0 });
 });
+
+test("pescador: mover por toque usa a medida dele e confere colisão", () => {
+  const layout = { hall: { width: 60, depth: 44 }, kanbans: [{ id: "K-1", x: 0, z: 0, rotation: 0 }], cabinets: [], pescadores: [{ id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), sides: 2, perSide: 5, cells: [] })) }], areas: [], paths: [] };
+  const s = startMove(layout, "PE-01");
+  assert.equal(s.kind, "pescador");
+  assert.deepEqual(placeAt(s, { x: 0, z: 0 }, layout).problem, { kind: "kanban", id: "K-1" });
+  assert.equal(placeAt(s, { x: 5, z: 5 }, layout).problem, null);
+});

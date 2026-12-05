@@ -21,3 +21,10 @@ test("caixa do kanban selecionado abre a caixa; gaveta do gaveteiro aberto abre 
 test("caixa de um kanban não selecionado: seleciona o kanban e já mostra a caixa (como no PC)", () => {
   assert.deepEqual(routeTap({ id: "K-2", kind: "kanban", slotId: "B-3" }, { selected: "A-1", contentId: "A-1" }), { type: "openBox", id: "K-2", slotId: "B-3", closeContent: true });
 });
+
+test("pescador: com ele selecionado, tocar numa caixa abre; sem, só seleciona", () => {
+  const hit = { id: "PE-01", kind: "pescador", drawerId: "3", toolId: "A2" };
+  assert.deepEqual(routeTap(hit, { selected: "PE-01", openPescadorId: "PE-01" }), { type: "openDrawer", id: "PE-01", drawerId: "3", toolId: "A2" });
+  assert.equal(routeTap(hit, { selected: null, openPescadorId: null }).type, "select");
+  assert.equal(routeTap(hit, { selected: "G-01", openCabinetId: "PE-01" }).type, "select"); // o gaveteiro aberto não abre caixa de pescador
+});

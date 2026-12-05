@@ -30,3 +30,8 @@ test("nada selecionado: a lista, com singular e plural", () => {
   assert.deepEqual(peekFor({ layout, selected: null }), { title: "Lista", subtitle: "2 kanbans · 1 área" });
   assert.deepEqual(peekFor({ layout: { ...layout, kanbans: [layout.kanbans[0]], areas: [] }, selected: null }), { title: "Lista", subtitle: "1 kanban · 0 áreas" });
 });
+
+test("pescador selecionado: nome e número de caixas", () => {
+  const layout = { kanbans: [], cabinets: [], pescadores: [{ id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), sides: 2, perSide: 5, cells: [] })) }], areas: [], paths: [] };
+  assert.deepEqual(peekFor({ layout, selected: "PE-01" }), { title: "Pescador A", subtitle: "10 caixas" });
+});

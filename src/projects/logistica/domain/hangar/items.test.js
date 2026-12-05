@@ -41,3 +41,15 @@ test("apagar guarda o que saiu; Desfazer põe de volta no mesmo lugar da lista",
   assert.equal(restoreItem(layout, removed), layout); // já existe: nada muda
   assert.deepEqual(removeWithUndo(layout, "X"), { layout, removed: null });
 });
+
+test("pescador: criar no lugar tocado; apagar e Desfazer põem de volta no mesmo índice", async () => {
+  const { addPescadorAt } = await import("./items.js");
+  const base = { kanbans: [], areas: [], paths: [], cabinets: [], pescadores: [] };
+  const a = addPescadorAt(base, { x: 3, z: 4 });
+  const b = addPescadorAt(a.layout, { x: 8, z: 4 });
+  assert.deepEqual([a.id, a.layout.pescadores[0].x, a.layout.pescadores[0].z, b.id], ["PE-01", 3, 4, "PE-02"]);
+  const { layout, removed } = removeWithUndo(b.layout, "PE-01");
+  assert.deepEqual(layout.pescadores.map((p) => p.id), ["PE-02"]);
+  assert.deepEqual(restoreItem(layout, removed).pescadores.map((p) => p.id), ["PE-01", "PE-02"]);
+  assert.deepEqual(removeItem(b.layout, "PE-02").pescadores.map((p) => p.id), ["PE-01"]);
+});

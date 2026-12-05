@@ -6,6 +6,8 @@ export function peekFor({ layout, selected }) {
   if (kanban) return { title: kanban.name || kanban.id, subtitle: count((kanban.slots || []).filter((s) => s.code || s.name).length, "caixa", "caixas") };
   const cabinet = (layout.cabinets || []).find((c) => c.id === selected);
   if (cabinet) return { title: cabinet.name || cabinet.id, subtitle: count((cabinet.drawers || []).length, "gaveta", "gavetas") };
+  const pescador = (layout.pescadores || []).find((p) => p.id === selected);
+  if (pescador) return { title: pescador.name || pescador.id, subtitle: count((pescador.boxes || []).length, "caixa", "caixas") };
   const area = layout.areas.find((a) => a.id === selected);
   if (area) return { title: area.name || area.id, subtitle: "Estação" };
   const path = (layout.paths || []).find((p) => p.id === selected);

@@ -25,3 +25,8 @@ test("bolha acima do objeto, presa na tela, e embaixo quando não cabe em cima",
   assert.equal(low.below, true);
   assert.equal(low.y, 90 + 12);
 });
+
+test("pescador: ver caixas e ir até; editando também mover e apagar", () => {
+  assert.deepEqual(actionsFor("pescador", false), ["Ver caixas", "Ir até"]);
+  assert.deepEqual(actionsFor("pescador", true), ["Ver caixas", "Ir até", "Mover", "Apagar"]);
+});

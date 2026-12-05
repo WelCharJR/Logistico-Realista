@@ -61,3 +61,11 @@ test("alinhamento: encaixa no centro de outro kanban perto e devolve as guias", 
   const free = alignTo({ x: 4, z: 3 }, others);
   assert.deepEqual(free, { x: 4, z: 3, guides: [] }, "longe: posição livre, sem guias");
 });
+
+test("pescador: kanban em cima dele colide; ele colide com o kanban", () => {
+  const pe = { id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), sides: 2, perSide: 5, cells: [] })) };
+  const layout = { kanbans: [{ id: "K-1", x: 20, z: 20, rotation: 0 }], cabinets: [], pescadores: [pe], areas: [], paths: [] };
+  assert.deepEqual(collisionAt({ id: "K-9", x: 10, z: 10 }, layout, "kanban"), { kind: "pescador", id: "PE-01" });
+  assert.deepEqual(collisionAt({ id: "PE-01", x: 20, z: 20 }, layout, "pescador"), { kind: "kanban", id: "K-1" });
+  assert.equal(collisionAt({ id: "PE-01", x: 10, z: 10 }, layout, "pescador"), null);
+});
