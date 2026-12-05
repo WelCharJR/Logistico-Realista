@@ -1,0 +1,102 @@
+# Armário pescador — design
+
+Data: 2026-12-05 · Aprovação: pendente (Wel)
+
+## Por quê
+
+Na fábrica, além do kanban e do gaveteiro de ferramentas, o pessoal decidiu usar **caixas pescador**. O Wel acha o formato ruim, mas ele foi adotado, então o app precisa representá-lo.
+
+- **A caixa:** tem várias caixinhas, normalmente 5 de cada lado. Na tampa de cada caixinha vem o **nome do conteúdo** e o **código** do material, o mesmo código usado no kanban.
+- **O conteúdo:** às vezes vem de um kanban, às vezes o material **só existe** na caixa pescador.
+- **Onde ficam:** empilhadas num **armário pequeno** junto da produção, para ficar ao lado de quem está produzindo (daí o nome).
+
+O que as pessoas querem saber no app: **onde a caixa está** e **o que tem dentro**.
+
+## Metas
+
+1. **Móvel novo no hangar: "Armário pescador".** Criar, mover, girar, renomear e apagar como o gaveteiro, no PC e no celular (incluindo o "+" e o arrastar do celular). Código próprio `P-NN` (o próximo livre) e um nome.
+2. **Caixas empilhadas.**
+   - O armário nasce com **10 caixas**, numeradas de baixo para cima (Caixa 1 é a de baixo).
+   - No modo Editar dá para **pôr e tirar caixas**: a quantidade varia muito de área para área.
+   - Tirar uma caixa que ainda tem conteúdo pede confirmação, dizendo quantas caixinhas preenchidas se perdem.
+3. **Caixinhas.**
+   - Cada caixa nasce no formato **2 × 5**: lado A (A1–A5) e lado B (B1–B5).
+   - O formato muda raramente. No modo Editar dá para trocar o formato **de uma caixa**: 2 lados × 3 a 8 caixinhas por lado.
+   - Diminuir o formato quando alguma caixinha que sairia tem conteúdo pede confirmação.
+   - Cada caixinha guarda só o que está na tampa: **nome** e **código**. Uma caixinha sem nome e sem código é uma caixinha vazia.
+4. **Busca.**
+   - Digitar um código ou um nome encontra as caixinhas, ao lado dos kanbans e das ferramentas, neste hangar e nos outros, como já acontece hoje.
+   - O resultado mostra "Pescador P-01 · Caixa 3 · A2".
+   - Escolher o resultado leva até o armário (entrando no outro hangar, se for o caso), puxa a caixa para fora e destaca a caixinha.
+   - O mesmo código no kanban e no pescador aparece nos dois grupos.
+5. **3D.**
+   - Um armário baixo e aberto na frente, com as caixas empilhadas em prateleiras (o formato do armário acompanha a quantidade de caixas).
+   - Tocar/clicar numa caixa a puxa para fora e abre a tampa, como acontece com a caixa do kanban. As caixinhas mostram o nome em cima. Fora do modo aproximado, um clique no armário o seleciona.
+6. **Cartão de conteúdo**, no estilo do cartão do gaveteiro:
+   - lista as caixas, e cada caixa mostra a grade das caixinhas com nome e código;
+   - no modo Editar dá para preencher ou limpar uma caixinha, pôr ou tirar caixas e trocar o formato de uma caixa;
+   - no celular, abre na folha de conteúdo.
+7. **Funciona com tudo o que já existe:** nuvem (sincronização por prédio), sem internet (fila de pendentes), desfazer e refazer, backup exportado e importado (normalizado e validado como o gaveteiro), lista "Objetos do hangar" e "Ir até" do celular.
+
+## Não metas
+
+- **Quantidade, mínimo, alertas de estoque, "conferido em":** ninguém atualizaria isso no dia a dia, e o número ficaria errado. As caixinhas **não entram** nos números de estoque nem nos alertas do hangar.
+- **Registrar "saiu para o posto X":** o Wel decidiu que as pessoas dificilmente marcariam, então o lugar mostrado é sempre o armário.
+- **Ligar uma caixinha a um kanban específico:** a relação existe só pelo código igual, e a busca mostra os dois.
+- **Mudar o kanban ou o gaveteiro:** nada no comportamento deles muda.
+
+## O que não pode acontecer
+
+- Apagar uma caixa ou diminuir um formato e perder conteúdo sem aviso.
+- As caixinhas aparecerem como "estoque desconhecido" nos alertas ou nos números do hangar.
+- Uma fábrica salva antes desta mudança (sem a lista de pescadores) quebrar ao abrir, ou um backup com pescador malformado derrubar o app: o backup é normalizado e validado.
+
+## Abordagens consideradas
+
+1. **Móvel novo no molde do gaveteiro — escolhida pelo Wel.** Tem os próprios dados (armário → caixas → caixinhas), o próprio 3D, o próprio cartão e a própria busca, seguindo os padrões do gaveteiro. Dá mais trabalho, mas o kanban e o gaveteiro ficam intactos.
+2. **Reaproveitar o kanban:** descartada. As caixinhas virariam compartimentos com quantidade e alertas ("estoque desconhecido"), e toda mudança no kanban afetaria as caixas.
+3. **Gaveteiro genérico ("móvel de guardar"):** descartada por agora. Mexeria em ferramentas, calibração e "saiu com", que funcionam hoje, e atrasaria a entrega.
+
+## Como (decidido)
+
+- **Dados no layout do hangar:** nova lista `pescadores`, ao lado de `kanbans` e `cabinets`.
+  ```
+  { id: "P-01", name, x, z, rotation,
+    boxes: [{ id: "1", sides: 2, perSide: 5, cells: [{ id: "A1", name, code }] }] }
+  ```
+  - As caixinhas são identificadas por lado e posição: "A1".."A5" e "B1".."B5".
+  - Uma fábrica sem a lista abre com `pescadores: []`.
+- **Código numa camada própria do domínio**, `domain/pescador/`, como `domain/tools/` para o gaveteiro: medidas, criação, normalização e validação, edições, e busca.
+- **Mesmos pontos de ligação do gaveteiro**, que o Graphify mostrou:
+  - `useCabinet` → `usePescador`;
+  - `cabinetLayer`/`buildCabinet` → camada e modelo do armário;
+  - `drawerControl` → caixa que sai e abre;
+  - `CabinetCard` → `PescadorCard`;
+  - `matchTools` → `matchPescador` em `searchFactory`;
+  - no celular: `items.js` (`LISTS`, `addPescadorAt`), as bolhas (`actionsFor`) e o menu "+".
+- **Busca:** código igual ao do kanban, com a mesma regra de comparação de código (`sameMaterial`) e de texto que os kanbans usam.
+
+## Restrições
+
+- Camadas app → ui → scene → domain, no máximo 300 linhas por arquivo de produção, cores só por tokens (testes de arquitetura, cores e contraste).
+- Tema claro e escuro, PC e celular.
+- Testes `node --test` para:
+  - criação, normalização e validação;
+  - pôr e tirar caixas, trocar formato e preencher caixinha, incluindo o aviso de perda;
+  - busca;
+  - os itens do celular (criar, apagar e desfazer).
+- Conferir de verdade no navegador:
+  - PC e celular;
+  - criar um armário;
+  - preencher uma caixinha;
+  - buscar pelo código e chegar à caixinha;
+  - sem internet, editar e ver o envio quando a conexão voltar.
+
+## Fica para o construtor
+
+- As medidas exatas do armário e das caixas, e o visual do 3D.
+- O texto exato dos avisos.
+- Como a grade aparece no cartão no PC e no celular.
+- O limite de caixas por armário (mínimo 1, sugestão de máximo 20).
+- O ícone e a cor do móvel na lista e no "+".
+- A ordem das tarefas.
