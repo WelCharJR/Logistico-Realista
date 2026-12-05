@@ -13,6 +13,8 @@ import { editState, canEdit } from "./cloud/editState.js";
 import { devToolsAllowed } from "./cloud/devAccess.js";
 import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
+import MobileApp from "./MobileApp.jsx";
+import { isMobileDevice } from "../domain/mobile/device.js";
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
 // (pátio ou hangar), com o voo entre elas (useHangarTransition). O último hangar visitado fica
@@ -56,8 +58,11 @@ export default function Logistica() {
     transition.forget();
     store.replaceFactory(gaviaoPeixotoFactory());
   };
+  // celular: tela própria (MobileApp), decidida na abertura; ?celular=1 / ?celular=0 força
+  const [mobile] = useState(() => isMobileDevice({ coarseNarrow: typeof matchMedia === "function" && matchMedia("(max-width: 820px) and (pointer: coarse)").matches, search: location.search }));
   const onSite = phase === "site" || phase === "entering";
   const flying = phase === "entering" || phase === "leaving";
+  if (mobile) return <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} />;
   return (
     <>
       {onSite && (

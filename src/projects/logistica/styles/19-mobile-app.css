@@ -1,0 +1,47 @@
+/* =========================================================================
+   App do celular (MobileApp): a cena ocupa a tela toda; por cima só o topo (busca + Ver|Editar),
+   o chip do hangar, as bolhas e as folhas. Tudo sob .log-mobile / .log-mobile-overlay, para
+   não tocar no PC nem no pátio.
+   ========================================================================= */
+.log-app.log-mobile { position: fixed; inset: 0; height: auto; min-height: 0; display: block; overflow: hidden; --gap: 10px; }
+.log-mobile .log-stage { position: absolute; inset: 0; height: auto; }
+.log-mobile .log-canvas { touch-action: none; }
+
+/* topo: busca + Ver | Editar */
+.log-mobile .log-m-top {
+  position: absolute; z-index: 20; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) 10px calc(10px + env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(228, 235, 245, 0.92), rgba(228, 235, 245, 0));
+}
+.log-mobile .log-m-top .log-search { flex: 1; min-width: 0; height: 44px; background: #fff; box-shadow: 0 2px 10px rgba(24, 39, 75, 0.12); }
+.log-mobile .log-m-top .log-search input { font-size: 16px; }
+.log-mobile .log-mode-switch { flex: none; display: flex; height: 44px; padding: 3px; border-radius: 12px; background: #fff; box-shadow: 0 2px 10px rgba(24, 39, 75, 0.12); }
+.log-mobile .log-mode-switch button { min-width: 56px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 600; font-size: 14px; transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out); }
+.log-mobile .log-mode-switch button[aria-pressed="true"] { background: #eef1f7; color: var(--ink); }
+.log-mobile .log-mode-switch button[aria-pressed="true"]:last-child { background: var(--blue); color: #fff; }
+
+/* login (visitante tocou em Editar) */
+.log-mobile .log-m-login {
+  position: absolute; z-index: 30; left: 10px; right: 10px; top: calc(70px + env(safe-area-inset-top, 0px));
+  display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: var(--shadow);
+}
+.log-mobile .log-m-login p { flex: 1; margin: 0; font-size: 14px; }
+
+/* chip do hangar + avisos (fora da tela do hangar: ficam por cima de tudo) */
+.log-mobile-overlay { position: fixed; z-index: 22; left: 0; right: 0; bottom: 0; pointer-events: none; font-family: Inter, system-ui, sans-serif; color: #1d2433; }
+.log-mobile-overlay > * { pointer-events: auto; }
+.log-m-chip-anchor { position: absolute; left: calc(10px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.log-m-chip { display: flex; align-items: center; gap: 6px; max-width: 62vw; height: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: #fff; color: inherit; font: inherit; font-size: 13px; box-shadow: 0 4px 14px rgba(24, 39, 75, 0.18); }
+.log-m-chip:active { transform: scale(0.97); }
+.log-m-chip-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.log-m-chip-list { position: absolute; bottom: 48px; left: 0; width: min(320px, 86vw); max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; display: grid; padding: 6px; border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgba(24, 39, 75, 0.22); }
+.log-m-chip-list button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; }
+.log-m-chip-list button span:nth-child(2) { flex: 1; }
+.log-m-chip-list button:active, .log-m-chip-list button[aria-checked="true"] { background: #eaf0ff; }
+.log-m-toast {
+  position: absolute; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; max-width: 86vw; margin: 0;
+  padding: 10px 16px; border-radius: 14px; background: rgba(29, 36, 51, 0.92); color: #fff; font-size: 14px; text-align: center;
+  animation: log-m-toast 2.5s var(--ease-out, ease) both;
+}
+@keyframes log-m-toast { 0% { opacity: 0; transform: translateY(6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .log-m-toast { animation: none; } }
