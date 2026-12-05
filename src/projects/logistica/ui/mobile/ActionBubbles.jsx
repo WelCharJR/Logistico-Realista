@@ -25,7 +25,7 @@ export default function ActionBubbles({ screenOfRef, id, title, subtitle, action
           <b>{title}</b>
           {subtitle && <small>{subtitle}</small>}
         </header>
-        <div className="log-m-bubbles-actions" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
+        <div className="log-m-bubbles-actions" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(64px, 1fr))` }}>
           {actions.map((a) => {
             const [Icon, label] = LOOK[a] || [Package, a];
             return (
