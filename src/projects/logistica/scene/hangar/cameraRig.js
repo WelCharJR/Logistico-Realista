@@ -1,6 +1,7 @@
 import { clampRadius } from "./zoomLimits.js";
 import * as THREE from "three";
 import { createFlight } from "../core/cameraFlight.js";
+import { clampTarget, clampTilt } from "../../domain/mobile/gestures.js";
 
 // Controles da câmera (giro, distância e alvo com metas suavizadas), voo até um ponto e
 // enquadramento do galpão. Também liga os botões de zoom e o "voar até" do app.
@@ -23,6 +24,7 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     targetGoal: new THREE.Vector3(savedView?.x ?? overviewView.x, 0, savedView?.z ?? overviewView.z),
     dragging: null,
     flight: null, // voo em andamento (focusRef); interrompido por qualquer gesto do usuário
+    tilt: 0.9, // altura/distância da câmera (o celular inclina; o PC fica sempre em 0.9)
   };
   // Para o voo onde a câmera está agora: os gestos seguintes partem daí. O voo de saída (locked)
   // não para: no fim dele a tela troca para o pátio.
@@ -36,7 +38,7 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
   function cameraUpdate() {
     camera.position.set(
       controls.target.x + Math.sin(controls.angle) * controls.radius,
-      controls.target.y + controls.radius * 0.9,
+      controls.target.y + controls.radius * controls.tilt,
       controls.target.z + Math.cos(controls.angle) * controls.radius,
     );
     camera.lookAt(controls.target);
@@ -74,5 +76,20 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     if (controls.flight?.locked) return;
     fly({ x, z, y, angle, radius: y > 0 ? radius : overview(radius) });
   };
-  return { controls, update: cameraUpdate, stop: stopFlight, overview, view, arrive, depart };
+  // Celular: deslizar pelo chão (preso dentro de bounds) e inclinar (dedos subindo = mais de cima).
+  const pan = (dx, dz, bounds) => {
+    if (controls.flight?.locked) return;
+    stopFlight();
+    const next = clampTarget({ x: controls.targetGoal.x + dx, z: controls.targetGoal.z + dz }, bounds);
+    controls.target.x += next.x - controls.targetGoal.x;
+    controls.target.z += next.z - controls.targetGoal.z;
+    controls.targetGoal.x = next.x;
+    controls.targetGoal.z = next.z;
+  };
+  const tiltBy = (deltaPx) => {
+    if (controls.flight?.locked) return;
+    stopFlight();
+    controls.tilt = clampTilt(controls.tilt * (1 - deltaPx * 0.01));
+  };
+  return { controls, update: cameraUpdate, stop: stopFlight, overview, view, arrive, depart, pan, tiltBy };
 }

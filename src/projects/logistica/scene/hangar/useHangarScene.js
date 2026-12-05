@@ -9,6 +9,8 @@ import { createIntro } from "./introAnimation.js";
 import { createCameraRig } from "./cameraRig.js";
 import { createPicking } from "./picking.js";
 import { attachPointerInput } from "./pointerInput.js";
+import { attachTouchInput } from "./touchInput.js";
+import { createScreenOf } from "./screenOf.js";
 import { applyViewInset } from "../core/viewInset.js";
 import { createTapMovePreview } from "./tapMovePreview.js";
 import { createSearchFocus } from "./searchFocus.js";
@@ -38,6 +40,7 @@ export function useHangarScene({
   factory = null, // fábrica inteira: o pátio aparece em volta do hangar ativo (activeId)
   activeId = null,
   active = true, // false: a tela fica montada e escondida (cache do último hangar), laço parado
+  touch = false, // celular: gestos de toque (touchInput) no lugar do mouse
   refs,
   setters,
 }) {
@@ -184,7 +187,10 @@ export function useHangarScene({
     };
     const picking = createPicking(stage, deps);
     const { hoverFx } = picking;
-    const detach = attachPointerInput(stage, { rig, picking, drawer }, deps);
+    // celular: toque estilo Sims (touchInput) no lugar do mouse; as bolhas seguem screenOfRef
+    const detach = (touch ? attachTouchInput : attachPointerInput)(stage, { rig, picking, drawer }, deps);
+    if (refs.screenOfRef) refs.screenOfRef.current = createScreenOf(stage, layoutRef);
+    if (refs.rigRef) refs.rigRef.current = rig;
     if (refs.movePreviewRef) refs.movePreviewRef.current = createTapMovePreview(stage);
     refs.tapMoveRef?.current?.resync?.(); // mover em andamento quando a cena foi refeita
     if (refs.cameraAngleRef) refs.cameraAngleRef.current = () => controls.angle;
