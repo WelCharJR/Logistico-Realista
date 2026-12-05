@@ -9,6 +9,7 @@ import { createIntro } from "./introAnimation.js";
 import { createCameraRig } from "./cameraRig.js";
 import { createPicking } from "./picking.js";
 import { attachPointerInput } from "./pointerInput.js";
+import { applyViewInset } from "../core/viewInset.js";
 import { createSearchFocus } from "./searchFocus.js";
 import { createCabinetLayer } from "./cabinetLayer.js";
 import { createDrawerControl } from "./drawerControl.js";
@@ -221,18 +222,24 @@ export function useHangarScene({
     }
     // Só para medir (desenvolvimento ou VITE_PERF=1): números do renderizador para medir desempenho (window.__hangar).
     if (stage.measure) window.__hangar = { renderer, scene, camera, stats: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }), build: () => ({ ...stage.builder.stats }), warm: () => ({ ...warm.stats }), perf: () => ({ ...stage.perf }), opened: () => hoverFx.opened()?.userData.slotId || null, hovered: () => state.hoveredSlot ? state.hoveredSlot.userData.kanbanId + ' ' + state.hoveredSlot.userData.slotId + (state.hoveredSlot.userData.pullDirection < 0 ? ' (verso)' : '') : null };
+    let inset = 0; // altura (px) da folha do celular por cima da cena
     const resize = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
       if (!w || !h) return; // escondida (display: none)
       camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      applyViewInset(camera, w, h, inset);
       // mesmo tamanho (ex.: pré-aquecida no tamanho da janela): não mexe no canvas, que esperaria a GPU
       const canvasEl = renderer.domElement;
       if (canvasEl.width === Math.floor(w * renderer.getPixelRatio()) && canvasEl.height === Math.floor(h * renderer.getPixelRatio()) && canvasEl.style.width === w + "px") return;
       renderer.setSize(w, h);
     };
     window.addEventListener("resize", resize);
+    // folha do celular por cima: o alvo fica no meio da área livre acima dela
+    if (refs.insetFnRef) refs.insetFnRef.current = (px) => {
+      inset = px;
+      if (host.clientWidth && host.clientHeight) applyViewInset(camera, host.clientWidth, host.clientHeight, inset);
+    };
     // escondida, a tela não acompanhou o tamanho da janela
     loopRef.current = { run, showNow: () => {
         if (stage.perf) stage.perf.showAt = performance.now();
@@ -249,6 +256,7 @@ export function useHangarScene({
       picking.dispose();
       draw.dispose();
       window.removeEventListener("resize", resize);
+      if (refs.insetFnRef) refs.insetFnRef.current = () => {};
       picking.preview.clear();
       clearPreviewRef.current = () => {};
       sceneApiRef.current = null;
