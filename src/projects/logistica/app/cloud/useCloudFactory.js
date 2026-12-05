@@ -2,25 +2,48 @@ import { useEffect, useRef, useState } from "react";
 import { createCloudSync, SITE_ID } from "./cloudSync.js";
 import { createSupabaseApi } from "./supabaseApi.js";
 import { applyRemoteEvent } from "./applyRemote.js";
+import { mergeBoot } from "./bootMerge.js";
 import { canEdit } from "./editState.js";
-import { joinFactory, removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff.js";
+import { removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff.js";
 import { nextBuildingId } from "../../domain/factory/ids.js";
 import { downloadBackup } from "../backupFile.js";
 
-const EMPTY = { version: 2, site: null, buildings: [] }; // "nuvem vazia": tudo da fábrica local é novo
-const who = (email) => email || "Outra pessoa";
+const who = (name) => name || "Outra pessoa";
 const sessionId = () => globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2);
+const label = (id) => (id === SITE_ID ? "pátio" : id);
 
-// Liga a fábrica do app (useLayoutStore) à nuvem: ao abrir, carrega a da nuvem (mantendo os
-// prédios com mudança local ainda não enviada); a cada mudança local de um editor, envia os prédios
-// alterados; mudanças de outras pessoas entram na fábrica com aviso. Dados de teste (devData) e
-// app sem configuração da nuvem: não faz nada. Devolve { status } para o indicador da barra.
+// Gesto em andamento: botão do mouse (ou dedo) apertado, ou digitando num campo. Uma mudança remota
+// espera ele terminar (senão a peça arrastada ou o texto sendo digitado mudaria debaixo da mão).
+function createBusy() {
+  let pressed = 0;
+  const down = () => (pressed += 1);
+  const up = () => (pressed = 0);
+  window.addEventListener("pointerdown", down, true);
+  window.addEventListener("pointerup", up, true);
+  window.addEventListener("pointercancel", up, true);
+  const typing = () => {
+    const el = document.activeElement;
+    return !!el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button)$/.test(el.type)));
+  };
+  return {
+    isBusy: () => pressed > 0 || typing(),
+    dispose() {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+    },
+  };
+}
+
+// Liga a fábrica do app (useLayoutStore) à nuvem: ao abrir, carrega a da nuvem (mantendo o que ficou
+// pendente aqui); a cada mudança local de um editor, envia os prédios alterados (mesmo durante a
+// primeira leitura: entram na fila); mudanças de outras pessoas entram na fábrica com aviso. Dados de
+// teste (devData) e app sem configuração da nuvem: não faz nada. Devolve { status } para a barra.
 export function useCloudFactory({ client, store, devData, setNotice, state }) {
   const [status, setStatus] = useState(null); // "synced" | "saving" | "offline"
   const [empty, setEmpty] = useState(false); // nuvem sem fábrica: um editor pode enviar a dele
   const syncRef = useRef(null);
   const prevRef = useRef(store.factory); // última fábrica já conciliada com a nuvem
-  const loadedRef = useRef(false);
   const live = useRef({});
   live.current = { store, state, setNotice };
 
@@ -29,32 +52,40 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
     syncRef.current?.setLatest(next);
     live.current.store.applyRemote(next, changedId);
   };
+  const say = (text) => live.current.setNotice(text);
 
   useEffect(() => {
     if (!client || devData) return;
+    const busy = createBusy();
     const sid = sessionId(); // cada aba é uma sessão: o eco das próprias mudanças é ignorado
     const sync = createCloudSync({
       api: createSupabaseApi(client, { sessionId: sid }),
       storage: globalThis.localStorage,
       sessionId: sid,
+      isBusy: busy.isBusy,
       onStatus: setStatus,
       onRemote(ev) {
         const next = applyRemoteEvent(prevRef.current, ev);
         if (next === prevRef.current) return;
         const id = ev.table === "site" ? SITE_ID : ev.id;
         apply(next, id);
-        const { store: s, setNotice: say } = live.current;
+        const s = live.current.store;
         if (s.mode === "hangar" && id === s.activeId) say(ev.type === "delete" ? `${id} foi removido por ${who(ev.updated_by)}.` : `${who(ev.updated_by)} alterou este hangar.`);
       },
       onConflict(id, _local, remote) {
-        downloadBackup(prevRef.current, new Date(), "backup-conflito-" + id.replace("@", ""));
+        downloadBackup(prevRef.current, new Date(), "backup-conflito-" + label(id));
         const ev = id === SITE_ID ? { table: "site", type: "upsert", id, data: remote.data } : { table: "building", type: "upsert", id, ord: remote.ord, data: remote.data };
         apply(applyRemoteEvent(prevRef.current, ev), id);
-        live.current.setNotice(`O ${id === SITE_ID ? "pátio" : id} foi alterado por ${who(remote.updated_by)} enquanto você estava sem conexão; suas mudanças nele foram guardadas num backup.`);
+        say(`O ${label(id)} foi alterado por ${who(remote.updated_by)} enquanto você estava sem conexão; suas mudanças nele foram guardadas num backup.`);
       },
       onGone(id, by) {
         apply(applyRemoteEvent(prevRef.current, { table: "building", type: "delete", id }), id);
-        live.current.setNotice(`${id} foi removido por ${who(by)}.`);
+        say(`${id} foi removido por ${who(by)}.`);
+      },
+      // a nuvem recusou (e-mail saiu da lista de editores): fica a versão da nuvem
+      onDenied(id, remote) {
+        if (remote) apply(applyRemoteEvent(prevRef.current, { table: "building", type: "upsert", id, ord: remote.ord, data: remote.data }), id);
+        say(`Seu e-mail não tem mais permissão para editar; a mudança em ${id} não foi salva na nuvem.`);
       },
       // outra pessoa criou um prédio com o mesmo código ao mesmo tempo: o nosso ganha o próximo livre
       onIdTaken(id) {
@@ -63,25 +94,19 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
         const renamed = renameBuildingId(before, id, fresh);
         apply(renamed, "*");
         sync.change(removeBuilding(before, id), renamed); // não apaga o prédio do outro na nuvem
-        void sync.setOnline(navigator.onLine !== false); // traz o prédio do outro
-        live.current.setNotice(`O código ${id} já foi usado por outra pessoa; o seu prédio virou ${fresh}.`);
+        void sync.setOnline(true); // traz o prédio do outro
+        say(`O código ${id} já foi usado por outra pessoa; o seu prédio virou ${fresh}.`);
       },
     });
     syncRef.current = sync;
+    sync.setLatest(prevRef.current);
+    sync.start(); // escuta antes de ler: nada do que mudar durante a leitura se perde
     let alive = true;
     sync.load().then((res) => {
-      if (!alive) return;
-      loadedRef.current = true;
-      sync.start();
-      if (!res) return sync.setLatest(prevRef.current); // sem rede: segue com a cópia do navegador
-      if (!res.site && !res.rows.length) return setEmpty(true);
-      const local = live.current.store.factory;
-      // prédios com mudança local que ainda não subiu ficam com a versão local
-      const rows = res.rows.map((r) => (sync.isPending(r.id) ? { ...r, data: local.buildings.find((b) => b.id === r.id) ?? r.data } : r));
-      const site = res.site && !sync.isPending(SITE_ID) ? res.site.data : (({ buildings, ...rest }) => rest)(local);
-      const cloud = joinFactory(site, rows);
-      if (cloud) apply(cloud, "*");
-      else sync.setLatest(local);
+      if (!alive || !res) return; // sem rede: segue com a cópia do navegador (tenta de novo sozinho)
+      if (res.empty) return setEmpty(true);
+      const merged = mergeBoot(prevRef.current, res, sync.pendingOf);
+      if (merged) apply(merged, "*");
     });
     const goOnline = () => void sync.setOnline(true);
     const goOffline = () => void sync.setOnline(false);
@@ -93,25 +118,27 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
       window.removeEventListener("offline", goOffline);
       void sync.flush();
       sync.dispose();
+      busy.dispose();
       syncRef.current = null;
     };
   }, [client, devData]);
 
-  // nuvem vazia e quem abriu é editor: oferece enviar a fábrica deste computador
+  // nuvem vazia e quem abriu é editor: oferece enviar a fábrica inteira deste computador (sem isso,
+  // nada sobe: um pedaço da fábrica sozinho apagaria a dos outros ao abrir)
   useEffect(() => {
     if (!empty || state !== "editor") return;
     setEmpty(false);
     if (!window.confirm("A nuvem ainda não tem fábrica. Enviar a fábrica deste computador? Ela passa a ser a fábrica de todos.")) return;
-    syncRef.current.change(EMPTY, store.factory);
+    syncRef.current?.seed(store.factory);
     prevRef.current = store.factory;
   }, [empty, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // mudança local: um editor envia; quem não edita só acompanha
+  // mudança local: um editor envia (ou deixa na fila); quem não edita só acompanha
   useEffect(() => {
     const sync = syncRef.current;
     const prev = prevRef.current;
     prevRef.current = store.factory;
-    if (!sync || !loadedRef.current || prev === store.factory) return;
+    if (!sync || prev === store.factory) return;
     if (canEdit(state) && state !== "local") sync.change(prev, store.factory);
     else sync.setLatest(store.factory);
   }, [store.factory]); // eslint-disable-line react-hooks/exhaustive-deps

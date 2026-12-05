@@ -4,7 +4,7 @@ import { createCloudSync, PENDING_KEY } from "./cloudSync.js";
 
 // Servidor falso com o contrato de supabaseApi: revisões, inserir sem sobrescrever, aviso a todos.
 function fakeServer() {
-  const server = { rows: new Map(), site: null, subs: new Set(), calls: [], down: false };
+  const server = { rows: new Map(), site: null, subs: new Set(), states: new Set(), calls: [], down: false, hang: false, denied: new Set() };
   const emit = (ev) => server.subs.forEach((fn) => fn(ev));
   server.api = (sessionId, email = sessionId + "@x") => {
     const guard = () => {
@@ -12,6 +12,7 @@ function fakeServer() {
     };
     return {
       async fetchAll() {
+        if (server.hang) return new Promise(() => {});
         guard();
         return { site: server.site && { ...server.site }, rows: [...server.rows.values()].map((r) => ({ ...r })) };
       },
@@ -28,6 +29,7 @@ function fakeServer() {
         guard();
         server.calls.push(["update", sessionId, id, expectRev]);
         const cur = server.rows.get(id);
+        if (server.denied.has(sessionId)) return cur ? { denied: true, remote: { ...cur } } : { gone: true };
         if (!cur) return { gone: true };
         if (expectRev != null && cur.rev !== expectRev) return { conflict: true, remote: { ...cur } };
         const r = { id, ord, rev: cur.rev + 1, data, updated_by: email, session_id: sessionId };
@@ -50,9 +52,11 @@ function fakeServer() {
         emit({ table: "site", type: "upsert", id: "@site", ...server.site });
         return { ok: true, rev: server.site.rev };
       },
-      subscribe(fn) {
+      subscribe(fn, onState = () => {}) {
         server.subs.add(fn);
-        return () => server.subs.delete(fn);
+        server.states.add(onState);
+        onState("SUBSCRIBED");
+        return () => (server.subs.delete(fn), server.states.delete(onState));
       },
     };
   };
@@ -78,6 +82,10 @@ function client(server, sessionId, opts = {}) {
     onConflict: (id, local, remote) => events.conflict.push({ id, local, remote }),
     onGone: (id, by) => events.gone.push({ id, by }),
     onIdTaken: (id) => events.taken.push(id),
+    onDenied: (id) => (events.denied ??= []).push(id),
+    isBusy: opts.isBusy,
+    loadTimeoutMs: opts.loadTimeoutMs,
+    retryMs: opts.retryMs,
     onStatus: (s) => events.status.push(s),
   });
   return { sync, events };
@@ -88,7 +96,7 @@ async function seeded() {
   const a = client(server, "A");
   const f0 = factory([B("H-01"), B("H-02")]);
   await a.sync.load();
-  a.sync.change(factory([]), f0); // sobe a fábrica inicial (dois inserts e o pátio)
+  a.sync.seed(f0); // nuvem vazia: sobe a fábrica inicial (dois inserts e o pátio)
   await a.sync.flush();
   server.calls.length = 0;
   return { server, a, f0 };
@@ -201,6 +209,7 @@ test("falha de rede: fica sem conexão, guarda o pendente e tenta de novo ao vol
   await a.sync.setOnline(true);
   assert.equal(server.rows.get("H-01").data.name, "x");
   assert.equal(a.events.status.at(-1), "synced");
+  a.sync.dispose();
 });
 
 test("apagar prédio e mudar o pátio", async () => {
@@ -223,4 +232,102 @@ test("ao voltar a rede, busca o que mudou enquanto estava sem conexão", async (
   a.events.remote.length = 0;
   await a.sync.setOnline(true);
   assert.deepEqual(a.events.remote.map((e) => [e.type, e.id]).sort(), [["delete", "H-01"], ["upsert", "H-02"]]);
+});
+
+// ---------- revisão final ----------
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("abriu sem rede e a rede voltou: atualiza (não insere de novo nem renomeia)", async () => {
+  const { server, f0 } = await seeded();
+  server.down = true;
+  const b = client(server, "B");
+  assert.equal(await b.sync.load(), null);
+  b.sync.change(f0, factory([B("H-01", { name: "sem rede" }), B("H-02")]));
+  await b.sync.flush();
+  server.down = false;
+  await b.sync.setOnline(true);
+  assert.equal(server.rows.get("H-01").data.name, "sem rede");
+  assert.equal(b.events.taken.length, 0);
+  assert.ok(!server.calls.some((c) => c[0] === "insert" && c[1] === "B"));
+  b.sync.dispose();
+});
+
+test("nuvem vazia: nada sobe até alguém enviar a fábrica inteira (seed)", async () => {
+  const server = fakeServer();
+  const a = client(server, "A");
+  const res = await a.sync.load();
+  assert.equal(res.empty, true);
+  const f = factory([B("H-01"), B("H-02")]);
+  a.sync.change(f, factory([B("H-01", { name: "x" }), B("H-02")]));
+  await a.sync.flush();
+  assert.equal(server.calls.length, 0, "sem fábrica na nuvem não sobe pedaço");
+  a.sync.seed(factory([B("H-01", { name: "x" }), B("H-02")]));
+  await a.sync.flush();
+  assert.deepEqual([...server.rows.keys()].sort(), ["H-01", "H-02"]);
+  assert.ok(server.site, "o pátio também");
+});
+
+test("nuvem que não responde: desiste no tempo e fica sem conexão", async () => {
+  const server = fakeServer();
+  server.hang = true;
+  const a = client(server, "A", { loadTimeoutMs: 20 });
+  assert.equal(await a.sync.load(), null);
+  assert.equal(a.events.status.at(-1), "offline");
+  a.sync.dispose();
+});
+
+test("falha no envio: tenta de novo sozinho (sem esperar o navegador avisar)", async () => {
+  const { server, a, f0 } = await seeded();
+  a.sync.dispose();
+  const b = client(server, "B", { retryMs: 10 });
+  await b.sync.load();
+  server.down = true;
+  b.sync.change(f0, factory([B("H-01", { name: "tenta" }), B("H-02")]));
+  await b.sync.flush();
+  assert.equal(b.events.status.at(-1), "offline");
+  server.down = false;
+  await wait(80);
+  assert.equal(server.rows.get("H-01").data.name, "tenta");
+  assert.equal(b.events.status.at(-1), "synced");
+  b.sync.dispose();
+});
+
+test("conexão do tempo real caiu e voltou: busca o que mudou nesse meio-tempo (inclusive o pátio)", async () => {
+  const { server, a } = await seeded();
+  a.sync.start();
+  server.states.forEach((fn) => fn("CHANNEL_ERROR"));
+  server.rows.set("H-02", { ...server.rows.get("H-02"), rev: 4, data: B("H-02", { name: "perdido" }), session_id: "C", updated_by: "c@x" });
+  server.site = { ...server.site, rev: server.site.rev + 1, data: { version: 2, site: { ground: "dirt", surfaces: [] } }, session_id: "C" };
+  a.events.remote.length = 0;
+  server.states.forEach((fn) => fn("SUBSCRIBED"));
+  await wait(10);
+  assert.deepEqual(a.events.remote.map((e) => e.id).sort(), ["@site", "H-02"]);
+});
+
+test("mudança remota espera o gesto (arrastar, digitar) terminar", async () => {
+  const { server, a, f0 } = await seeded();
+  let busy = true;
+  const b = client(server, "B", { isBusy: () => busy });
+  await b.sync.load();
+  b.sync.start();
+  a.sync.change(f0, factory([B("H-01", { name: "A" }), B("H-02")]));
+  await a.sync.flush();
+  await wait(20);
+  assert.equal(b.events.remote.length, 0, "segurada durante o gesto");
+  busy = false;
+  await wait(400);
+  assert.deepEqual(b.events.remote.map((e) => e.id), ["H-01"]);
+  b.sync.dispose();
+});
+
+test("editor tirado da lista: a mudança é recusada (não é 'apagado por outra pessoa')", async () => {
+  const { server, f0 } = await seeded();
+  const b = client(server, "B");
+  await b.sync.load();
+  server.denied.add("B");
+  b.sync.change(f0, factory([B("H-01", { name: "x" }), B("H-02")]));
+  await b.sync.flush();
+  assert.deepEqual(b.events.denied, ["H-01"]);
+  assert.equal(b.events.gone.length, 0);
+  assert.equal(b.sync.isPending("H-01"), false);
 });

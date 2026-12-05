@@ -30,13 +30,14 @@ export function createSupabaseApi(sb, { sessionId }) {
 
   return {
     async fetchAll() {
-      const s = check(await site().select("rev, data, updated_by").eq("id", FACTORY).maybeSingle());
+      const s = check(await site().select("rev, data, updated_by, session_id").eq("id", FACTORY).maybeSingle());
       const rows = check(await buildings().select(BUILDING_COLS).eq("factory_id", FACTORY));
       return { site: s, rows: rows.map(toRow) };
     },
     async insertBuilding({ id, ord, data }) {
       const res = await buildings().insert({ factory_id: FACTORY, building_id: id, ord, data, session_id: sessionId }).select("rev").single();
       if (res.error?.code === "23505") return { taken: true };
+      if (res.error?.code === "42501") return { denied: true }; // RLS: fora da lista de editores
       return { ok: true, rev: check(res).rev };
     },
     // expectRev: só grava se a nuvem ainda estiver nessa revisão (mudança feita sem rede).
@@ -45,8 +46,10 @@ export function createSupabaseApi(sb, { sessionId }) {
       if (expectRev != null) q = q.eq("rev", expectRev);
       const rows = check(await q.select("rev"));
       if (rows.length) return { ok: true, rev: rows[0].rev };
-      const remote = expectRev != null ? await fetchBuilding(id) : null;
-      return remote ? { conflict: true, remote: toRow(remote) } : { gone: true };
+      // nada gravado: apagado por outro, revisão mudou (sem rede) ou o RLS recusou (saiu da lista)
+      const remote = await fetchBuilding(id);
+      if (!remote) return { gone: true };
+      return expectRev != null && remote.rev !== expectRev ? { conflict: true, remote: toRow(remote) } : { denied: true, remote: toRow(remote) };
     },
     async deleteBuilding(id) {
       check(await buildings().delete().eq("factory_id", FACTORY).eq("building_id", id));
@@ -78,7 +81,8 @@ export function createSupabaseApi(sb, { sessionId }) {
       };
       const channel = sb
         .channel("fabrica-main")
-        .on("postgres_changes", { event: "*", schema: "public", table: "factory_buildings", filter: `factory_id=eq.${FACTORY}` }, (p) => emitBuilding(p).catch(() => {}))
+        // sem filtro: exclusões só passam por filtro com replica identity full (há uma fábrica só)
+        .on("postgres_changes", { event: "*", schema: "public", table: "factory_buildings" }, (p) => emitBuilding(p).catch(() => {}))
         .on("postgres_changes", { event: "*", schema: "public", table: "factory_site" }, (p) => emitSite(p).catch(() => {}))
         .subscribe((status) => onState(status));
       return () => sb.removeChannel(channel);

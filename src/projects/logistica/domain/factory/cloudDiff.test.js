@@ -57,3 +57,15 @@ test("trocar, inserir, remover e renomear prédio", () => {
   assert.equal(renamed.buildings[2].id, "H-98");
   assert.equal(f.buildings.some((b) => b.id === "H-99"), false, "não muda a fábrica original");
 });
+
+// Revisão final: o banco (jsonb) devolve as chaves em outra ordem; isso não é mudança (senão quem
+// recebe devolve a mudança e duas pessoas no mesmo hangar ficam num vai e vem sem fim).
+test("ordem das chaves não conta como mudança", () => {
+  const prev = planta();
+  const next = clone(prev);
+  const h = next.buildings.find((b) => b.content?.kanbans?.length);
+  const k = h.content.kanbans[0];
+  h.content.kanbans[0] = Object.fromEntries(Object.entries(k).reverse());
+  next.site = Object.fromEntries(Object.entries(next.site).reverse());
+  assert.deepEqual(diffFactory(prev, next), { site: false, upserts: [], deletes: [] });
+});

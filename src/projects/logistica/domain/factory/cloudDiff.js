@@ -13,7 +13,10 @@ export function joinFactory(site, rows) {
   return sanitizeFactory({ ...site, buildings })?.factory ?? null;
 }
 
-const key = (x) => JSON.stringify(x);
+// JSON com as chaves em ordem: o banco (jsonb) devolve as chaves noutra ordem, e isso não é mudança
+const sortKeys = (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
+export const canonical = (x) => JSON.stringify(x, sortKeys);
+const key = canonical;
 
 // O que mudou de prev para next: o pátio, os prédios novos ou alterados (inclusive de posição na
 // lista) e os apagados.

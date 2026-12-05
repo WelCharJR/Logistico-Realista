@@ -90,3 +90,19 @@ revoke execute on function private.is_editor() from public, anon;
 grant execute on function private.is_editor() to authenticated;
 
 -- dados (fora da migração): insert into public.editors(email) values ('<e-mail do editor>');
+
+-- migração fabrica_autor_sem_email: updated_by é legível por qualquer um (leitura pública da fábrica);
+-- guarda só o nome antes do @, para não expor a lista de e-mails dos editores.
+create or replace function public.stamp_factory_row() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.updated_at := now();
+  new.updated_by := nullif(split_part(coalesce(auth.jwt() ->> 'email', ''), '@', 1), '');
+  if tg_op = 'UPDATE' then
+    new.rev := old.rev + 1;
+  else
+    new.rev := 1;
+  end if;
+  return new;
+end;
+$$;

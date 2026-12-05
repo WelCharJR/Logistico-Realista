@@ -49,6 +49,9 @@ Quem entrou mas não está na lista vê a fábrica com o aviso "Seu e-mail não 
 - Mudanças de outras pessoas aparecem em poucos segundos ("Fulano alterou este hangar").
 - Duas pessoas no mesmo hangar ao mesmo tempo: vale a última mudança.
 - Mudança feita **sem internet** num hangar que outra pessoa mudou nesse meio-tempo: a da nuvem vale, e
-  a sua é baixada como `backup-conflito-<código>-<data>.json` (dá para importar depois).
+  a sua cópia da fábrica é baixada como `backup-conflito-<código>-<data>.json`, para consultar e refazer
+  à mão o que faltar. **Não importe esse arquivo inteiro**: importar troca a fábrica de todos por essa
+  cópia antiga.
+- Nos avisos ("Fulano alterou este hangar") aparece só o nome antes do @ do e-mail de quem mudou.
 - Importar backup ou restaurar a planta padrão **troca a fábrica de todos**: o app pede confirmação.
 - Esquema do banco: `supabase/migrations/20261205000000_fabrica_compartilhada.sql`.
