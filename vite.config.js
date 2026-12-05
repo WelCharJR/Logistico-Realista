@@ -2,6 +2,7 @@ import { readdirSync, rmdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import vitePwa from "./scripts/pwa/vitePwa.mjs";
 
 // Os modelos de teste (public/models/_test/, gerados por scripts/make-test-models.mjs) são só de
 // desenvolvimento: o Vite copia public/ inteiro, então o build apaga essa pasta do dist no fim.
@@ -24,4 +25,4 @@ function dropTestModels() {
   };
 }
 
-export default defineConfig({ plugins: [react(), dropTestModels()], base: "./" });
+export default defineConfig({ plugins: [react(), dropTestModels(), vitePwa()], base: "./" });
