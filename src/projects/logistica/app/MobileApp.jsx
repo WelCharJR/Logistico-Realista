@@ -23,7 +23,7 @@ export default function MobileApp({ store, notice, setNotice, cloud, theme }) {
     <>
       {ready && <MobileHangarScreen key={store.activeId} store={store} setNotice={setNotice} cloud={cloud} pickRef={pickRef} onOtherHangar={onOtherHangar} />}
       <div className="log-mobile-overlay">
-        <HangarChip hangars={hangarsOf(store.factory)} activeId={store.activeId} onPick={enter} theme={theme} />
+        <HangarChip hangars={hangarsOf(store.factory)} activeId={store.activeId} onPick={enter} theme={theme} sync={cloud?.sync ?? null} />
         <Toast text={notice} />
       </div>
     </>

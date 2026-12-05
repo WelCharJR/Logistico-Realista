@@ -42,6 +42,9 @@ function createBusy() {
 // teste (devData) e app sem configuração da nuvem: não faz nada. Devolve { status } para a barra.
 export function useCloudFactory({ client, store, devData, setNotice, state }) {
   const [status, setStatus] = useState(null); // "synced" | "saving" | "offline"
+  const [pending, setPending] = useState(0); // mudanças guardadas no aparelho esperando envio
+  const [conflict, setConflict] = useState(false); // conflito recente (backup baixado): 15 s no indicador
+  const conflictTimer = useRef(null);
   const [empty, setEmpty] = useState(false); // nuvem sem fábrica: um editor pode enviar a dele
   const syncRef = useRef(null);
   const prevRef = useRef(store.factory); // última fábrica já conciliada com a nuvem
@@ -64,7 +67,10 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
       storage: globalThis.localStorage,
       sessionId: sid,
       isBusy: busy.isBusy,
-      onStatus: setStatus,
+      onStatus(s) {
+        setStatus(s);
+        setPending(syncRef.current?.pendingCount() ?? 0);
+      },
       onRemote(ev) {
         const next = applyRemoteEvent(prevRef.current, ev);
         if (next === prevRef.current) return;
@@ -75,6 +81,9 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
       },
       onConflict(id, _local, remote) {
         downloadBackup(prevRef.current, new Date(), "backup-conflito-" + label(id));
+        setConflict(true);
+        clearTimeout(conflictTimer.current);
+        conflictTimer.current = setTimeout(() => setConflict(false), 15_000);
         const ev = id === SITE_ID ? { table: "site", type: "upsert", id, data: remote.data } : { table: "building", type: "upsert", id, ord: remote.ord, data: remote.data };
         apply(applyRemoteEvent(prevRef.current, ev), id);
         say(`O ${label(id)} foi alterado por ${who(remote.updated_by)} enquanto você estava sem conexão; suas mudanças nele foram guardadas num backup.`);
@@ -118,6 +127,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
     return () => {
       alive = false;
       pulls.dispose();
+      clearTimeout(conflictTimer.current);
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
       void sync.flush();
@@ -145,7 +155,9 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
     if (!sync || prev === store.factory) return;
     if (canEdit(state) && state !== "local") sync.change(prev, store.factory);
     else sync.setLatest(store.factory);
+    setPending(sync.pendingCount());
   }, [store.factory]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { status: client && !devData ? status : null };
+  const on = client && !devData;
+  return { status: on ? status : null, pending: on ? pending : 0, conflict: on && conflict };
 }

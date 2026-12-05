@@ -35,10 +35,10 @@ export default function Logistica() {
   const editing = editState({ configured: Boolean(client), session: auth.session, isEditor: auth.isEditor });
   const onCloud = Boolean(client) && !devData;
   const store = useLayoutStore({ devData, setNotice, readOnly: onCloud && !canEdit(editing) });
-  const { status } = useCloudFactory({ client, store, devData, setNotice, state: editing });
+  const { status, pending, conflict } = useCloudFactory({ client, store, devData, setNotice, state: editing });
   // trocar a fábrica inteira (backup, planta padrão) com a nuvem muda a de todos: confirma antes
   const confirmShared = () => !onCloud || window.confirm("Isto substitui a fábrica de todos que usam o app. Continuar?");
-  const cloud = onCloud ? { status, readOnly: !canEdit(editing), account: <AccountButton auth={auth} state={editing} />, confirmShared } : null;
+  const cloud = onCloud ? { status, sync: { status, pending, conflict }, readOnly: !canEdit(editing), account: <AccountButton auth={auth} state={editing} />, confirmShared } : null;
   // ferramentas de desenvolvedor (dados de teste): com a nuvem, só para o dono (VITE_DEV_EMAIL)
   const devAllowed = devToolsAllowed({ dev: import.meta.env.DEV, cloud: Boolean(client), email: auth.email, owner: import.meta.env.VITE_DEV_EMAIL });
   const devToggle = devAllowed ? <DevDataToggle current={devData?.key || null} /> : null;

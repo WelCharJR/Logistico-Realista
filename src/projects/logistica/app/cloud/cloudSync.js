@@ -246,6 +246,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     setLatest: (f) => (latest = f),
     flush,
     isPending: (id) => pending.has(id),
+    pendingCount: () => pending.size,
     pendingOf: (id) => pending.get(id) ?? null,
     start() {
       unsubscribe = api.subscribe(receive, (state) => {

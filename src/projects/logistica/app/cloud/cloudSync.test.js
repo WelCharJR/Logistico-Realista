@@ -331,3 +331,17 @@ test("editor tirado da lista: a mudança é recusada (não é 'apagado por outra
   assert.equal(b.events.gone.length, 0);
   assert.equal(b.sync.isPending("H-01"), false);
 });
+
+test("conta as mudanças guardadas sem rede e zera depois do envio", async () => {
+  const { server, a, f0 } = await seeded();
+  server.down = true;
+  await a.sync.setOnline(false);
+  const f1 = factory([B("H-01", { name: "x" }), B("H-02")]);
+  const f2 = factory([B("H-01", { name: "x" }), B("H-02", { name: "y" })]);
+  a.sync.change(f0, f1);
+  a.sync.change(f1, f2);
+  assert.equal(a.sync.pendingCount(), 2);
+  server.down = false;
+  await a.sync.setOnline(true);
+  assert.equal(a.sync.pendingCount(), 0);
+});
