@@ -27,11 +27,11 @@
 .log-nav-warn.tone-gray { background: var(--hover); color: var(--muted); }
 .log-nav-warn.tone-amber { background: var(--warn-soft); color: var(--yellow); }
 .log-stock-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
-.log-stock-dot.tone-green { background: var(--green); }
-.log-stock-dot.tone-amber { background: var(--yellow); }
-.log-stock-dot.tone-red { background: var(--red); }
-.log-stock-dot.tone-gray { background: var(--line-strong); }
-.log-nav-mixbar { height: 6px; border-radius: 99px; overflow: hidden; background: repeating-linear-gradient(90deg, var(--blue-soft) 0 6px, var(--blue-soft) 6px 10px); }
+.log-stock-dot.tone-green { background: var(--supply-ok); }
+.log-stock-dot.tone-amber { background: var(--supply-low); }
+.log-stock-dot.tone-red { background: var(--supply-out); }
+.log-stock-dot.tone-gray { background: var(--supply-unknown); }
+.log-nav-mixbar { height: 6px; border-radius: 99px; overflow: hidden; background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, var(--line) 6px 10px); }
 .log-nav-mixbar span { display: block; width: 100%; height: 100%; background: var(--blue); border-radius: 99px; transition: clip-path 250ms var(--ease-out); }
 .log-nav-mix small { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
 .log-nav-mix i { width: 14px; height: 6px; border-radius: 3px; margin-left: 4px; }

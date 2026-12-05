@@ -5,7 +5,7 @@
 .log-brand small { display: block; font-size: 11px; color: var(--muted); }
 .log-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--on-accent); background: var(--blue); }
 .log-search { position: relative; flex: 0 1 380px; min-width: 200px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border-radius: 11px; background: var(--field); border: 1px solid var(--line); color: var(--faint); }
-.log-search:focus-within { background: var(--panel-solid); border-color: var(--blue); box-shadow: var(--shadow); }
+.log-search:focus-within { background: var(--panel-solid); border-color: var(--blue); box-shadow: var(--focus-ring); }
 .log-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; outline: none; }
 .log-search input::placeholder { color: var(--faint); }
 .log-search-clear { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 0; background: var(--line); color: var(--muted) !important; }

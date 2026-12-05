@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { THEME_COLOR, THEME_KEY, otherTheme, pickTheme } from "../domain/ui/theme.js";
 
 const DARK = "(prefers-color-scheme: dark)";
@@ -20,6 +20,8 @@ function apply(theme) {
 export function useTheme() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || pickTheme({ saved: readSaved(), systemDark: systemDark() }));
   useEffect(() => apply(theme), [theme]);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (typeof matchMedia !== "function") return;
     const media = matchMedia(DARK);
@@ -33,8 +35,8 @@ export function useTheme() {
     // as cores mudam suaves por um instante (sem mexer nas outras transições do app)
     const root = document.documentElement;
     root.classList.add("log-theme-switch");
-    clearTimeout(toggle.timer);
-    toggle.timer = setTimeout(() => root.classList.remove("log-theme-switch"), 260);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => root.classList.remove("log-theme-switch"), 260);
     setTheme((t) => {
       const next = otherTheme(t);
       try {

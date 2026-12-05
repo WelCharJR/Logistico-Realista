@@ -12,6 +12,18 @@
   --display-track: -0.025em;
   --bin: #2f55e4; /* caixas do kanban: sempre azuis (padrão da empresa) */
   --on-bin: #ffffff; /* texto sobre a caixa azul */
+  /* cores que a cena 3D pinta (fixas): a legenda e os pontos de estoque usam as mesmas */
+  --tag-low: #f7c33a;
+  --tag-out: #ef4d53;
+  --tag-unknown: #6f7888;
+  --supply-ok: #22a35a;
+  --supply-low: #f2b51d;
+  --supply-out: #e5484d;
+  --supply-unknown: #98a2b3;
+  /* sinais (estrela, lâmpada, faixa de "acabando"): amarelo de verdade, não o amarelo de texto */
+  --signal-yellow: #f2b51d;
+  --andon-housing: #1d2433; /* caixa do semáforo: escura nos dois temas */
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent);
 }
 :root,
 :root[data-theme="light"] {

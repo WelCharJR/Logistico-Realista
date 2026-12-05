@@ -1,5 +1,5 @@
 /* ---------- modal do kanban ---------- */
-.kanban-backdrop { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; overflow: auto; background: color-mix(in srgb, var(--blue) 35%, transparent); backdrop-filter: blur(3px); animation: log-fade 200ms var(--ease-out); }
+.kanban-backdrop { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; overflow: auto; background: var(--overlay); backdrop-filter: blur(3px); animation: log-fade 200ms var(--ease-out); }
 .kanban-modal { width: min(1180px, 100%); max-height: 100%; overflow: auto; background: var(--panel-solid); color: var(--ink); border-radius: 20px; box-shadow: var(--shadow-lg); animation: log-pop 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes log-pop { from { transform: translateY(10px) scale(0.98); opacity: 0; } }
 .kanban-modal > header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
@@ -20,7 +20,7 @@
 .kanban-bin.selected { outline: 3px solid var(--yellow); outline-offset: 1px; }
 .kanban-bin.search-hit { outline: 3px solid var(--yellow); outline-offset: 1px; }
 @media (hover: hover) and (pointer: fine) { .kanban-bin:hover { transform: translateY(-3px) rotateX(3deg) scale(1.03); box-shadow: var(--shadow); } }
-.kanban-bin.stock-low { box-shadow: inset 0 -4px 0 var(--yellow), 0 1px 2px color-mix(in srgb, var(--bin) 12%, transparent); }
+.kanban-bin.stock-low { box-shadow: inset 0 -4px 0 var(--signal-yellow), 0 1px 2px color-mix(in srgb, var(--bin) 12%, transparent); }
 .kanban-bin.stock-out { background: color-mix(in srgb, var(--bin) 55%, var(--panel-solid)); box-shadow: inset 0 -4px 0 var(--red); }
 .kanban-bin.stock-unknown { box-shadow: inset 0 -4px 0 var(--line-strong), 0 1px 2px color-mix(in srgb, var(--bin) 12%, transparent); }
 .log-stock-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -30,7 +30,7 @@
 @media (hover: hover) and (pointer: fine) { .log-stock-row button:hover { border-color: var(--blue); color: var(--blue); } }
 .log-stock-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 .log-stock-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.tone-green .log-stock-badge, .log-stock-badge.tone-green { background: var(--line); color: var(--green); }
+.tone-green .log-stock-badge, .log-stock-badge.tone-green { background: var(--green-soft); color: var(--green); }
 .tone-amber .log-stock-badge, .log-stock-badge.tone-amber { background: var(--warn-soft); color: var(--yellow); }
 .tone-red .log-stock-badge, .log-stock-badge.tone-red { background: var(--red-soft); color: var(--red); }
 .tone-gray .log-stock-badge, .log-stock-badge.tone-gray { background: var(--hover); color: var(--muted); }
@@ -38,7 +38,7 @@
 .kanban-slot-editor h3 { margin: -2px 0 2px; font-size: 17px; font-weight: 600; color: var(--blue); }
 .kanban-slot-editor label { display: grid; gap: 5px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
 .kanban-slot-editor input { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 13px; }
-.kanban-slot-editor input:focus { outline: none; border-color: var(--blue); box-shadow: var(--shadow); }
+.kanban-slot-editor input:focus { outline: none; border-color: var(--blue); box-shadow: var(--focus-ring); }
 .kanban-slot-editor input:disabled { background: var(--hover); color: var(--muted); }
 .kanban-slot-editor > small { margin-top: auto; color: var(--muted); font-size: 11px; line-height: 1.5; }
 
