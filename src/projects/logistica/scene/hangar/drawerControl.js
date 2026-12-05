@@ -13,12 +13,14 @@ const toolModels = () => (shared ??= createToolModels());
 // restoreDelay ms (outra gaveta aberta logo em seguida cancela a volta: a câmera não sobe e desce).
 export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = toolModels(), restoreDelay = 250 }) {
   const view = createDrawerView(stage, { models, reducedMotion: stage.reducedMotion });
-  let before = null; // vista da câmera antes da primeira gaveta
+  // vista da câmera antes da primeira gaveta, dividida com a caixa do pescador (pescadorControl):
+  // ir de uma para a outra não devolve a câmera no meio
+  const mem = (stage.closeUpMem ??= { before: null });
   let key = null;
   let cabinetId = null; // gaveteiro da última gaveta aberta
   let restore = null; // volta à vista de antes, agendada
   // câmera de perto dos gaveteiros (gaveta aberta ou de frente para um): zoom e giro usam os limites de perto
-  const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(before));
+  const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(mem.before));
   let shape = null; // o que a gaveta aberta mostra em 3D: ferramentas, tipo, tamanho e quem está fora
   const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out]));
 
@@ -29,7 +31,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
       if (key) view.close();
       key = null;
       shape = null;
-      if (!before) return;
+      if (!mem.before) return;
       // um gaveteiro continua selecionado (o mesmo, ou outro clicado agora): de frente para ele,
       // e a vista de antes fica guardada para quando sair dos gaveteiros
       const cabinet = stay && (layoutRef.current.cabinets || []).find((c) => c.id === stay);
@@ -42,12 +44,13 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
         }
         return;
       }
+      if (stay && (layoutRef.current.pescadores || []).some((p) => p.id === stay)) return; // foi para um pescador: a caixa cuida da câmera
       clearTimeout(restore);
       restore = setTimeout(() => {
         restore = null;
-        if (key || !before) return;
-        focusRef.current(before.x, before.z, before.radius, before.angle);
-        before = null;
+        if (key || !mem.before || stage.state?.boxOpen) return; // a caixa aberta agora é dona da vista
+        focusRef.current(mem.before.x, mem.before.z, mem.before.radius, mem.before.angle);
+        mem.before = null;
         setCloseUp();
       }, restoreDelay);
       return;
@@ -63,7 +66,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     // editar código ou nome: não refaz a gaveta (as ferramentas piscavam a cada letra)
     if (!moveCamera && nextShape === shape) return view.setData(cabinet);
     shape = nextShape;
-    if (!key && !before) before = rig.view();
+    if (!key && !mem.before) mem.before = rig.view();
     setCloseUp();
     key = next;
     cabinetId = open.cabinetId;

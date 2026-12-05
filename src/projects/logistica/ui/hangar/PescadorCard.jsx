@@ -1,16 +1,20 @@
 import { ChevronLeft, ChevronRight, Eraser, Minus, Package, Plus, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PESCADOR } from "../../domain/pescador/pescador.js";
 import { filledCount } from "../../domain/pescador/pescadorEdits.js";
 
 const SIDES = Array.from({ length: PESCADOR.maxPerSide - PESCADOR.minPerSide + 1 }, (_, i) => PESCADOR.minPerSide + i);
 
 // Nome e código da caixinha: rascunho local, gravado ao sair do campo ou com Enter (gravar a cada
-// letra aparava os espaços e não deixava digitar "Arruela lisa").
+// letra aparava os espaços e não deixava digitar "Arruela lisa"). Sair da tela (clicar noutro objeto
+// no 3D desmonta o cartão antes do blur) também grava o que estava digitado.
 function CellEditor({ cell, onSave }) {
   const [draft, setDraft] = useState({ name: cell.name, code: cell.code });
   useEffect(() => setDraft({ name: cell.name, code: cell.code }), [cell.id, cell.name, cell.code]);
   const save = () => (draft.name !== cell.name || draft.code !== cell.code) && onSave(draft);
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(() => () => latest.current(), []);
   const onKey = (e) => e.key === "Enter" && e.currentTarget.blur();
   return (
     <div className="log-pes-editor">

@@ -30,7 +30,7 @@ test("abrir a caixa 3: sai, abre a tampa, mostra as caixinhas e leva a câmera",
   control.sync({ pescadorId: "PE-01", boxId: "3" });
   control.update(1);
   const b = box("3");
-  assert.equal(stage.state.drawerOpen, true);
+  assert.equal(stage.state.boxOpen, true);
   assert.equal(flights.length, 1);
   assert.ok(Math.abs(b.position.z - (b.userData.closedZ + BOX_OPEN.slide)) < 1e-9);
   assert.ok(Math.abs(b.userData.lid.rotation.x + THREE.MathUtils.degToRad(BOX_OPEN.lidDeg)) < 1e-9);
@@ -45,7 +45,7 @@ test("fechar: volta, sem caixinhas e sem a marca de aberta", async () => {
   control.sync(null);
   control.update(1);
   const b = box("3");
-  assert.equal(stage.state.drawerOpen, false);
+  assert.equal(stage.state.boxOpen, false);
   assert.ok(Math.abs(b.position.z - b.userData.closedZ) < 1e-9);
   assert.deepEqual(cellsIn(b), []);
 });
@@ -59,7 +59,7 @@ test("trocar de caixa fecha a anterior; armário que não existe não abre nada"
   assert.equal(cellsIn(box("5")).length, 10);
   control.sync(null);
   control.sync({ pescadorId: "PE-99", boxId: "1" });
-  assert.equal(stage.state.drawerOpen, false);
+  assert.equal(stage.state.boxOpen, false);
 });
 
 test("destacar uma caixinha da caixa aberta", () => {
@@ -80,4 +80,71 @@ test("conteúdo da caixa aberta mudou: refaz as caixinhas sem mexer na câmera",
   assert.equal(cellsIn(box("3")).length, 8);
   const b = box("3");
   assert.ok(Math.abs(b.position.z - (b.userData.closedZ + 0.35)) < 1e-9);
+});
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("fechar a caixa com o armário selecionado e depois desmarcar: a câmera volta e sai do modo de perto", async () => {
+  const { stage, control, flights } = setup();
+  control.sync({ pescadorId: "PE-01", boxId: "3" });
+  control.sync(null, { stay: "PE-01" });
+  assert.equal(stage.state.closeUp, true);
+  control.sync(null);
+  await wait(30);
+  assert.deepEqual(flights.at(-1), { x: 0, z: 0, radius: 30, angle: 0.6, y: 0 });
+  assert.equal(stage.state.closeUp, false);
+});
+
+test("gaveta aberta e então caixa do pescador (e o contrário): a câmera fica na nova, nenhuma das duas some", async () => {
+  const { buildCabinet } = await import("./buildCabinet.js");
+  const { createDrawerControl } = await import("./drawerControl.js");
+  const { emptyCabinet } = await import("../../domain/tools/cabinet.js");
+  const { stage, control, flights } = setup();
+  const cabinet = emptyCabinet("G-01", "Ferramentas");
+  const cg = buildCabinet(cabinet);
+  stage.scene.add(cg);
+  stage.cabinetMeshes = new Map([["G-01", cg]]);
+  const layoutRef = { current: { cabinets: [cabinet] } };
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const models = { get: async () => new THREE.Mesh(geo, new THREE.MeshBasicMaterial()) };
+  const drawer = createDrawerControl(stage, { focusRef: { current: (x, z, radius, angle, y = 0) => flights.push({ x, z, radius, angle, y }) }, rig: { view: () => ({ x: 9, z: 9, radius: 9, angle: 9 }) }, layoutRef, models, restoreDelay: 10 });
+  drawer.sync({ cabinetId: "G-01", drawerId: "1" });
+  control.sync({ pescadorId: "PE-01", boxId: "3" }); // busca escolheu uma caixinha: abre a caixa…
+  drawer.sync(null, { stay: "PE-01" }); // …e o próximo render fecha a gaveta
+  await wait(40);
+  const atBox = flights.length;
+  assert.equal(stage.state.boxOpen, true);
+  assert.equal(stage.state.closeUp, true);
+  control.sync(null); // fecha a caixa de vez: volta para a vista de antes da gaveta
+  await wait(40);
+  assert.ok(flights.length > atBox);
+  assert.deepEqual(flights.at(-1), { x: 9, z: 9, radius: 9, angle: 9, y: 0 });
+  assert.equal(stage.state.closeUp, false);
+  // o contrário: caixa aberta e então uma gaveta
+  control.sync({ pescadorId: "PE-01", boxId: "2" });
+  drawer.sync({ cabinetId: "G-01", drawerId: "2" });
+  control.sync(null, { stay: "G-01" });
+  await wait(40);
+  assert.equal(stage.state.boxOpen, false);
+  assert.equal(stage.state.drawerOpen, true);
+  assert.equal(stage.state.closeUp, true);
+  drawer.dispose();
+});
+
+test("refresh sem mudança na caixa aberta (ex.: digitando o nome do armário) não refaz as caixinhas", () => {
+  const { control, box, layoutRef } = setup();
+  control.sync({ pescadorId: "PE-01", boxId: "3" });
+  const meshes = () => {
+    const out = [];
+    box("3").traverse((o) => o.userData.toolId && out.push(o));
+    return out;
+  };
+  const before = meshes();
+  layoutRef.current.pescadores[0] = { ...layoutRef.current.pescadores[0], name: "Linha 3 B" };
+  control.sync({ pescadorId: "PE-01", boxId: "3" }, { refresh: true });
+  const same = () => meshes().length === before.length && meshes().every((m, i) => m === before[i]);
+  assert.equal(same(), true);
+  layoutRef.current.pescadores[0].boxes[2].cells[0] = { id: "A1", name: "Novo", code: "" };
+  control.sync({ pescadorId: "PE-01", boxId: "3" }, { refresh: true });
+  assert.equal(same(), false);
 });

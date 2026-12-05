@@ -7,6 +7,8 @@ import { textTexture } from "../core/theme.js";
 // prateleira, a tampa abre e as caixinhas aparecem com o nome (ou o código) em cima. A câmera vai
 // até ela e volta como a da gaveta do gaveteiro (fechar com o armário selecionado fica de frente
 // para ele). Uma caixa aberta por vez; o que foi criado ao abrir é descartado ao fechar.
+// Marca própria (stage.state.boxOpen) e a vista de antes dividida com a gaveta (stage.closeUpMem):
+// passar de uma gaveta aberta para uma caixa (ou o contrário) não devolve a câmera no meio.
 export const BOX_OPEN = { slide: 0.35, lidDeg: 100, seconds: 0.22 };
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);
@@ -42,10 +44,14 @@ function addCells(box, data) {
 export function createPescadorControl(stage, { focusRef, rig, layoutRef, restoreDelay = 250 }) {
   let key = null;
   let current = null; // { box, added, mark }
-  let before = null; // vista da câmera antes da primeira caixa
+  const mem = (stage.closeUpMem ??= { before: null }); // vista antes da 1ª gaveta/caixa (dividida)
   let restore = null;
+  let lastId = null; // armário da última caixa aberta
   const motions = new Map(); // caixa -> { from, to, t }
-  const flag = (v) => stage.state && (stage.state.drawerOpen = v);
+  const flag = (v) => stage.state && (stage.state.boxOpen = v);
+  const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(mem.before));
+  const otherOpen = () => Boolean(stage.state?.drawerOpen);
+  const isCabinet = (id) => (layoutRef.current.cabinets || []).some((c) => c.id === id);
   const pose = (box, k) => {
     box.position.z = box.userData.closedZ + BOX_OPEN.slide * k;
     box.userData.lid.rotation.x = -THREE.MathUtils.degToRad(BOX_OPEN.lidDeg) * k;
@@ -82,45 +88,59 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
   // refresh: a mesma caixa continua aberta, mas o conteúdo (ou o armário inteiro) mudou
   function sync(open, { stay = null, refresh = false } = {}) {
     const next = open ? open.pescadorId + "/" + open.boxId : null;
-    if (next === key && next && refresh) {
+    if (!next) {
+      const wasOpen = Boolean(key);
+      if (key) {
+        clear();
+        key = null;
+        flag(false);
+      }
+      if (!mem.before) return;
+      const p = stay && find(stay);
+      if (p) {
+        // o armário continua selecionado: de frente para ele (a vista de antes fica guardada)
+        const moved = stay !== lastId;
+        lastId = stay;
+        if (wasOpen || moved) {
+          const v = drawerFocus(p, { x: p.x, y: 0.5, z: p.z }, 0);
+          focusRef.current(v.x, v.z, 3, v.angle, v.y);
+        }
+        return;
+      }
+      if (stay && isCabinet(stay)) return; // foi para um gaveteiro: quem cuida da câmera é a gaveta
+      clearTimeout(restore);
+      restore = setTimeout(() => {
+        restore = null;
+        if (key || !mem.before || otherOpen()) return; // a gaveta aberta agora é dona da vista
+        focusRef.current(mem.before.x, mem.before.z, mem.before.radius, mem.before.angle);
+        mem.before = null;
+        setCloseUp();
+      }, restoreDelay);
+      return;
+    }
+    if (next === key && refresh) {
       const r = resolve(open);
       if (!r) return sync(null, { stay });
+      // a caixa aberta não mudou (digitando o nome do armário, edição noutra caixa): nada a refazer
+      if (r.box === current?.box && JSON.stringify(r.data) === current.dataKey) return;
       drop();
-      current = { box: r.box, added: addCells(r.box, r.data), mark: null };
+      current = { box: r.box, added: addCells(r.box, r.data), dataKey: JSON.stringify(r.data) };
       motions.delete(r.box);
       return pose(r.box, 1);
     }
     if (next === key) return;
-    clear();
-    key = null;
-    if (!next) {
-      flag(false);
-      if (!before) return;
-      const p = stay && find(stay);
-      if (p) {
-        const v = drawerFocus(p, { x: p.x, y: 0.5, z: p.z }, 0);
-        return focusRef.current(v.x, v.z, 3, v.angle, v.y);
-      }
-      clearTimeout(restore);
-      restore = setTimeout(() => {
-        restore = null;
-        if (key || !before) return;
-        focusRef.current(before.x, before.z, before.radius, before.angle);
-        before = null;
-        if (stage.state) stage.state.closeUp = false;
-      }, restoreDelay);
-      return;
-    }
     const r = resolve(open);
-    if (!r) return flag(false);
+    if (!r) return;
+    clear();
     const { p, group, data, box } = r;
     clearTimeout(restore);
     restore = null;
-    if (!before) before = rig.view();
-    if (stage.state) stage.state.closeUp = true;
+    if (!mem.before) mem.before = rig.view();
+    setCloseUp();
     flag(true);
     key = next;
-    current = { box, added: addCells(box, data), mark: null };
+    lastId = open.pescadorId;
+    current = { box, added: addCells(box, data), dataKey: JSON.stringify(data) };
     animate(box, 1);
     const point = group.localToWorld(new THREE.Vector3(0, box.position.y, box.userData.closedZ + BOX_OPEN.slide));
     const v = drawerFocus(p, point, stage.host.clientWidth > 900 ? 0.45 : 0);
@@ -148,7 +168,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     dispose() {
       clearTimeout(restore);
       clear();
-      flag(false);
+      if (key) flag(false);
     },
   };
 }

@@ -104,7 +104,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       }
       // estantes e gaveteiros se arrastam; áreas e caminhos não (a área tem o próprio arrasto)
       // com uma gaveta aberta o gaveteiro não sai do lugar (o clique é na gaveta ou na ferramenta)
-      if (!viewOnlyRef.current && (!o.userData.kind || ((o.userData.kind === "cabinet" || o.userData.kind === "pescador") && !state.drawerOpen))) drag.begin(o);
+      if (!viewOnlyRef.current && (!o.userData.kind || ((o.userData.kind === "cabinet" || o.userData.kind === "pescador") && !state.drawerOpen && !state.boxOpen))) drag.begin(o);
       else controls.dragging = null;
       if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
       // Área já selecionada: arrastar move a área (a primeira vez só seleciona, para não atrapalhar a câmera).
@@ -254,7 +254,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   };
   const onDoubleClick = (e, fromTap = false) => {
     if (!fromTap && lastPointerType !== "mouse") return; // no toque quem decide é o duplo toque acima (o iOS nem sempre manda o dblclick)
-    if (state.drawerOpen) return; // gaveta aberta: o clique é na gaveta, a câmera fica nela
+    if (state.drawerOpen || state.boxOpen) return; // gaveta/caixa aberta: o clique é nela, a câmera fica nela
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
     const hit = raycaster.intersectObjects([...pickableRacks(), ...furniture()], true)[0]?.object;
