@@ -9,7 +9,8 @@ import { createDoubleTap } from "../doubleTap.js";
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
 export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
-  const { camera, renderer, cabinetMeshes, drawnMeshes, maxRadius, raycaster, reducedMotion, state } = stage;
+  const { camera, renderer, cabinetMeshes, pescadorMeshes, drawnMeshes, maxRadius, raycaster, reducedMotion, state } = stage;
+  const furniture = () => [...cabinetMeshes.values(), ...pescadorMeshes.values()]; // gaveteiros e pescadores
   const { controls } = rig;
   const { pickableRacks, snapPoint, showGhost, updateLabel, rayInHome, ghost, preview, hoverFx } = picking;
   const { layoutRef, toolRef, draftRef, presetRef, navRef, viewOnlyRef, selectedRef, focusRef } = deps;
@@ -84,7 +85,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       controls.down = false;
       return;
     }
-    let hits = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...drawnMeshes], true);
+    let hits = raycaster.intersectObjects([...pickableRacks(), ...furniture(), ...drawnMeshes], true);
     // clicou onde a caixa puxada estava (ela saiu de baixo do mouse): o clique vale para ela
     let first = hits[0]?.object;
     while (first && !first.userData.slotId && !first.userData.id) first = first.parent;
@@ -103,7 +104,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       }
       // estantes e gaveteiros se arrastam; áreas e caminhos não (a área tem o próprio arrasto)
       // com uma gaveta aberta o gaveteiro não sai do lugar (o clique é na gaveta ou na ferramenta)
-      if (!viewOnlyRef.current && (!o.userData.kind || (o.userData.kind === "cabinet" && !state.drawerOpen))) drag.begin(o);
+      if (!viewOnlyRef.current && (!o.userData.kind || ((o.userData.kind === "cabinet" || o.userData.kind === "pescador") && !state.drawerOpen))) drag.begin(o);
       else controls.dragging = null;
       if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
       // Área já selecionada: arrastar move a área (a primeira vez só seleciona, para não atrapalhar a câmera).
@@ -256,14 +257,14 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     if (state.drawerOpen) return; // gaveta aberta: o clique é na gaveta, a câmera fica nela
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values()], true)[0]?.object;
+    const hit = raycaster.intersectObjects([...pickableRacks(), ...furniture()], true)[0]?.object;
     let rack = hit;
     while (rack && !rack.userData.id) rack = rack.parent;
-    const cabinet = (layoutRef.current.cabinets || []).find((item) => item.id === rack?.userData.id);
+    const cabinet = [...(layoutRef.current.cabinets || []), ...(layoutRef.current.pescadores || [])].find((item) => item.id === rack?.userData.id);
     if (cabinet) {
       setSelected(cabinet.id);
       focusRef.current(cabinet.x, cabinet.z, 5, THREE.MathUtils.degToRad(cabinet.rotation || 0));
-      return setNotice(cabinet.name + (fromTap ? " · toque numa gaveta para abrir" : " · clique numa gaveta para abrir"));
+      return setNotice(cabinet.name + (fromTap ? " · toque numa " : " · clique numa ") + (cabinet.boxes ? "caixa" : "gaveta") + " para abrir");
     }
     const kanban = layoutRef.current.kanbans.find((item) => item.id === rack?.userData.id);
     const other = !kanban && stage.site?.pick(raycaster, [stage.layers.structure]); // outro prédio do pátio (as paredes tapam)

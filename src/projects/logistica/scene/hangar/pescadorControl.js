@@ -1,0 +1,154 @@
+import * as THREE from "three";
+import { drawerFocus } from "./drawerView.js";
+import { BOX } from "./buildPescador.js";
+import { textTexture } from "../core/theme.js";
+
+// Caixa aberta do armário pescador (estado do app: { pescadorId, boxId } ou null): a caixa sai da
+// prateleira, a tampa abre e as caixinhas aparecem com o nome (ou o código) em cima. A câmera vai
+// até ela e volta como a da gaveta do gaveteiro (fechar com o armário selecionado fica de frente
+// para ele). Uma caixa aberta por vez; o que foi criado ao abrir é descartado ao fechar.
+export const BOX_OPEN = { slide: 0.35, lidDeg: 100, seconds: 0.22 };
+
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+const CELL = { free: "#dfe6f2", full: "#ffffff", mark: "#f2b51d" };
+
+function addCells(box, data) {
+  const added = [];
+  const cw = (BOX.w - 0.02) / data.perSide;
+  const cd = (BOX.d - 0.02) / 2;
+  data.cells.forEach((cell) => {
+    const side = cell.id[0] === "A" ? 1 : -1; // A na frente, B atrás
+    const col = Number(cell.id.slice(1)) - 1;
+    const x = -BOX.w / 2 + 0.01 + cw * (col + 0.5);
+    const filled = Boolean(cell.name || cell.code);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.008, box.userData.height * 0.55, cd - 0.008), new THREE.MeshStandardMaterial({ color: filled ? CELL.full : CELL.free, roughness: 0.6 }));
+    m.position.set(x, -box.userData.height * 0.15, (side * cd) / 2);
+    m.userData.toolId = cell.id;
+    box.add(m);
+    added.push(m);
+    if (!filled) return;
+    const text = (cell.name || cell.code).slice(0, 18);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, { width: 256, height: 64, font: "700 30px Inter, system-ui, sans-serif" }), depthTest: false }));
+    sprite.scale.set(Math.min(0.16, cw * 1.6), 0.04, 1);
+    sprite.position.set(x, box.userData.height * 0.45, (side * cd) / 2);
+    sprite.renderOrder = 10;
+    sprite.raycast = () => {}; // o nome não pega clique (vai para a caixinha embaixo)
+    box.add(sprite);
+    added.push(sprite);
+  });
+  return added;
+}
+
+export function createPescadorControl(stage, { focusRef, rig, layoutRef, restoreDelay = 250 }) {
+  let key = null;
+  let current = null; // { box, added, mark }
+  let before = null; // vista da câmera antes da primeira caixa
+  let restore = null;
+  const motions = new Map(); // caixa -> { from, to, t }
+  const flag = (v) => stage.state && (stage.state.drawerOpen = v);
+  const pose = (box, k) => {
+    box.position.z = box.userData.closedZ + BOX_OPEN.slide * k;
+    box.userData.lid.rotation.x = -THREE.MathUtils.degToRad(BOX_OPEN.lidDeg) * k;
+  };
+  const animate = (box, to) => {
+    const from = motions.get(box)?.now ?? (to ? 0 : 1);
+    if (stage.reducedMotion) return pose(box, to), motions.delete(box);
+    motions.set(box, { from, to, t: 0, now: from });
+  };
+  const drop = () => {
+    for (const o of current?.added || []) {
+      current.box.remove(o);
+      o.geometry?.dispose();
+      o.material.map?.dispose();
+      o.material.dispose();
+    }
+  };
+  const clear = () => {
+    if (!current) return;
+    drop();
+    animate(current.box, 0);
+    current = null;
+  };
+  const find = (id) => (layoutRef.current.pescadores || []).find((p) => p.id === id);
+
+  const resolve = (open) => {
+    const p = find(open.pescadorId);
+    const group = stage.pescadorMeshes?.get(open.pescadorId);
+    const data = p?.boxes.find((b) => b.id === open.boxId);
+    const box = group?.userData.boxes.find((b) => b.userData.drawerId === open.boxId);
+    return data && box ? { p, group, data, box } : null;
+  };
+
+  // refresh: a mesma caixa continua aberta, mas o conteúdo (ou o armário inteiro) mudou
+  function sync(open, { stay = null, refresh = false } = {}) {
+    const next = open ? open.pescadorId + "/" + open.boxId : null;
+    if (next === key && next && refresh) {
+      const r = resolve(open);
+      if (!r) return sync(null, { stay });
+      drop();
+      current = { box: r.box, added: addCells(r.box, r.data), mark: null };
+      motions.delete(r.box);
+      return pose(r.box, 1);
+    }
+    if (next === key) return;
+    clear();
+    key = null;
+    if (!next) {
+      flag(false);
+      if (!before) return;
+      const p = stay && find(stay);
+      if (p) {
+        const v = drawerFocus(p, { x: p.x, y: 0.5, z: p.z }, 0);
+        return focusRef.current(v.x, v.z, 3, v.angle, v.y);
+      }
+      clearTimeout(restore);
+      restore = setTimeout(() => {
+        restore = null;
+        if (key || !before) return;
+        focusRef.current(before.x, before.z, before.radius, before.angle);
+        before = null;
+        if (stage.state) stage.state.closeUp = false;
+      }, restoreDelay);
+      return;
+    }
+    const r = resolve(open);
+    if (!r) return flag(false);
+    const { p, group, data, box } = r;
+    clearTimeout(restore);
+    restore = null;
+    if (!before) before = rig.view();
+    if (stage.state) stage.state.closeUp = true;
+    flag(true);
+    key = next;
+    current = { box, added: addCells(box, data), mark: null };
+    animate(box, 1);
+    const point = group.localToWorld(new THREE.Vector3(0, box.position.y, box.userData.closedZ + BOX_OPEN.slide));
+    const v = drawerFocus(p, point, stage.host.clientWidth > 900 ? 0.45 : 0);
+    focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
+  }
+
+  // Destaca a caixinha (busca, toque): pinta a de cima de amarelo; devolve se achou.
+  function highlight(cellId) {
+    if (!current) return false;
+    for (const o of current.added) if (o.isMesh) o.material.emissive?.set(o.userData.toolId === cellId ? CELL.mark : "#000000");
+    return current.added.some((o) => o.userData.toolId === cellId);
+  }
+
+  return {
+    sync,
+    highlight,
+    update(dt) {
+      for (const [box, m] of motions) {
+        m.t = Math.min(1, m.t + dt / BOX_OPEN.seconds);
+        m.now = m.from + (m.to - m.from) * ease(m.t);
+        pose(box, m.now);
+        if (m.t >= 1) motions.delete(box);
+      }
+    },
+    dispose() {
+      clearTimeout(restore);
+      clear();
+      flag(false);
+    },
+  };
+}

@@ -11,7 +11,7 @@ import { createDoubleTap } from "../doubleTap.js";
 //   onDragItem(point), onDragEnd() }. Em "move", o dedo que cai no móvel em movimento arrasta ele;
 // fora dele, desliza a câmera. hit = { id, kind, slotId?, drawerId?, toolId? } | { floor: { x, z } }.
 export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
-  const { camera, renderer, cabinetMeshes, drawnMeshes, maxRadius, raycaster, state } = stage;
+  const { camera, renderer, cabinetMeshes, pescadorMeshes, drawnMeshes, maxRadius, raycaster, state } = stage;
   const { controls } = rig;
   const { pickableRacks, snapPoint } = picking;
   const { layoutRef, touchRef } = deps;
@@ -33,7 +33,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
   const floorAt = (e) => (aim(e), raycaster.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null);
   const pickAt = (e) => {
     aim(e);
-    const first = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...drawnMeshes], true)[0]?.object;
+    const first = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...pescadorMeshes.values(), ...drawnMeshes], true)[0]?.object;
     const out = {};
     let bin = null;
     let o = first;

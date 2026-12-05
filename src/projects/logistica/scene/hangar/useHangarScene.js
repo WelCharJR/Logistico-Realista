@@ -14,8 +14,7 @@ import { createScreenOf } from "./screenOf.js";
 import { applyViewInset } from "../core/viewInset.js";
 import { createTapMovePreview } from "./tapMovePreview.js";
 import { createSearchFocus } from "./searchFocus.js";
-import { createCabinetLayer } from "./cabinetLayer.js";
-import { createDrawerControl } from "./drawerControl.js";
+import { createFurniture, useFurnitureSync } from "./furniture.js";
 import { createDrawLoop } from "./drawLoop.js";
 import { entryView } from "../site/flyIn.js";
 import { createWarmup } from "./warmup.js";
@@ -35,6 +34,8 @@ export function useHangarScene({
   selectedId = null,
   openDrawer = null, // { cabinetId, drawerId } da gaveta aberta
   selectedToolId = null,
+  openBox = null, // { pescadorId, boxId } da caixa aberta do armário pescador
+  selectedCellId = null,
   showStructure,
   showGrid,
   factory = null, // fábrica inteira: o pátio aparece em volta do hangar ativo (activeId)
@@ -83,23 +84,8 @@ export function useHangarScene({
   useEffect(() => {
     sceneApiRef.current?.placeKanbans(layout.kanbans);
   }, [kanbanPositions]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Gaveteiros: entram, saem, mudam de lugar e de estado sem recriar a cena.
-  const cabinetsKey = JSON.stringify(layout.cabinets || []);
-  useEffect(() => {
-    sceneApiRef.current?.syncCabinets(layoutRef.current.cabinets);
-    sceneApiRef.current?.drawer.sync(openRef.current, { refresh: true }); // conteúdo da gaveta aberta mudou
-  }, [cabinetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const openRef = useRef(openDrawer);
-  openRef.current = openDrawer;
-  const selectedToolRef = useRef(selectedToolId);
-  selectedToolRef.current = selectedToolId;
-  useEffect(() => {
-    sceneApiRef.current?.drawer.sync(openDrawer, { stay: selectedId }); // fechou com o gaveteiro selecionado: fica nele
-    sceneApiRef.current?.drawer.highlight(selectedToolRef.current);
-  }, [openDrawer?.cabinetId, openDrawer?.drawerId, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    sceneApiRef.current?.drawer.highlight(selectedToolId);
-  }, [selectedToolId, cabinetsKey]);
+  // Gaveteiros e armários pescador (camadas, gaveta/caixa aberta): furniture.js
+  const furnitureRefs = useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId });
   // Área selecionada: linhas de abastecimento dos kanbans que têm os materiais dela.
   useEffect(() => {
     sceneApiRef.current?.showSupply(selectedId);
@@ -163,16 +149,10 @@ export function useHangarScene({
     const intro = createIntro(stage);
     const rig = createCameraRig(stage, deps);
     const { controls } = rig;
-    const cabinets = createCabinetLayer(stage);
-    cabinets.sync(layoutRef.current.cabinets);
-    const drawer = createDrawerControl(stage, { focusRef: refs.focusRef, rig, layoutRef });
-    if (openRef.current) {
-      drawer.sync(openRef.current); // cena refeita com uma gaveta aberta
-      drawer.highlight(selectedToolRef.current);
-    }
+    const furniture = createFurniture(stage, { rig, controls, layoutRef, focusRef: refs.focusRef, refs: furnitureRefs });
+    const drawer = furniture.input; // hover/pick das ferramentas e a animação de gavetas e caixas
     sceneApiRef.current = {
-      drawer,
-      syncCabinets: (list) => cabinets.sync(list, { skip: controls.dragKind === "cabinet" ? controls.dragging : state.tapMoving }),
+      furniture,
       showSupply: drawn.showSupply,
       syncDrawn,
       // mover/girar kanban: só reposiciona a estante (a que está sendo arrastada fica com o mouse)
@@ -278,8 +258,7 @@ export function useHangarScene({
       stage.dayNight.dispose();
       stage.dragFx.dispose();
       search.dispose();
-      drawer.dispose();
-      cabinets.dispose();
+      furniture.dispose();
       racks.forEach((g) => {
         setRackOpacity(g, 1);
         disposeFadeClones(g);

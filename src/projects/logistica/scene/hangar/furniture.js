@@ -1,0 +1,85 @@
+import { useEffect, useRef } from "react";
+import { createCabinetLayer } from "./cabinetLayer.js";
+import { createDrawerControl } from "./drawerControl.js";
+import { createPescadorLayer } from "./pescadorLayer.js";
+import { createPescadorControl } from "./pescadorControl.js";
+
+// Móveis com gavetas/caixas do hangar (gaveteiros e armários pescador): camadas na cena, a gaveta
+// ou caixa aberta e a sincronização com o estado do app, fora de useHangarScene.
+//   createFurniture(stage, ...) monta tudo quando a cena é criada;
+//   useFurnitureSync(...) mantém a cena igual ao layout e ao que está aberto.
+
+export function createFurniture(stage, { rig, controls, layoutRef, focusRef, refs }) {
+  const { state } = stage;
+  const cabinets = createCabinetLayer(stage);
+  cabinets.sync(layoutRef.current.cabinets);
+  const pescadores = createPescadorLayer(stage);
+  pescadores.sync(layoutRef.current.pescadores);
+  const drawer = createDrawerControl(stage, { focusRef, rig, layoutRef });
+  const pescador = createPescadorControl(stage, { focusRef, rig, layoutRef });
+  if (refs.openRef.current) {
+    drawer.sync(refs.openRef.current); // cena refeita com uma gaveta aberta
+    drawer.highlight(refs.selectedToolRef.current);
+  }
+  if (refs.openBoxRef.current) {
+    pescador.sync(refs.openBoxRef.current);
+    pescador.highlight(refs.cellRef.current);
+  }
+  const skipOf = (kind) => (controls.dragKind === kind ? controls.dragging : state.tapMoving);
+  return {
+    drawer,
+    pescador,
+    // o que a entrada e o laço usam: hover/pick das ferramentas e a animação das duas
+    input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt)) },
+    syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
+    syncPescadores: (list) => pescadores.sync(list, { skip: skipOf("pescador") }),
+    dispose() {
+      drawer.dispose();
+      pescador.dispose();
+      cabinets.dispose();
+      pescadores.dispose();
+    },
+  };
+}
+
+export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId }) {
+  const openRef = useRef(openDrawer);
+  openRef.current = openDrawer;
+  const selectedToolRef = useRef(selectedToolId);
+  selectedToolRef.current = selectedToolId;
+  const openBoxRef = useRef(openBox);
+  openBoxRef.current = openBox;
+  const cellRef = useRef(selectedCellId);
+  cellRef.current = selectedCellId;
+  const api = () => sceneApiRef.current?.furniture;
+  // Gaveteiros: entram, saem, mudam de lugar e de estado sem recriar a cena.
+  const cabinetsKey = JSON.stringify(layout.cabinets || []);
+  useEffect(() => {
+    api()?.syncCabinets(layoutRef.current.cabinets);
+    api()?.drawer.sync(openRef.current, { refresh: true }); // conteúdo da gaveta aberta mudou
+  }, [cabinetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    api()?.drawer.sync(openDrawer, { stay: selectedId }); // fechou com o gaveteiro selecionado: fica nele
+    api()?.drawer.highlight(selectedToolRef.current);
+  }, [openDrawer?.cabinetId, openDrawer?.drawerId, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    api()?.drawer.highlight(selectedToolId);
+  }, [selectedToolId, cabinetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Armários pescador: idem; conteúdo da caixa aberta mudou (ou o armário foi refeito): reabre.
+  const pescadoresKey = JSON.stringify(layout.pescadores || []);
+  useEffect(() => {
+    const f = api();
+    if (!f) return;
+    f.syncPescadores(layoutRef.current.pescadores);
+    f.pescador.sync(openBoxRef.current, { refresh: true, stay: selectedId });
+    f.pescador.highlight(cellRef.current);
+  }, [pescadoresKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    api()?.pescador.sync(openBox, { stay: selectedId });
+    api()?.pescador.highlight(cellRef.current);
+  }, [openBox?.pescadorId, openBox?.boxId, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    api()?.pescador.highlight(selectedCellId);
+  }, [selectedCellId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { openRef, selectedToolRef, openBoxRef, cellRef };
+}

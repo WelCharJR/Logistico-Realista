@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CABINET } from "../../domain/tools/cabinet.js";
+import { HALF } from "../../domain/hangar/placement.js";
 
 // Prévia do "mover por toque" (celular): o móvel vai para a pose escolhida com a pegada verde ou
 // vermelha do arrasto. Nada é gravado aqui; o layout só muda no "Pronto" (app/useTapMove).
@@ -7,8 +7,8 @@ import { CABINET } from "../../domain/tools/cabinet.js";
 const LIFT = 0.15; // m
 
 export function createTapMovePreview(stage) {
-  const { kanbanMeshes, cabinetMeshes, dragFx } = stage;
-  const meshOf = (kind, id) => (kind === "cabinet" ? cabinetMeshes : kanbanMeshes).get(id);
+  const { kanbanMeshes, cabinetMeshes, pescadorMeshes, dragFx } = stage;
+  const meshOf = (kind, id) => ({ cabinet: cabinetMeshes, pescador: pescadorMeshes }[kind] || kanbanMeshes).get(id);
   const place = (mesh, { x, z, rotation }) => {
     mesh.position.x = x;
     mesh.position.z = z;
@@ -34,7 +34,7 @@ export function createTapMovePreview(stage) {
         if (mesh.userData.moveBaseY === undefined) mesh.userData.moveBaseY = mesh.position.y;
         mesh.position.y = mesh.userData.moveBaseY + LIFT;
       }
-      const size = state.kind === "cabinet" ? { halfX: CABINET.w / 2, halfZ: CABINET.d / 2 } : null;
+      const size = state.kind === "kanban" ? null : HALF[state.kind];
       dragFx.show(state.pose, state.pose.rotation, state.problem, [], size);
     },
     // restore: { id, kind, x, z, rotation } (cancelMove ou a pose gravada)
@@ -49,7 +49,7 @@ export function createTapMovePreview(stage) {
       last = null;
       stage.state.tapMoving = null;
       dragFx.hide();
-      for (const m of [...kanbanMeshes.values(), ...cabinetMeshes.values()]) {
+      for (const m of [...kanbanMeshes.values(), ...cabinetMeshes.values(), ...(pescadorMeshes?.values() || [])]) {
         if (m.userData.moveBaseY === undefined) continue;
         m.position.y = m.userData.moveBaseY;
         delete m.userData.moveBaseY;

@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
-// Ponto na tela (px do canvas) de um objeto do hangar: topo da estante/gaveteiro ou centro da
+// Ponto na tela (px do canvas) de um objeto do hangar: topo da estante/gaveteiro/pescador ou centro da
 // área/caminho no chão. As bolhas de ação do celular seguem esse ponto a cada quadro.
 export function createScreenOf(stage, layoutRef) {
-  const { camera, renderer, kanbanMeshes, cabinetMeshes } = stage;
+  const { camera, renderer, kanbanMeshes, cabinetMeshes, pescadorMeshes } = stage;
   const v = new THREE.Vector3();
   const box = new THREE.Box3();
   const center = (points = []) => {
@@ -13,7 +13,7 @@ export function createScreenOf(stage, layoutRef) {
     return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
   };
   return (id) => {
-    const mesh = kanbanMeshes.get(id) || cabinetMeshes.get(id);
+    const mesh = kanbanMeshes.get(id) || cabinetMeshes.get(id) || pescadorMeshes?.get(id);
     if (mesh) {
       box.setFromObject(mesh);
       v.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
