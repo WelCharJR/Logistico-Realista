@@ -5,7 +5,7 @@ import { BOX_OPEN, createPescadorControl } from "./pescadorControl.js";
 import { buildPescador } from "./buildPescador.js";
 import { emptyBox, emptyPescador } from "../../domain/pescador/pescador.js";
 
-function setup() {
+function setup({ reducedMotion = true } = {}) {
   const scene = new THREE.Scene();
   const p = emptyPescador("PE-01", "Linha");
   p.boxes[2] = emptyBox("3", 3);
@@ -13,7 +13,7 @@ function setup() {
   const group = buildPescador(p);
   scene.add(group);
   const layoutRef = { current: { pescadores: [p] } };
-  const stage = { scene, host: { clientWidth: 1400 }, pescadorMeshes: new Map([["PE-01", group]]), reducedMotion: true, state: {} };
+  const stage = { scene, host: { clientWidth: 1400 }, pescadorMeshes: new Map([["PE-01", group]]), reducedMotion, state: {} };
   const flights = [];
   const control = createPescadorControl(stage, { focusRef: { current: (x, z, radius, angle, y = 0) => flights.push({ x, z, radius, angle, y }) }, rig: { view: () => ({ x: 0, z: 0, radius: 30, angle: 0.6 }) }, layoutRef, restoreDelay: 10 });
   const box = (id) => group.userData.boxes.find((b) => b.userData.drawerId === id);
@@ -165,4 +165,28 @@ test("refresh sem mudança na caixa aberta (ex.: digitando o nome do armário) n
   layoutRef.current.pescadores[0].boxes[2].cells[0] = { id: "A1", name: "Novo", code: "" };
   control.sync({ pescadorId: "PE-01", boxId: "3" }, { refresh: true });
   assert.equal(same(), false);
+});
+
+test("com animação: editar a caixinha destacada não fecha e reabre a tampa nem as portas", () => {
+  const { control, box, lidOf, doors, layoutRef } = setup({ reducedMotion: false });
+  control.sync({ pescadorId: "PE-01", boxId: "3" });
+  control.highlight("A2");
+  control.update(1);
+  layoutRef.current.pescadores[0].boxes[2].cells[1] = { id: "A2", name: "Arruela larga", code: "AN960" };
+  control.sync({ pescadorId: "PE-01", boxId: "3" }, { refresh: true });
+  control.highlight("A2"); // furniture.js destaca de novo depois do refresh
+  const open = THREE.MathUtils.degToRad(BOX_OPEN.lidDeg);
+  assert.ok(Math.abs(Math.abs(lidOf(box("3"), "A2").rotation.x) - open) < 1e-9, "tampa continua aberta");
+  assert.deepEqual(doors(), [-BOX_OPEN.doorDeg, BOX_OPEN.doorDeg]);
+  control.update(0.05);
+  assert.ok(Math.abs(Math.abs(lidOf(box("3"), "A2").rotation.x) - open) < 1e-9);
+});
+
+test("com animação: trocar de caixa no mesmo armário não mexe nas portas", () => {
+  const { control, doors } = setup({ reducedMotion: false });
+  control.sync({ pescadorId: "PE-01", boxId: "3" });
+  control.update(1);
+  control.sync({ pescadorId: "PE-01", boxId: "5" });
+  control.update(0.05);
+  assert.deepEqual(doors(), [-BOX_OPEN.doorDeg, BOX_OPEN.doorDeg]);
 });

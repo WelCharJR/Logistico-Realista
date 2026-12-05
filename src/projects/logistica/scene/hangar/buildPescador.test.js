@@ -41,3 +41,17 @@ test("portas fechadas: um raio de frente acerta a porta, não a caixa de trás",
   }
   assert.equal(door, true);
 });
+
+test("portas fechadas cobrem o meio (sem fresta) e a pilha cabe embaixo do tampo", () => {
+  const g = build();
+  g.updateMatrixWorld(true);
+  for (const b of [g.userData.boxes[2], g.userData.boxes[9]]) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(0, b.position.y, 2), new THREE.Vector3(0, 0, -1));
+    let o = ray.intersectObject(g, true)[0]?.object;
+    let door = false;
+    while (o && o !== g) (door ||= !!o.userData.door), (o = o.parent);
+    assert.equal(door, true, "o meio das portas é porta");
+  }
+  const top = g.userData.boxes.at(-1);
+  assert.ok(top.position.y + PESCADOR.boxH / 2 <= g.userData.height - PESCADOR.top + 1e-9, "a caixa de cima não entra no tampo");
+});

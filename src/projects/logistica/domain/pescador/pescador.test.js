@@ -41,6 +41,6 @@ test("valida dados crus (backup)", () => {
 });
 
 test("altura acompanha o número de caixas", () => {
-  assert.ok(Math.abs(pescadorHeight(10) - (PESCADOR.feet + 10 * (PESCADOR.boxH + PESCADOR.gap) + PESCADOR.top)) < 1e-9);
+  assert.ok(Math.abs(pescadorHeight(10) - (PESCADOR.feet + PESCADOR.floor + 10 * (PESCADOR.boxH + PESCADOR.gap) + PESCADOR.top)) < 1e-9);
   assert.ok(pescadorHeight(20) > pescadorHeight(10));
 });

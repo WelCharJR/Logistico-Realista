@@ -51,10 +51,10 @@ function addCells(box, data) {
     const text = (cell.name || cell.code).slice(0, 18);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, { width: 256, height: 64, font: "700 30px Inter, system-ui, sans-serif" }), depthTest: false }));
     sprite.scale.set(Math.min(0.15, cw * 0.95), 0.036, 1);
-    sprite.position.set(0, 0.024, (side * cd) / 2);
+    sprite.position.set(x, h / 2 + 0.024, z); // em cima da caixinha (fica no lugar com a tampa aberta)
     sprite.renderOrder = 10;
     sprite.raycast = () => {}; // o nome não pega clique (vai para a caixinha embaixo)
-    pivot.add(sprite);
+    box.add(sprite);
     added.push(sprite);
   });
   return { added, lids };
@@ -154,9 +154,14 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       drop();
       current = { box: r.box, ...addCells(r.box, r.data), dataKey: JSON.stringify(r.data), mark: null };
       motions.delete(r.box);
+      // tudo já aberto: põe no lugar na hora (animar de novo fazia a tampa e as portas baterem)
       r.box.userData.openK = 1;
       slide(r.box)(1);
-      doors(open.pescadorId, 1);
+      r.group.userData.openK = 1;
+      motions.delete(r.group);
+      swing(r.group)(1);
+      const lid = mark && current.lids.get(mark);
+      if (lid) (lid.userData.openK = 1), hinge(lid)(1);
       return highlight(mark);
     }
     if (next === key) return;

@@ -14,7 +14,7 @@ const WALL = 0.018;
 export const BOX = { w: PESCADOR.w - 2 * WALL - 0.04, d: PESCADOR.d - 0.07, spine: 0.022, base: 0.012, rim: 0.03 };
 
 function addDoor(group, side, height) {
-  const w = PESCADOR.w / 2 - 0.004;
+  const w = PESCADOR.w / 2 + 0.002; // as duas se cruzam no meio: sem fresta para o clique passar
   const pivot = new THREE.Group(); // aresta de fora, na frente
   pivot.position.set((side * PESCADOR.w) / 2, PESCADOR.feet + height / 2, PESCADOR.d / 2 + 0.009);
   addBox(pivot, w, height - 0.006, 0.016, (-side * w) / 2, 0, 0, mat(COLOR.body, { roughness: 0.45 }), { radius: 0.004 });
@@ -54,10 +54,10 @@ export function buildPescador(pescador) {
   // caixa do armário: laterais, fundo, base e tampo (a frente são as portas)
   for (const sx of [-1, 1]) addBox(g, WALL, inner, PESCADOR.d, (sx * (PESCADOR.w - WALL)) / 2, PESCADOR.feet + inner / 2, 0, body, { radius: 0.004 });
   addBox(g, PESCADOR.w, inner, WALL, 0, PESCADOR.feet + inner / 2, -(PESCADOR.d - WALL) / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.004 });
-  addBox(g, PESCADOR.w, WALL, PESCADOR.d, 0, PESCADOR.feet + WALL / 2, 0, body, { radius: 0.004 });
+  addBox(g, PESCADOR.w, PESCADOR.floor, PESCADOR.d, 0, PESCADOR.feet + PESCADOR.floor / 2, 0, body, { radius: 0.004 });
   addBox(g, PESCADOR.w + 0.012, PESCADOR.top, PESCADOR.d + 0.012, 0, H - PESCADOR.top / 2, 0, body, { radius: 0.006 });
   const boxes = pescador.boxes.map((b, i) => {
-    const bottom = PESCADOR.feet + WALL + i * (PESCADOR.boxH + PESCADOR.gap);
+    const bottom = PESCADOR.feet + PESCADOR.floor + i * (PESCADOR.boxH + PESCADOR.gap);
     if (i) addBox(g, PESCADOR.w - 2 * WALL, 0.006, PESCADOR.d - WALL, 0, bottom - PESCADOR.gap / 2, -WALL / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.002, cast: false }); // prateleira
     return addTray(g, b.id, bottom + PESCADOR.boxH / 2);
   });
