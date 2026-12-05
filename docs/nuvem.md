@@ -13,6 +13,13 @@ VITE_SUPABASE_URL=https://uimjlvxqmdoggnunvlrs.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_mhIBpHLPjpFIkCuiNL_vpA_dKYiITc4
 ```
 
+Para ver as ferramentas de desenvolvedor (a barra de dados de teste: Demo, Pior caso, Planta…) com a
+nuvem ligada, acrescente o seu e-mail; só quem entrar com ele as vê:
+
+```
+VITE_DEV_EMAIL=seu@email.com
+```
+
 A chave é a **pública** do projeto (feita para ficar no navegador); quem grava ou não é decidido pelas
 regras do banco. Reinicie o `npm run dev` depois de criar o arquivo.
 

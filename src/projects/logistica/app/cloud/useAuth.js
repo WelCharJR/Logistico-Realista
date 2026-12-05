@@ -23,13 +23,18 @@ const remember = (email, ok) => {
 // null enquanto confere; sem rede, usa a última resposta guardada no navegador.
 export function useAuth(client) {
   const [session, setSession] = useState(null);
+  const [ready, setReady] = useState(!client); // já se sabe se há sessão salva
   const [isEditor, setIsEditor] = useState(null);
   const email = session?.user?.email?.toLowerCase() ?? null;
 
   useEffect(() => {
     if (!client) return;
     let alive = true;
-    client.auth.getSession().then(({ data }) => alive && setSession(data.session ?? null));
+    client.auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      setSession(data.session ?? null);
+      setReady(true);
+    });
     const { data } = client.auth.onAuthStateChange((_event, s) => setSession(s ?? null));
     return () => {
       alive = false;
@@ -57,6 +62,7 @@ export function useAuth(client) {
   }, [client, email]);
 
   return {
+    ready,
     session,
     email,
     isEditor,

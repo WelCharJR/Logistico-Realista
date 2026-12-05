@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "../styles/index.css";
 import { devDataset } from "../dev/worstCase.js";
 import DevDataToggle from "../dev/DevDataToggle.jsx";
@@ -10,6 +10,7 @@ import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
 import { getClient } from "./cloud/supabaseApi.js";
 import { useAuth } from "./cloud/useAuth.js";
 import { editState, canEdit } from "./cloud/editState.js";
+import { devToolsAllowed } from "./cloud/devAccess.js";
 import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
 
@@ -30,7 +31,12 @@ export default function Logistica() {
   // trocar a fábrica inteira (backup, planta padrão) com a nuvem muda a de todos: confirma antes
   const confirmShared = () => !onCloud || window.confirm("Isto substitui a fábrica de todos que usam o app. Continuar?");
   const cloud = onCloud ? { status, readOnly: !canEdit(editing), account: <AccountButton auth={auth} state={editing} />, confirmShared } : null;
-  const devToggle = import.meta.env.DEV ? <DevDataToggle current={devData?.key || null} /> : null;
+  // ferramentas de desenvolvedor (dados de teste): com a nuvem, só para o dono (VITE_DEV_EMAIL)
+  const devAllowed = devToolsAllowed({ dev: import.meta.env.DEV, cloud: Boolean(client), email: auth.email, owner: import.meta.env.VITE_DEV_EMAIL });
+  const devToggle = devAllowed ? <DevDataToggle current={devData?.key || null} /> : null;
+  useEffect(() => {
+    if (devData && client && auth.ready && !devAllowed) location.replace(location.pathname); // ?data=… só para o dono
+  }, [auth.ready, devAllowed]); // eslint-disable-line react-hooks/exhaustive-deps
   const siteViewRef = useRef(null); // câmera do pátio entre as idas ao hangar
   const enteredRef = useRef(false); // já esteve num hangar: o pátio volta com ele selecionado
   if (store.mode === "hangar") enteredRef.current = true;
