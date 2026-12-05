@@ -15,6 +15,7 @@ import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
 import MobileApp from "./MobileApp.jsx";
 import { isMobileDevice } from "../domain/mobile/device.js";
+import { useTheme } from "./useTheme.js";
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
 // (pátio ou hangar), com o voo entre elas (useHangarTransition). O último hangar visitado fica
@@ -22,6 +23,7 @@ import { isMobileDevice } from "../domain/mobile/device.js";
 export default function Logistica() {
   // ?data=worst|empty|one|many|factory|factory-many|planta|demo… (só em desenvolvimento): dados de teste no lugar do layout salvo
   const [devData] = useState(devDataset);
+  const theme = useTheme(); // claro/escuro (o index.html já aplicou antes da primeira pintura)
   const [notice, setNotice] = useState("");
   // nuvem (Supabase): só com .env.local configurado; sem ela, tudo como sempre (só o navegador)
   const client = getClient();
@@ -62,7 +64,7 @@ export default function Logistica() {
   const [mobile] = useState(() => isMobileDevice({ coarseNarrow: typeof matchMedia === "function" && matchMedia("(max-width: 820px) and (pointer: coarse)").matches, search: location.search }));
   const onSite = phase === "site" || phase === "entering";
   const flying = phase === "entering" || phase === "leaving";
-  if (mobile) return <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} />;
+  if (mobile) return <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} theme={theme} />;
   return (
     <>
       {onSite && (
@@ -78,6 +80,7 @@ export default function Logistica() {
           onGoToBox={goToBox}
           onRestoreDefault={restoreDefault}
           cloud={cloud}
+          theme={theme}
           flyRef={refs.flyRef}
           returnRef={refs.returnRef}
         />
@@ -98,6 +101,7 @@ export default function Logistica() {
           arriveRef={refs.arriveRef}
           doorRef={refs.doorRef}
           cloud={cloud}
+          theme={theme}
         />
       )}
     </>

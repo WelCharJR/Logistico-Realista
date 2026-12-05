@@ -7,7 +7,7 @@ import Toast from "../ui/mobile/Toast.jsx";
 
 // App no celular: abre direto no hangar da Estrutura (H-02), sem pátio. Trocar de hangar pelo
 // chip ou pela busca (material noutro hangar: entra nele e acha a caixa quando a cena abre).
-export default function MobileApp({ store, notice, setNotice, cloud }) {
+export default function MobileApp({ store, notice, setNotice, cloud, theme }) {
   const pickRef = useRef(null);
   useEffect(() => {
     const id = startHangarId(store.factory);
@@ -23,7 +23,7 @@ export default function MobileApp({ store, notice, setNotice, cloud }) {
     <>
       {ready && <MobileHangarScreen key={store.activeId} store={store} setNotice={setNotice} cloud={cloud} pickRef={pickRef} onOtherHangar={onOtherHangar} />}
       <div className="log-mobile-overlay">
-        <HangarChip hangars={hangarsOf(store.factory)} activeId={store.activeId} onPick={enter} />
+        <HangarChip hangars={hangarsOf(store.factory)} activeId={store.activeId} onPick={enter} theme={theme} />
         <Toast text={notice} />
       </div>
     </>

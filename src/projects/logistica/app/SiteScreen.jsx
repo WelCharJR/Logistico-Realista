@@ -30,7 +30,7 @@ const typing = (el) =>
 // onGoToBox({ buildingId, kanbanId, slotId }): resultado da busca (na fábrica inteira) escolhido.
 // onRestoreDefault(): troca a fábrica pela planta padrão (menu "Fábrica"); a câmera enquadra quando ela chega.
 // cloud (opcional): { status, readOnly, account } — com readOnly o pátio só mostra (sem adicionar, mover nem desfazer).
-export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack = false, devToggle = null, flying = false, onEnter, onGoToBox, onRestoreDefault, flyRef, returnRef, cloud = null }) {
+export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack = false, devToggle = null, flying = false, onEnter, onGoToBox, onRestoreDefault, flyRef, returnRef, cloud = null, theme = null }) {
   const canvas = useRef(null);
   const frameRef = useRef(() => {});
   const { factory, activeId, applySite, stepHistory, canUndo, canRedo } = store;
@@ -120,6 +120,7 @@ export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack
   return (
     <div className={flying ? "log-app log-yard log-flying" : "log-app log-yard"} inert={flying ? "" : undefined}>
       <TopBar
+        theme={theme}
         mode="site"
         cloud={cloud}
         hangarCount={hangarCount}

@@ -1,0 +1,45 @@
+/* =========================================================================
+   Animações do estilo C. Entram onde ajudam a ler a tela; nada anima ao digitar ou no teclado.
+   "Reduzir movimento": só o fade (sem escala, desfoque nem deslocamento).
+   ========================================================================= */
+
+/* cards chegando: escala leve + desfoque rápido + fade (sem pular) */
+.log-card {
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), filter 220ms var(--ease-out);
+}
+@starting-style {
+  .log-card { opacity: 0; transform: scale(0.96); filter: blur(3px); }
+}
+
+/* indicadores em cascata */
+.log-kpis-panel .log-kpi { animation: log-rise 260ms var(--ease-out) both; }
+.log-kpis-panel .log-kpi:nth-child(2) { animation-delay: 40ms; }
+.log-kpis-panel .log-kpi:nth-child(3) { animation-delay: 80ms; }
+.log-kpis-panel .log-kpi:nth-child(4) { animation-delay: 120ms; }
+.log-kpis-panel .log-kpi:nth-child(5) { animation-delay: 160ms; }
+@keyframes log-rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* barras de ocupação crescendo ao aparecer (a largura já é um clip-path) */
+@starting-style {
+  .log-kpi-bar i, .log-bar i, .log-row-bar i { clip-path: inset(0 100% 0 0); }
+}
+
+/* selo de alerta pulsando devagar (estoque ok não pulsa) */
+.log-badge:not(.tone-ok) svg { animation: log-pulse 2s ease-in-out infinite; }
+@keyframes log-pulse { 50% { opacity: 0.4; } }
+
+/* troca de tema: só as cores, por um instante (classe posta pelo useTheme) */
+.log-theme-switch *,
+.log-theme-switch *::before,
+.log-theme-switch *::after {
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, fill 200ms ease, box-shadow 200ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-card { transition: opacity 160ms ease; }
+  @starting-style { .log-card { transform: none; filter: none; } }
+  .log-kpis-panel .log-kpi { animation: log-fade-in 160ms ease both; }
+  .log-badge:not(.tone-ok) svg { animation: none; }
+  .log-theme-switch *, .log-theme-switch *::before, .log-theme-switch *::after { transition: none !important; }
+}
+@keyframes log-fade-in { from { opacity: 0; } }

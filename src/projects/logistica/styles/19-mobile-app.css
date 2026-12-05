@@ -133,3 +133,5 @@
 .log-mobile .log-m-seg { display: flex; padding: 3px; border-radius: 12px; background: var(--hover); }
 .log-mobile .log-m-seg button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: none; color: var(--muted); font-weight: 600; font-size: 14px; }
 .log-mobile .log-m-seg button[aria-pressed="true"] { background: var(--panel-solid); color: var(--ink); box-shadow: var(--shadow); }
+
+.log-m-chip-list .log-m-chip-theme { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; color: var(--muted); }

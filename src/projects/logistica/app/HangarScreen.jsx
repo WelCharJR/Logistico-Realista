@@ -26,7 +26,7 @@ import HangarCards from "./HangarCards.jsx";
 // active: false = escondida no pátio (cache do último hangar); flying: voo de entrada/saída;
 // onLeave/onEnterOther/arriveRef/doorRef: o voo (useHangarTransition); onGoToBox/pickRef: caixa
 // noutro hangar (busca, gaveta) e a caixa pedida antes de entrar neste (useMaterialSearch).
-export default function HangarScreen({ store, notice, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, arriveRef, doorRef, cloud = null }) {
+export default function HangarScreen({ store, notice, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, arriveRef, doorRef, cloud = null, theme = null }) {
   const canvas = useRef(null);
   const { layout, setLayout, stepHistory, canUndo, canRedo, factory, replaceFactory } = store;
   const [selected, setSelected] = useState(null);
@@ -156,7 +156,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   );
   return (
     <div className={"log-app" + (viewOnly ? " log-view-only" : "") + (flying ? " log-flying" : "")} style={active ? undefined : { display: "none" }} inert={flying ? "" : undefined}>
-      <TopBar cloud={cloud /* { status, readOnly, account, confirmShared }: nuvem; readOnly = modo visualização */}
+      <TopBar cloud={cloud /* { status, readOnly, account, confirmShared }: nuvem; readOnly = modo visualização */} theme={theme}
         building={factory.buildings.find((b) => b.id === store.activeId)}
         onGoSite={onLeave || (() => store.setMode("site"))}
         query={query}

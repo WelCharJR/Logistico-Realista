@@ -29,7 +29,12 @@ export function useTheme() {
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
-  const toggle = () =>
+  const toggle = () => {
+    // as cores mudam suaves por um instante (sem mexer nas outras transições do app)
+    const root = document.documentElement;
+    root.classList.add("log-theme-switch");
+    clearTimeout(toggle.timer);
+    toggle.timer = setTimeout(() => root.classList.remove("log-theme-switch"), 260);
     setTheme((t) => {
       const next = otherTheme(t);
       try {
@@ -39,5 +44,6 @@ export function useTheme() {
       }
       return next;
     });
+  };
   return { theme, toggle };
 }

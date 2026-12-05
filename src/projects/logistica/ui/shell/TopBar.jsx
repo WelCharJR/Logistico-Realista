@@ -59,6 +59,7 @@ export default function TopBar({
   favs = [],
   onToggleFav = () => {},
   cloud = null, // { status, readOnly, account }: nuvem (estado, só ver, botão Entrar/Sair)
+  theme = null, // { theme, toggle }: tema claro/escuro (useTheme)
 }) {
   const site = mode === "site";
   const [kpiOpen, setKpiOpen] = useState(false);
@@ -74,6 +75,11 @@ export default function TopBar({
     { icon: Eye, label: "Modo visualização", hint: "sem edição", on: viewOnly, run: onToggleViewOnly },
     ...(viewOnly ? [] : [{ icon: Ruler, label: "Tamanho do hangar", on: hallOpen, run: () => (setViewOpen(false), onOpenHall()) }]),
   ];
+  const themeBtn = theme && (
+    <button className="log-icon-btn" onClick={theme.toggle} aria-label={theme.theme === "dark" ? "Tema claro" : "Tema escuro"} title={theme.theme === "dark" ? "Tema claro" : "Tema escuro"}>
+      {theme.theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+    </button>
+  );
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 20000);
@@ -141,6 +147,7 @@ export default function TopBar({
         <div className="log-actions">
           <FactoryMenu onRestoreDefault={cloud?.readOnly ? null : onRestoreDefault} onExportBackup={onExportBackup} />
           {!cloud?.readOnly && <SiteAddMenus onAddBuilding={onAddBuilding} onAddSurface={onAddSurface} onStartRoad={onStartRoad} />}
+          {themeBtn}
           {cloud?.account}
         </div>
       ) : (
@@ -183,6 +190,7 @@ export default function TopBar({
               <Wrench size={17} />
             </button>
           )}
+          {themeBtn}
           {cloud?.account}
         </div>
       )}
