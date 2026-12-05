@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { MOVE, canConfirm, cancelMove, commitMove, nudgeMove, placeAt, placeProblem, rotateMove, startMove } from "./tapMove.js";
+
+const layout = {
+  hall: { width: 60, depth: 44, height: 8.5 },
+  kanbans: [{ id: "K-1", x: 0, z: 0, rotation: 0, name: "K-1" }, { id: "K-2", x: 10, z: 0, rotation: 0 }],
+  cabinets: [{ id: "G-1", x: -10, z: 5, rotation: 0 }],
+  areas: [],
+  paths: [],
+};
+const started = () => startMove(layout, "K-1");
+const placed = () => placeAt(started(), { x: 5, z: 10 }, layout);
+
+test("começar a mover: kanban, gaveteiro ou nada", () => {
+  assert.deepEqual(started(), { phase: "aim", id: "K-1", kind: "kanban", origin: { x: 0, z: 0, rotation: 0 }, pose: null, problem: null });
+  assert.equal(startMove(layout, "X"), null);
+  assert.equal(startMove(layout, "G-1").kind, "cabinet");
+});
+
+test("tocar no chão leva o móvel até lá, alinhado aos outros", () => {
+  const s = placeAt(started(), { x: 5, z: 10.2 }, layout);
+  assert.equal(s.phase, "adjust");
+  assert.deepEqual(s.pose, { x: 5, z: 10.2, rotation: 0 });
+  assert.equal(s.problem, null);
+  assert.equal(canConfirm(s), true);
+  assert.equal(placeAt(started(), { x: 10.2, z: 6 }, layout).pose.x, 10);
+});
+
+test("em cima de outro móvel: vermelho e não confirma", () => {
+  const s = placeAt(started(), { x: 10, z: 0 }, layout);
+  assert.deepEqual(s.problem, { kind: "kanban", id: "K-2" });
+  assert.equal(canConfirm(s), false);
+});
+
+test("fora das paredes do hangar: problema de parede", () => {
+  assert.deepEqual(placeAt(started(), { x: 29.5, z: 0 }, layout).problem, { kind: "wall" });
+  assert.deepEqual(placeProblem({ id: "G-1", x: 0, z: 21.9, rotation: 0 }, "cabinet", layout), { kind: "wall" });
+});
+
+test("setas andam um passo relativo à tela", () => {
+  assert.deepEqual(nudgeMove(placed(), "up", 0, layout).pose, { x: 5, z: 10 - MOVE.step, rotation: 0 });
+  assert.equal(nudgeMove(placed(), "right", 0, layout).pose.x, 5.5);
+  assert.deepEqual(nudgeMove(placed(), "up", Math.PI / 2, layout).pose, { x: 4.5, z: 10, rotation: 0 });
+  assert.equal(nudgeMove(started(), "up", 0, layout).phase, "aim");
+});
+
+test("girar 90° de cada vez; antes de tocar no chão gira no lugar original", () => {
+  assert.equal(rotateMove(rotateMove(placed(), layout), layout).pose.rotation, 180);
+  const s = rotateMove(started(), layout);
+  assert.equal(s.phase, "adjust");
+  assert.deepEqual(s.pose, { x: 0, z: 0, rotation: 90 });
+});
+
+test("Pronto grava só o móvel movido", () => {
+  const next = commitMove(layout, placed());
+  assert.deepEqual(next.kanbans[0], { id: "K-1", x: 5, z: 10, rotation: 0, name: "K-1" });
+  assert.equal(next.kanbans[1], layout.kanbans[1]);
+  assert.equal(next.cabinets, layout.cabinets);
+});
+
+test("Pronto não ressuscita um móvel que outro editor apagou", () => {
+  const gone = { ...layout, kanbans: layout.kanbans.filter((k) => k.id !== "K-1") };
+  assert.equal(commitMove(gone, placed()), gone);
+});
+
+test("Cancelar devolve a posição original depois de girar e empurrar", () => {
+  const s = nudgeMove(rotateMove(placed(), layout), "left", 0, layout);
+  assert.deepEqual(cancelMove(s), { id: "K-1", kind: "kanban", x: 0, z: 0, rotation: 0 });
+});
