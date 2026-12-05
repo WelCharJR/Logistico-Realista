@@ -137,7 +137,8 @@
 .log-m-chip-list .log-m-chip-theme { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; color: var(--muted); }
 
 /* estado da sincronização: palavra sempre visível no chip (nunca encolhe; o nome do hangar sim) + linha no topo da lista */
-.log-m-chip { max-width: calc(100vw - 20px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+/* reserva o botão "+" (56 px a 12 px da direita, no modo Editar) */
+.log-m-chip { max-width: calc(100vw - 10px - 56px - 12px - 8px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
 .log-m-chip-sync { flex: none; display: inline-flex; align-items: center; gap: 6px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
 .log-m-chip-sync.is-warn { color: var(--yellow); }
 .log-m-chip-sync.is-alert { color: var(--red); }
