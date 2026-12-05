@@ -25,7 +25,7 @@ export default function MobileHangar({ mobile, move, viewOnly, layout, selected,
         snap={mobile.sheet}
         onSnap={mobile.setSheet}
         hidden={pill || moving}
-        onHeight={(px) => mobile.refs.insetFnRef.current(moving ? MOVE_INSET : pill ? PILL_INSET : px)}
+        onHeight={(px) => mobile.setInset(moving ? MOVE_INSET : pill ? PILL_INSET : px)}
         peek={
           <div className="log-sheet-peek">
             <div>
@@ -47,7 +47,7 @@ export default function MobileHangar({ mobile, move, viewOnly, layout, selected,
       >
         {navCard || children}
       </MobileSheet>
-      {moving && <MoveBar state={move.state} name={peek.title} onRotate={move.rotate} onNudge={move.nudge} onConfirm={move.confirm} onCancel={move.cancel} />}
+      {moving && <MoveBar state={move.state} name={peekFor({ layout, selected: move.state.id }).title} onRotate={move.rotate} onNudge={move.nudge} onConfirm={move.confirm} onCancel={move.cancel} />}
       {pill && !moving && (
         <RoutePill
           destination={route.destination}

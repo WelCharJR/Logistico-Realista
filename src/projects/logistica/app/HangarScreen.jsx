@@ -160,7 +160,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     />
   );
   return (
-    <div className={"log-app" + (viewOnly ? " log-view-only" : "") + (flying ? " log-flying" : "")} style={active ? undefined : { display: "none" }} inert={flying ? "" : undefined}>
+    <div className={"log-app" + (mobile.phone ? " log-phone" : "") + (viewOnly ? " log-view-only" : "") + (flying ? " log-flying" : "")} style={active ? undefined : { display: "none" }} inert={flying ? "" : undefined}>
       <TopBar cloud={cloud /* { status, readOnly, account, confirmShared }: nuvem; readOnly = modo visualização */} phone={mobile.phone}
         building={factory.buildings.find((b) => b.id === store.activeId)}
         onGoSite={onLeave || (() => store.setMode("site"))}

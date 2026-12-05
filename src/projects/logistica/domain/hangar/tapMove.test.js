@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MOVE, canConfirm, cancelMove, commitMove, nudgeMove, placeAt, placeProblem, rotateMove, startMove } from "./tapMove.js";
+import { MOVE, canConfirm, cancelMove, commitMove, nudgeMove, placeAt, placeProblem, revalidateMove, rotateMove, startMove } from "./tapMove.js";
 
 const layout = {
   hall: { width: 60, depth: 44, height: 8.5 },
@@ -67,4 +67,26 @@ test("Pronto não ressuscita um móvel que outro editor apagou", () => {
 test("Cancelar devolve a posição original depois de girar e empurrar", () => {
   const s = nudgeMove(rotateMove(placed(), layout), "left", 0, layout);
   assert.deepEqual(cancelMove(s), { id: "K-1", kind: "kanban", x: 0, z: 0, rotation: 0 });
+});
+
+test("layout mudou no meio (kanban novo em cima da pose): o problema é recalculado", () => {
+  const s = placed();
+  const crowded = { ...layout, kanbans: [...layout.kanbans, { id: "K-9", x: 5, z: 10, rotation: 0 }] };
+  assert.deepEqual(revalidateMove(s, crowded).problem, { kind: "kanban", id: "K-9" });
+  assert.equal(canConfirm(revalidateMove(s, crowded)), false);
+});
+
+test("outro editor apagou o móvel no meio: revalidateMove devolve null", () => {
+  const gone = { ...layout, kanbans: layout.kanbans.filter((k) => k.id !== "K-1") };
+  assert.equal(revalidateMove(placed(), gone), null);
+});
+
+test("Cancelar depois que outro editor moveu: volta para onde o layout diz agora", () => {
+  const moved = { ...layout, kanbans: layout.kanbans.map((k) => (k.id === "K-1" ? { ...k, x: -5, z: 3, rotation: 90 } : k)) };
+  assert.deepEqual(cancelMove(placed(), moved), { id: "K-1", kind: "kanban", x: -5, z: 3, rotation: 90 });
+});
+
+test("em cima de um caminho ou de uma estação: problema", () => {
+  const withPath = { ...layout, paths: [{ id: "P-1", points: [{ x: 0, z: 15 }, { x: 20, z: 15 }], width: 2.4 }] };
+  assert.equal(placeAt(started(), { x: 5, z: 15 }, withPath).problem.kind, "path");
 });

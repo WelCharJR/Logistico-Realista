@@ -63,4 +63,17 @@ export function commitMove(layout, state) {
   return { ...layout, [key]: layout[key].map((o) => (o.id === state.id ? { ...o, x, z, rotation } : o)) };
 }
 
-export const cancelMove = (state) => ({ id: state.id, kind: state.kind, ...state.origin });
+// O layout mudou no meio (outro editor, kanban novo, hangar redimensionado): recalcula o problema
+// da pose. null se o móvel não existe mais (alguém apagou).
+export function revalidateMove(state, layout) {
+  if (!(layout[LIST[state.kind]] || []).some((o) => o.id === state.id)) return null;
+  return state.phase === "adjust" ? withPose(state, state.pose, layout) : state;
+}
+
+// Cancelar: volta para onde o layout diz agora (outro editor pode ter movido no meio); sem layout
+// ou sem o móvel, para a posição de quando começou.
+export function cancelMove(state, layout = null) {
+  const item = layout && (layout[LIST[state.kind]] || []).find((o) => o.id === state.id);
+  const at = item ? { x: item.x, z: item.z, rotation: item.rotation || 0 } : state.origin;
+  return { id: state.id, kind: state.kind, ...at };
+}

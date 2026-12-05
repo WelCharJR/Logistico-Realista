@@ -9,18 +9,23 @@ export function useMobileHangar({ selected }) {
   const [sheet, setSheet] = useState("low");
   const [routeOpen, setRouteOpen] = useState(false);
   const insetFnRef = useRef(() => {});
+  const insetRef = useRef(0); // última altura por cima da cena (a cena refeita começa daqui)
+  const setInset = (px) => {
+    insetRef.current = px;
+    insetFnRef.current(px);
+  };
   const phoneRef = useRef(phone);
   phoneRef.current = phone;
   // selecionar abre a folha até a metade; tirar a seleção baixa para o resumo
   useEffect(() => setSheet(selected ? "mid" : "low"), [selected]);
   // voltou para o PC: a cena sem deslocamento
   useEffect(() => {
-    if (!phone) insetFnRef.current(0);
+    if (!phone) setInset(0);
   }, [phone]);
   // chegou ao destino: a folha sobe com o conteúdo
   const arrived = () => {
     setRouteOpen(false);
     setSheet("mid");
   };
-  return { phone, sheet, setSheet, routeOpen, setRouteOpen, arrived, refs: { insetFnRef, phoneRef } };
+  return { phone, sheet, setSheet, routeOpen, setRouteOpen, arrived, setInset, refs: { insetFnRef, insetRef, phoneRef } };
 }

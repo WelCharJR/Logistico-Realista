@@ -186,6 +186,7 @@ export function useHangarScene({
     const { hoverFx } = picking;
     const detach = attachPointerInput(stage, { rig, picking, drawer }, deps);
     if (refs.movePreviewRef) refs.movePreviewRef.current = createTapMovePreview(stage);
+    refs.tapMoveRef?.current?.resync?.(); // mover em andamento quando a cena foi refeita
     if (refs.cameraAngleRef) refs.cameraAngleRef.current = () => controls.angle;
     const search = createSearchFocus(stage, { rig, picking }, deps);
     const draw = createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, deps);
@@ -225,7 +226,7 @@ export function useHangarScene({
     }
     // Só para medir (desenvolvimento ou VITE_PERF=1): números do renderizador para medir desempenho (window.__hangar).
     if (stage.measure) window.__hangar = { renderer, scene, camera, stats: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }), build: () => ({ ...stage.builder.stats }), warm: () => ({ ...warm.stats }), perf: () => ({ ...stage.perf }), opened: () => hoverFx.opened()?.userData.slotId || null, hovered: () => state.hoveredSlot ? state.hoveredSlot.userData.kanbanId + ' ' + state.hoveredSlot.userData.slotId + (state.hoveredSlot.userData.pullDirection < 0 ? ' (verso)' : '') : null };
-    let inset = 0; // altura (px) da folha do celular por cima da cena
+    let inset = refs.insetRef?.current || 0; // altura (px) da folha do celular por cima da cena
     const resize = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
@@ -238,6 +239,7 @@ export function useHangarScene({
       renderer.setSize(w, h);
     };
     window.addEventListener("resize", resize);
+    if (inset) resize(); // cena refeita com a folha aberta: já nasce centralizada acima dela
     // folha do celular por cima: o alvo fica no meio da área livre acima dela
     if (refs.insetFnRef) refs.insetFnRef.current = (px) => {
       inset = px;
