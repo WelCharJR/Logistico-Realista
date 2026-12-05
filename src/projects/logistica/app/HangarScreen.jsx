@@ -15,6 +15,7 @@ import DetailCard from "../ui/hangar/DetailCard.jsx";
 import ListCard from "../ui/hangar/ListCard.jsx";
 import TrackCard from "../ui/hangar/TrackCard.jsx";
 import CabinetCard from "../ui/hangar/CabinetCard.jsx";
+import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { useCabinet } from "./useCabinet.js";
 import InventoryDrawer from "../ui/inventory/InventoryDrawer.jsx";
 import { useMaterialSearch } from "./useMaterialSearch.js";
@@ -29,7 +30,7 @@ import { useScreenPrefs } from "./useScreenPrefs.js";
 // active: false = escondida no pátio (cache do último hangar); flying: voo de entrada/saída;
 // onLeave/onEnterOther/arriveRef/doorRef: o voo (useHangarTransition); onGoToBox/pickRef: caixa
 // noutro hangar (busca, gaveta) e a caixa pedida antes de entrar neste (useMaterialSearch).
-export default function HangarScreen({ store, notice, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, arriveRef, doorRef }) {
+export default function HangarScreen({ store, notice, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, arriveRef, doorRef, cloud = null }) {
   const canvas = useRef(null);
   const { layout, setLayout, stepHistory, canUndo, canRedo, factory, replaceFactory } = store;
   const [selected, setSelected] = useState(null);
@@ -80,7 +81,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   const { grid, stockByKanban, skipped, targetArea, navTerm } = nav;
 
   const actions = useHangarActions({
-    layout, setLayout, factory, replaceFactory, setNotice, viewOnly, setSelected, inspectedKanban, setInspectedKanban,
+    layout, setLayout, factory, replaceFactory, setNotice, viewOnly, confirmShared: cloud?.confirmShared, setSelected, inspectedKanban, setInspectedKanban,
     selectedSlotId, setSelectedSlotId, setFocusedSlotId, setInventoryOpen, focusRef, viewRef, resetView,
   });
   const { addKanban, rotateKanban, renameKanban, openKanban, closeKanban, updateSlot, addItem, removeItem } = actions;
@@ -111,6 +112,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
 
   const inspected = layout.kanbans.find((k) => k.id === inspectedKanban);
   const toggleViewOnly = () => {
+    if (cloud?.readOnly && viewOnly) return setNotice("Só visualização: entre com um e-mail de editor para editar.");
     const next = !viewOnly;
     viewOnlyRef.current = next;
     setViewOnly(next);
@@ -125,13 +127,14 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     }
   };
 
+  useForcedViewOnly(Boolean(cloud?.readOnly), viewOnly, toggleViewOnly);
   useKeyboardShortcuts({ enabled: active && !flying, layout, setLayout, setNotice, viewOnly, tool, selected, areaPreset, rotatePreset, rotateAreaBy, changeArea, rotateKanban, stepHistory });
   useEffect(() => {
     if (focusedSlotId) document.getElementById("slot-" + focusedSlotId)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [focusedSlotId, inspectedKanban]);
   return (
     <div className={"log-app" + (viewOnly ? " log-view-only" : "") + (flying ? " log-flying" : "")} style={active ? undefined : { display: "none" }} inert={flying ? "" : undefined}>
-      <TopBar
+      <TopBar cloud={cloud /* { status, readOnly, account, confirmShared }: nuvem; readOnly = modo visualização */}
         building={factory.buildings.find((b) => b.id === store.activeId)}
         onGoSite={onLeave || (() => store.setMode("site"))}
         query={query}

@@ -4,7 +4,7 @@ import HoldButton from "../common/HoldButton.jsx";
 import { useDismiss } from "../common/useDismiss.js";
 
 // Menu "Fábrica" do pátio (barra de cima): painel com "Exportar backup" e o HoldButton
-// "Restaurar planta padrão". Fecha com Esc ou clique fora; pressionar dentro (segurando o botão)
+// "Restaurar planta padrão" (sem onRestoreDefault, só a exportação: modo só ver). Fecha com Esc ou clique fora; pressionar dentro (segurando o botão)
 // não fecha. Ao confirmar a restauração, o painel fecha.
 export default function FactoryMenu({ onRestoreDefault, onExportBackup }) {
   const [open, setOpen] = useState(false);
@@ -17,26 +17,32 @@ export default function FactoryMenu({ onRestoreDefault, onExportBackup }) {
       </button>
       {open && (
         <div className="log-pop log-factory-pop" role="dialog" aria-label="Planta padrão">
-          <b className="log-factory-title">Planta padrão</b>
-          <p>
-            Volta para a planta de Gavião Peixoto. Substitui a fábrica inteira, incluindo o conteúdo dos hangares. Exporte um backup antes se quiser guardar a
-            fábrica atual.
-          </p>
+          {onRestoreDefault && (
+            <>
+              <b className="log-factory-title">Planta padrão</b>
+              <p>
+                Volta para a planta de Gavião Peixoto. Substitui a fábrica inteira, incluindo o conteúdo dos hangares. Exporte um backup antes se quiser guardar a
+                fábrica atual.
+              </p>
+            </>
+          )}
           <div className="log-factory-actions">
             <button className="log-btn ghost" onClick={onExportBackup}>
               <Download size={15} /> Exportar backup
             </button>
-            <HoldButton
-              className="log-btn danger"
-              onConfirm={() => {
-                setOpen(false);
-                onRestoreDefault();
-              }}
-              label="Segure para restaurar a planta padrão"
-              title="Segure 2 s para restaurar (não dá para desfazer)"
-            >
-              <RotateCcw size={15} /> Restaurar planta padrão
-            </HoldButton>
+            {onRestoreDefault && (
+              <HoldButton
+                className="log-btn danger"
+                onConfirm={() => {
+                  setOpen(false);
+                  onRestoreDefault();
+                }}
+                label="Segure para restaurar a planta padrão"
+                title="Segure 2 s para restaurar (não dá para desfazer)"
+              >
+                <RotateCcw size={15} /> Restaurar planta padrão
+              </HoldButton>
+            )}
           </div>
         </div>
       )}

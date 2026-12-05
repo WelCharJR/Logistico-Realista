@@ -24,7 +24,8 @@ const sameSpot = (a, b) => a.x === b.x && a.z === b.z && (a.rotation ?? 0) === (
 const typing = (el) =>
   !!el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button)$/.test(el.type)));
 
-export function attachSitePointer(stage, layer, { getFactory, getSelected, getTool = () => null, setters, resync, onRoadHover = () => {} }) {
+// canEdit(): false = só ver (sem login na nuvem): clicar seleciona, arrastar só gira a câmera.
+export function attachSitePointer(stage, layer, { getFactory, getSelected, getTool = () => null, setters, resync, onRoadHover = () => {}, canEdit = () => true }) {
   const { camera, renderer, controls, reducedMotion } = stage;
   const el = renderer.domElement;
   const raycaster = new THREE.Raycaster();
@@ -74,6 +75,10 @@ export function attachSitePointer(stage, layer, { getFactory, getSelected, getTo
     const id = shellUnder(e);
     const b = id && getFactory().buildings.find((o) => o.id === id);
     const at = groundUnder(e);
+    if (!canEdit()) {
+      down.picked = id || surfaces.at(at) || null;
+      return;
+    }
     if (b && at) {
       const start = { x: b.x, z: b.z, rotation: b.rotation ?? 0 };
       Object.assign(down, { id, start, pose: start, lastValid: start, valid: true, offset: { x: at.x - b.x, z: at.z - b.z } });

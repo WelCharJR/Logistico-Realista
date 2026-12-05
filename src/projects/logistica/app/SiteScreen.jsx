@@ -29,7 +29,8 @@ const typing = (el) =>
 // flying: voo em andamento (a cena não recebe o mouse).
 // onGoToBox({ buildingId, kanbanId, slotId }): resultado da busca (na fábrica inteira) escolhido.
 // onRestoreDefault(): troca a fábrica pela planta padrão (menu "Fábrica"); a câmera enquadra quando ela chega.
-export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack = false, devToggle = null, flying = false, onEnter, onGoToBox, onRestoreDefault, flyRef, returnRef }) {
+// cloud (opcional): { status, readOnly, account } — com readOnly o pátio só mostra (sem adicionar, mover nem desfazer).
+export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack = false, devToggle = null, flying = false, onEnter, onGoToBox, onRestoreDefault, flyRef, returnRef, cloud = null }) {
   const canvas = useRef(null);
   const frameRef = useRef(() => {});
   const { factory, activeId, applySite, stepHistory, canUndo, canRedo } = store;
@@ -55,6 +56,7 @@ export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack
     roadDraft: road.draft,
     showAlerts,
     refs: { viewRef, frameRef, flyRef, returnRef },
+    readOnly: Boolean(cloud?.readOnly),
     setters: {
       setSelectedBuilding: setSelected,
       onMove: actions.move,
@@ -119,6 +121,7 @@ export default function SiteScreen({ store, notice, setNotice, viewRef, cameBack
     <div className={flying ? "log-app log-yard log-flying" : "log-app log-yard"} inert={flying ? "" : undefined}>
       <TopBar
         mode="site"
+        cloud={cloud}
         hangarCount={hangarCount}
         notice={notice}
         onAddBuilding={addBuilding}

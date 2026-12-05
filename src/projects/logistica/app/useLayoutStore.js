@@ -6,6 +6,9 @@ import { minHallFor } from "../domain/hangar/hallSize.js";
 import { hangarParam, parseHangarParam, withoutHangarParam } from "../domain/search/searchFactory.js";
 import { loadFactory, saveFactory, STORAGE_WARN_CHARS } from "./factoryStorage.js";
 import { emptyHistory, record as recordHistory, redo as redoHistory, undo as undoHistory } from "../domain/history/history.js";
+import { guardedUpdate } from "./cloud/readOnly.js";
+
+const READ_ONLY_NOTICE = "Só visualização: entre com um e-mail de editor para mudar a fábrica.";
 
 const FULL_NOTICE = "Não foi possível salvar: o armazenamento do navegador está cheio. Exporte um backup.";
 const UNSAVABLE_NOTICE = "Não foi possível salvar neste navegador. Exporte um backup.";
@@ -28,7 +31,10 @@ const safeStorage = () => {
 // Históricos: um por hangar (Map por id, só mudanças feitas dentro dele) e um do pátio (cascas:
 // posição, giro, nome, tamanho, portões, docas, criar e apagar). Ctrl+Z usa o do modo atual.
 // devData (?data=worst|empty|one|many|factory, só em desenvolvimento) entra no lugar da fábrica salva e nunca é gravado.
-export function useLayoutStore({ devData, setNotice }) {
+// readOnly (nuvem sem login de editor): nenhuma mudança local passa (layout, pátio, backup).
+export function useLayoutStore({ devData, setNotice, readOnly = false }) {
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
   const droppedRef = useRef(0);
   const [base, setBase] = useState(() => {
     if (devData) return devData.factory || migrateV1(devData.layout);
@@ -117,6 +123,7 @@ export function useLayoutStore({ devData, setNotice }) {
     bumpHistory((n) => n + 1);
   };
   const applySite = (next) => {
+    if (readOnlyRef.current) return setNotice(READ_ONLY_NOTICE);
     siteHistoryRef.current = recordHistory(siteHistoryRef.current, factoryNowRef.current, Date.now());
     commitSite(next);
   };
@@ -134,6 +141,7 @@ export function useLayoutStore({ devData, setNotice }) {
 
   // Tamanho do hangar ativo (card dentro do hangar): é um passo do pátio, como no card do pátio.
   const resizeActive = (size) => {
+    if (readOnlyRef.current) return false;
     const next = updateBuilding(factoryNowRef.current, activeId, size);
     if (!next) return false;
     applySite(next);
@@ -153,6 +161,7 @@ export function useLayoutStore({ devData, setNotice }) {
   };
   // Backup restaurado: fábrica nova, históricos zerados (não dá para desfazer a restauração).
   const replaceFactory = (next) => {
+    if (readOnlyRef.current) return setNotice(READ_ONLY_NOTICE);
     historiesRef.current.clear();
     siteHistoryRef.current = emptyHistory();
     setBase(next);
@@ -176,7 +185,7 @@ export function useLayoutStore({ devData, setNotice }) {
     factoryNowRef.current = withLayout(next, active.id, active.id === activeId && changedId !== active.id && changedId !== "*" ? layoutNowRef.current : layoutOf(active));
     bumpHistory((n) => n + 1);
   };
-  const stepHistory = mode === "site" ? stepSiteHistory : stepHangarHistory;
+  const stepHistory = (direction) => (readOnlyRef.current ? setNotice(READ_ONLY_NOTICE) : (mode === "site" ? stepSiteHistory : stepHangarHistory)(direction));
   const current = mode === "site" ? siteHistoryRef.current : historyOf(activeId);
 
   // Salva no navegador com um pequeno atraso: digitando, grava uma vez quando você para, e não a
@@ -215,9 +224,13 @@ export function useLayoutStore({ devData, setNotice }) {
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  // o layout que as telas mudam passa pela trava do só ver (o carregamento interno não)
+  // (mesma função em todo render: há efeitos que dependem de setLayout)
+  const guardedRef = useRef((next) => setLayout((prev) => guardedUpdate(readOnlyRef.current, prev, next)));
+  const setLayoutGuarded = guardedRef.current;
   return {
     layout,
-    setLayout,
+    setLayout: setLayoutGuarded,
     layoutNowRef,
     stepHistory,
     canUndo: current.past.length > 0,

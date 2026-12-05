@@ -9,7 +9,8 @@ import SiteScreen from "./SiteScreen.jsx";
 import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
 import { getClient } from "./cloud/supabaseApi.js";
 import { useAuth } from "./cloud/useAuth.js";
-import { editState } from "./cloud/editState.js";
+import { editState, canEdit } from "./cloud/editState.js";
+import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
@@ -23,8 +24,12 @@ export default function Logistica() {
   const client = getClient();
   const auth = useAuth(client);
   const editing = editState({ configured: Boolean(client), session: auth.session, isEditor: auth.isEditor });
-  const store = useLayoutStore({ devData, setNotice });
-  const cloud = useCloudFactory({ client, store, devData, setNotice, state: editing });
+  const onCloud = Boolean(client) && !devData;
+  const store = useLayoutStore({ devData, setNotice, readOnly: onCloud && !canEdit(editing) });
+  const { status } = useCloudFactory({ client, store, devData, setNotice, state: editing });
+  // trocar a fábrica inteira (backup, planta padrão) com a nuvem muda a de todos: confirma antes
+  const confirmShared = () => !onCloud || window.confirm("Isto substitui a fábrica de todos que usam o app. Continuar?");
+  const cloud = onCloud ? { status, readOnly: !canEdit(editing), account: <AccountButton auth={auth} state={editing} />, confirmShared } : null;
   const devToggle = import.meta.env.DEV ? <DevDataToggle current={devData?.key || null} /> : null;
   const siteViewRef = useRef(null); // câmera do pátio entre as idas ao hangar
   const enteredRef = useRef(false); // já esteve num hangar: o pátio volta com ele selecionado
@@ -41,6 +46,7 @@ export default function Logistica() {
   // "Restaurar planta padrão" (menu Fábrica do pátio): o hangar guardado sai e a fábrica inteira
   // vira a planta, com os históricos zerados (como restaurar um backup).
   const restoreDefault = () => {
+    if (!confirmShared()) return;
     transition.forget();
     store.replaceFactory(gaviaoPeixotoFactory());
   };
@@ -60,6 +66,7 @@ export default function Logistica() {
           onEnter={transition.enter}
           onGoToBox={goToBox}
           onRestoreDefault={restoreDefault}
+          cloud={cloud}
           flyRef={refs.flyRef}
           returnRef={refs.returnRef}
         />
@@ -79,6 +86,7 @@ export default function Logistica() {
           pickRef={pickRef}
           arriveRef={refs.arriveRef}
           doorRef={refs.doorRef}
+          cloud={cloud}
         />
       )}
     </>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, Wrench } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
+import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
 import { useDismiss } from "../common/useDismiss.js";
@@ -57,6 +58,7 @@ export default function TopBar({
   recent = [],
   favs = [],
   onToggleFav = () => {},
+  cloud = null, // { status, readOnly, account }: nuvem (estado, só ver, botão Entrar/Sair)
 }) {
   const site = mode === "site";
   const [kpiOpen, setKpiOpen] = useState(false);
@@ -127,14 +129,19 @@ export default function TopBar({
         {notice}
       </p>
 
-      <div className="log-site" title="Salvo neste navegador">
-        <small>Salvo · {time}</small>
-      </div>
+      {cloud?.status ? (
+        <CloudStatus status={cloud.status} />
+      ) : (
+        <div className="log-site" title="Salvo neste navegador">
+          <small>Salvo · {time}</small>
+        </div>
+      )}
 
       {site ? (
         <div className="log-actions">
-          <FactoryMenu onRestoreDefault={onRestoreDefault} onExportBackup={onExportBackup} />
-          <SiteAddMenus onAddBuilding={onAddBuilding} onAddSurface={onAddSurface} onStartRoad={onStartRoad} />
+          <FactoryMenu onRestoreDefault={cloud?.readOnly ? null : onRestoreDefault} onExportBackup={onExportBackup} />
+          {!cloud?.readOnly && <SiteAddMenus onAddBuilding={onAddBuilding} onAddSurface={onAddSurface} onStartRoad={onStartRoad} />}
+          {cloud?.account}
         </div>
       ) : (
         <div className="log-actions">
@@ -176,6 +183,7 @@ export default function TopBar({
               <Wrench size={17} />
             </button>
           )}
+          {cloud?.account}
         </div>
       )}
     </header>

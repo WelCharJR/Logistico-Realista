@@ -14,6 +14,7 @@ export function useHangarActions({
   replaceFactory,
   setNotice,
   viewOnly,
+  confirmShared = () => true, // nuvem: confirma antes de trocar a fábrica de todos
   setSelected,
   inspectedKanban,
   setInspectedKanban,
@@ -51,6 +52,7 @@ export function useHangarActions({
     try {
       const restored = readBackup(JSON.parse(await file.text()));
       if (!restored) throw new Error("Arquivo inválido");
+      if (!confirmShared()) return;
       viewRef.current = { reset: true };
       replaceFactory(restored);
       setSelected(null);

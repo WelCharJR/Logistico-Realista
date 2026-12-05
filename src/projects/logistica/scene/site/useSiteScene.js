@@ -45,7 +45,7 @@ function reuseCore(core, host, factory, { showAlerts }) {
   return core;
 }
 
-export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = null, showAlerts = false, refs = {}, setters = {} }) {
+export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = null, showAlerts = false, refs = {}, setters = {}, readOnly = false }) {
   const factoryRef = useRef(factory);
   factoryRef.current = factory;
   const selectedRef = useRef(selectedId);
@@ -54,6 +54,8 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
   settersRef.current = setters;
   const apiRef = useRef(null);
   const draftRef = useRef(roadDraft);
+  const readOnlyRef = useRef(readOnly); // só ver: arrastar não move prédios nem peças
+  readOnlyRef.current = readOnly;
   draftRef.current = roadDraft;
 
   useEffect(() => {
@@ -135,6 +137,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       getFactory: () => factoryRef.current,
       getSelected: () => selectedRef.current,
       getTool: () => (draftRef.current ? "road" : null),
+      canEdit: () => !readOnlyRef.current,
       onRoadHover: (pt) => {
         const next = pt ? [Math.round(pt.x) + 0, Math.round(pt.z) + 0] : null;
         if (next?.[0] === hover?.[0] && next?.[1] === hover?.[1]) return;
