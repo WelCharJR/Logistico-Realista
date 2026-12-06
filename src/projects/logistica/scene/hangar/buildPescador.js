@@ -13,7 +13,7 @@ import { PESCADOR, pescadorHeight } from "../../domain/pescador/pescador.js";
 
 const COLOR = { body: "#f2f3f5", edge: "#d9dce1", handle: "#b8bec7", wheel: "#2a2d33", tray: "#3c4a45", spine: "#2c3833", label: "#1d2433" };
 const WALL = 0.018;
-export const BOX = { w: (PESCADOR.w - 2 * WALL - 0.05) / 2, d: PESCADOR.d - 0.07, spine: 0.022, base: 0.012, rim: 0.045 };
+export const BOX = { w: (PESCADOR.w - 2 * WALL - 0.05) / 2, d: PESCADOR.d - 0.07, spine: 0.022, base: 0.012, rim: PESCADOR.boxH - 0.01 }; // paredes até onde os vidros se apoiam
 const COLUMN_X = BOX.w / 2 + 0.012; // centro de cada caixa: -x (esquerda) e +x (direita)
 
 function addDoor(group, side, height) {
@@ -27,7 +27,7 @@ function addDoor(group, side, height) {
   return pivot;
 }
 
-function addTray(group, id, x, y) {
+function addTray(group, id, x, y, perSide) {
   const box = new THREE.Group();
   const closedZ = -0.01;
   box.position.set(x, y, closedZ);
@@ -36,9 +36,15 @@ function addTray(group, id, x, y) {
   addBox(box, BOX.w, BOX.base, BOX.d, 0, -h / 2 + BOX.base / 2, 0, tray, { radius: 0.006, cast: false });
   for (const sx of [-1, 1]) addBox(box, 0.012, BOX.rim, BOX.d, (sx * (BOX.w - 0.012)) / 2, -h / 2 + BOX.rim / 2, 0, tray, { radius: 0.003, cast: false });
   for (const sz of [-1, 1]) addBox(box, BOX.w, BOX.rim, 0.012, 0, -h / 2 + BOX.rim / 2, (sz * (BOX.d - 0.012)) / 2, tray, { radius: 0.003, cast: false });
-  addBox(box, BOX.w, h * 0.7, BOX.spine, 0, -h / 2 + (h * 0.7) / 2, 0, mat(COLOR.spine, { roughness: 0.5 }), { radius: 0.004, cast: false }); // espinha das dobradiças
+  addBox(box, BOX.w, BOX.rim, BOX.spine, 0, -h / 2 + BOX.rim / 2, 0, mat(COLOR.spine, { roughness: 0.5 }), { radius: 0.004, cast: false }); // espinha das dobradiças
   const row = (BOX.d - BOX.spine) / 4 + BOX.spine / 2;
-  box.userData = { drawerId: id, closedZ, baseY: y, liftKey: { userData: {} }, height: h, rows: { A: row, B: -row } };
+  // divisórias entre caixinhas vizinhas (da espinha até a parede), na altura das paredes: os vidros se apoiam nelas
+  const cw = (BOX.w - 0.03) / perSide;
+  const span = (BOX.d - BOX.spine) / 2 - 0.012;
+  let dividers = 0;
+  for (const z of [row, -row])
+    for (let k = 1; k < perSide; k++, dividers++) addBox(box, 0.006, BOX.rim, span, -BOX.w / 2 + 0.015 + cw * k, -h / 2 + BOX.rim / 2, z, tray, { radius: 0.002, cast: false });
+  box.userData = { dividers, drawerId: id, closedZ, baseY: y, liftKey: { userData: {} }, height: h, rows: { A: row, B: -row } };
   group.add(box);
   return box;
 }
@@ -63,7 +69,7 @@ export function buildPescador(pescador) {
   const boxes = pescador.boxes.map((b, i) => {
     const level = Math.floor(i / PESCADOR.perLevel);
     const x = i % PESCADOR.perLevel ? COLUMN_X : -COLUMN_X;
-    return addTray(g, b.id, x, levelBottom(level) + PESCADOR.boxH / 2);
+    return addTray(g, b.id, x, levelBottom(level) + PESCADOR.boxH / 2, b.perSide);
   });
   const doors = [addDoor(g, -1, inner), addDoor(g, 1, inner)];
   const label = new THREE.Mesh(

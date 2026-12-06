@@ -39,7 +39,7 @@ function addCells(box, data, labeled) {
     box.add(m);
     added.push(m);
     const pivot = new THREE.Group();
-    pivot.position.set(x, h / 2 - 0.004, (side * BOX.spine) / 2);
+    pivot.position.set(x, -h / 2 + BOX.rim + 0.003, (side * BOX.spine) / 2); // o vidro (6 mm) apoiado no topo das paredes
     const plate = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.006, 0.006, cd), lidMat);
     plate.position.z = (side * cd) / 2;
     plate.raycast = () => {};

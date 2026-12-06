@@ -72,3 +72,16 @@ test("empilhadas sem prateleira: cada caixa encosta na de baixo da mesma pilha",
   const top = boxes.at(-1);
   assert.ok(top.userData.baseY + PESCADOR.boxH / 2 + PESCADOR.headroom <= g.userData.height - PESCADOR.top + 1e-9, "a pilha tem espaço para levantar");
 });
+
+test("caixa pescador: paredes, espinha e divisórias até a tampa (os vidros se apoiam nelas)", async () => {
+  const { BOX } = await import("./buildPescador.js");
+  const g = build();
+  const box = g.userData.boxes[0];
+  const top = PESCADOR.boxH / 2; // topo da caixa, no espaço dela
+  const tops = [];
+  box.traverse((o) => o.isMesh && (o.geometry.computeBoundingBox(), tops.push(o.position.y + o.geometry.boundingBox.max.y)));
+  const highest = Math.max(...tops);
+  assert.ok(top - highest < 0.012, "as paredes chegam perto do topo (onde ficam os vidros): " + highest);
+  assert.equal(box.userData.dividers, 2 * (5 - 1), "uma divisória entre caixinhas vizinhas, nas duas fileiras");
+  assert.ok(BOX.rim > PESCADOR.boxH * 0.8);
+});

@@ -249,3 +249,16 @@ test("caixinhas com algo mostram o monte de peças dos kanbans; vazias não; fec
   control.sync(null);
   assert.equal(disposed, false);
 });
+
+test("vidros apoiados: a tampa fechada fica rente ao topo das paredes", () => {
+  const { control, box, lidOf } = setup();
+  control.sync({ pescadorId: "PE-01", boxId: "1" });
+  const b = box("1");
+  const lid = lidOf(b, "A1");
+  const plate = lid.children.find((c) => c.isMesh);
+  plate.geometry.computeBoundingBox();
+  const lidBottom = lid.position.y + plate.geometry.boundingBox.min.y;
+  let wallTop = -Infinity;
+  for (const o of b.children) if (o.isMesh && !o.userData.toolId && !o.userData.pileOf) (o.geometry.computeBoundingBox(), (wallTop = Math.max(wallTop, o.position.y + o.geometry.boundingBox.max.y)));
+  assert.ok(Math.abs(lidBottom - wallTop) < 0.002, `fundo do vidro ${lidBottom.toFixed(4)} x topo da parede ${wallTop.toFixed(4)}`);
+});
