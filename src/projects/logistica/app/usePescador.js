@@ -29,11 +29,12 @@ export function usePescador({ layout, setLayout, viewOnly, selected, setSelected
     setOpenBox(null);
     setCellId(null);
   };
-  // clique no 3D: na caixa aberta escolhe a caixinha; noutra caixa, abre essa
+  // clique no 3D: na caixa aberta escolhe a caixinha; noutra caixa (o armário aberto mostra todas),
+  // abre essa já com a caixinha clicada
   const onOpenBoxRef = useRef(null);
   onOpenBoxRef.current = (pescadorId, boxId, cell) => {
     if (openBox?.pescadorId === pescadorId && openBox.boxId === boxId) return cell && setCellId(cell);
-    open(pescadorId, boxId, null);
+    open(pescadorId, boxId, cell ?? null);
   };
   useEffect(() => {
     if (!openBox) return;

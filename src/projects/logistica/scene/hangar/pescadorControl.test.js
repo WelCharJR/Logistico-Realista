@@ -24,12 +24,17 @@ function setup({ reducedMotion = true } = {}) {
     b.traverse((o) => o.userData.lidOf === cellId && (lid = o));
     return lid;
   };
+  const labelsIn = (b) => {
+    let n = 0;
+    b.traverse((o) => o.isSprite && n++);
+    return n;
+  };
   const cellsIn = (b) => {
     const out = [];
     b.traverse((o) => o.userData.toolId && out.push(o.userData.toolId));
     return out;
   };
-  return { stage, control, flights, box, cellsIn, layoutRef, doors, lidOf };
+  return { stage, control, flights, box, cellsIn, labelsIn, layoutRef, doors, lidOf };
 }
 
 test("abrir a caixa 3: portas abrem, a caixa sai, caixinhas com tampinha e a câmera vai até ela", () => {
@@ -44,11 +49,13 @@ test("abrir a caixa 3: portas abrem, a caixa sai, caixinhas com tampinha e a câ
   assert.ok(["A1", "A2", "A3", "B1", "B2", "B3"].every((c) => lidOf(b, c)), "cada caixinha com a própria tampa");
   assert.ok(Math.abs(lidOf(b, "A2").rotation.x) < 1e-9); // tampas fechadas até destacar
   assert.deepEqual(cellsIn(b), ["A1", "A2", "A3", "B1", "B2", "B3"]);
-  assert.deepEqual(cellsIn(box("1")), []);
+  assert.equal(cellsIn(box("1")).length, 10); // armário aberto: todas as caixas com caixinhas e vidro
+  assert.ok(lidOf(box("1"), "A1"), "as outras caixas também têm as tampinhas");
 });
 
 test("fechar: volta, portas fecham, sem caixinhas e sem a marca de aberta", async () => {
   const { stage, control, box, cellsIn, doors } = setup();
+  const empty = () => ["1", "3", "10"].every((id) => cellsIn(box(id)).length === 0);
   control.sync({ pescadorId: "PE-01", boxId: "3" });
   control.update(1);
   control.sync(null);
@@ -58,17 +65,21 @@ test("fechar: volta, portas fecham, sem caixinhas e sem a marca de aberta", asyn
   assert.deepEqual(doors(), [0, 0]);
   assert.ok(Math.abs(b.position.z - b.userData.closedZ) < 1e-9);
   assert.deepEqual(cellsIn(b), []);
+  assert.equal(empty(), true, "portas fechadas: nenhuma caixa com caixinhas");
 });
 
 test("trocar de caixa fecha a anterior e as portas continuam abertas; armário que não existe não abre nada", () => {
-  const { stage, control, box, cellsIn, doors } = setup();
+  const { stage, control, box, cellsIn, labelsIn, doors, layoutRef } = setup();
+  layoutRef.current.pescadores[0].boxes[4].cells[0] = { id: "A1", name: "Bucha", code: "" };
   control.sync({ pescadorId: "PE-01", boxId: "3" });
   control.update(1);
+  assert.deepEqual([labelsIn(box("3")), labelsIn(box("5"))], [1, 0], "só a caixa aberta mostra os nomes");
   control.sync({ pescadorId: "PE-01", boxId: "5" });
   assert.deepEqual(doors(), [-BOX_OPEN.doorDeg, BOX_OPEN.doorDeg]);
   control.update(1);
-  assert.deepEqual(cellsIn(box("3")), []);
+  assert.equal(cellsIn(box("3")).length, 6); // continua com as caixinhas (armário aberto)
   assert.equal(cellsIn(box("5")).length, 10);
+  assert.deepEqual([labelsIn(box("3")), labelsIn(box("5"))], [0, 1], "os nomes vão para a nova caixa aberta");
   control.sync(null);
   control.sync({ pescadorId: "PE-99", boxId: "1" });
   assert.equal(stage.state.boxOpen, false);

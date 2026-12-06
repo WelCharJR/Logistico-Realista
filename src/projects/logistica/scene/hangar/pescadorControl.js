@@ -5,8 +5,9 @@ import { textTexture } from "../core/theme.js";
 import { CONTENTS_LAYER, contentKind, contentsGeometry, contentsMaterial } from "./binModel.js";
 
 // Caixa aberta do armário pescador (estado do app: { pescadorId, boxId } ou null): as portas abrem,
-// as caixas de cima da mesma pilha levantam, a caixa desliza para fora e as caixinhas aparecem, cada uma com a própria tampinha transparente
-// (dobradiça na espinha do meio) e o nome em cima. Destacar uma caixinha abre só a tampa dela.
+// e enquanto estiverem abertas TODAS as caixas mostram as caixinhas, o conteúdo e as tampinhas
+// transparentes (dobradiça na espinha do meio). As caixas de cima da escolhida levantam, ela
+// desliza para fora e só ela mostra os nomes. Destacar uma caixinha abre só a tampa dela.
 // A câmera vai até a caixa e volta como a da gaveta do gaveteiro. Uma caixa aberta por vez; o que
 // foi criado ao abrir é descartado ao fechar.
 // Marca própria (stage.state.boxOpen) e a vista de antes dividida com a gaveta (stage.closeUpMem):
@@ -19,7 +20,7 @@ const rad = THREE.MathUtils.degToRad;
 
 // Caixinhas (malha com toolId = alvo do clique) e tampinhas (pivô na espinha; não pegam clique,
 // que passa para a caixinha embaixo). Devolve { added, lids: Map(cellId -> pivô), lidMat }.
-function addCells(box, data) {
+function addCells(box, data, labeled) {
   const added = [];
   const lids = new Map();
   const h = box.userData.height;
@@ -49,6 +50,7 @@ function addCells(box, data) {
     lids.set(cell.id, pivot);
     if (!filled) return;
     added.push(addPile(box, cell, x, z, cw, cd));
+    if (!labeled) return; // nomes só na caixa aberta (os das outras apareceriam através da pilha)
     const text = (cell.name || cell.code).slice(0, 14);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, { width: 256, height: 64, font: "700 30px Inter, system-ui, sans-serif" }), depthTest: false }));
     const lw = Math.min(0.15, cw * 1.05);
@@ -115,10 +117,13 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     return lifts;
   };
   const pose = (box, k, delay = 0) => animate(box, slide(box), k, delay);
-  const drop = () => {
-    for (const l of current?.lids.values() || []) motions.delete(l);
-    current?.lidMat.dispose();
-    for (const o of current?.added || []) {
+  // Armário arrumado (portas abertas): caixinhas, conteúdo e tampinhas de todas as caixas.
+  // entries: boxId -> { box, added, lids, lidMat, dataKey }; só refaz a caixa que mudou.
+  let dressed = null; // { pescadorId, entries: Map }
+  const undress = (e) => {
+    for (const l of e.lids.values()) motions.delete(l);
+    e.lidMat.dispose();
+    for (const o of e.added) {
       if (o.isObject3D) o.parent?.remove(o);
       if (!o.isSprite && !o.geometry?.userData.shared) o.geometry?.dispose(); // o monte de peças é compartilhado
       if (o.material?.userData.shared) continue;
@@ -126,9 +131,29 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       o.material?.dispose();
     }
   };
+  const undressAll = () => {
+    for (const e of dressed?.entries.values() || []) undress(e);
+    dressed = null;
+  };
+  // devolve quantas caixas foram refeitas
+  const dress = (p, group, openBoxId) => {
+    if (dressed?.pescadorId !== p.id) undressAll();
+    dressed ??= { pescadorId: p.id, entries: new Map() };
+    let rebuilt = 0;
+    for (const data of p.boxes) {
+      const box = group.userData.boxes.find((b) => b.userData.drawerId === data.id);
+      const dataKey = JSON.stringify(data) + (data.id === openBoxId ? "#nomes" : "");
+      const e = dressed.entries.get(data.id);
+      if (e && e.box === box && e.dataKey === dataKey) continue;
+      if (e) undress(e);
+      dressed.entries.set(data.id, { box, ...addCells(box, data, data.id === openBoxId), dataKey });
+      rebuilt++;
+    }
+    for (const [id, e] of dressed.entries) if (!p.boxes.some((b) => b.id === id)) undress(e), dressed.entries.delete(id);
+    return rebuilt;
+  };
   const clear = () => {
     if (!current) return;
-    drop();
     pose(current.box, 0);
     current = null;
   };
@@ -153,6 +178,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       const wasOpen = Boolean(key);
       if (key) {
         clear();
+        undressAll();
         stack(stage.pescadorMeshes?.get(key.split("/")[0]), null, BOX_OPEN.seconds); // a caixa volta, depois a pilha desce
         doors(key.split("/")[0], 0);
         key = null;
@@ -184,12 +210,10 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     if (next === key && refresh) {
       const r = resolve(open);
       if (!r) return sync(null, { stay });
-      // a caixa aberta não mudou (digitando o nome do armário, edição noutra caixa): nada a refazer
-      if (r.box === current?.box && JSON.stringify(r.data) === current.dataKey) return;
+      // nada mudou nas caixas (digitando o nome do armário): nada a refazer
       const mark = current?.mark ?? null;
-      drop();
-      current = { box: r.box, ...addCells(r.box, r.data), dataKey: JSON.stringify(r.data), mark: null };
-      motions.delete(r.box);
+      if (!dress(r.p, r.group, open.boxId) && r.box === current?.box) return;
+      current = { box: r.box, boxId: open.boxId, mark: null };
       // tudo já aberto: põe no lugar na hora (animar de novo fazia a tampa e as portas baterem)
       r.box.userData.openK = 1;
       motions.delete(r.box);
@@ -198,7 +222,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       r.group.userData.openK = 1;
       motions.delete(r.group);
       swing(r.group)(1);
-      const lid = mark && current.lids.get(mark);
+      const lid = mark && dressed.entries.get(open.boxId)?.lids.get(mark);
       if (lid) (lid.userData.openK = 1), hinge(lid)(1);
       return highlight(mark);
     }
@@ -210,7 +234,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       doors(prev, 0); // outro armário: o anterior fecha as portas e baixa a pilha
       stack(stage.pescadorMeshes?.get(prev), null, BOX_OPEN.seconds);
     }
-    const switching = Boolean(current);
+    const switching = Boolean(current) && prev === open.pescadorId;
     clear();
     const { p, group, data, box } = r;
     clearTimeout(restore);
@@ -220,7 +244,8 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     flag(true);
     key = next;
     lastId = open.pescadorId;
-    current = { box, ...addCells(box, data), dataKey: JSON.stringify(data), mark: null };
+    dress(p, group, data.id);
+    current = { box, boxId: data.id, mark: null };
     // a anterior volta primeiro; a pilha desta levanta; só então a caixa sai
     const lifts = stack(group, box, switching ? BOX_OPEN.seconds : 0);
     pose(box, 1, (switching ? BOX_OPEN.seconds : 0) + (lifts ? BOX_OPEN.seconds : 0));
@@ -233,10 +258,11 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
   // Destaca a caixinha (busca, toque): abre a tampa dela (fecha a da anterior) e pinta o fundo;
   // devolve se achou.
   function highlight(cellId) {
-    if (!current) return false;
-    const found = current.lids.has(cellId);
-    for (const [id, pivot] of current.lids) animate(pivot, hinge(pivot), found && id === cellId ? 1 : 0);
-    for (const o of current.added) if (o.isMesh && o.userData.toolId) o.material.emissive?.set(o.userData.toolId === cellId ? CELL.mark : "#000000");
+    const e = current && dressed?.entries.get(current.boxId);
+    if (!e) return false;
+    const found = e.lids.has(cellId);
+    for (const [id, pivot] of e.lids) animate(pivot, hinge(pivot), found && id === cellId ? 1 : 0);
+    for (const o of e.added) if (o.isMesh && o.userData.toolId) o.material.emissive?.set(o.userData.toolId === cellId ? CELL.mark : "#000000");
     current.mark = found ? cellId : null;
     return found;
   }
@@ -256,6 +282,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     dispose() {
       clearTimeout(restore);
       clear();
+      undressAll();
       if (key) flag(false);
     },
   };
