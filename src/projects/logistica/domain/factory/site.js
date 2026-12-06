@@ -104,7 +104,6 @@ export function addBuilding(factory, type = "hangar", { name } = {}) {
   throw new Error("Sem espaço livre no pátio");
 }
 
-export const addHangar = (factory, opts) => addBuilding(factory, "hangar", opts);
 
 const clampTo = ([lo, hi], v, fallback) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
 

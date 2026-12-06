@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SITE, footprint, overlaps, snapPose, canPlace, moveBuilding, addHangar, addBuilding, updateBuilding, removeBuilding, siteBounds, buildingBounds, restoreSite, restoreSiteChecked } from "./site.js";
+import { SITE, footprint, overlaps, snapPose, canPlace, moveBuilding, addBuilding, updateBuilding, removeBuilding, siteBounds, buildingBounds, restoreSite, restoreSiteChecked } from "./site.js";
 import { makeHangar, makeFactory, layoutOf } from "./factory.js";
 import { makeBuilding } from "./buildingTypes.js";
 import { addSurface, addRoad } from "./siteSurfaces.js";
@@ -48,9 +48,9 @@ test("moveBuilding recusa colisão e não muda a fábrica", () => {
   assert.equal(canPlace(f, "H-02", { x: 100, z: 0, rotation: 0 }), true);
 });
 
-test("addHangar escolhe código e lugar livres", () => {
+test("novo hangar escolhe código e lugar livres", () => {
   const f = makeFactory([hangar("H-01", 0, 0)]);
-  const { factory, id } = addHangar(f);
+  const { factory, id } = addBuilding(f, "hangar");
   assert.equal(id, "H-02");
   assert.equal(factory.buildings.length, 2);
   const b = factory.buildings[1];
@@ -58,9 +58,9 @@ test("addHangar escolhe código e lugar livres", () => {
   assert.equal(overlaps(factory.buildings[0], b), false);
   assert.equal(Math.abs(b.x) % 10, 0);
   assert.equal(Math.abs(b.z) % 10, 0);
-  assert.equal(addHangar(f, { name: "Montagem" }).factory.buildings[1].name, "Montagem");
+  assert.equal(addBuilding(f, "hangar", { name: "Montagem" }).factory.buildings[1].name, "Montagem");
   assert.equal(f.buildings.length, 1);
-  const third = addHangar(factory);
+  const third = addBuilding(factory, "hangar");
   assert.equal(third.id, "H-03");
   assert.equal(third.factory.buildings.length, 3);
 });
@@ -128,9 +128,9 @@ test("updateBuilding valida docks e gates; pose sem rotation mantém a atual", (
   assert.equal(canPlace(f, "H-01", { x: 0, z: 50 }), true);
 });
 
-test("addHangar não compartilha arrays entre hangares", () => {
-  const { factory } = addHangar(makeFactory([hangar("H-01")]));
-  const { factory: f2 } = addHangar(factory);
+test("novo hangar não compartilha arrays entre hangares", () => {
+  const { factory } = addBuilding(makeFactory([hangar("H-01")]), "hangar");
+  const { factory: f2 } = addBuilding(factory, "hangar");
   assert.notEqual(f2.buildings[1].content.kanbans, f2.buildings[2].content.kanbans);
 });
 
@@ -192,7 +192,7 @@ test("addBuilding de refeitório: P-01, 'Refeitório 1', sem colidir", () => {
   const [h, p1, p2] = b.factory.buildings;
   assert.equal(overlaps(h, p1) || overlaps(h, p2) || overlaps(p1, p2), false);
   assert.equal(addBuilding(f).id, "H-02");
-  assert.equal(addHangar(f).factory.buildings[1].name, "Hangar 2");
+  assert.equal(addBuilding(f, "hangar").factory.buildings[1].name, "Hangar 2");
 });
 
 test("só o último hangar não pode ser apagado", () => {

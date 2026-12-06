@@ -7,7 +7,7 @@ test("armário novo: 10 caixas de baixo para cima, cada uma 2 × 5 vazia", () =>
   assert.equal(p.boxes.length, 10);
   assert.deepEqual(p.boxes.map((b) => b.id), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
   assert.deepEqual(p.boxes[0].cells.map((c) => c.id), ["A1", "A2", "A3", "A4", "A5", "B1", "B2", "B3", "B4", "B5"]);
-  assert.ok(p.boxes.every((b) => b.sides === 2 && b.perSide === 5 && b.cells.every((c) => c.name === "" && c.code === "")));
+  assert.ok(p.boxes.every((b) => b.sides === undefined && b.perSide === 5 && b.cells.every((c) => c.name === "" && c.code === "")));
   assert.deepEqual([p.x, p.z, p.rotation], [0, 0, 0]);
 });
 
@@ -22,7 +22,7 @@ test("normaliza: caixa pela posição, formato limitado, caixinhas completas e a
   const p = normalizePescador({ id: "PE-01", name: "a", x: 1, z: 2, boxes: [{ id: "9", perSide: 99, cells: [{ id: "B2", name: " Arruela ", code: "AN960" }, { id: "Z9", name: "lixo" }] }] });
   assert.equal(p.boxes.length, 1);
   const box = p.boxes[0];
-  assert.deepEqual([box.id, box.sides, box.perSide, box.cells.length], ["1", 2, 8, 16]);
+  assert.deepEqual([box.id, box.perSide, box.cells.length], ["1", 8, 16]);
   assert.deepEqual(box.cells.find((c) => c.id === "B2"), { id: "B2", name: "Arruela", code: "AN960" });
   assert.equal(box.cells.some((c) => c.id === "Z9"), false);
   assert.equal(normalizePescador({ id: "PE-02", name: "", x: 0, z: 0 }).boxes.length, 10);

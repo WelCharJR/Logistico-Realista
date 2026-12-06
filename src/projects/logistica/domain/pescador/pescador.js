@@ -1,7 +1,7 @@
 // Armário pescador: armário pequeno com caixas empilhadas (1 = a de baixo); cada caixa tem 2 lados
 // de caixinhas (A e B). Na tampa de cada caixinha: nome do conteúdo e código do material (o mesmo
 // do kanban). Sem quantidade: ninguém atualizaria no dia a dia.
-// Estrutura: { id: "PE-NN", name, x, z, rotation, boxes: [{ id: "1".."N", sides: 2, perSide, cells: [{ id: "A1", name, code }] }] }
+// Estrutura: { id: "PE-NN", name, x, z, rotation, boxes: [{ id: "1".."N", perSide, cells: [{ id: "A1", name, code }] }] }
 
 export const PESCADOR = {
   w: 0.9,
@@ -16,7 +16,6 @@ export const PESCADOR = {
   minBoxes: 1,
   maxBoxes: 20,
   boxes: 10,
-  sides: 2,
   perSide: 5,
   minPerSide: 3,
   maxPerSide: 8,
@@ -26,12 +25,12 @@ const pad = (n) => String(n).padStart(2, "0");
 const text = (v) => (typeof v === "string" ? v.trim() : "");
 const clampSide = (n) => Math.min(PESCADOR.maxPerSide, Math.max(PESCADOR.minPerSide, Math.round(Number(n)) || PESCADOR.perSide));
 
-export const levelsOf = (boxCount) => Math.ceil(boxCount / PESCADOR.perLevel);
+const levelsOf = (boxCount) => Math.ceil(boxCount / PESCADOR.perLevel);
 export const pescadorHeight = (boxCount) => PESCADOR.feet + PESCADOR.floor + levelsOf(boxCount) * (PESCADOR.boxH + PESCADOR.gap) + PESCADOR.headroom + PESCADOR.top;
 
 export const cellIds = (perSide) => ["A", "B"].flatMap((side) => Array.from({ length: perSide }, (_, i) => side + (i + 1)));
 
-export const emptyBox = (id, perSide = PESCADOR.perSide) => ({ id, sides: PESCADOR.sides, perSide, cells: cellIds(perSide).map((c) => ({ id: c, name: "", code: "" })) });
+export const emptyBox = (id, perSide = PESCADOR.perSide) => ({ id, perSide, cells: cellIds(perSide).map((c) => ({ id: c, name: "", code: "" })) });
 
 export const emptyPescador = (id, name, x = 0, z = 0) => ({
   id,
@@ -56,7 +55,7 @@ function normalizeBox(raw, index) {
     const c = saved.find((s) => s?.id === id);
     return { id, name: text(c?.name), code: text(c?.code) };
   });
-  return { id: String(index + 1), sides: PESCADOR.sides, perSide, cells };
+  return { id: String(index + 1), perSide, cells };
 }
 
 export function normalizePescador(raw) {

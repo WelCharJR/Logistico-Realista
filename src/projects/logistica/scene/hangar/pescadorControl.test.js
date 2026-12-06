@@ -93,7 +93,7 @@ test("conteúdo da caixa aberta mudou: refaz as caixinhas sem mexer na câmera",
   control.sync({ pescadorId: "PE-01", boxId: "3" });
   control.update(1);
   const layout = layoutRef.current;
-  layout.pescadores[0].boxes[2] = { id: "3", sides: 2, perSide: 4, cells: ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4"].map((id) => ({ id, name: "", code: "" })) };
+  layout.pescadores[0].boxes[2] = { id: "3", perSide: 4, cells: ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4"].map((id) => ({ id, name: "", code: "" })) };
   control.sync({ pescadorId: "PE-01", boxId: "3" }, { refresh: true });
   assert.equal(flights.length, 1);
   assert.equal(cellsIn(box("3")).length, 8);

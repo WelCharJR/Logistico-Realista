@@ -131,7 +131,7 @@ test("matchTools e factoryToolMatches respeitam exactCode e a ordem dos hangares
 test("pescador: mesmo código acha o kanban e a caixinha; nome sozinho também acha; hangar atual primeiro", async () => {
   const { factoryPescadorMatches, matchPescador } = await import("./searchFactory.js");
   const cell = (id, name, code) => ({ id, name, code });
-  const box = (id, cells) => ({ id, sides: 2, perSide: 5, cells });
+  const box = (id, cells) => ({ id, perSide: 5, cells });
   const pe = (id, boxes) => ({ id, name: id, x: 0, z: 0, rotation: 0, boxes });
   const h = (id, content) => ({ id, type: "hangar", name: "Hangar " + id, content: { kanbans: [], cabinets: [], pescadores: [], areas: [], paths: [], ...content } });
   const factory = {

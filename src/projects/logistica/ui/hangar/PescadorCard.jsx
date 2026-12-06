@@ -40,7 +40,7 @@ export default function PescadorCard({ pes, viewOnly, onClose }) {
   const { pescador, openBox, cellId } = pes;
   const box = openBox && pescador.boxes.find((b) => b.id === openBox.boxId);
   const cell = box?.cells.find((c) => c.id === cellId);
-  const total = (b) => b.sides * b.perSide;
+  const total = (b) => 2 * b.perSide; // lados A e B
   return (
     <aside className="log-card log-detail-card log-pes-card">
       <header>

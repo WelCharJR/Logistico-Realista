@@ -22,7 +22,7 @@ test("área: enquadra a estação inteira; caminho e desconhecido: nada", () => 
 });
 
 test("pescador: bem de perto, de frente para ele", () => {
-  const layout = { kanbans: [], cabinets: [], pescadores: [{ ...{ id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), sides: 2, perSide: 5, cells: [] })) }, rotation: 90 }], areas: [], paths: [] };
+  const layout = { kanbans: [], cabinets: [], pescadores: [{ ...{ id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), perSide: 5, cells: [] })) }, rotation: 90 }], areas: [], paths: [] };
   const v = focusView(layout, "PE-01");
   assert.deepEqual([v.x, v.z, v.radius], [10, 10, 5]);
   assert.ok(Math.abs(v.angle - Math.PI / 2) < 1e-9);

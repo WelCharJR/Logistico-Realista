@@ -29,7 +29,6 @@ export function liftY(state, now) {
   const ms = LIFT.downMs * Math.sqrt(Math.max(0.05, state.from / LIFT.height));
   return fallY(elapsed / ms, state.from);
 }
-export const liftDone = (state, now) => !state || (state.kind === "down" && liftY(state, now) === 0 && now - state.start > 0);
 
 // Atrasos da abertura: um a um, com leve variação (não fica mecânico) e um teto total, para
 // muitos itens não demorarem mais.

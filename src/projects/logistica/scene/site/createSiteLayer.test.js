@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { makeFactory, makeHangar } from "../../domain/factory/factory.js";
-import { addBuilding, addHangar, buildingBounds, moveBuilding, siteBounds, updateBuilding } from "../../domain/factory/site.js";
+import { addBuilding, buildingBounds, moveBuilding, siteBounds, updateBuilding } from "../../domain/factory/site.js";
 import { addRoad, addSurface } from "../../domain/factory/siteSurfaces.js";
 import { initialLayout } from "../../domain/hangar/layout.js";
 import { createSiteLayer } from "./createSiteLayer.js";
 
-const twoHangars = () => addHangar(makeFactory([makeHangar(initialLayout)])).factory;
+const twoHangars = () => addBuilding(makeFactory([makeHangar(initialLayout)]), "hangar").factory;
 
 test("sync: mover ou girar só reposiciona; tamanho refaz só aquela casca", () => {
   const scene = new THREE.Scene();

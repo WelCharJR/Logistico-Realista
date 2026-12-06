@@ -18,7 +18,7 @@ const CELL = { free: "#55645e", full: "#e8ecef", mark: "#f2b51d", lid: "#d6ecff"
 const rad = THREE.MathUtils.degToRad;
 
 // Caixinhas (malha com toolId = alvo do clique) e tampinhas (pivô na espinha; não pegam clique,
-// que passa para a caixinha embaixo). Devolve { added, lids: Map(cellId -> pivô) }.
+// que passa para a caixinha embaixo). Devolve { added, lids: Map(cellId -> pivô), lidMat }.
 function addCells(box, data) {
   const added = [];
   const lids = new Map();
@@ -26,7 +26,6 @@ function addCells(box, data) {
   const cw = (BOX.w - 0.03) / data.perSide;
   const cd = (BOX.d - BOX.spine) / 2 - 0.012;
   const lidMat = new THREE.MeshStandardMaterial({ color: CELL.lid, roughness: 0.15, transparent: true, opacity: 0.38 });
-  added.push({ material: lidMat, shared: true }); // descartado junto
   data.cells.forEach((cell) => {
     const side = cell.id[0] === "A" ? 1 : -1; // A na frente (+z), B atrás
     const col = Number(cell.id.slice(1)) - 1;
@@ -60,7 +59,7 @@ function addCells(box, data) {
     box.add(sprite);
     added.push(sprite);
   });
-  return { added, lids };
+  return { added, lids, lidMat };
 }
 
 // Monte de peças da caixinha preenchida: o mesmo dos kanbans (tipo pelo código), encolhido para
@@ -118,6 +117,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
   const pose = (box, k, delay = 0) => animate(box, slide(box), k, delay);
   const drop = () => {
     for (const l of current?.lids.values() || []) motions.delete(l);
+    current?.lidMat.dispose();
     for (const o of current?.added || []) {
       if (o.isObject3D) o.parent?.remove(o);
       if (!o.isSprite && !o.geometry?.userData.shared) o.geometry?.dispose(); // o monte de peças é compartilhado

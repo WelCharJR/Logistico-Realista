@@ -119,7 +119,7 @@ test("estação nova e fluxo da linha", () => {
 });
 
 test("pescador: material guardado só no pescador não bloqueia a estação; kanban continua valendo", () => {
-  const pes = [{ id: "PE-01", name: "P", x: 0, z: 0, boxes: [{ id: "3", sides: 2, perSide: 5, cells: [{ id: "A2", name: "Arruela", code: "AN960" }, { id: "A3", name: "Porca", code: "MS21042" }] }] }];
+  const pes = [{ id: "PE-01", name: "P", x: 0, z: 0, boxes: [{ id: "3", perSide: 5, cells: [{ id: "A2", name: "Arruela", code: "AN960" }, { id: "A3", name: "Porca", code: "MS21042" }] }] }];
   const only = stationState(station({ materials: ["AN960"] }), kanbans, NOW, pes);
   assert.deepEqual([only.status, only.reasons.length, only.warnings.length], ["working", 0, 0]);
   assert.equal(only.materials[0].status, "pescador");

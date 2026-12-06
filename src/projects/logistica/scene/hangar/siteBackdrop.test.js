@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { makeFactory, makeHangar } from "../../domain/factory/factory.js";
-import { addHangar, moveBuilding } from "../../domain/factory/site.js";
+import { addBuilding, moveBuilding } from "../../domain/factory/site.js";
 import { toLocal } from "../../domain/factory/pose.js";
 import { initialLayout } from "../../domain/hangar/layout.js";
 import { createSiteBackdrop } from "./siteBackdrop.js";
 
-const twoHangars = () => addHangar(makeFactory([makeHangar(initialLayout)])).factory;
+const twoHangars = () => addBuilding(makeFactory([makeHangar(initialLayout)]), "hangar").factory;
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != ${b}`);
 
 // A casca de cada prédio cai, no referencial do hangar ativo, onde toLocal diz; e o giro relativo bate.

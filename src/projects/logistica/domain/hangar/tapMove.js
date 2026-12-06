@@ -6,7 +6,6 @@ import { clampCenter, moveArea, orientedRect } from "./stationLayout.js";
 // Mover por toque (celular): escolhe o móvel, toca no chão onde ele está agora e ajusta com
 // girar e setas. Tudo puro: o estado é um objeto simples e só "Pronto" (commitMove) muda o layout.
 //   state = { phase: "aim" | "adjust", id, kind: "kanban" | "cabinet" | "pescador" | "area", origin, pose, problem }
-export const MOVE = { step: 0.5 }; // metros por toque na seta
 
 const LIST = { kanban: "kanbans", cabinet: "cabinets", pescador: "pescadores", area: "areas" };
 
@@ -55,20 +54,6 @@ export function placeAt(state, point, layout) {
 
 // Arrastar com o dedo (celular): mesmo posicionamento do toque no chão.
 export const dragTo = (state, point, layout) => placeAt(state, point, layout);
-
-// Setas relativas à tela, presas ao eixo do hangar mais parecido. A câmera fica em
-// alvo + (sin a, cos a)·r, então "para cima" no chão é (-sin a, -cos a) e "direita" é (cos a, -sin a).
-export function nudgeMove(state, dir, cameraAngle, layout) {
-  if (state.phase !== "adjust") return state;
-  const up = [-Math.sin(cameraAngle), -Math.cos(cameraAngle)],
-    right = [Math.cos(cameraAngle), -Math.sin(cameraAngle)];
-  const v = { up, down: up.map((n) => -n), right, left: right.map((n) => -n) }[dir];
-  const alongX = Math.abs(v[0]) >= Math.abs(v[1]);
-  const step = MOVE.step * Math.sign(alongX ? v[0] : v[1]);
-  const round = (n) => Math.round(n * 1000) / 1000;
-  const pose = { ...state.pose, x: round(state.pose.x + (alongX ? step : 0)), z: round(state.pose.z + (alongX ? 0 : step)) };
-  return withPose(state, pose, layout);
-}
 
 export function rotateMove(state, layout) {
   if (state.kind === "area") return state; // área gira pelo "Editar"

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MOVE, canConfirm, cancelMove, commitMove, createdCancel, dragTo, nudgeMove, placeAt, placeProblem, revalidateMove, rotateMove, startMove } from "./tapMove.js";
+import { canConfirm, cancelMove, commitMove, createdCancel, dragTo, placeAt, placeProblem, revalidateMove, rotateMove, startMove } from "./tapMove.js";
 
 const layout = {
   hall: { width: 60, depth: 44, height: 8.5 },
@@ -38,12 +38,6 @@ test("fora das paredes do hangar: problema de parede", () => {
   assert.deepEqual(placeProblem({ id: "G-1", x: 0, z: 21.9, rotation: 0 }, "cabinet", layout), { kind: "wall" });
 });
 
-test("setas andam um passo relativo à tela", () => {
-  assert.deepEqual(nudgeMove(placed(), "up", 0, layout).pose, { x: 5, z: 10 - MOVE.step, rotation: 0 });
-  assert.equal(nudgeMove(placed(), "right", 0, layout).pose.x, 5.5);
-  assert.deepEqual(nudgeMove(placed(), "up", Math.PI / 2, layout).pose, { x: 4.5, z: 10, rotation: 0 });
-  assert.equal(nudgeMove(started(), "up", 0, layout).phase, "aim");
-});
 
 test("girar 90° de cada vez; antes de tocar no chão gira no lugar original", () => {
   assert.equal(rotateMove(rotateMove(placed(), layout), layout).pose.rotation, 180);
@@ -64,8 +58,8 @@ test("Pronto não ressuscita um móvel que outro editor apagou", () => {
   assert.equal(commitMove(gone, placed()), gone);
 });
 
-test("Cancelar devolve a posição original depois de girar e empurrar", () => {
-  const s = nudgeMove(rotateMove(placed(), layout), "left", 0, layout);
+test("Cancelar devolve a posição original depois de girar e arrastar", () => {
+  const s = dragTo(rotateMove(placed(), layout), { x: 3, z: 12 }, layout);
   assert.deepEqual(cancelMove(s), { id: "K-1", kind: "kanban", x: 0, z: 0, rotation: 0 });
 });
 
@@ -124,7 +118,7 @@ test("área: mover arrastando leva a área inteira; não sai do hangar; não gir
 });
 
 test("pescador: mover por toque usa a medida dele e confere colisão", () => {
-  const layout = { hall: { width: 60, depth: 44 }, kanbans: [{ id: "K-1", x: 0, z: 0, rotation: 0 }], cabinets: [], pescadores: [{ id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), sides: 2, perSide: 5, cells: [] })) }], areas: [], paths: [] };
+  const layout = { hall: { width: 60, depth: 44 }, kanbans: [{ id: "K-1", x: 0, z: 0, rotation: 0 }], cabinets: [], pescadores: [{ id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), perSide: 5, cells: [] })) }], areas: [], paths: [] };
   const s = startMove(layout, "PE-01");
   assert.equal(s.kind, "pescador");
   assert.deepEqual(placeAt(s, { x: 0, z: 0 }, layout).problem, { kind: "kanban", id: "K-1" });
