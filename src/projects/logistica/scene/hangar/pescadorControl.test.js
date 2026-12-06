@@ -190,3 +190,31 @@ test("com animação: trocar de caixa no mesmo armário não mexe nas portas", (
   control.update(0.05);
   assert.deepEqual(doors(), [-BOX_OPEN.doorDeg, BOX_OPEN.doorDeg]);
 });
+
+test("caixa embaixo de outras: as de cima da mesma pilha levantam, ela sai; fechar desce a pilha", () => {
+  const { control, box } = setup();
+  const y = (id) => box(id).position.y;
+  const base = Object.fromEntries(["1", "3", "4", "5", "7", "9"].map((id) => [id, y(id)]));
+  control.sync({ pescadorId: "PE-01", boxId: "3" }); // pilha da esquerda: 1, 3, 5, 7, 9
+  control.update(2);
+  for (const id of ["5", "7", "9"]) assert.ok(Math.abs(y(id) - (base[id] + BOX_OPEN.lift)) < 1e-9, "caixa " + id + " levantou");
+  for (const id of ["1", "3", "4"]) assert.ok(Math.abs(y(id) - base[id]) < 1e-9, "caixa " + id + " ficou");
+  assert.ok(Math.abs(box("3").position.z - (box("3").userData.closedZ + BOX_OPEN.slide)) < 1e-9);
+  control.sync({ pescadorId: "PE-01", boxId: "4" }); // outra pilha: a da esquerda desce, nada sobe na direita acima da 4?
+  control.update(2);
+  for (const id of ["5", "7", "9"]) assert.ok(Math.abs(y(id) - base[id]) < 1e-9, "caixa " + id + " desceu");
+  assert.ok(Math.abs(box("6").position.y - (box("6").userData.baseY + BOX_OPEN.lift)) < 1e-9);
+  control.sync(null);
+  control.update(2);
+  assert.ok(Math.abs(box("6").position.y - box("6").userData.baseY) < 1e-9);
+});
+
+test("com animação: primeiro a pilha levanta, depois a caixa sai", () => {
+  const { control, box } = setup({ reducedMotion: false });
+  control.sync({ pescadorId: "PE-01", boxId: "3" });
+  control.update(BOX_OPEN.seconds * 0.5);
+  assert.ok(box("5").position.y > box("5").userData.baseY, "a de cima já está subindo");
+  assert.ok(Math.abs(box("3").position.z - box("3").userData.closedZ) < 1e-9, "a escolhida ainda não saiu");
+  control.update(5);
+  assert.ok(Math.abs(box("3").position.z - (box("3").userData.closedZ + BOX_OPEN.slide)) < 1e-9);
+});

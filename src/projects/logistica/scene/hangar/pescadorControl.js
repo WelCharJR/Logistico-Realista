@@ -4,13 +4,13 @@ import { BOX } from "./buildPescador.js";
 import { textTexture } from "../core/theme.js";
 
 // Caixa aberta do armário pescador (estado do app: { pescadorId, boxId } ou null): as portas abrem,
-// a caixa desliza para fora e as caixinhas aparecem, cada uma com a própria tampinha transparente
+// as caixas de cima da mesma pilha levantam, a caixa desliza para fora e as caixinhas aparecem, cada uma com a própria tampinha transparente
 // (dobradiça na espinha do meio) e o nome em cima. Destacar uma caixinha abre só a tampa dela.
 // A câmera vai até a caixa e volta como a da gaveta do gaveteiro. Uma caixa aberta por vez; o que
 // foi criado ao abrir é descartado ao fechar.
 // Marca própria (stage.state.boxOpen) e a vista de antes dividida com a gaveta (stage.closeUpMem):
 // passar de uma gaveta aberta para uma caixa (ou o contrário) não devolve a câmera no meio.
-export const BOX_OPEN = { slide: 0.42, doorDeg: 105, lidDeg: 110, seconds: 0.26 };
+export const BOX_OPEN = { slide: 0.42, lift: 0.05, doorDeg: 105, lidDeg: 110, seconds: 0.26 };
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const CELL = { free: "#55645e", full: "#e8ecef", mark: "#f2b51d", lid: "#d6ecff" };
@@ -75,14 +75,27 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
   const slide = (box) => (k) => (box.position.z = box.userData.closedZ + BOX_OPEN.slide * k);
   const swing = (group) => (k) => group.userData.doors.forEach((d) => (d.rotation.y = d.userData.side * rad(BOX_OPEN.doorDeg) * k));
   const hinge = (pivot) => (k) => (pivot.rotation.x = -pivot.userData.side * rad(BOX_OPEN.lidDeg) * k);
-  // anima obj de onde está até to (0 fechado, 1 aberto); com movimento reduzido, vai direto
-  const animate = (obj, apply, to) => {
+  const raise = (box) => (k) => (box.position.y = box.userData.baseY + BOX_OPEN.lift * k);
+  // anima obj de onde está até to (0 fechado, 1 aberto), começando depois de delay segundos; com
+  // movimento reduzido (ou instant), vai direto
+  const animate = (obj, apply, to, delay = 0, instant = false) => {
     const from = motions.get(obj)?.now ?? obj.userData.openK ?? 0;
     obj.userData.openK = to;
-    if (stage.reducedMotion || from === to) return apply(to), motions.delete(obj);
-    motions.set(obj, { apply, from, to, t: 0, now: from });
+    if (instant || stage.reducedMotion || from === to) return apply(to), motions.delete(obj);
+    motions.set(obj, { apply, from, to, t: -delay / BOX_OPEN.seconds, now: from });
   };
-  const pose = (box, k) => animate(box, slide(box), k);
+  // Pilha: com a caixa `open` aberta, as de cima dela (mesma pilha) ficam levantadas; o resto, no lugar.
+  // Devolve se alguma vai subir (a caixa só sai depois).
+  const stack = (group, open, delay = 0, instant = false) => {
+    let lifts = false;
+    for (const b of group?.userData.boxes || []) {
+      const up = Boolean(open) && Math.abs(b.position.x - open.position.x) < 1e-6 && b.userData.baseY > open.userData.baseY;
+      if (up && !b.userData.liftKey.userData.openK) lifts = true;
+      animate(b.userData.liftKey, raise(b), up ? 1 : 0, delay, instant);
+    }
+    return lifts;
+  };
+  const pose = (box, k, delay = 0) => animate(box, slide(box), k, delay);
   const drop = () => {
     for (const l of current?.lids.values() || []) motions.delete(l);
     for (const o of current?.added || []) {
@@ -119,6 +132,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       const wasOpen = Boolean(key);
       if (key) {
         clear();
+        stack(stage.pescadorMeshes?.get(key.split("/")[0]), null, BOX_OPEN.seconds); // a caixa volta, depois a pilha desce
         doors(key.split("/")[0], 0);
         key = null;
         flag(false);
@@ -157,7 +171,9 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       motions.delete(r.box);
       // tudo já aberto: põe no lugar na hora (animar de novo fazia a tampa e as portas baterem)
       r.box.userData.openK = 1;
+      motions.delete(r.box);
       slide(r.box)(1);
+      stack(r.group, r.box, 0, true);
       r.group.userData.openK = 1;
       motions.delete(r.group);
       swing(r.group)(1);
@@ -168,8 +184,12 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     if (next === key) return;
     const r = resolve(open);
     if (!r) return;
-    const samePescador = key && key.split("/")[0] === open.pescadorId;
-    if (key && !samePescador) doors(key.split("/")[0], 0); // outro armário: o anterior fecha as portas
+    const prev = key && key.split("/")[0];
+    if (prev && prev !== open.pescadorId) {
+      doors(prev, 0); // outro armário: o anterior fecha as portas e baixa a pilha
+      stack(stage.pescadorMeshes?.get(prev), null, BOX_OPEN.seconds);
+    }
+    const switching = Boolean(current);
     clear();
     const { p, group, data, box } = r;
     clearTimeout(restore);
@@ -180,7 +200,9 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     key = next;
     lastId = open.pescadorId;
     current = { box, ...addCells(box, data), dataKey: JSON.stringify(data), mark: null };
-    pose(box, 1);
+    // a anterior volta primeiro; a pilha desta levanta; só então a caixa sai
+    const lifts = stack(group, box, switching ? BOX_OPEN.seconds : 0);
+    pose(box, 1, (switching ? BOX_OPEN.seconds : 0) + (lifts ? BOX_OPEN.seconds : 0));
     doors(open.pescadorId, 1); // trocar de caixa no mesmo armário: as portas já estão abertas
     const point = group.localToWorld(new THREE.Vector3(box.position.x, box.position.y, box.userData.closedZ + BOX_OPEN.slide));
     const v = drawerFocus(p, point, stage.host.clientWidth > 900 ? 0.45 : 0);
@@ -204,6 +226,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     update(dt) {
       for (const [obj, m] of motions) {
         m.t = Math.min(1, m.t + dt / BOX_OPEN.seconds);
+        if (m.t <= 0) continue; // ainda esperando a vez (ex.: a caixa espera a pilha levantar)
         m.now = m.from + (m.to - m.from) * ease(m.t);
         m.apply(m.now);
         if (m.t >= 1) motions.delete(obj);

@@ -61,3 +61,14 @@ test("portas fechadas cobrem o meio (sem fresta) e a pilha cabe embaixo do tampo
   const top = g.userData.boxes.at(-1);
   assert.ok(top.position.y + PESCADOR.boxH / 2 <= g.userData.height - PESCADOR.top + 1e-9, "a caixa de cima não entra no tampo");
 });
+
+test("empilhadas sem prateleira: cada caixa encosta na de baixo da mesma pilha", () => {
+  const g = build();
+  const boxes = g.userData.boxes;
+  for (let i = 2; i < boxes.length; i++) {
+    const gap = boxes[i].userData.baseY - boxes[i - 2].userData.baseY - PESCADOR.boxH;
+    assert.ok(gap >= 0 && gap <= 0.004, "caixa " + boxes[i].userData.drawerId + " em cima da " + boxes[i - 2].userData.drawerId);
+  }
+  const top = boxes.at(-1);
+  assert.ok(top.userData.baseY + PESCADOR.boxH / 2 + PESCADOR.headroom <= g.userData.height - PESCADOR.top + 1e-9, "a pilha tem espaço para levantar");
+});

@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import { addBox, mat, textTexture } from "../core/theme.js";
-import { PESCADOR, levelsOf, pescadorHeight } from "../../domain/pescador/pescador.js";
+import { PESCADOR, pescadorHeight } from "../../domain/pescador/pescador.js";
 
 // Armário pescador (como o do Wel): móvel baixo branco, duas portas com puxador, sobre rodízios; as
-// caixas pescador ficam deitadas lá dentro, duas por prateleira (1 e 2 embaixo, à esquerda e à
-// direita; 3 e 4 na de cima...). A frente é +z local.
+// caixas pescador ficam deitadas lá dentro, empilhadas umas sobre as outras em duas pilhas (1 e 2
+// embaixo, à esquerda e à direita; 3 em cima da 1, 4 em cima da 2...), com folga em cima para
+// levantar a pilha (pescadorControl). A frente é +z local.
 // Cada porta é um pivô na aresta de fora (userData.door, gira em y). Cada caixa é uma bandeja rasa
 // de base escura com uma espinha no meio (userData.drawerId = id da caixa; rows.A/B = z de cada
 // fileira de caixinhas, A na frente). As caixinhas e as tampinhas transparentes só existem com a
@@ -37,7 +38,7 @@ function addTray(group, id, x, y) {
   for (const sz of [-1, 1]) addBox(box, BOX.w, BOX.rim, 0.012, 0, -h / 2 + BOX.rim / 2, (sz * (BOX.d - 0.012)) / 2, tray, { radius: 0.003, cast: false });
   addBox(box, BOX.w, h * 0.7, BOX.spine, 0, -h / 2 + (h * 0.7) / 2, 0, mat(COLOR.spine, { roughness: 0.5 }), { radius: 0.004, cast: false }); // espinha das dobradiças
   const row = (BOX.d - BOX.spine) / 4 + BOX.spine / 2;
-  box.userData = { drawerId: id, closedZ, height: h, rows: { A: row, B: -row } };
+  box.userData = { drawerId: id, closedZ, baseY: y, liftKey: { userData: {} }, height: h, rows: { A: row, B: -row } };
   group.add(box);
   return box;
 }
@@ -59,7 +60,6 @@ export function buildPescador(pescador) {
   addBox(g, PESCADOR.w, PESCADOR.floor, PESCADOR.d, 0, PESCADOR.feet + PESCADOR.floor / 2, 0, body, { radius: 0.004 });
   addBox(g, PESCADOR.w + 0.012, PESCADOR.top, PESCADOR.d + 0.012, 0, H - PESCADOR.top / 2, 0, body, { radius: 0.006 });
   const levelBottom = (level) => PESCADOR.feet + PESCADOR.floor + level * (PESCADOR.boxH + PESCADOR.gap);
-  for (let level = 1; level < levelsOf(n); level++) addBox(g, PESCADOR.w - 2 * WALL, 0.006, PESCADOR.d - WALL, 0, levelBottom(level) - PESCADOR.gap / 2, -WALL / 2, mat(COLOR.edge, { roughness: 0.6 }), { radius: 0.002, cast: false }); // prateleiras
   const boxes = pescador.boxes.map((b, i) => {
     const level = Math.floor(i / PESCADOR.perLevel);
     const x = i % PESCADOR.perLevel ? COLUMN_X : -COLUMN_X;
