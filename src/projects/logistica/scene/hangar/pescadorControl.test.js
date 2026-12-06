@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { BOX_OPEN, createPescadorControl } from "./pescadorControl.js";
 import { buildPescador } from "./buildPescador.js";
-import { emptyBox, emptyPescador } from "../../domain/pescador/pescador.js";
+import { PESCADOR, emptyBox, emptyPescador } from "../../domain/pescador/pescador.js";
+const PESCADOR_BOX_H = () => PESCADOR.boxH;
 
 function setup({ reducedMotion = true } = {}) {
   const scene = new THREE.Scene();
@@ -217,4 +218,23 @@ test("com animação: primeiro a pilha levanta, depois a caixa sai", () => {
   assert.ok(Math.abs(box("3").position.z - box("3").userData.closedZ) < 1e-9, "a escolhida ainda não saiu");
   control.update(5);
   assert.ok(Math.abs(box("3").position.z - (box("3").userData.closedZ + BOX_OPEN.slide)) < 1e-9);
+});
+
+test("caixinhas com algo mostram o monte de peças dos kanbans; vazias não; fechar não descarta o que é compartilhado", () => {
+  const { control, box } = setup();
+  control.sync({ pescadorId: "PE-01", boxId: "3" }); // A2 preenchida (Arruela / AN960)
+  const piles = [];
+  box("3").traverse((o) => o.userData.pileOf && piles.push(o));
+  assert.deepEqual(piles.map((p) => p.userData.pileOf), ["A2"]);
+  const pile = piles[0];
+  const size = new THREE.Box3().setFromObject(pile).getSize(new THREE.Vector3());
+  let cell = null;
+  box("3").traverse((o) => o.userData.toolId === "A2" && (cell = o));
+  const cellSize = new THREE.Box3().setFromObject(cell).getSize(new THREE.Vector3());
+  assert.ok(size.x < cellSize.x && size.z < cellSize.z && size.y < PESCADOR_BOX_H(), "cabe na caixinha: " + JSON.stringify({ size, cellSize }));
+  assert.equal(pile.raycast === THREE.Mesh.prototype.raycast, false, "o monte não pega clique");
+  let disposed = false;
+  pile.geometry.addEventListener("dispose", () => (disposed = true));
+  control.sync(null);
+  assert.equal(disposed, false);
 });

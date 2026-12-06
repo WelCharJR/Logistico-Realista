@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { drawerFocus } from "./drawerView.js";
 import { BOX } from "./buildPescador.js";
 import { textTexture } from "../core/theme.js";
+import { CONTENTS_LAYER, contentKind, contentsGeometry, contentsMaterial } from "./binModel.js";
 
 // Caixa aberta do armário pescador (estado do app: { pescadorId, boxId } ou null): as portas abrem,
 // as caixas de cima da mesma pilha levantam, a caixa desliza para fora e as caixinhas aparecem, cada uma com a própria tampinha transparente
@@ -48,6 +49,7 @@ function addCells(box, data) {
     added.push(pivot, plate);
     lids.set(cell.id, pivot);
     if (!filled) return;
+    added.push(addPile(box, cell, x, z, cw, cd));
     const text = (cell.name || cell.code).slice(0, 14);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, { width: 256, height: 64, font: "700 30px Inter, system-ui, sans-serif" }), depthTest: false }));
     const lw = Math.min(0.15, cw * 1.05);
@@ -59,6 +61,24 @@ function addCells(box, data) {
     added.push(sprite);
   });
   return { added, lids };
+}
+
+// Monte de peças da caixinha preenchida: o mesmo dos kanbans (tipo pelo código), encolhido para
+// caber nela. Geometria e material são compartilhados (não descartar); não pega clique.
+const PILE_H = 0.034;
+function addPile(box, cell, x, z, cw, cd) {
+  const geo = contentsGeometry(contentKind(cell.code || cell.name));
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox;
+  const pile = new THREE.Mesh(geo, contentsMaterial());
+  pile.scale.set((cw - 0.014) / (max.x - min.x), PILE_H / (max.y - min.y), (cd - 0.014) / (max.z - min.z));
+  const floor = -box.userData.height / 2 + BOX.base;
+  pile.position.set(x - ((min.x + max.x) / 2) * pile.scale.x, floor - min.y * pile.scale.y, z - ((min.z + max.z) / 2) * pile.scale.z);
+  pile.layers.set(CONTENTS_LAYER);
+  pile.raycast = () => {};
+  pile.userData.pileOf = cell.id;
+  box.add(pile);
+  return pile;
 }
 
 export function createPescadorControl(stage, { focusRef, rig, layoutRef, restoreDelay = 250 }) {
@@ -100,7 +120,8 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
     for (const l of current?.lids.values() || []) motions.delete(l);
     for (const o of current?.added || []) {
       if (o.isObject3D) o.parent?.remove(o);
-      if (!o.isSprite) o.geometry?.dispose();
+      if (!o.isSprite && !o.geometry?.userData.shared) o.geometry?.dispose(); // o monte de peças é compartilhado
+      if (o.material?.userData.shared) continue;
       o.material?.map?.dispose();
       o.material?.dispose();
     }
