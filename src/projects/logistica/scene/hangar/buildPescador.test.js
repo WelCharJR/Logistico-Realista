@@ -85,3 +85,15 @@ test("caixa pescador: paredes, espinha e divisórias até a tampa (os vidros se 
   assert.equal(box.userData.dividers, 2 * (5 - 1), "uma divisória entre caixinhas vizinhas, nas duas fileiras");
   assert.ok(BOX.rim > PESCADOR.boxH * 0.8);
 });
+
+test("cada caixa tem o número na frente (a parede virada para fora do armário)", async () => {
+  const { BOX } = await import("./buildPescador.js");
+  const g = build();
+  for (const box of g.userData.boxes) {
+    const plate = box.children.find((c) => c.userData.numberOf);
+    assert.ok(plate, "caixa " + box.userData.drawerId + " sem número");
+    assert.equal(plate.userData.numberOf, box.userData.drawerId);
+    assert.ok(plate.position.z > BOX.d / 2, "na face da frente");
+    assert.ok(Math.abs(plate.rotation.y) < 1e-9, "virado para fora (+z)");
+  }
+});

@@ -11,7 +11,7 @@ import { PESCADOR, pescadorHeight } from "../../domain/pescador/pescador.js";
 // fileira de caixinhas, A na frente). As caixinhas e as tampinhas transparentes só existem com a
 // caixa aberta (pescadorControl): uma malha escondida ainda pegaria o clique.
 
-const COLOR = { body: "#f2f3f5", edge: "#d9dce1", handle: "#b8bec7", wheel: "#2a2d33", tray: "#3c4a45", spine: "#2c3833", label: "#1d2433" };
+const COLOR = { plate: "#f2f3f5", body: "#f2f3f5", edge: "#d9dce1", handle: "#b8bec7", wheel: "#2a2d33", tray: "#3c4a45", spine: "#2c3833", label: "#1d2433" };
 const WALL = 0.018;
 export const BOX = { w: (PESCADOR.w - 2 * WALL - 0.05) / 2, d: PESCADOR.d - 0.07, spine: 0.022, base: 0.012, rim: PESCADOR.boxH - 0.01 }; // paredes até onde os vidros se apoiam
 const COLUMN_X = BOX.w / 2 + 0.012; // centro de cada caixa: -x (esquerda) e +x (direita)
@@ -44,6 +44,14 @@ function addTray(group, id, x, y, perSide) {
   let dividers = 0;
   for (const z of [row, -row])
     for (let k = 1; k < perSide; k++, dividers++) addBox(box, 0.006, BOX.rim, span, -BOX.w / 2 + 0.015 + cw * k, -h / 2 + BOX.rim / 2, z, tray, { radius: 0.002, cast: false });
+  // número da caixa na frente (a parede virada para fora do armário): organização de quem guarda
+  const number = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.07, 0.05),
+    new THREE.MeshBasicMaterial({ map: textTexture(id, { width: 128, height: 92, bg: COLOR.plate, fg: COLOR.label, radius: 14, font: "800 64px Inter, system-ui, sans-serif" }) }),
+  );
+  number.position.set(0, -h / 2 + BOX.rim / 2, BOX.d / 2 + 0.0015);
+  number.userData.numberOf = id;
+  box.add(number);
   box.userData = { dividers, drawerId: id, closedZ, baseY: y, liftKey: { userData: {} }, height: h, rows: { A: row, B: -row } };
   group.add(box);
   return box;
