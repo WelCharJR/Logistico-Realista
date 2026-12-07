@@ -33,3 +33,9 @@ test("só guarda respostas boas (um 404 não vira erro permanente offline)", () 
   assert.equal(shouldStore({ ok: false, type: "opaque" }), false);
   assert.equal(shouldStore(null), false);
 });
+
+test("modelos de peças cadastrados (depósito público part-models): cache próprio", () => {
+  assert.equal(routeFor(get("https://abc.supabase.co/storage/v1/object/public/part-models/AN960-10-1.glb"), O), "models");
+  assert.equal(routeFor(get("https://abc.supabase.co/rest/v1/part_models?select=*"), O), "bypass");
+  assert.equal(routeFor(get("https://abc.supabase.co/storage/v1/object/public/outro/x.glb"), O), "bypass");
+});

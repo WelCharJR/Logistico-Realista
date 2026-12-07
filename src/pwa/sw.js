@@ -8,6 +8,7 @@ import { routeFor, shouldStore } from "./swRoutes.js";
 const APP = `logistico-app-${__VERSION__}`;
 const RUNTIME = "logistico-runtime";
 const FONTS = "logistico-fonts";
+const MODELS = "logistico-models";
 const at = (path) => new URL(path, self.registration.scope).href;
 
 self.addEventListener("install", (event) => {
@@ -32,13 +33,13 @@ async function shell(request) {
   return cached || fetch(request);
 }
 
-async function cacheFirst(request) {
+async function cacheFirst(request, cacheName = RUNTIME) {
   const cached = await caches.match(request);
   if (cached) return cached;
   const res = await fetch(request);
   if (shouldStore(res)) {
     const copy = res.clone();
-    caches.open(RUNTIME).then((c) => c.put(request, copy));
+    caches.open(cacheName).then((c) => c.put(request, copy));
   }
   return res;
 }
@@ -63,4 +64,5 @@ self.addEventListener("fetch", (event) => {
   if (route === "shell") event.respondWith(shell(request));
   else if (route === "cache-first") event.respondWith(cacheFirst(request));
   else if (route === "swr") event.respondWith(staleWhileRevalidate(event));
+  else if (route === "models") event.respondWith(cacheFirst(request, MODELS));
 });
