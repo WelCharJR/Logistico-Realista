@@ -17,3 +17,11 @@ test("cloudOpen: só quem entrou lê a nuvem", async () => {
   assert.equal(cloudOpen("viewer"), false);
   assert.equal(cloudOpen("local"), false);
 });
+
+test("closedNow: só a saída (aberta → fechada) limpa a fábrica do aparelho", async () => {
+  const { closedNow } = await import("./editState.js");
+  assert.equal(closedNow(true, false), true);
+  assert.equal(closedNow(false, false), false); // abriu sem login
+  assert.equal(closedNow(false, true), false); // entrou
+  assert.equal(closedNow(true, true), false);
+});

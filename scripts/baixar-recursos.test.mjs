@@ -217,3 +217,30 @@ test('recurso já instalado (pulado) também perde arquivos que não são dele',
   assert.deepEqual(r.pulados, ['arvore-1']);
   assert.deepEqual(await readdir(join(pasta, 'arvore-1')), ['arvore.glb']);
 });
+
+test('fonte trocada e download falhou: o recurso antigo continua funcionando', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-falha-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const ok = async () => response(Buffer.from('glb-velho'));
+  await baixarTudo([{ id: 'arvore-1', tipo: 'glb-url', fonte: 'https://x.test/a.glb', licenca: 'CC0' }], { pasta, fetch: ok });
+  const falha = async () => ({ ok: false, status: 503 });
+  const r = await baixarTudo([{ id: 'arvore-1', tipo: 'glb-url', fonte: 'https://x.test/b.glb', licenca: 'CC0' }], { pasta, fetch: falha });
+  assert.equal(r.falhas.length, 1);
+  assert.equal(String(await readFile(join(pasta, 'arvore-1', 'arvore.glb'))), 'glb-velho');
+  const manifesto = JSON.parse(await readFile(join(pasta, 'recursos-instalados.json'), 'utf8'));
+  assert.equal(manifesto['arvore-1']?.fonte, 'https://x.test/a.glb', 'o app continua achando a versão antiga');
+  const { readdir } = await import('node:fs/promises');
+  assert.deepEqual((await readdir(pasta)).filter((n) => n.includes('.tmp')), [], 'sem pasta temporária sobrando');
+});
+
+test('ambientcg pulado mantém o ao.jpg que ele mesmo extraiu', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-ao-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const z = zip([['x_Color.jpg', Buffer.from('c')], ['x_NormalGL.jpg', Buffer.from('n')], ['x_Roughness.jpg', Buffer.from('r')], ['x_AmbientOcclusion.jpg', Buffer.from('a')]]);
+  const fetch = async () => response(z);
+  const lista = [{ id: 'piso', tipo: 'ambientcg', fonte: 'Concrete034', licenca: 'CC0' }];
+  await baixarTudo(lista, { pasta, fetch });
+  await baixarTudo(lista, { pasta, fetch });
+  const { readdir } = await import('node:fs/promises');
+  assert.ok((await readdir(join(pasta, 'piso'))).includes('ao.jpg'));
+});

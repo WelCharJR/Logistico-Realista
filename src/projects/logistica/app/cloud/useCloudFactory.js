@@ -3,7 +3,9 @@ import { createCloudSync, SITE_ID } from "./cloudSync.js";
 import { createSupabaseApi } from "./supabaseApi.js";
 import { applyRemoteEvent } from "./applyRemote.js";
 import { mergeBoot } from "./bootMerge.js";
-import { canEdit, cloudOpen } from "./editState.js";
+import { canEdit, closedNow, cloudOpen } from "./editState.js";
+import { PENDING_KEY } from "./cloudSync.js";
+import { gaviaoPeixotoFactory } from "../../domain/demo/gaviaoPeixoto.js";
 import { removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff.js";
 import { nextBuildingId } from "../../domain/factory/ids.js";
 import { downloadBackup } from "../backupFile.js";
@@ -38,7 +40,7 @@ function createBusy() {
 // pendente aqui); a cada mudança local de um editor, envia os prédios alterados (mesmo durante a
 // primeira leitura: entram na fila); mudanças de outras pessoas entram na fábrica com aviso. Dados de
 // teste (devData) e app sem configuração da nuvem: não faz nada. Devolve { status } para a barra.
-export function useCloudFactory({ client, store, devData, setNotice, state }) {
+export function useCloudFactory({ client, store, devData, setNotice, state, ready = true }) {
   const [status, setStatus] = useState(null); // "synced" | "saving" | "offline"
   const [pending, setPending] = useState(0); // mudanças guardadas no aparelho esperando envio
   const [conflict, setConflict] = useState(false); // conflito recente (backup baixado): 15 s no indicador
@@ -59,6 +61,18 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
   // sem login a nuvem fica fechada (o banco recusa a leitura): nem liga — senão a leitura vazia
   // pareceria "nuvem sem fábrica" e, ao entrar, ofereceria sobrescrever a fábrica de todos
   const open = cloudOpen(state);
+  const openRef = useRef(open);
+  openRef.current = open;
+  // saiu da conta: a cópia da fábrica de todos (e a fila do que não subiu) sai deste aparelho, e
+  // volta a planta de exemplo — sem isso a fábrica fechada continuaria à vista e no navegador
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    const closed = closedNow(wasOpen.current, open);
+    wasOpen.current = open;
+    if (!closed || !client || devData) return;
+    globalThis.localStorage?.removeItem(PENDING_KEY);
+    live.current.store.applyRemote(gaviaoPeixotoFactory(), "*");
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!client || devData || !open) return;
     const busy = createBusy();
@@ -131,7 +145,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
       clearTimeout(conflictTimer.current);
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
-      void sync.flush();
+      if (openRef.current) void sync.flush(); // ao sair da conta o envio já foi feito antes (flush); sem sessão seria recusado
       sync.dispose();
       busy.dispose();
       syncRef.current = null;
@@ -160,6 +174,14 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
   }, [store.factory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const on = client && !devData;
-  if (on && !open) return { status: "locked", pending: 0, conflict: false };
-  return { status: on ? status : null, pending: on ? pending : 0, conflict: on && conflict };
+  // enviar o que falta antes de sair da conta (depois disso o banco recusa); devolve o que sobrou
+  const flush = async () => {
+    const sync = syncRef.current;
+    if (!sync) return 0;
+    await sync.flush();
+    return sync.pendingCount();
+  };
+  if (on && !ready) return { status: null, pending: 0, conflict: false, flush }; // ainda lendo a sessão salva
+  if (on && !open) return { status: "locked", pending: 0, conflict: false, flush };
+  return { status: on ? status : null, pending: on ? pending : 0, conflict: on && conflict, flush };
 }

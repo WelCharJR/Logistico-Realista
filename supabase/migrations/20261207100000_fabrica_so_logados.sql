@@ -10,3 +10,6 @@ create policy "prédios: logados leem" on public.factory_buildings for select to
 create policy "modelos: logados leem" on public.part_models for select to authenticated using (true);
 
 revoke select on public.factory_site, public.factory_buildings, public.part_models from anon;
+
+-- O projeto não dá permissões sozinho: sem isto, um banco novo recusaria a leitura até de quem entrou.
+grant select on public.factory_site, public.factory_buildings, public.part_models to authenticated;

@@ -109,7 +109,7 @@ test("fábrica grande é guardada comprimida e volta igual; pequena fica em JSON
   const s1 = fakeStorage();
   saveFactory(small, s1);
   assert.equal(s1.getItem(FACTORY_KEY)[0], "{");
-  const big = { ...small, buildings: Array.from({ length: 6 }, (_, i) => small.buildings.map((b) => ({ ...b, id: `${b.id}-${i}` }))).flat() };
+  const big = { ...small, buildings: Array.from({ length: 10 }, (_, i) => small.buildings.map((b) => ({ ...b, id: `${b.id}-${i}` }))).flat() };
   const s2 = fakeStorage();
   const r = saveFactory(big, s2);
   assert.equal(r.ok, true);

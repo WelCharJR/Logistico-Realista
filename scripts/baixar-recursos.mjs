@@ -84,7 +84,7 @@ async function recursoCompleto(item, pasta) {
 
 // Arquivos que cada tipo deixa na pasta (o glTF do Poly Haven traz uma lista variável: não limpa).
 const ARQUIVOS = {
-  ambientcg: ['cor.jpg', 'normal.jpg', 'aspereza.jpg'],
+  ambientcg: ['cor.jpg', 'normal.jpg', 'aspereza.jpg', 'ao.jpg'],
   'polyhaven-textura': ['cor.jpg', 'normal.jpg', 'aspereza.jpg'],
   hdri: ['ceu.hdr'],
   'glb-url': ['arvore.glb'],
@@ -188,10 +188,21 @@ export async function baixarTudo(lista, { pasta, fetch: fetchFn = globalThis.fet
         await limparSobras(item, pasta);
         result.pulados.push(item.id);
       } else {
-        delete instalados[item.id];
-        // começa do zero: sobras de outra fonte (ex.: o .bin de um glTF antigo) não ficam para trás
-        await rm(join(pasta, item.id), { recursive: true, force: true });
-        await instalar(item, pasta, fetchFn);
+        // baixa numa pasta temporária e só troca no fim: se falhar, o recurso antigo continua; se der
+        // certo, entra limpo (sem sobras de outra fonte, como o .bin de um glTF antigo)
+        const tmp = join(pasta, `.tmp-${item.id}`);
+        await rm(tmp, { recursive: true, force: true });
+        try {
+          await instalar(item, tmp, fetchFn);
+          await rm(join(pasta, item.id), { recursive: true, force: true });
+          await rename(join(tmp, item.id), join(pasta, item.id));
+        } catch (error) {
+          // falhou: a versão anterior segue no manifesto só se os arquivos dela estão inteiros
+          if (instalados[item.id] && !(await recursoCompleto(item, pasta))) delete instalados[item.id];
+          throw error;
+        } finally {
+          await rm(tmp, { recursive: true, force: true });
+        }
         result.baixados.push(item.id);
       }
       instalados[item.id] = {

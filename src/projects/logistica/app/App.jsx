@@ -13,18 +13,14 @@ import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
 import { usePwa } from "./pwa/usePwa.js";
 import UpdateBanner from "../ui/common/UpdateBanner.jsx";
+import ChunkError from "../ui/common/ChunkError.jsx";
 import { isMobileDevice } from "../domain/mobile/device.js";
 import { useTheme } from "./useTheme.js";
 import PartCheckRoot from "./parts/PartCheckRoot.jsx";
 
 // celular e PC baixam só a própria tela (pedaços separados no build)
 const MobileApp = lazy(() => import("./MobileApp.jsx"));
-const SiteScreen = lazy(() =>
-  import("./PcScreens.js").then((m) => ({ default: m.SiteScreen })),
-);
-const HangarScreen = lazy(() =>
-  import("./PcScreens.js").then((m) => ({ default: m.HangarScreen })),
-);
+const PcScreens = lazy(() => import("./PcScreens.jsx"));
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
 // (pátio ou hangar), com o voo entre elas (useHangarTransition). O último hangar visitado fica
@@ -52,13 +48,26 @@ export default function Logistica() {
     setNotice,
     readOnly: onCloud && !canEdit(editing),
   });
-  const { status, pending, conflict } = useCloudFactory({
+  const { status, pending, conflict, flush } = useCloudFactory({
     client,
     store,
     devData,
     setNotice,
     state: editing,
+    ready: auth.ready,
   });
+  // sair da conta: envia o que falta antes (depois o banco recusa); o que não subir é descartado
+  const signOut = async () => {
+    const left = await flush();
+    if (
+      left > 0 &&
+      !window.confirm(
+        `${left} mudança(s) ainda não foram enviadas (sem conexão?). Sair descarta. Sair mesmo assim?`,
+      )
+    )
+      return;
+    return auth.signOut();
+  };
   // trocar a fábrica inteira (backup, planta padrão) com a nuvem muda a de todos: confirma antes
   const confirmShared = () =>
     !onCloud ||
@@ -70,7 +79,7 @@ export default function Logistica() {
         status,
         sync: { status, pending, conflict },
         readOnly: !canEdit(editing),
-        account: <AccountButton auth={auth} state={editing} />,
+        account: <AccountButton auth={{ ...auth, signOut }} state={editing} />,
         confirmShared,
       }
     : null;
@@ -127,15 +136,17 @@ export default function Logistica() {
         canEdit={partEditor}
         signedIn={cloudOpen(editing)}
       >
-        <Suspense fallback={null}>
-          <MobileApp
-            store={store}
-            notice={notice}
-            setNotice={setNotice}
-            cloud={cloud}
-            theme={theme}
-          />
-        </Suspense>
+        <ChunkError>
+          <Suspense fallback={null}>
+            <MobileApp
+              store={store}
+              notice={notice}
+              setNotice={setNotice}
+              cloud={cloud}
+              theme={theme}
+            />
+          </Suspense>
+        </ChunkError>
         {update}
       </PartCheckRoot>
     );
@@ -145,45 +156,49 @@ export default function Logistica() {
       canEdit={partEditor}
       signedIn={cloudOpen(editing)}
     >
-      <Suspense fallback={null}>
-        {onSite && (
-          <SiteScreen
-            store={store}
-            notice={notice}
-            setNotice={setNotice}
-            viewRef={siteViewRef}
-            cameBack={enteredRef.current}
-            devToggle={devToggle}
-            flying={flying}
-            onEnter={transition.enter}
-            onGoToBox={goToBox}
-            onRestoreDefault={restoreDefault}
-            cloud={cloud}
-            theme={theme}
-            flyRef={refs.flyRef}
-            returnRef={refs.returnRef}
+      <ChunkError>
+        <Suspense fallback={null}>
+          <PcScreens
+            hangarKey={hangarId}
+            site={
+              onSite && {
+                store,
+                notice,
+                setNotice,
+                viewRef: siteViewRef,
+                cameBack: enteredRef.current,
+                devToggle,
+                flying,
+                onEnter: transition.enter,
+                onGoToBox: goToBox,
+                onRestoreDefault: restoreDefault,
+                cloud,
+                theme,
+                flyRef: refs.flyRef,
+                returnRef: refs.returnRef,
+              }
+            }
+            hangar={
+              hangarId && {
+                active: !onSite,
+                flying,
+                store,
+                notice,
+                setNotice,
+                devToggle: onSite ? null : devToggle,
+                onLeave: transition.leave,
+                onEnterOther: transition.hop,
+                onGoToBox: goToBox,
+                pickRef,
+                arriveRef: refs.arriveRef,
+                doorRef: refs.doorRef,
+                cloud,
+                theme,
+              }
+            }
           />
-        )}
-        {hangarId && (
-          <HangarScreen
-            key={hangarId}
-            active={!onSite}
-            flying={flying}
-            store={store}
-            notice={notice}
-            setNotice={setNotice}
-            devToggle={onSite ? null : devToggle}
-            onLeave={transition.leave}
-            onEnterOther={transition.hop}
-            onGoToBox={goToBox}
-            pickRef={pickRef}
-            arriveRef={refs.arriveRef}
-            doorRef={refs.doorRef}
-            cloud={cloud}
-            theme={theme}
-          />
-        )}
-      </Suspense>
+        </Suspense>
+      </ChunkError>
       {update}
     </PartCheckRoot>
   );

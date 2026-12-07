@@ -14,6 +14,7 @@ import {
 import { buildPart } from "../../scene/parts/partGeometry.js";
 import { loadPartModel } from "../../scene/parts/loadPartModel.js";
 import { partModelsApi } from "./partModelsApi.js";
+import { closedNow } from "../cloud/editState.js";
 
 // Estado da janela "Conferir peça": qual código está aberto, de onde vem a peça (cadastrada >
 // norma > nenhuma) e o cadastro de modelos (só editores). A lista de modelos guardada no aparelho
@@ -39,6 +40,16 @@ export function usePartCheck({ client, canEdit, signedIn }) {
   const [state, setState] = useState(null);
   const token = useRef(0);
   const closes = useRef(0); // fechou a janela durante um envio/apagar: não reabre no fim
+
+  // saiu da conta: a lista de modelos (com os códigos de peça) sai do aparelho
+  const wasSignedIn = useRef(signedIn);
+  useEffect(() => {
+    const closed = closedNow(wasSignedIn.current, signedIn);
+    wasSignedIn.current = signedIn;
+    if (!closed) return;
+    setEntries([]);
+    saveCachedModels(storage(), []);
+  }, [signedIn]);
 
   const refresh = useCallback(async () => {
     if (!api || !signedIn) return; // a lista de modelos só é lida por quem entrou

@@ -4,9 +4,10 @@ import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
 import { migrateV1, sanitizeFactory } from "../domain/factory/factory.js";
 
 export const STORAGE_WARN_CHARS = 4_000_000;
-// Acima disto a fábrica é guardada comprimida (lz-string, ~15x menor): o navegador dá ~5 MB por
-// site. Abaixo fica em JSON, porque comprimir custa ~0,1 s por salvamento.
-export const COMPRESS_FROM_CHARS = 1_000_000;
+// Perto do limite (~5 M por site) a fábrica é guardada comprimida (lz-string, ~15x menor). Abaixo
+// fica em JSON: comprimir é síncrono e custa ~0,4 s por milhão de caracteres a cada salvamento, só
+// vale quando a outra opção é não caber. O aviso de "quase cheio" mede o que foi guardado.
+export const COMPRESS_FROM_CHARS = 3_000_000;
 const LZ = "lz:";
 
 const readJson = (storage, key) => {
