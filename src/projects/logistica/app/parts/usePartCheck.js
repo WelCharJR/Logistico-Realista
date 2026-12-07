@@ -6,6 +6,7 @@ import {
   describeLoadError,
   findEntry,
   loadCachedModels,
+  retryAfterLoadError,
   saveCachedModels,
   validateUpload,
 } from "../../domain/parts/partSource.js";
@@ -48,7 +49,7 @@ export function usePartCheck({ client, canEdit }) {
   }, []);
 
   const open = useCallback(
-    async (code, name = "", list = entries) => {
+    async (code, name = "", list = entries, retried = false) => {
       const id = ++token.current;
       const pick = choosePartSource(code, list);
       if (pick.source === "norm") return showNorm(code, name);
@@ -61,7 +62,20 @@ export function usePartCheck({ client, canEdit }) {
         setState({ code, name, source: "upload", status: "ok", entry: pick.entry, normOk, group, size });
       } catch (err) {
         if (id !== token.current) return;
-        setState({ code, name, source: "upload", status: describeLoadError(err, online()), entry: pick.entry, normOk });
+        const status = describeLoadError(err, online());
+        if (api && retryAfterLoadError(status, online(), retried)) {
+          try {
+            const fresh = await api.list();
+            setEntries(fresh);
+            saveCachedModels(storage(), fresh);
+            if (id === token.current) return open(code, name, fresh, true);
+            return;
+          } catch {
+            /* segue com o aviso */
+          }
+        }
+        if (id !== token.current) return;
+        setState({ code, name, source: "upload", status, entry: pick.entry, normOk });
       }
     },
     [api, entries, showNorm],

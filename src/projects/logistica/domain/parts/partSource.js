@@ -86,3 +86,7 @@ export const UPLOAD_ERRORS = {
   tooBig: "O arquivo passa de 5 MB.",
   full: "O espaço de modelos (950 MB) está cheio. Apague modelos antigos antes.",
 };
+
+// Modelo sumiu da nuvem com internet: a lista do aparelho pode estar velha (outro editor trocou o
+// arquivo). Atualiza a lista e tenta uma vez de novo.
+export const retryAfterLoadError = (status, online, retried) => status === "missing" && online && !retried;

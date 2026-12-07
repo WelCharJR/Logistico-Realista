@@ -131,6 +131,7 @@ export function layDown(inner) {
   inner.updateMatrixWorld(true);
   const size = new THREE.Box3().setFromObject(inner).getSize(new THREE.Vector3());
   if (size.y > size.x && size.y >= size.z) inner.rotation.z = -Math.PI / 2;
+  else if (size.z > size.x && size.z >= size.y) inner.rotation.y = Math.PI / 2;
   inner.updateMatrixWorld(true);
   const center = new THREE.Box3().setFromObject(inner).getCenter(new THREE.Vector3());
   inner.position.sub(center);

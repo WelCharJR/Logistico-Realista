@@ -73,3 +73,29 @@ test("desenha de novo quando algo muda", () => {
   assert.ok(renderer().renders > before);
   stage.dispose();
 });
+
+test("fechar perde o contexto WebGL e descarta texturas", async () => {
+  const THREE = await import("three");
+  const canvas = fakeCanvas();
+  let lost = false;
+  const stage = createPartStage(canvas, { makeRenderer: () => ({ ...fakeRenderer(), forceContextLoss() { lost = true; } }), raf: (f) => f() });
+  const map = new THREE.Texture();
+  let texGone = false;
+  map.addEventListener("dispose", () => (texGone = true));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), new THREE.MeshStandardMaterial({ map })));
+  stage.show(g);
+  stage.dispose();
+  assert.equal(lost, true);
+  assert.equal(texGone, true);
+});
+
+test("clear() tira a peça e a régua da cena (estado sem peça não mostra a anterior)", () => {
+  const { stage } = make();
+  stage.show(buildPart(partSpec("AN960-10")));
+  stage.clear();
+  let meshes = 0;
+  stage.scene.traverse((o) => o.isMesh && meshes++);
+  assert.equal(meshes, 0);
+  stage.dispose();
+});

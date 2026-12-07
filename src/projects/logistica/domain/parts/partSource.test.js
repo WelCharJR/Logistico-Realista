@@ -73,3 +73,11 @@ test("textos dos estados da janela", async () => {
   assert.equal(statusText("suspicious"), "Medidas fora do esperado — confira a unidade (mm ou m).");
   assert.equal(statusText("ok"), "");
 });
+
+test("modelo sumiu da nuvem com internet: atualiza a lista e tenta uma vez de novo", async () => {
+  const { retryAfterLoadError } = await import("./partSource.js");
+  assert.equal(retryAfterLoadError("missing", true, false), true);
+  assert.equal(retryAfterLoadError("missing", true, true), false);
+  assert.equal(retryAfterLoadError("missing", false, false), false);
+  assert.equal(retryAfterLoadError("broken", true, false), false);
+});

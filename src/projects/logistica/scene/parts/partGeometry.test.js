@@ -60,3 +60,11 @@ test("régua: comprimento arredondado para cima em 10 mm", () => {
   const r = buildRuler(23);
   assert.equal(r.userData.lengthMm, 30);
 });
+
+test("modelo com o maior lado em z (CAD 'Z para cima') também é deitado em x", async () => {
+  const { layDown } = await import("./partGeometry.js");
+  const inner = new THREE.Group();
+  inner.add(new THREE.Mesh(new THREE.BoxGeometry(5, 8, 40)));
+  const [x, y, z] = sizeMm(layDown(inner));
+  close(x, 40); close(Math.max(y, z), 8); close(Math.min(y, z), 5);
+});

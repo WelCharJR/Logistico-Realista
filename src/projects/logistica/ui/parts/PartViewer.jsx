@@ -34,9 +34,10 @@ function Measures({ state }) {
       </dl>
     );
   }
-  if (!state.size) return null;
-  const [x, y, z] = state.size.mm;
-  const rows = [["Comprimento", x], ["Largura", Math.max(y, z)], ["Altura", Math.min(y, z)]];
+  if (!state.group) return null;
+  // medidas da peça já deitada, da maior para a menor (o eixo do arquivo não importa)
+  const [x, y, z] = sizeMm(state.group).sort((a, b) => b - a);
+  const rows = [["Comprimento", x], ["Largura", y], ["Altura", z]];
   return (
     <dl className="log-part-dims">
       {rows.map(([label, v]) => (
@@ -82,11 +83,16 @@ export default function PartViewer({ check }) {
       setBox({ width, height });
     });
     ro.observe(wrapRef.current);
-    const onKey = (e) => e.key === "Escape" && check.close();
-    window.addEventListener("keydown", onKey);
+    // Esc fecha só esta janela (captura antes dos atalhos do hangar e do cartão por trás).
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      check.close();
+    };
+    window.addEventListener("keydown", onKey, true);
     return () => {
       ro.disconnect();
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       stage.dispose();
       stageRef.current = null;
     };
@@ -94,6 +100,7 @@ export default function PartViewer({ check }) {
 
   useEffect(() => {
     if (state?.group) stageRef.current?.show(state.group);
+    else stageRef.current?.clear();
   }, [state?.group]);
 
   const real = mode === "real" && ppm && !calibrating;

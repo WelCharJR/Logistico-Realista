@@ -13,7 +13,10 @@ function disposeTree(root) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry.dispose();
-    for (const m of [].concat(o.material)) m.dispose();
+    for (const m of [].concat(o.material)) {
+      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      m.dispose();
+    }
   });
 }
 
@@ -143,15 +146,18 @@ export function createPartStage(canvas, { pixelRatio = 1, makeRenderer = default
     get camera() {
       return mode === "orbit" ? persp : ortho;
     },
+    // Tira a peça e a régua (um estado sem peça nunca mostra a anterior).
+    clear() {
+      for (const o of [part, ruler]) {
+        if (!o) continue;
+        scene.remove(o);
+        disposeTree(o);
+      }
+      part = ruler = null;
+      request();
+    },
     show(group) {
-      if (part) {
-        scene.remove(part);
-        disposeTree(part);
-      }
-      if (ruler) {
-        scene.remove(ruler);
-        disposeTree(ruler);
-      }
+      stage.clear();
       part = group;
       size = sizeMm(group);
       ruler = buildRuler(size[0]);
@@ -182,6 +188,7 @@ export function createPartStage(canvas, { pixelRatio = 1, makeRenderer = default
       if (ruler) disposeTree(ruler);
       part = ruler = null;
       renderer.dispose();
+      renderer.forceContextLoss?.(); // libera o contexto já (o navegador tem poucos; o do hangar não pode cair)
     },
   };
   return stage;
