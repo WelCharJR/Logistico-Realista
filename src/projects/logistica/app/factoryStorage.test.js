@@ -103,3 +103,17 @@ test("loadFactory informa quantos prédios inválidos foram descartados", () => 
   assert.deepEqual([r.source, r.dropped, r.factory.buildings.length], ["v2", 1, 1]);
   assert.equal(loadFactory(null).dropped, 0);
 });
+
+test("fábrica grande é guardada comprimida e volta igual; pequena fica em JSON", () => {
+  const small = gaviaoPeixotoFactory();
+  const s1 = fakeStorage();
+  saveFactory(small, s1);
+  assert.equal(s1.getItem(FACTORY_KEY)[0], "{");
+  const big = { ...small, buildings: Array.from({ length: 6 }, (_, i) => small.buildings.map((b) => ({ ...b, id: `${b.id}-${i}` }))).flat() };
+  const s2 = fakeStorage();
+  const r = saveFactory(big, s2);
+  assert.equal(r.ok, true);
+  assert.ok(s2.getItem(FACTORY_KEY).startsWith("lz:"));
+  assert.ok(r.chars < JSON.stringify(big).length / 4, `guardou ${r.chars} caracteres`);
+  assert.equal(loadFactory(s2).factory.buildings.length, big.buildings.length);
+});

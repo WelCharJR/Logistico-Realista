@@ -1,12 +1,18 @@
+import lz from "lz-string";
 import { KEY, FACTORY_KEY } from "../domain/constants.js";
 import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
 import { migrateV1, sanitizeFactory } from "../domain/factory/factory.js";
 
 export const STORAGE_WARN_CHARS = 4_000_000;
+// Acima disto a fábrica é guardada comprimida (lz-string, ~15x menor): o navegador dá ~5 MB por
+// site. Abaixo fica em JSON, porque comprimir custa ~0,1 s por salvamento.
+export const COMPRESS_FROM_CHARS = 1_000_000;
+const LZ = "lz:";
 
 const readJson = (storage, key) => {
   try {
-    return JSON.parse(storage.getItem(key));
+    const raw = storage.getItem(key);
+    return JSON.parse(raw?.startsWith(LZ) ? lz.decompressFromUTF16(raw.slice(LZ.length)) : raw);
   } catch {
     return null;
   }
@@ -39,8 +45,9 @@ export function saveFactory(factory, storage) {
   if (!storage) return { ok: false, error: "unknown" };
   try {
     const json = JSON.stringify(factory);
-    storage.setItem(FACTORY_KEY, json);
-    return { ok: true, chars: json.length };
+    const value = json.length >= COMPRESS_FROM_CHARS ? LZ + lz.compressToUTF16(json) : json;
+    storage.setItem(FACTORY_KEY, value);
+    return { ok: true, chars: value.length };
   } catch (e) {
     return { ok: false, error: isQuota(e) ? "quota" : "unknown" };
   }
