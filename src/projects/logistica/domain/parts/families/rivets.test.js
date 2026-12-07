@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { partSpec } from "../partSpec.js";
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
+const inch = (v) => v * 25.4;
+
+test("MS20470AD4-5: cabeça universal, 1/8\" × 5/16\" de haste, 2117-T4", () => {
+  const s = partSpec("MS20470AD4-5");
+  assert.equal(s.kind, "rivet");
+  assert.equal(s.head, "universal");
+  near(s.dims.diameter, 3.175);
+  near(s.dims.length, 7.9375);
+  near(s.dims.head, inch(0.262));
+  near(s.dims.headHeight, inch(0.064));
+  assert.match(s.finish.label, /2117/);
+});
+
+test("MS20470: menor e maior tamanho da tabela, meio comprimento e dash fora", () => {
+  near(partSpec("MS20470AD2-4").dims.head, inch(0.131));
+  near(partSpec("MS20470DD8-8").dims.headHeight, inch(0.117));
+  near(partSpec("MS20470AD4-4.5").dims.length, inch(4.5 / 16));
+  assert.equal(partSpec("MS20470AD7-5").status, "unknownSize");
+});
+
+test("MS20426AD3-4: escareada 100°, comprimento total inclui a cabeça", () => {
+  const s = partSpec("MS20426AD3-4");
+  assert.equal(s.head, "countersunk");
+  near(s.dims.head, inch(0.183));
+  near(s.dims.headHeight, inch(0.036));
+  near(s.dims.length, inch(0.25));
+  assert.ok(s.lengthIncludesHead);
+});
+
+test("NAS1097: escareada reduzida", () => {
+  const s = partSpec("NAS1097AD5-5");
+  assert.equal(s.head, "countersunk");
+  near(s.dims.head, inch(0.24325));
+  near(s.dims.headHeight, inch(0.0372));
+  near(partSpec("NAS1097AD4-4.5").dims.head, inch(0.192));
+});
+
+test("CR3213: rebite cego Cherry, cabeça universal, comprimento aproximado", () => {
+  const a = partSpec("CR3213-4-03");
+  assert.equal(a.kind, "blindRivet");
+  near(a.dims.diameter, 3.175);
+  near(a.dims.grip, inch(3 / 16));
+  near(a.dims.head, inch(0.25));
+  near(a.dims.headHeight, inch(0.059));
+  assert.ok(a.approx.includes("length"));
+  near(partSpec("CR3213-5-04").dims.head, inch(0.312));
+  assert.equal(partSpec("CR3213-9-04").status, "unknownSize");
+});
+
+test("letra de material desconhecida → acabamento não identificado", () => {
+  const s = partSpec("MS20470ZZ4-5");
+  assert.equal(s.status, "ok");
+  assert.equal(s.finish.known, false);
+});
