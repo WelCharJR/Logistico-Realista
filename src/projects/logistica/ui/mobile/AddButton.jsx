@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { Boxes, Package, Plus, Route, Square, Wrench } from "lucide-react";
+import { Boxes, DoorOpen, Package, Plus, Route, Square, Wrench } from "lucide-react";
 import { useDismiss } from "../common/useDismiss.js";
 
 const ITEMS = [
   ["kanban", Boxes, "Kanban"],
   ["cabinet", Wrench, "Gaveteiro"],
   ["pescador", Package, "Pescador"],
+  ["room", DoorOpen, "Sala"],
   ["area", Square, "Área"],
   ["path", Route, "Caminho"],
 ];
 
-// Botão "+" do celular (só em Editar): criar kanban, gaveteiro, pescador, área ou caminho.
+// Botão "+" do celular (só em Editar): criar kanban, gaveteiro, pescador, sala, área ou caminho.
 export default function AddButton({ onAdd }) {
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));

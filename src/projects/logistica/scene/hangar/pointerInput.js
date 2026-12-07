@@ -12,7 +12,7 @@ import { createDoubleTap } from "../doubleTap.js";
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
 export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   const { camera, renderer, cabinetMeshes, pescadorMeshes, drawnMeshes, maxRadius, raycaster, reducedMotion, state } = stage;
-  const furniture = () => [...cabinetMeshes.values(), ...pescadorMeshes.values()]; // gaveteiros e pescadores
+  const furniture = () => [...cabinetMeshes.values(), ...pescadorMeshes.values(), ...(stage.roomMeshes?.values() || [])]; // gaveteiros, pescadores e salas
   const { controls } = rig;
   const { pickableRacks, snapPoint, showGhost, updateLabel, rayInHome, ghost, preview, hoverFx } = picking;
   const { layoutRef, toolRef, draftRef, presetRef, navRef, viewOnlyRef, selectedRef, focusRef } = deps;
@@ -114,7 +114,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       }
       // estantes e gaveteiros se arrastam; áreas e caminhos não (a área tem o próprio arrasto)
       // com uma gaveta aberta o gaveteiro não sai do lugar (o clique é na gaveta ou na ferramenta)
-      if (!viewOnlyRef.current && (!o.userData.kind || ((o.userData.kind === "cabinet" || o.userData.kind === "pescador") && !state.drawerOpen && !state.boxOpen))) drag.begin(o);
+      if (!viewOnlyRef.current && (!o.userData.kind || ((o.userData.kind === "cabinet" || o.userData.kind === "pescador" || o.userData.kind === "room") && !state.drawerOpen && !state.boxOpen))) drag.begin(o);
       else controls.dragging = null;
       if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
       // Área já selecionada: arrastar move a área (a primeira vez só seleciona, para não atrapalhar a câmera).

@@ -13,6 +13,8 @@ import KpiCards from "../ui/shell/KpiCards.jsx";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { useCabinet } from "./useCabinet.js";
 import { useOpenDispatch, usePescador } from "./usePescador.js";
+import { useRooms } from "./useRooms.js";
+import { focusView } from "../domain/mobile/focus.js";
 import InventoryDrawer from "../ui/inventory/InventoryDrawer.jsx";
 import { useMaterialSearch } from "./useMaterialSearch.js";
 import { useHangarNav } from "./useHangarNav.js";
@@ -65,10 +67,20 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   const { dayMode, setDayMode, dayModeRef, helpOpen, setHelpOpen, closeHelp, listOpen, setListOpen, showStructure, setShowStructure, showGrid, setShowGrid, layerRefs, toggleLayer } = useScreenPrefs();
   const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const goToRoom = (lay, id) => {
+    const v = focusView(lay, id);
+    if (v) focusRef.current(v.x, v.z, v.radius, v.angle);
+  };
+  const addRoom = () => {
+    const r = rooms.add();
+    if (r) goToRoom(r.layout, r.id);
+  };
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa clicada no 3D
-  const { toolResults, pickTool, pescadorResults, pickPescador, query, changeQuery, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = useMaterialSearch({
+  const { toolResults, pickTool, pescadorResults, pickPescador, roomResults, pickRoom, query, changeQuery, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = useMaterialSearch({
     factory, activeId: store.activeId, onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, arriveRef,
     layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell,
+    onRoomHere: ({ roomId }) => (setSelected(roomId), goToRoom(layout, roomId)),
   });
   // Pinos no 3D: kanban selecionado + kanbans com resultado da busca neste hangar.
   selectedRef.current = selected;
@@ -133,7 +145,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   }, [focusedSlotId, inspectedKanban]);
   const detail = { onRenameKanban: renameKanban, onRotateKanban: rotateKanban, onPathWidth: setPathWidth, onUpdateArea: updateArea, onRotateArea: rotateAreaBy, onFitArea: fitArea,
     onRouteToArea: (id) => openNav(id), timelapse, onTimelapse: startTimelapse, onStopTimelapse: stopTimelapse, onRemove: removeSelected, showHelp: helpOpen, onCloseHelp: closeHelp };
-  const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, pes, listOpen, setListOpen, pickFromList, openKanban, detail }} />;
+  const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }} />;
   const navCard = navOpen && (
     <NavCard
       locating={locating}
@@ -179,7 +191,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
         onToggleStructure={() => toggleLayer("structure", setShowStructure, showStructure)}
         dayMode={dayMode}
         onCycleDayMode={() => setDayMode((m) => DAY_MODES[(DAY_MODES.indexOf(m) + 1) % DAY_MODES.length])}
-        onAddKanban={addKanban} onAddCabinet={cab.add} onAddPescador={pes.add} toolResults={toolResults} onPickTool={pickTool} pescadorResults={pescadorResults} onPickPescador={pickPescador}
+        onAddKanban={addKanban} onAddCabinet={cab.add} onAddPescador={pes.add} onAddRoom={addRoom} toolResults={toolResults} onPickTool={pickTool} pescadorResults={pescadorResults} onPickPescador={pickPescador} roomResults={roomResults} onPickRoom={pickRoom}
         onOpenInventory={() => setInventoryOpen(true)}
         onOpenHall={() => {
           setHallOpen((open) => !open);

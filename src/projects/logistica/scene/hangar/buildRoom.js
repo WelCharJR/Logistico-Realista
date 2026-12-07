@@ -114,6 +114,6 @@ export function buildRoom(room, bounds, { rooms = [] } = {}) {
   g.add(cut);
   if (room.floor === 1) upper(g, room, m, { bounds, rooms: rooms.filter((o) => o.id !== room.id), toLocal });
   else g.userData.columns = 0;
-  Object.assign(g.userData, { id: room.id, kind: "room", cut, wall: room.wall });
+  Object.assign(g.userData, { id: room.id, kind: "room", cut, wall: room.wall, halfX: room.length / 2, halfZ: room.depth / 2 });
   return g;
 }

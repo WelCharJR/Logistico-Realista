@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, Wrench } from "lucide-react";
+import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, DoorOpen, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, Wrench } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
 import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
@@ -45,6 +45,9 @@ export default function TopBar({
   onAddKanban,
   onAddCabinet,
   onAddPescador,
+  onAddRoom,
+  roomResults,
+  onPickRoom,
   toolResults,
   pescadorResults,
   onPickPescador,
@@ -119,7 +122,7 @@ export default function TopBar({
       </div>
 
       {onQuery ? (
-        <SearchBox query={query} onQuery={onQuery} searchResults={searchResults} searchGroups={searchGroups} onPickResult={onPickResult} toolResults={toolResults} onPickTool={onPickTool} pescadorResults={pescadorResults} onPickPescador={onPickPescador} recent={recent} favs={favs} onToggleFav={onToggleFav} />
+        <SearchBox query={query} onQuery={onQuery} searchResults={searchResults} searchGroups={searchGroups} onPickResult={onPickResult} toolResults={toolResults} onPickTool={onPickTool} pescadorResults={pescadorResults} onPickPescador={onPickPescador} roomResults={roomResults} onPickRoom={onPickRoom} recent={recent} favs={favs} onToggleFav={onToggleFav} />
       ) : (
         <SearchBox query="" onQuery={() => {}} disabled placeholder="Entre num hangar para buscar" />
       )}
@@ -196,6 +199,11 @@ export default function TopBar({
           {onAddPescador && !viewOnly && (
             <button className="log-icon-btn" onClick={onAddPescador} title="Adicionar armário pescador" aria-label="Adicionar armário pescador">
               <Package size={17} />
+            </button>
+          )}
+          {onAddRoom && !viewOnly && (
+            <button className="log-icon-btn" onClick={onAddRoom} title="Adicionar sala (copa, supervisores, auditório…)" aria-label="Adicionar sala">
+              <DoorOpen size={17} />
             </button>
           )}
           {themeBtn}

@@ -4,6 +4,7 @@ import { pathTypes } from "../../domain/constants.js";
 import { AIRCRAFT, AREA_TYPES, hasModel, hasStage, sanitizeArea } from "../../domain/hangar/stationLayout.js";
 import { STATION_STATUS, stationState } from "../../domain/stations/stationStatus.js";
 import { filledCount } from "../../domain/pescador/pescadorEdits.js";
+import { ROOM_TYPES } from "../../domain/rooms/room.js";
 
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 const meters = (m) => Number(m).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " m";
@@ -12,6 +13,7 @@ const EMPTY = {
   areas: "Nenhuma área desenhada. Use a ferramenta Área.",
   paths: "Nenhum caminho desenhado. Use a ferramenta Caminho.",
   pescadores: "Nenhum armário pescador.",
+  rooms: "Nenhuma sala.",
 };
 
 // Lista do layout em abas (canto inferior direito). Clicar seleciona e leva a câmera até o item.
@@ -33,6 +35,7 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
     ["areas", "Áreas", layout.areas.length],
     ["paths", "Caminhos", layout.paths.length],
     ...((layout.pescadores || []).length ? [["pescadores", "Pescadores", layout.pescadores.length]] : []),
+    ...((layout.rooms || []).length ? [["rooms", "Salas", layout.rooms.length]] : []),
   ];
   let rows = [];
   if (tab === "kanbans")
@@ -69,6 +72,14 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
       sub: plural(p.boxes.length, "caixa", "caixas") + " · " + plural(p.boxes.reduce((n, b) => n + filledCount(b), 0), "caixinha preenchida", "caixinhas preenchidas"),
       pill: "Pescador",
       tone: "mid",
+    }));
+  if (tab === "rooms")
+    rows = (layout.rooms || []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      sub: (ROOM_TYPES[r.type]?.label || "Sala") + " · " + meters(r.length) + " × " + meters(r.depth) + " · " + (r.floor === 1 ? "andar de cima" : "térreo"),
+      pill: "Sala",
+      tone: "area",
     }));
   if (tab === "paths")
     rows = layout.paths.map((p) => ({

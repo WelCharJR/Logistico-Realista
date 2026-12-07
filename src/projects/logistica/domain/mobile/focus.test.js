@@ -27,3 +27,14 @@ test("pescador: bem de perto, de frente para ele", () => {
   assert.deepEqual([v.x, v.z, v.radius], [10, 10, 5]);
   assert.ok(Math.abs(v.angle - Math.PI / 2) < 1e-9);
 });
+
+test("sala: vista de frente para a fachada, longe o bastante para caber inteira", () => {
+  const layout = { hall: { width: 60, depth: 44, height: 8.5 }, kanbans: [], areas: [], rooms: [
+    { id: "SL-01", type: "copa", name: "Copa", wall: "back", x: 5, length: 6, depth: 4, floor: 0 },
+    { id: "SL-02", type: "auditorio", name: "Auditório", wall: "front", x: -5, length: 14, depth: 6, floor: 1 },
+  ] };
+  assert.deepEqual(focusView(layout, "SL-01"), { x: 5, z: -20, radius: 14, angle: 0 });
+  const v = focusView(layout, "SL-02");
+  assert.deepEqual([v.x, v.z, v.radius], [-5, 19, 19.6]);
+  assert.ok(Math.abs(v.angle - Math.PI) < 1e-9);
+});

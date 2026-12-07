@@ -19,7 +19,6 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   pescadores.sync(layoutRef.current.pescadores);
   const rooms = createRoomLayer(stage);
   rooms.sync(layoutRef.current.rooms, { bounds: stage.bounds });
-  stage.rooms = rooms; // o laço de desenho esconde a fachada voltada para a câmera
   const drawer = createDrawerControl(stage, { focusRef, rig, layoutRef });
   const pescador = createPescadorControl(stage, { focusRef, rig, layoutRef });
   if (refs.openRef.current) {

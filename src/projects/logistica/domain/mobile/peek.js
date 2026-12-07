@@ -1,3 +1,5 @@
+import { ROOM_TYPES } from "../rooms/room.js";
+
 // Resumo da folha do celular quando ela está baixa: o que está selecionado ou a lista do hangar.
 const count = (n, one, many) => n + " " + (n === 1 ? one : many);
 
@@ -8,6 +10,8 @@ export function peekFor({ layout, selected }) {
   if (cabinet) return { title: cabinet.name || cabinet.id, subtitle: count((cabinet.drawers || []).length, "gaveta", "gavetas") };
   const pescador = (layout.pescadores || []).find((p) => p.id === selected);
   if (pescador) return { title: pescador.name || pescador.id, subtitle: count((pescador.boxes || []).length, "caixa", "caixas") };
+  const room = (layout.rooms || []).find((r) => r.id === selected);
+  if (room) return { title: room.name || room.id, subtitle: (ROOM_TYPES[room.type]?.label || "Sala") + " · " + (room.floor === 1 ? "andar de cima" : "térreo") };
   const area = layout.areas.find((a) => a.id === selected);
   if (area) return { title: area.name || area.id, subtitle: "Estação" };
   const path = (layout.paths || []).find((p) => p.id === selected);

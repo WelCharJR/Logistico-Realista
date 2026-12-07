@@ -37,12 +37,10 @@ test("dispose libera a geometria própria da placa e não os materiais compartil
   assert.equal(s.scene.children.length, 0);
 });
 
-test("corte: fachada some quando a câmera olha para a parede da sala", () => {
+test("fachada (porta e placa) sempre à vista: olhando da nave do hangar ela fica de frente", () => {
   const s = stage();
   const layer = createRoomLayer(s);
   layer.sync([room()], { bounds: B });
-  layer.setCut(0, -1); // olhando para o fundo (−z): a fachada da sala do fundo fica entre câmera e interior
-  assert.equal(s.roomMeshes.get("SL-01").userData.cut.visible, false);
-  layer.setCut(0, 1);
   assert.equal(s.roomMeshes.get("SL-01").userData.cut.visible, true);
+  assert.equal(layer.setCut, undefined);
 });

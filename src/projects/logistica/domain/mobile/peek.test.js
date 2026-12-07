@@ -35,3 +35,8 @@ test("pescador selecionado: nome e número de caixas", () => {
   const layout = { kanbans: [], cabinets: [], pescadores: [{ id: "PE-01", name: "Pescador A", x: 10, z: 10, rotation: 0, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), perSide: 5, cells: [] })) }], areas: [], paths: [] };
   assert.deepEqual(peekFor({ layout, selected: "PE-01" }), { title: "Pescador A", subtitle: "10 caixas" });
 });
+
+test("sala: nome e tipo/andar", () => {
+  const layout = { kanbans: [], areas: [], rooms: [{ id: "SL-01", type: "auditorio", name: "Auditório", wall: "back", x: 0, length: 14, depth: 6, floor: 1 }] };
+  assert.deepEqual(peekFor({ layout, selected: "SL-01" }), { title: "Auditório", subtitle: "Auditório · andar de cima" });
+});

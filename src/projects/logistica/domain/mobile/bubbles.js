@@ -1,6 +1,6 @@
 // Bolhas de ação do celular: o que cada objeto tocado oferece e onde a bolha fica na tela.
-const VIEW = { kanban: ["Ver conteúdo", "Ir até"], cabinet: ["Ver ferramentas", "Ir até"], pescador: ["Ver caixas", "Ir até"], area: ["Ir até"], path: [] };
-const EDIT = { kanban: ["Mover", "Apagar"], cabinet: ["Mover", "Apagar"], pescador: ["Mover", "Apagar"], area: ["Mover", "Editar", "Apagar"], path: ["Editar", "Apagar"] };
+const VIEW = { kanban: ["Ver conteúdo", "Ir até"], cabinet: ["Ver ferramentas", "Ir até"], pescador: ["Ver caixas", "Ir até"], room: ["Ver sala", "Ir até"], area: ["Ir até"], path: [] };
+const EDIT = { kanban: ["Mover", "Apagar"], cabinet: ["Mover", "Apagar"], pescador: ["Mover", "Apagar"], room: ["Mover", "Apagar"], area: ["Mover", "Editar", "Apagar"], path: ["Editar", "Apagar"] };
 
 export function actionsFor(kind, editing) {
   if (!(kind in VIEW)) return [];

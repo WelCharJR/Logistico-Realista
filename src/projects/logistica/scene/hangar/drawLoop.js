@@ -12,7 +12,6 @@ import { pointAlong } from "../nav/route.js";
 // arriveRef: vista de chegada pedida pelo voo de entrada (consumida no quadro seguinte).
 export function createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, { openSlotRef, marksRef, navRef, dayModeRef, overlayRef, arriveRef }) {
   const { scene, camera, renderer, hall, dayNight, kanbanMeshes, racks, lifts, reducedMotion } = stage;
-  const lookDir = new THREE.Vector3(); // para onde a câmera olha (corte das fachadas das salas)
   const { controls } = rig;
   const { hoverFx, updateLabel, label } = picking;
   const pins = createPins(scene, kanbanMeshes, { reducedMotion });
@@ -112,10 +111,6 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search, draw
     search.updateGlows(time);
     search.updateOcclusion(damping);
     hall.update(camera, damping);
-    if (stage.rooms) {
-      camera.getWorldDirection(lookDir);
-      stage.rooms.setCut(lookDir.x, lookDir.z);
-    }
     drawer?.update(frameDt); // gaveta deslizando
     stage.site?.update(camera, renderer.domElement.clientHeight, frameDt); // selos (tamanho fixo, somem de longe) e vento nas árvores
     pins.update(time, marksRef?.current || noMarks, camera);

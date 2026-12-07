@@ -30,3 +30,8 @@ test("pescador: ver caixas e ir até; editando também mover e apagar", () => {
   assert.deepEqual(actionsFor("pescador", false), ["Ver caixas", "Ir até"]);
   assert.deepEqual(actionsFor("pescador", true), ["Ver caixas", "Ir até", "Mover", "Apagar"]);
 });
+
+test("sala: ver, ir até; em Editar também mover e apagar", () => {
+  assert.deepEqual(actionsFor("room", false), ["Ver sala", "Ir até"]);
+  assert.deepEqual(actionsFor("room", true), ["Ver sala", "Ir até", "Mover", "Apagar"]);
+});

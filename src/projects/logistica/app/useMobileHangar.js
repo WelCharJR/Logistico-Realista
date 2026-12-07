@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { overviewFor, useHangarScene } from "../scene/hangar/useHangarScene.js";
 import { useCabinet } from "./useCabinet.js";
 import { useOpenDispatch, usePescador } from "./usePescador.js";
+import { useRooms } from "./useRooms.js";
+import { focusView } from "../domain/mobile/focus.js";
 import { useMaterialSearch } from "./useMaterialSearch.js";
 import { useHangarNav } from "./useHangarNav.js";
 import { useHangarActions } from "./useHangarActions.js";
@@ -52,10 +54,16 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
   };
   const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa tocada no 3D
   const search = useMaterialSearch({
     factory, activeId: store.activeId, onOtherHangar, active: true, pickRef, arriveRef,
     layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell,
+    onRoomHere: ({ roomId }) => {
+      setSelected(roomId);
+      const v = focusView(layout, roomId);
+      if (v) focusRef.current(v.x, v.z, v.radius, v.angle);
+    },
   });
   selectedRef.current = selected;
   marksRef.current = new Set([selected, ...search.localResults.map((r) => r.kanban.id)].filter((id) => layout.kanbans.some((k) => k.id === id)));
@@ -91,6 +99,6 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
 
   return {
     canvas, layout, setLayout, factory, selected, setSelected, viewOnly, toggleViewOnly, inspectedKanban, setInspectedKanban,
-    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, pes, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs,
+    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs,
   };
 }

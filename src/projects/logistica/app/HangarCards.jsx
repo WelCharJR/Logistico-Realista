@@ -4,16 +4,18 @@ import ListCard from "../ui/hangar/ListCard.jsx";
 import TrackCard from "../ui/hangar/TrackCard.jsx";
 import CabinetCard from "../ui/hangar/CabinetCard.jsx";
 import PescadorCard from "../ui/hangar/PescadorCard.jsx";
+import RoomCard from "../ui/hangar/RoomCard.jsx";
 
 // Cards do hangar: o selecionado (detalhe, kanban, gaveteiro) e a lista. No PC ficam flutuando em
 // .log-cards (o celular tem tela própria: MobileApp).
 // detail: as props do DetailCard que vêm das ações da tela (onRenameKanban, onRotateKanban, ...).
-export default function HangarCards({ layout, selected, viewOnly, selectedSlotId, setSelected, cab, pes, listOpen, setListOpen, pickFromList, openKanban, detail }) {
+export default function HangarCards({ layout, selected, viewOnly, selectedSlotId, setSelected, cab, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }) {
   return (
     <>
       <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} {...detail} />
       {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
       {pes?.pescador && <PescadorCard pes={pes} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
+      {rooms?.room && <RoomCard rooms={rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={() => setSelected(null)} />}
       {layout.kanbans.some((k) => k.id === selected) && <TrackCard layout={layout} selected={selected} selectedSlotId={selectedSlotId} onOpenKanban={openKanban} />}
       {listOpen ? (
         <ListCard layout={layout} selected={selected} onPick={pickFromList} onClose={() => setListOpen(false)} />

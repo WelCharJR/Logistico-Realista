@@ -8,8 +8,15 @@ const LIFT = 0.15; // m
 
 export function createTapMovePreview(stage) {
   const { kanbanMeshes, cabinetMeshes, pescadorMeshes, dragFx } = stage;
-  const meshOf = (kind, id) => ({ cabinet: cabinetMeshes, pescador: pescadorMeshes }[kind] || kanbanMeshes).get(id);
-  const place = (mesh, { x, z, rotation }) => {
+  const meshOf = (kind, id) => ({ cabinet: cabinetMeshes, pescador: pescadorMeshes, room: stage.roomMeshes }[kind] || kanbanMeshes).get(id);
+  const place = (mesh, { x, z, rotation, wall }) => {
+    if (wall) {
+      // sala: o grupo fica na parede (fundo ou frente, girado), não no centro
+      mesh.position.x = x;
+      mesh.position.z = wall === "back" ? stage.bounds.minZ : stage.bounds.maxZ;
+      mesh.rotation.y = wall === "back" ? 0 : Math.PI;
+      return;
+    }
     mesh.position.x = x;
     mesh.position.z = z;
     mesh.rotation.y = THREE.MathUtils.degToRad(rotation || 0);
@@ -34,7 +41,7 @@ export function createTapMovePreview(stage) {
         if (mesh.userData.moveBaseY === undefined) mesh.userData.moveBaseY = mesh.position.y;
         mesh.position.y = mesh.userData.moveBaseY + LIFT;
       }
-      const size = state.kind === "kanban" ? null : HALF[state.kind];
+      const size = state.kind === "kanban" ? null : state.kind === "room" ? (mesh ? { halfX: mesh.userData.halfX, halfZ: mesh.userData.halfZ } : null) : HALF[state.kind];
       dragFx.show(state.pose, state.pose.rotation, state.problem, [], size);
     },
     // restore: { id, kind, x, z, rotation } (cancelMove ou a pose gravada)
@@ -49,7 +56,7 @@ export function createTapMovePreview(stage) {
       last = null;
       stage.state.tapMoving = null;
       dragFx.hide();
-      for (const m of [...kanbanMeshes.values(), ...cabinetMeshes.values(), ...(pescadorMeshes?.values() || [])]) {
+      for (const m of [...kanbanMeshes.values(), ...cabinetMeshes.values(), ...(pescadorMeshes?.values() || []), ...(stage.roomMeshes?.values() || [])]) {
         if (m.userData.moveBaseY === undefined) continue;
         m.position.y = m.userData.moveBaseY;
         delete m.userData.moveBaseY;

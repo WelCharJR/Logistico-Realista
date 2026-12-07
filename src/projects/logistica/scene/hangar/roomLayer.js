@@ -1,11 +1,10 @@
 import { buildRoom } from "./buildRoom.js";
 import { disposeTree } from "../core/theme.js";
-import { wallCutaway } from "../../domain/hangar/hallSize.js";
 
 // Salas na cena, iguais a layout.rooms. Cada sala é refeita só quando ela (ou o que muda o desenho
 // dela: tamanho do hangar e as salas do térreo da mesma parede, que decidem escada e colunas) muda.
 // sync(rooms, { bounds, skip }): skip = id da sala sendo arrastada (fica com o mouse/dedo).
-// setCut(dx, dz): esconde a fachada que fica entre a câmera e o interior da sala.
+// A fachada (porta, janelas e placa) fica sempre à vista: vista da nave do hangar ela está de frente.
 const keyOf = (room, rooms, bounds) =>
   JSON.stringify([room, bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ, room.floor === 1 ? rooms.filter((o) => o.floor === 0 && o.wall === room.wall) : 0]);
 
@@ -17,8 +16,6 @@ export function createRoomLayer(stage) {
     disposeTree(g);
     roomMeshes.delete(id);
   };
-  let lastDir = null;
-  const cut = (g, dx, dz) => (g.userData.cut.visible = wallCutaway(g.userData.wall === "back" ? "front" : "back", dx, dz) > 0.5);
   return {
     sync(rooms = [], { bounds, skip = null } = {}) {
       const ids = new Set(rooms.map((r) => r.id));
@@ -32,12 +29,7 @@ export function createRoomLayer(stage) {
         g.userData.key = key;
         roomMeshes.set(room.id, g);
         scene.add(g);
-        if (lastDir) cut(g, ...lastDir);
       }
-    },
-    setCut(dx, dz) {
-      lastDir = [dx, dz];
-      roomMeshes.forEach((g) => cut(g, dx, dz));
     },
     dispose() {
       [...roomMeshes.keys()].forEach(remove);
