@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CARD, KEY, fitsScreen, loadCalibration, pxPerMmFromCard, realSizePx, saveCalibration } from "./calibration.js";
+
+const memory = () => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+};
+const broken = { getItem() { throw new Error("x"); }, setItem() { throw new Error("x"); } };
+
+test("cartão de crédito tem 85,60 × 53,98 mm e a chave é logistico:mm-px", () => {
+  assert.deepEqual(CARD, { w: 85.6, h: 53.98 });
+  assert.equal(KEY, "logistico:mm-px");
+});
+
+test("px por mm a partir da largura do cartão na tela", () => {
+  assert.equal(pxPerMmFromCard(85.6 * 6), 6);
+});
+
+test("calibração absurda é recusada (fora de 2 a 30 px/mm)", () => {
+  assert.equal(pxPerMmFromCard(10), null);
+  assert.equal(pxPerMmFromCard(10000), null);
+  assert.equal(pxPerMmFromCard(NaN), null);
+});
+
+test("salva e lê a calibração", () => {
+  const s = memory();
+  assert.equal(loadCalibration(s), null);
+  assert.equal(saveCalibration(s, 6.5), true);
+  assert.equal(loadCalibration(s), 6.5);
+  s.setItem(KEY, "999");
+  assert.equal(loadCalibration(s), null);
+});
+
+test("armazenamento com erro não quebra", () => {
+  assert.equal(loadCalibration(broken), null);
+  assert.equal(saveCalibration(broken, 6), false);
+  assert.equal(loadCalibration(undefined), null);
+});
+
+test("tamanho real em px e se cabe na tela", () => {
+  assert.equal(realSizePx(10, 6), 60);
+  assert.equal(fitsScreen([100, 10, 10], { width: 700, height: 400 }, 6), true);
+  assert.equal(fitsScreen([200, 10, 10], { width: 700, height: 400 }, 6), false);
+});
