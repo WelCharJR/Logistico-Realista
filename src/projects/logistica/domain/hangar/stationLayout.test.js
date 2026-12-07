@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { FOOTPRINT, hasModel, hasStage, orientedRect, sanitizeArea, stationFit, stationObstacle } from "./stationLayout.js";
-import { clampCenter, fitAreaToStation, moveArea, presetSize, rectPoints, rotateArea, stageFromProgress, sweepAt } from "./stationLayout.js";
+import { clampCenter, fitAreaToStation, moveArea, presetSize, rectPoints, rotateArea, stageFromProgress, sweepAt, turnArea } from "./stationLayout.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 const rectPts = (x0, z0, x1, z1) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
@@ -133,4 +133,20 @@ test("timelapse: progresso vira etapa + quanto dela já foi varrido", () => {
   assert.deepEqual([at(100).index, at(100).f], [3, 1]);
   assert.deepEqual([at(150).f, at(-5).f, at("x").f], [1, 0, 0]); // fora da faixa ou inválido
   for (let p = 0; p <= 100; p += 5) assert.equal(at(p).stage, stageFromProgress(p), "etapa igual à do progresso em " + p);
+});
+
+test("girar uma área de 15 em 15 graus avança sempre 15° e para em múltiplos de 15 (quadrada, retangular ou desenhada)", () => {
+  const deg = (pts) => Math.round(((((orientedRect(pts).angle * 180) / Math.PI) % 180) + 180) % 180) % 180;
+  const shapes = [rectPoints(3, 4, 10, 10, 0), rectPoints(3, 4, 20, 10, 0), rectPoints(-7, 2, 36, 36, 0.3), rectPoints(1, 1, 10, 9.9, 0), [{ x: 0, z: 0 }, { x: 12, z: 0 }, { x: 14, z: 6 }, { x: 2, z: 8 }]];
+  for (const start of shapes) {
+    let pts = start;
+    let prev = deg(pts);
+    for (let i = 0; i < 48; i++) {
+      pts = turnArea(pts, i % 7 === 6 ? -15 : 15);
+      const now = deg(pts);
+      if (i > 0) assert.equal(now % 15, 0, `passo ${i + 1}: ${now}° não é múltiplo de 15`);
+      if (i > 0) assert.equal((now - prev + 180) % 180, i % 7 === 6 ? 165 : 15, `passo ${i + 1}: ${prev}° → ${now}° (${JSON.stringify(start[0])})`);
+      prev = now;
+    }
+  }
 });

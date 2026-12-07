@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { pathTypes } from "../domain/constants.js";
 import { hallBounds } from "../domain/hangar/hallSize.js";
-import { AIRCRAFT, AREA_TYPES, clampCenter, fitAreaToStation, moveArea, orientedRect, presetSize, rectPoints, rotateArea } from "../domain/hangar/stationLayout.js";
+import { AIRCRAFT, AREA_TYPES, clampCenter, fitAreaToStation, moveArea, orientedRect, presetSize, rectPoints, turnArea } from "../domain/hangar/stationLayout.js";
 import { stationDefaults } from "../domain/stations/stationStatus.js";
 
 // Ferramentas de desenho (áreas e caminhos), estações prontas, ajustes de área, malha e timelapse.
@@ -67,7 +67,7 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
     if (viewOnly) return;
     setLayout((p) => ({ ...p, areas: p.areas.map((a) => (a.id === id ? { ...a, points: keepInside(change(a)) } : a)) }));
   };
-  const rotateAreaBy = (id, degrees) => changeArea(id, (a) => rotateArea(a.points, degrees));
+  const rotateAreaBy = (id, degrees) => changeArea(id, (a) => turnArea(a.points, degrees));
   const fitArea = (id) => {
     changeArea(id, (a) => fitAreaToStation(a));
     setNotice("Área ajustada ao tamanho da estação.");

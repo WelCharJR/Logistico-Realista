@@ -64,6 +64,8 @@ export const FOOTPRINT = {
 
 // Retângulo orientado de área mínima que contém o polígono (testa a direção de cada aresta).
 // angle: direção do lado comprido (rad, no plano XZ, a partir de +x); length >= width.
+const TIE = 0.005;
+
 export function orientedRect(points) {
   if (!points?.length) return { cx: 0, cz: 0, angle: 0, length: 0, width: 0 };
   let best = null;
@@ -86,7 +88,9 @@ export function orientedRect(points) {
       maxV = Math.max(maxV, v);
     }
     const area = (maxU - minU) * (maxV - minV);
-    if (!best || area < best.area - 1e-9) best = { area, theta, minU, maxU, minV, maxV };
+    // Empate (até 0,5%, ruído do arredondamento dos pontos em cm): vale a primeira aresta, que gira
+    // junto com a área — assim a direção não pula entre lados iguais.
+    if (!best || area < best.area * (1 - TIE)) best = { area, theta, minU, maxU, minV, maxV };
   }
   const { theta, minU, maxU, minV, maxV } = best;
   const cu = (minU + maxU) / 2,
@@ -94,9 +98,11 @@ export function orientedRect(points) {
   let angle = theta,
     length = maxU - minU,
     width = maxV - minV;
-  if (width > length) {
+  if (width > length * (1 + TIE)) {
     angle += Math.PI / 2;
     [length, width] = [width, length];
+  } else if (width > length) {
+    [length, width] = [width, length]; // quase quadrada: mantém a direção da primeira aresta
   }
   // normaliza para (-90°, 90°]: a peça "olha" para o mesmo lado em áreas parecidas
   while (angle <= -Math.PI / 2) angle += Math.PI;
@@ -193,6 +199,16 @@ export function rotateArea(points, degrees) {
       dz = p.z - cz;
     return { x: Math.round((cx + dx * c - dz * s) * 100) / 100, z: Math.round((cz + dx * s + dz * c) * 100) / 100 };
   });
+}
+
+// Botão/atalho de girar: vai para o próximo múltiplo do passo (15° → 15, 30, 45…), sem acumular
+// o erro do arredondamento dos pontos. Uma área torta (ex. 171,5°) primeiro se alinha (180°).
+export function turnArea(points, step) {
+  const cur = (orientedRect(points).angle * 180) / Math.PI;
+  const k = cur / Math.abs(step);
+  const eps = 0.05;
+  const target = (step > 0 ? Math.floor(k + eps) + 1 : Math.ceil(k - eps) - 1) * Math.abs(step);
+  return rotateArea(points, target - cur);
 }
 
 // Refaz a área como retângulo no tamanho pronto da estação, no mesmo lugar e direção.
