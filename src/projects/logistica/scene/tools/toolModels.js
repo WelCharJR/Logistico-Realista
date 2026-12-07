@@ -1,4 +1,3 @@
-import * as THREE from "three";
 import { countTriangles } from "../models/loadModel.js";
 import { buildToolMesh } from "./toolMeshes.js";
 import { normalizeTool } from "./toolFit.js";

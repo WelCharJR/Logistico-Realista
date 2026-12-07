@@ -86,9 +86,9 @@ export const buildPathMesh = (points, width, color, isRoad = false) => {
           dz = next.z - prev.z,
           len = Math.hypot(dx, dz) || 1;
         return new THREE.Vector3(
-          p.x - (dz / len) * width * 0.46,
+          p.x - side * (dz / len) * width * 0.46,
           0.1,
-          p.z + (dx / len) * width * 0.46,
+          p.z + side * (dx / len) * width * 0.46,
         );
       });
       group.add(

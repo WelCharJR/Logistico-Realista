@@ -36,7 +36,7 @@ function label(text, bg) {
   return sprite;
 }
 
-export function createDrawerView(stage, { models, reducedMotion = false, now = () => Date.now() }) {
+export function createDrawerView(stage, { models, reducedMotion = false }) {
   let current = null; // { key, drawer, content, foam, spots, cabinet, gen }
   let motion = null; // { drawer, from, to, t, done }
   let gen = 0;

@@ -20,7 +20,9 @@ function dropTestModels() {
       // sem outros modelos, não deixa a pasta vazia no dist
       try {
         if (readdirSync(models).length === 0) rmdirSync(models);
-      } catch {}
+      } catch {
+        /* a pasta já não existe ou não está vazia: nada a fazer */
+      }
     },
   };
 }

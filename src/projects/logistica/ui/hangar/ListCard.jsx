@@ -29,7 +29,7 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
   useEffect(() => {
     rowsRef.current?.querySelector(".log-row.active")?.scrollIntoView({ block: "nearest" });
     checkMore();
-  }, [selected, tab, layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected, tab, layout]);
   const tabs = [
     ["kanbans", "Kanbans", layout.kanbans.length],
     ["areas", "Áreas", layout.areas.length],

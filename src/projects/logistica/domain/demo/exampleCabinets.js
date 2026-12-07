@@ -1,5 +1,4 @@
 import { emptyCabinet } from "../tools/cabinet.js";
-import { packDrawer } from "../tools/drawerLayout.js";
 
 const DAY = 864e5;
 const ago = (now, days) => new Date(now - days * DAY).toISOString();

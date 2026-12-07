@@ -7,7 +7,7 @@ import { routeTap } from "../domain/mobile/tap.js";
 // folha ou apagam. content: null | { type: "kanban" | "cabinet" | "pescador" | "room" | "edit", id }.
 // extra: { onGo(id, kind), onMove(id) } — rota e mover (outras partes da tela).
 export function useMobileSelection(h, extra) {
-  const { layout, setLayout, selected, setSelected, viewOnly, cab, pes, actions } = h;
+  const { layout, setLayout, selected, setSelected, viewOnly, cab, pes } = h;
   const [content, setContent] = useState(null);
   const [undo, setUndo] = useState(null); // { name, removed }: "Desfazer" põe de volta só o apagado
   const kindOf = (id) =>
