@@ -188,3 +188,19 @@ test('polyhaven-textura: baixa cor, normal e aspereza em 2K e troca quando a fon
   assert.deepEqual(r3.baixados, ['telhado'], 'fonte trocada no recursos.json: baixa de novo');
   assert.equal(String(await readFile(join(pasta, 'telhado', 'cor.jpg'))), 'https://dl.polyhaven.org/outra_textura_diff_2k.jpg');
 });
+
+test('fonte trocada ou recurso tirado da lista: os arquivos antigos saem da pasta', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-sobra-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const { writeFile, mkdir, readdir } = await import('node:fs/promises');
+  const fetch = async () => response(Buffer.from('glb'));
+  const glb = (id, n) => ({ id, tipo: 'glb-url', fonte: `https://x.test/${n}.glb`, licenca: 'CC0' });
+  await baixarTudo([glb('arvore-1', 'a'), glb('arvore-9', 'z')], { pasta, fetch });
+  // sobra de uma tentativa antiga (outra fonte) na mesma pasta
+  await mkdir(join(pasta, 'arvore-1'), { recursive: true });
+  await writeFile(join(pasta, 'arvore-1', 'jacaranda_tree.bin'), Buffer.alloc(10));
+  await baixarTudo([glb('arvore-1', 'b')], { pasta, fetch });
+  assert.deepEqual(await readdir(join(pasta, 'arvore-1')), ['arvore.glb']);
+  assert.ok(!(await readdir(pasta)).includes('arvore-9'), 'arvore-9 saiu da lista: a pasta dela some');
+  assert.ok(!JSON.parse(await readFile(join(pasta, 'recursos-instalados.json'), 'utf8'))['arvore-9']);
+});

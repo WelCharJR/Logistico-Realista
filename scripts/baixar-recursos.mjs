@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lerZip } from './zipMinimo.mjs';
@@ -174,6 +174,8 @@ export async function baixarTudo(lista, { pasta, fetch: fetchFn = globalThis.fet
         result.pulados.push(item.id);
       } else {
         delete instalados[item.id];
+        // começa do zero: sobras de outra fonte (ex.: o .bin de um glTF antigo) não ficam para trás
+        await rm(join(pasta, item.id), { recursive: true, force: true });
         await instalar(item, pasta, fetchFn);
         result.baixados.push(item.id);
       }
@@ -185,6 +187,15 @@ export async function baixarTudo(lista, { pasta, fetch: fetchFn = globalThis.fet
     } catch (error) {
       result.falhas.push({ id: item.id, erro: error.message });
     }
+  }
+
+  // recurso que saiu do recursos.json: a pasta dele some (só as que este instalador criou)
+  const ids = new Set(lista.map((item) => item.id));
+  for (const id of Object.keys(instalados)) {
+    if (ids.has(id)) continue;
+    if (!/^[a-z0-9-]+$/.test(id)) continue; // só nomes de recurso; nunca a pasta inteira
+    await rm(caminhoSeguro(pasta, id), { recursive: true, force: true });
+    delete instalados[id];
   }
 
   const tmp = join(pasta, `${INSTALADOS}.tmp`);
