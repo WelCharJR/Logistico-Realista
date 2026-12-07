@@ -18,6 +18,7 @@ import { usePwa } from "./pwa/usePwa.js";
 import UpdateBanner from "../ui/common/UpdateBanner.jsx";
 import { isMobileDevice } from "../domain/mobile/device.js";
 import { useTheme } from "./useTheme.js";
+import PartCheckRoot from "./parts/PartCheckRoot.jsx";
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
 // (pátio ou hangar), com o voo entre elas (useHangarTransition). O último hangar visitado fica
@@ -68,15 +69,17 @@ export default function Logistica() {
   const [mobile] = useState(() => isMobileDevice({ coarseNarrow: typeof matchMedia === "function" && matchMedia("(max-width: 820px) and (pointer: coarse)").matches, search: location.search }));
   const onSite = phase === "site" || phase === "entering";
   const flying = phase === "entering" || phase === "leaving";
+  const partClient = onCloud ? client : null;
+  const partEditor = onCloud && canEdit(editing);
   if (mobile)
     return (
-      <>
+      <PartCheckRoot client={partClient} canEdit={partEditor}>
         <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} theme={theme} />
         {update}
-      </>
+      </PartCheckRoot>
     );
   return (
-    <>
+    <PartCheckRoot client={partClient} canEdit={partEditor}>
       {onSite && (
         <SiteScreen
           store={store}
@@ -115,6 +118,6 @@ export default function Logistica() {
         />
       )}
       {update}
-    </>
+    </PartCheckRoot>
   );
 }

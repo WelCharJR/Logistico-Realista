@@ -69,3 +69,20 @@ export function saveCachedModels(storage, entries) {
     /* aparelho sem armazenamento: segue só com a nuvem */
   }
 }
+
+const TEXTS = {
+  unknown: () => "Não há modelo para este código.",
+  unknownSize: ({ label }) => `A família ${label} é conhecida, mas este tamanho não está na tabela.`,
+  offlineNotDownloaded: () => "Sem internet: o modelo cadastrado ainda não foi baixado neste aparelho.",
+  missing: () => "O modelo cadastrado não foi encontrado na nuvem.",
+  broken: () => "Não foi possível abrir o arquivo do modelo.",
+  suspicious: () => "Medidas fora do esperado — confira a unidade (mm ou m).",
+};
+export const statusText = (status, ctx = {}) => TEXTS[status]?.(ctx) ?? "";
+
+export const UPLOAD_ERRORS = {
+  format: "Só arquivos .glb ou .stl. Um STEP pode ser convertido antes (veja o guia).",
+  empty: "O arquivo está vazio.",
+  tooBig: "O arquivo passa de 5 MB.",
+  full: "O espaço de modelos (950 MB) está cheio. Apague modelos antigos antes.",
+};

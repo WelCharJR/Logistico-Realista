@@ -62,3 +62,14 @@ test("lista de modelos guardada no aparelho (para abrir sem internet)", async ()
   assert.deepEqual(loadCachedModels(s), []);
   assert.deepEqual(loadCachedModels({ getItem() { throw new Error(); } }), []);
 });
+
+test("textos dos estados da janela", async () => {
+  const { statusText } = await import("./partSource.js");
+  assert.equal(statusText("unknown"), "Não há modelo para este código.");
+  assert.equal(statusText("unknownSize", { label: "Arruela plana AN960" }), "A família Arruela plana AN960 é conhecida, mas este tamanho não está na tabela.");
+  assert.equal(statusText("offlineNotDownloaded"), "Sem internet: o modelo cadastrado ainda não foi baixado neste aparelho.");
+  assert.equal(statusText("missing"), "O modelo cadastrado não foi encontrado na nuvem.");
+  assert.equal(statusText("broken"), "Não foi possível abrir o arquivo do modelo.");
+  assert.equal(statusText("suspicious"), "Medidas fora do esperado — confira a unidade (mm ou m).");
+  assert.equal(statusText("ok"), "");
+});
