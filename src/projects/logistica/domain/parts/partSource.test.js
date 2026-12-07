@@ -67,7 +67,7 @@ test("textos dos estados da janela", async () => {
   const { statusText } = await import("./partSource.js");
   assert.equal(statusText("unknown"), "Não há modelo para este código.");
   assert.equal(statusText("unknownSize", { label: "Arruela plana AN960" }), "A família Arruela plana AN960 é conhecida, mas este tamanho não está na tabela.");
-  assert.equal(statusText("offlineNotDownloaded"), "Sem internet: o modelo cadastrado ainda não foi baixado neste aparelho.");
+  assert.equal(statusText("offlineNotDownloaded"), "Sem conexão com a nuvem: o modelo cadastrado ainda não foi baixado neste aparelho.");
   assert.equal(statusText("missing"), "O modelo cadastrado não foi encontrado na nuvem.");
   assert.equal(statusText("broken"), "Não foi possível abrir o arquivo do modelo.");
   assert.equal(statusText("suspicious"), "Medidas fora do esperado — confira a unidade (mm ou m).");
@@ -80,4 +80,21 @@ test("modelo sumiu da nuvem com internet: atualiza a lista e tenta uma vez de no
   assert.equal(retryAfterLoadError("missing", true, true), false);
   assert.equal(retryAfterLoadError("missing", false, false), false);
   assert.equal(retryAfterLoadError("broken", true, false), false);
+});
+
+test("falha de rede (mesmo com o aparelho dizendo online) não vira 'arquivo com defeito'", async () => {
+  const { describeLoadError: d, statusText: t } = await import("./partSource.js");
+  assert.equal(d({ network: true }, true), "offlineNotDownloaded");
+  assert.match(t("offlineNotDownloaded"), /Sem conexão/);
+});
+
+test("arquivos guardados no aparelho que não estão mais na lista", async () => {
+  const { staleModelUrls } = await import("./partSource.js");
+  const urls = ["https://x.supabase.co/storage/v1/object/public/part-models/A-1.glb", "https://x.supabase.co/storage/v1/object/public/part-models/B-2.stl"];
+  assert.deepEqual(staleModelUrls(urls, [{ path: "B-2.stl" }]), [urls[0]]);
+});
+
+test("aviso de arquivo grande sugere exportar mais leve", async () => {
+  const { UPLOAD_ERRORS } = await import("./partSource.js");
+  assert.match(UPLOAD_ERRORS.tooBig, /mais leve/);
 });

@@ -29,7 +29,7 @@ export const ms21042 = {
   id: "MS21042",
   label: "Porca autotravante MS21042",
   match: (code) => {
-    const m = /^MS21042([A-Z]?)-?(\d+)$/.exec(code);
+    const m = /^MS21042-?([A-Z]?)-?(\d+)$/.exec(code);
     return m && { letter: m[1], dash: m[2] };
   },
   spec({ letter, dash }) {
@@ -48,7 +48,7 @@ export const an365 = {
   id: "AN365",
   label: "Porca com anel de nylon AN365",
   match: (code) => {
-    const m = /^AN365([A-Z]?)-?(\d+)A?$/.exec(code);
+    const m = /^AN365-?([A-Z]?)-?(\d+)A?$/.exec(code);
     return m && { letter: m[1], code: m[2] };
   },
   spec({ letter, code }) {
@@ -64,7 +64,7 @@ export const an310 = {
   id: "AN310",
   label: "Porca castelo AN310",
   match: (code) => {
-    const m = /^AN310([A-Z]?)-?(\d+)$/.exec(code);
+    const m = /^AN310-?([A-Z]?)-?(\d+)$/.exec(code);
     return m && { letter: m[1], dash: m[2] };
   },
   spec({ letter, dash }) {

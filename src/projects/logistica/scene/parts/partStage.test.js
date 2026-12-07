@@ -99,3 +99,14 @@ test("clear() tira a peça e a régua da cena (estado sem peça não mostra a an
   assert.equal(meshes, 0);
   stage.dispose();
 });
+
+test("tamanho real em pé: o eixo x da peça aponta para cima na tela", () => {
+  const { stage } = make();
+  stage.resize(390, 700);
+  stage.show(buildPart(partSpec("AN4-10A")));
+  stage.setMode({ real: 6, view: "front", upright: true });
+  const up = stage.camera.up;
+  assert.equal(Math.abs(up.x), 1);
+  assert.ok(Math.abs(stage.camera.right - stage.camera.left - 390 / 6 / 1000) < 1e-12);
+  stage.dispose();
+});

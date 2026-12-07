@@ -6,6 +6,11 @@ import { modelPath } from "../../domain/parts/partSource.js";
 const BUCKET = "part-models";
 const COLS = "code, path, unit, finish, color, size_bytes, updated_by, updated_at";
 
+// Apagar arquivo: a falha não desfaz o cadastro, mas é avisada (arquivo órfão ocupa o depósito).
+const removed = ({ error }) => {
+  if (error) throw Object.assign(new Error("o arquivo antigo não pôde ser apagado do depósito"), { orphan: true });
+};
+
 const check = ({ data, error }) => {
   if (error) throw Object.assign(new Error(error.message), { status: error.statusCode ? Number(error.statusCode) : undefined });
   return data;
@@ -31,16 +36,27 @@ export function partModelsApi(sb) {
       try {
         entry = check(await table().upsert(row).select(COLS).single());
       } catch (err) {
-        await bucket().remove([path]);
+        await bucket().remove([path]).catch(() => {});
         throw err;
       }
-      if (previous?.path && previous.path !== path) await bucket().remove([previous.path]);
+      if (previous?.path && previous.path !== path) {
+        try {
+          removed(await bucket().remove([previous.path]));
+        } catch (err) {
+          return { ...entry, warning: err.message };
+        }
+      }
       return entry;
     },
     async remove(code) {
       const key = normalizeCode(code);
       const row = check(await table().delete().eq("code", key).select("path").maybeSingle());
-      if (row?.path) await bucket().remove([row.path]);
+      if (row?.path) removed(await bucket().remove([row.path]));
+    },
+    // Espaço realmente ocupado no depósito (inclui arquivos que sobraram); só editores enxergam.
+    async usage() {
+      const files = check(await bucket().list("", { limit: 1000 }));
+      return files.reduce((sum, f) => sum + (f.metadata?.size || 0), 0);
     },
   };
 }

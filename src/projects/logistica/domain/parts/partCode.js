@@ -6,7 +6,7 @@ export const NEUTRAL = "#9aa0a6"; // acabamento não identificado
 export function normalizeCode(code) {
   return String(code ?? "")
     .toUpperCase()
-    .replace(/[‐-―−]/g, "-")
+    .replace(/[\u2010-\u2015\u2212\uFE63\uFF0D]/g, "-") // traços tipográficos e de largura total
     .replace(/\s+/g, "");
 }
 

@@ -93,6 +93,7 @@ export function createPartStage(canvas, { pixelRatio = 1, makeRenderer = default
       ortho.position.set(0, 0, 1);
       ortho.up.set(0, 1, 0);
     }
+    if (mode.upright) ortho.up.set(1, 0, 0); // em pé: o comprimento da peça na vertical da tela
     ortho.lookAt(0, 0, 0);
   }
 

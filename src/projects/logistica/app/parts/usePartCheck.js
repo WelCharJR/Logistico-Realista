@@ -8,6 +8,7 @@ import {
   loadCachedModels,
   retryAfterLoadError,
   saveCachedModels,
+  staleModelUrls,
   validateUpload,
 } from "../../domain/parts/partSource.js";
 import { buildPart } from "../../scene/parts/partGeometry.js";
@@ -20,11 +21,24 @@ import { partModelsApi } from "./partModelsApi.js";
 const storage = () => (typeof localStorage === "undefined" ? null : localStorage);
 const online = () => (typeof navigator === "undefined" ? true : navigator.onLine !== false);
 
+// Apaga do aparelho os arquivos de modelos trocados ou apagados (cada um tem até 5 MB).
+async function pruneModelCache(entries) {
+  try {
+    const cache = await caches.open("logistico-models");
+    const urls = (await cache.keys()).map((r) => r.url);
+    await Promise.all(staleModelUrls(urls, entries).map((u) => cache.delete(u)));
+  } catch {
+    /* sem Cache Storage: nada a limpar */
+  }
+}
+
 export function usePartCheck({ client, canEdit }) {
   const api = useMemo(() => (client ? partModelsApi(client) : null), [client]);
-  const [entries, setEntries] = useState(() => loadCachedModels(storage()));
+  // Sem nuvem (dados de teste) não há de onde baixar: a lista guardada não vale.
+  const [entries, setEntries] = useState(() => (client ? loadCachedModels(storage()) : []));
   const [state, setState] = useState(null);
   const token = useRef(0);
+  const closes = useRef(0); // fechou a janela durante um envio/apagar: não reabre no fim
 
   const refresh = useCallback(async () => {
     if (!api) return;
@@ -32,6 +46,7 @@ export function usePartCheck({ client, canEdit }) {
       const list = await api.list();
       setEntries(list);
       saveCachedModels(storage(), list);
+      pruneModelCache(list);
     } catch {
       /* sem internet: segue com a lista guardada */
     }
@@ -83,6 +98,7 @@ export function usePartCheck({ client, canEdit }) {
 
   const close = useCallback(() => {
     token.current++;
+    closes.current++;
     setState(null);
   }, []);
 
@@ -92,15 +108,17 @@ export function usePartCheck({ client, canEdit }) {
     async (file, meta) => {
       if (!api || !canEdit || !state) return { error: "Só editores podem cadastrar modelos." };
       const replaced = findEntry(state.code, entries)?.size_bytes ?? 0;
-      const problem = validateUpload(file, usedBytes - replaced);
+      const real = await api.usage().catch(() => 0); // conta também arquivos que sobraram no depósito
+      const problem = validateUpload(file, Math.max(usedBytes, real) - replaced);
       if (problem) return { error: UPLOAD_ERRORS[problem] };
+      const c = closes.current;
       try {
-        const entry = await api.upload(file, { code: state.code, ...meta });
+        const { warning, ...entry } = await api.upload(file, { code: state.code, ...meta });
         const list = [...entries.filter((e) => e.code !== entry.code), entry];
         setEntries(list);
         saveCachedModels(storage(), list);
-        await open(state.code, state.name, list);
-        return { ok: true };
+        if (closes.current === c) await open(state.code, state.name, list);
+        return { ok: true, warning };
       } catch (err) {
         return { error: online() ? `Não foi possível enviar: ${err.message}` : "Sem internet: tente enviar de novo quando voltar." };
       }
@@ -110,15 +128,21 @@ export function usePartCheck({ client, canEdit }) {
 
   const remove = useCallback(async () => {
     if (!api || !canEdit || !state) return { error: "Só editores podem apagar modelos." };
-    try {
-      await api.remove(state.code);
+    const c = closes.current;
+    const finish = async () => {
       const list = entries.filter((e) => e.code !== findEntry(state.code, entries)?.code);
       setEntries(list);
       saveCachedModels(storage(), list);
-      await open(state.code, state.name, list);
+      if (closes.current === c) await open(state.code, state.name, list);
+    };
+    try {
+      await api.remove(state.code);
+      await finish();
       return { ok: true };
     } catch (err) {
-      return { error: `Não foi possível apagar: ${err.message}` };
+      if (!err.orphan) return { error: online() ? `Não foi possível apagar: ${err.message}` : "Sem internet: tente apagar de novo quando voltar." };
+      await finish(); // o cadastro saiu; só o arquivo ficou
+      return { ok: true, warning: `Modelo apagado, mas ${err.message}.` };
     }
   }, [api, canEdit, entries, open, state]);
 

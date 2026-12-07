@@ -31,11 +31,18 @@ export function choosePartSource(code, entries) {
   return { source: "none", reason: "unknown" };
 }
 
+// err.network: o download nem chegou à nuvem (sem internet ou rede que diz "online" mas não navega).
 export function describeLoadError(err, online) {
   if (err && typeof err.status === "number" && err.status >= 400 && err.status < 500) return "missing";
-  if (!online || err instanceof TypeError) return online ? "broken" : "offlineNotDownloaded";
+  if (!online || err?.network) return "offlineNotDownloaded";
   return "broken";
 }
+
+// Endereços guardados no aparelho (cache logistico-models) cujo arquivo não está mais na lista.
+export const staleModelUrls = (urls, entries) => {
+  const keep = new Set(entries.map((e) => e.path));
+  return urls.filter((u) => !keep.has(decodeURIComponent(u.split("/part-models/")[1] ?? "")));
+};
 
 export function modelSize([x, y, z], unit) {
   const k = unit === "m" ? 1000 : 1;
@@ -73,7 +80,7 @@ export function saveCachedModels(storage, entries) {
 const TEXTS = {
   unknown: () => "Não há modelo para este código.",
   unknownSize: ({ label }) => `A família ${label} é conhecida, mas este tamanho não está na tabela.`,
-  offlineNotDownloaded: () => "Sem internet: o modelo cadastrado ainda não foi baixado neste aparelho.",
+  offlineNotDownloaded: () => "Sem conexão com a nuvem: o modelo cadastrado ainda não foi baixado neste aparelho.",
   missing: () => "O modelo cadastrado não foi encontrado na nuvem.",
   broken: () => "Não foi possível abrir o arquivo do modelo.",
   suspicious: () => "Medidas fora do esperado — confira a unidade (mm ou m).",
@@ -83,7 +90,7 @@ export const statusText = (status, ctx = {}) => TEXTS[status]?.(ctx) ?? "";
 export const UPLOAD_ERRORS = {
   format: "Só arquivos .glb ou .stl. Um STEP pode ser convertido antes (veja o guia).",
   empty: "O arquivo está vazio.",
-  tooBig: "O arquivo passa de 5 MB.",
+  tooBig: "O arquivo passa de 5 MB. Exporte uma versão mais leve (malha menos detalhada ou GLB) e tente de novo.",
   full: "O espaço de modelos (950 MB) está cheio. Apague modelos antigos antes.",
 };
 

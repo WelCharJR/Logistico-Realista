@@ -17,9 +17,10 @@ export default function UploadModel({ check, replacing, onDone }) {
     setBusy(true);
     setError("");
     const r = await check.upload(file, { unit, finish: finish.trim(), color: color || null });
+    if (!r) return setBusy(false);
     setBusy(false);
     if (r.error) setError(r.error);
-    else onDone?.();
+    else onDone?.(r.warning);
   };
   return (
     <form className="log-part-upload" onSubmit={send}>
@@ -40,7 +41,7 @@ export default function UploadModel({ check, replacing, onDone }) {
         <input value={finish} onChange={(e) => setFinish(e.target.value)} placeholder="Ex.: alumínio anodizado azul" />
       </label>
       <label className="log-part-color">
-        Cor (opcional, para STL)
+        Cor (opcional; pinta a peça inteira)
         <input type="color" value={color || "#9aa0a6"} onChange={(e) => setColor(e.target.value)} />
       </label>
       <small>

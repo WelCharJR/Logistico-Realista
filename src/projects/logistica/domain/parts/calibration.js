@@ -35,9 +35,16 @@ export function saveCalibration(storage, pxPerMm) {
 export const realSizePx = (mm, pxPerMm) => mm * pxPerMm;
 
 // A peça deitada (maior lado em x) cabe na área de desenho no tamanho real?
-export function fitsScreen([x, y, z], { width, height }, pxPerMm) {
-  return x * pxPerMm <= width && Math.max(y, z) * pxPerMm <= height;
+// Em pé (upright): o maior lado vai na altura da tela — melhor no celular, que é estreito.
+export function fitsScreen([x, y, z], { width, height }, pxPerMm, upright = false) {
+  const [along, across] = upright ? [height, width] : [width, height];
+  return x * pxPerMm <= along && Math.max(y, z) * pxPerMm <= across;
 }
+
+export const defaultUpright = ({ width, height }) => height > width;
+
+// Largura do retângulo de calibração dentro da faixa aceita (2 a 30 px/mm).
+export const clampCardPx = (px, edgeMm) => Math.min(Math.round(edgeMm * RANGE[1]), Math.max(Math.round(edgeMm * RANGE[0]), px));
 
 // Qual borda alinhar: a maior só se couber (com folga) na largura disponível; no celular, a menor.
 export const calibrationEdge = (availablePx, pxPerMmGuess) => (CARD.w * pxPerMmGuess <= availablePx - 32 ? CARD.w : CARD.h);

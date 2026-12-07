@@ -4,7 +4,8 @@ import { routeFor, shouldStore } from "./swRoutes.js";
 // Service worker do Hangar Digital (montado no build por scripts/pwa/vitePwa.mjs, que injeta a
 // lista e a versão). Guarda o app na instalação: depois da primeira abertura com internet, ele abre
 // sem rede. Versão nova espera a pessoa tocar em "Atualizar" (mensagem SKIP_WAITING): nunca troca
-// sozinha no meio de uma edição. A nuvem (Supabase) nunca passa por aqui.
+// sozinha no meio de uma edição. A nuvem (Supabase) não passa por aqui, com uma exceção: os arquivos
+// de modelos de peças (depósito part-models), guardados para o "Conferir peça" abrir sem internet.
 const APP = `logistico-app-${__VERSION__}`;
 const RUNTIME = "logistico-runtime";
 const FONTS = "logistico-fonts";

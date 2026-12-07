@@ -49,3 +49,22 @@ test("tela estreita: calibra pela borda menor do cartão (53,98 mm)", () => {
   assert.equal(calibrationEdge(390, 6), CARD.h);
   assert.equal(calibrationEdge(1000, 6), CARD.w);
 });
+
+test("em pé: o maior lado vai na altura da tela", () => {
+  assert.equal(fitsScreen([100, 10, 10], { width: 390, height: 700 }, 6, true), true);
+  assert.equal(fitsScreen([100, 10, 10], { width: 390, height: 700 }, 6, false), false);
+  assert.equal(fitsScreen([10, 80, 10], { width: 390, height: 700 }, 6, true), false);
+});
+
+test("orientação padrão: em pé quando a área é mais alta que larga", async () => {
+  const { defaultUpright } = await import("./calibration.js");
+  assert.equal(defaultUpright({ width: 390, height: 600 }), true);
+  assert.equal(defaultUpright({ width: 800, height: 500 }), false);
+});
+
+test("ajuste fino da calibração não sai da faixa", async () => {
+  const { clampCardPx } = await import("./calibration.js");
+  assert.equal(clampCardPx(CARD.h * 30 + 5, CARD.h), Math.round(CARD.h * 30));
+  assert.equal(clampCardPx(10, CARD.w), Math.round(CARD.w * 2));
+  assert.equal(clampCardPx(400, CARD.w), 400);
+});

@@ -51,3 +51,11 @@ test("código desconhecido", () => {
   assert.deepEqual(partSpec("XPTO-1"), { status: "unknown" });
   assert.deepEqual(partSpec(""), { status: "unknown" });
 });
+
+test("variantes: traço antes da letra de material e hífens de largura total", () => {
+  assert.equal(partSpec("MS21042-L3").status, "ok");
+  assert.equal(partSpec("AN365-C428").status, "ok");
+  assert.equal(partSpec("AN310-C4").status, "ok");
+  assert.equal(partSpec("AN960－10").status, "ok");
+  assert.equal(partSpec("AN960﹣10").status, "ok");
+});

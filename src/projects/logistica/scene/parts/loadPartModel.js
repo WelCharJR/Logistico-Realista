@@ -8,7 +8,12 @@ import { layDown } from "./partGeometry.js";
 // Devolve a peça já deitada, centrada e em metros, como a gerada pela norma.
 
 async function fetchBuffer(url) {
-  const res = await fetch(url);
+  let res;
+  try {
+    res = await fetch(url);
+  } catch (err) {
+    throw Object.assign(err, { network: true }); // não chegou à nuvem (nem ao arquivo guardado)
+  }
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
   return res.arrayBuffer();
 }

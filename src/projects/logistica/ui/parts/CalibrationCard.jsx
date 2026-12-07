@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { CARD, calibrationEdge, pxPerMmFromCard } from "../../domain/parts/calibration.js";
+import { CARD, calibrationEdge, clampCardPx, pxPerMmFromCard } from "../../domain/parts/calibration.js";
 
 const fmt = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 
@@ -12,7 +12,7 @@ export default function CalibrationCard({ initial = 6, onSave, onCancel }) {
   useLayoutEffect(() => {
     const e = calibrationEdge(ref.current?.clientWidth ?? 1000, initial);
     setEdge(e);
-    setWidth(Math.round(e * initial));
+    setWidth(clampCardPx(Math.round(e * initial), e));
   }, [initial]);
   const ppm = pxPerMmFromCard(width, edge);
   const short = edge === CARD.h;
@@ -26,9 +26,9 @@ export default function CalibrationCard({ initial = 6, onSave, onCancel }) {
         <span>{fmt(edge)} mm</span>
       </div>
       <div className="log-part-calib-row">
-        <button type="button" onClick={() => setWidth((w) => w - 1)} aria-label="Diminuir">−</button>
+        <button type="button" onClick={() => setWidth((w) => clampCardPx(w - 1, edge))} aria-label="Diminuir">−</button>
         <input type="range" min={Math.round(edge * 2)} max={Math.round(edge * 30)} step={1} value={width} onChange={(e) => setWidth(Number(e.target.value))} aria-label="Largura do cartão na tela" />
-        <button type="button" onClick={() => setWidth((w) => w + 1)} aria-label="Aumentar">+</button>
+        <button type="button" onClick={() => setWidth((w) => clampCardPx(w + 1, edge))} aria-label="Aumentar">+</button>
       </div>
       <div className="log-part-calib-row">
         {onCancel && <button type="button" onClick={onCancel}>Cancelar</button>}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Ruler, Rotate3d, Upload, Trash2 } from "lucide-react";
-import { fitsScreen, loadCalibration, saveCalibration } from "../../domain/parts/calibration.js";
+import { defaultUpright, fitsScreen, loadCalibration, saveCalibration } from "../../domain/parts/calibration.js";
 import { statusText } from "../../domain/parts/partSource.js";
 import { createPartStage } from "../../scene/parts/partStage.js";
 import { sizeMm } from "../../scene/parts/partGeometry.js";
@@ -73,6 +73,9 @@ export default function PartViewer({ check }) {
   const [calibrating, setCalibrating] = useState(false);
   const [box, setBox] = useState({ width: 1, height: 1 });
   const [uploading, setUploading] = useState(false);
+  const [uprightChoice, setUprightChoice] = useState(null); // null: segue o formato da área (celular em pé)
+  const [actionMsg, setActionMsg] = useState("");
+  const upright = uprightChoice ?? defaultUpright(box);
 
   useEffect(() => {
     const stage = createPartStage(canvasRef.current, { pixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
@@ -105,12 +108,12 @@ export default function PartViewer({ check }) {
 
   const real = mode === "real" && ppm && !calibrating;
   useEffect(() => {
-    stageRef.current?.setMode(real ? { real: ppm, view } : "orbit");
-  }, [real, ppm, view]);
+    stageRef.current?.setMode(real ? { real: ppm, view, upright } : "orbit");
+  }, [real, ppm, view, upright]);
 
   if (!state) return null;
   const hasPart = state.status === "ok" && state.group;
-  const fits = hasPart && real ? fitsScreen(sizeMm(state.group), box, ppm) : true;
+  const fits = hasPart && real ? fitsScreen(sizeMm(state.group), box, ppm, upright) : true;
   const message = statusText(state.status === "ok" && state.size?.suspicious ? "suspicious" : state.status, { label: state.label });
   const entry = state.source === "upload" ? state.entry : null;
   const chooseReal = () => {
@@ -145,6 +148,10 @@ export default function PartViewer({ check }) {
                     <option value="front">De frente</option>
                     <option value="side">De cima</option>
                   </select>
+                  <select value={upright ? "up" : "flat"} onChange={(e) => setUprightChoice(e.target.value === "up")} aria-label="Posição da peça">
+                    <option value="flat">Deitada</option>
+                    <option value="up">Em pé</option>
+                  </select>
                   <button type="button" onClick={() => setCalibrating(true)}>Calibrar de novo</button>
                 </>
               )}
@@ -176,13 +183,31 @@ export default function PartViewer({ check }) {
               <div className="log-part-actions">
                 <button type="button" onClick={() => setUploading(true)}><Upload size={14} /> {entry ? "Trocar modelo" : "Cadastrar modelo"}</button>
                 {entry && (
-                  <button type="button" className="danger" onClick={() => confirm("Apagar o modelo cadastrado deste código?") && check.remove()}>
+                  <button
+                    type="button"
+                    className="danger"
+                    onClick={async () => {
+                      if (!confirm("Apagar o modelo cadastrado deste código?")) return;
+                      const r = await check.remove();
+                      setActionMsg(r.error || r.warning || "");
+                    }}
+                  >
                     <Trash2 size={14} /> Apagar modelo
                   </button>
                 )}
               </div>
             )}
-            {check.canEdit && uploading && <UploadModel check={check} replacing={Boolean(entry)} onDone={() => setUploading(false)} />}
+            {check.canEdit && uploading && (
+              <UploadModel
+                check={check}
+                replacing={Boolean(entry)}
+                onDone={(warning) => {
+                  setUploading(false);
+                  setActionMsg(warning || "");
+                }}
+              />
+            )}
+            {actionMsg && <p className="log-part-error" role="alert">{actionMsg}</p>}
           </aside>
         </div>
       </div>
