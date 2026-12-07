@@ -24,7 +24,7 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     targetGoal: new THREE.Vector3(savedView?.x ?? overviewView.x, 0, savedView?.z ?? overviewView.z),
     dragging: null,
     flight: null, // voo em andamento (focusRef); interrompido por qualquer gesto do usuário
-    tilt: savedView?.tilt ?? 0.9, // altura/distância da câmera (inclina com dois dedos no celular e arrastando para cima/baixo no PC)
+    tilt: savedView?.tilt ?? 0.9, // altura/distância da câmera (inclina com dois dedos no celular e com o botão direito no PC)
   };
   // Para o voo onde a câmera está agora: os gestos seguintes partem daí. O voo de saída (locked)
   // não para: no fim dele a tela troca para o pátio.

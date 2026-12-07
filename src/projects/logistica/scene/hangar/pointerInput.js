@@ -4,7 +4,7 @@ import { moveArea } from "../../domain/hangar/stationLayout.js";
 import { applyLod } from "./rackLod.js";
 import { createItemDrag } from "./dragItem.js";
 import { clampRadius } from "./zoomLimits.js";
-import { freeLook, mouseMode } from "./mouseLook.js";
+import { createWheelHandler, freeLook, mouseMode } from "./mouseLook.js";
 import { hallBounds } from "../../domain/hangar/hallSize.js";
 import { createDoubleTap } from "../doubleTap.js";
 
@@ -38,7 +38,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   const onDown = (e) => {
     controls.look = mouseMode({ button: e.button, shiftKey: e.shiftKey, pointerType: e.pointerType || "mouse", closeUp: state.closeUp });
     if (!controls.look) return;
-    if (controls.look === "pan") { // direito/meio: só desliza (não seleciona nem arrasta móveis)
+    if (controls.look === "turn") { // direito/meio/Shift: só gira e inclina (não seleciona nem arrasta móveis)
       Object.assign(controls, { down: true, dragging: null, lastX: e.clientX, lastY: e.clientY });
       rig.stop();
       orbitSamples = [];
@@ -281,16 +281,19 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     setNotice(kanban.name + (fromTap ? " · toque numa caixa para ver o conteúdo" : " · passe o cursor sobre uma caixa para ver o conteúdo"));
   };
   const onContextMenu = (e) => e.preventDefault();
+  const floorUnder = (e) => (updatePointer(e), raycaster.setFromCamera(pointer, camera), raycaster.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null);
+  const onWheel = createWheelHandler({ controls, rig, state, maxRadius, floorUnder, bounds: () => hallBounds(layoutRef.current.hall) });
   const onLeave = () => { drawer?.hover(null); ghost.visible = false; state.hoveredSlot = null; updateLabel(null); renderer.domElement.style.cursor = "grab"; hoverFx.hover(null, performance.now()); };
   const listeners = [
     ["dblclick", onDoubleClick],
     ["contextmenu", onContextMenu],
+    ["wheel", onWheel],
     ["pointerdown", onDown],
     ["pointermove", onMove],
     ["pointerup", onUp],
     ["pointercancel", onUp],
     ["pointerleave", onLeave],
   ];
-  listeners.forEach(([type, fn]) => renderer.domElement.addEventListener(type, fn));
+  listeners.forEach(([type, fn]) => renderer.domElement.addEventListener(type, fn, type === "wheel" ? { passive: false } : undefined));
   return () => listeners.forEach(([type, fn]) => renderer.domElement.removeEventListener(type, fn));
 }
