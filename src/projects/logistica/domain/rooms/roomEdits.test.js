@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { removeRoom, updateRoom } from "./roomEdits.js";
+import { finishName, removeRoom, updateRoom } from "./roomEdits.js";
 
 const room = (o) => ({ id: "SL-01", type: "copa", name: "Copa", wall: "back", x: 0, length: 6, depth: 4, floor: 0, ...o });
 const lay = (o = {}) => ({ hall: { width: 60, depth: 44, height: 8.5 }, gates: { start: true, end: true }, docks: 2, kanbans: [], cabinets: [], pescadores: [], areas: [], paths: [], rooms: [], ...o });
@@ -27,9 +27,26 @@ test("trocar o tipo troca o nome padrão, mas mantém o nome escolhido", () => {
 
 test("nome e mudança de parede passam pela normalização e pelas regras", () => {
   const l = lay({ rooms: [room({ x: 5 })] });
-  assert.equal(updateRoom(l, "SL-01", { name: "  " }).layout.rooms[0].name, "Copa");
+  // ao sair do campo, o nome passa pela normalização: em branco volta ao do tipo
+  assert.equal(updateRoom(l, "SL-01", { name: finishName(l.rooms[0], "  ") }).layout.rooms[0].name, "Copa");
+  assert.equal(finishName(l.rooms[0], "  Café  "), "Café");
   assert.equal(updateRoom(l, "SL-01", { wall: "front", x: 0 }).error, "Não cabe aqui"); // porta de pessoas
   assert.equal(updateRoom(l, "XX", { name: "a" }).error, "Sala não encontrada");
 });
 
 test("apagar", () => assert.deepEqual(removeRoom(lay({ rooms: [room()] }), "SL-01").rooms, []));
+
+test("nome digitado com espaços fica como está (sem cortar a cada tecla)", () => {
+  const l = lay({ rooms: [room({ x: 5 })] });
+  assert.equal(updateRoom(l, "SL-01", { name: "Café " }).layout.rooms[0].name, "Café ");
+  assert.equal(updateRoom(l, "SL-01", { name: "" }).layout.rooms[0].name, "");
+  assert.equal([...updateRoom(l, "SL-01", { name: "x".repeat(60) }).layout.rooms[0].name].length, 40);
+});
+
+test("sala já em sobreposição tolerada: renomear e trocar o tipo continuam valendo", () => {
+  // x=-27 cai na faixa livre da entrada esquerda do fundo (z ≈ -18) com 2 entradas por portão
+  const l = lay({ rooms: [room({ x: -25.5, length: 6 })] });
+  assert.ok(updateRoom(l, "SL-01", { x: -25.5, length: 6.5 }).error, "pré-condição: o lugar está bloqueado");
+  assert.equal(updateRoom(l, "SL-01", { name: "Copa nova" }).layout.rooms[0].name, "Copa nova");
+  assert.equal(updateRoom(l, "SL-01", { type: "maquinas" }).layout.rooms[0].type, "maquinas");
+});

@@ -103,3 +103,13 @@ test("altura do hangar: padrão 8,5 m, limite 6–30 m em passos de 0,5; portão
   assert.equal(hallBounds({ width: 60, depth: 44, height: 12 }).hangarDoor.height, 9.7);
   for (const h of [6, 8.5, 12, 20, 30]) assert.ok(hallBounds({ width: 60, depth: 44, height: h }).hangarDoor.height <= h - 2, "altura " + h);
 });
+
+test("minHallFor: sala de cima guarda o lado da escada", async () => {
+  const { minHallFor } = await import("./hallSize.js");
+  const base = { kanbans: [], areas: [], paths: [] };
+  const room = { id: "SL-01", wall: "back", x: 23, length: 10, depth: 4 };
+  const ground = minHallFor({ ...base, rooms: [{ ...room, floor: 0 }] }).width;
+  const upper = minHallFor({ ...base, rooms: [{ ...room, floor: 1 }] }).width;
+  assert.ok(upper >= 2 * (23 + 5 + 1.2 + 0.5), `largura ${upper}`);
+  assert.ok(upper > ground);
+});

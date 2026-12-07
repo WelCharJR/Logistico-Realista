@@ -1,7 +1,7 @@
 // Onde uma sala pode ficar. Tudo em retângulos alinhados aos eixos (as salas não giram):
 // { minX, maxX, minZ, maxZ } no chão do hangar.
 import { ROOM } from "./room.js";
-import { entranceZones, hallBounds } from "../hangar/hallSize.js";
+import { entranceZones, hallBounds, minHallFor } from "../hangar/hallSize.js";
 import { HALF, rectsOverlap } from "../hangar/placement.js";
 import { hasModel, stationObstacle } from "../hangar/stationLayout.js";
 
@@ -85,7 +85,7 @@ export function roomProblem(room, layout) {
 export function roomWarnings(room, layout) {
   const b = boundsOf(layout);
   const rect = room.floor === 0 ? roomRect(room, b) : stairRect(room, b, layout.rooms || []);
-  if (!rect) return [];
+  if (!rect) return room.floor === 1 ? ["Sala sem lugar para a escada"] : [];
   const out = [];
   if (entranceZones(b).some((z) => overlap(z, rect))) out.push("Esta sala bloqueia uma entrada");
   if (groundBlock(rect, layout)) out.push("Sala em cima de outro item");
@@ -117,6 +117,12 @@ export function findRoomSpot(layout, room) {
 
 // Altura mínima do hangar pelas salas (0 se não há sala no andar de cima).
 export const upperRoomsNeedHeight = (layout) => ((layout.rooms || []).some((r) => r.floor === 1) ? ROOM.upperMinHeight : 0);
+
+// O conteúdo cabe neste hangar? (desfazer do hangar: o tamanho e a altura são do pátio)
+export function layoutFitsHall(layout, hall) {
+  const min = minHallFor(layout);
+  return min.width <= hall.width && min.depth <= hall.depth && (hall.height ?? Infinity) >= upperRoomsNeedHeight(layout);
+}
 
 // Onde os enfeites (carregador, empilhadeiras) não podem ficar: salas do térreo, escadas e as
 // faixas livres dos portões e entradas.

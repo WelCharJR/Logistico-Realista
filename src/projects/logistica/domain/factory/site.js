@@ -137,7 +137,7 @@ export function updateBuilding(factory, id, patch) {
   // altura: presa nos limites; não muda a planta, então não passa pela colisão
   if (patch.height !== undefined) next.height = Number.isFinite(patch.height) ? sanitizeHall({ ...b, height: patch.height }).height : b.height;
   // sala no andar de cima precisa de 8 m: baixar mais é recusado (o app avisa)
-  if (next.height < upperRoomsNeedHeight(layoutOf(b))) return null;
+  if (patch.height !== undefined && next.height < upperRoomsNeedHeight(layoutOf(b))) return null;
   if (patch.width !== undefined || patch.depth !== undefined) {
     const asked = sanitizeHall({ width: patch.width ?? b.width, depth: patch.depth ?? b.depth });
     const min = minHallFor(layoutOf(b));

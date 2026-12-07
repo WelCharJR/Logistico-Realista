@@ -286,3 +286,10 @@ test("salas no andar de cima: o hangar não baixa de 8 m (nem pelo desfazer)", (
   const snapshot = { ...f, buildings: f.buildings.map((b) => ({ ...b, height: 7 })) };
   assert.ok(restoreSite(snapshot, f).buildings[0].height >= 8);
 });
+
+test("hangar baixo com sala de cima (veio do desfazer): renomear no pátio ainda vale; baixar mais não", () => {
+  const up = { id: "SL-01", type: "auditorio", name: "A", wall: "back", x: 0, length: 6, depth: 4, floor: 1 };
+  const f = { ...makeFactory(), buildings: [{ ...hangar("H-01", 0, 0, 0, { ...empty, rooms: [up] }), height: 7 }] };
+  assert.equal(updateBuilding(f, "H-01", { name: "Novo" }).buildings[0].name, "Novo");
+  assert.equal(updateBuilding(f, "H-01", { height: 6 }), null);
+});

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { layoutOf, migrateV1, withLayout } from "../domain/factory/factory.js";
 import { restoreSiteChecked, updateBuilding } from "../domain/factory/site.js";
 import { hangarsOf, isHangar } from "../domain/factory/buildingTypes.js";
-import { minHallFor } from "../domain/hangar/hallSize.js";
+import { layoutFitsHall } from "../domain/rooms/roomPlacement.js";
 import { hangarParam, parseHangarParam, withoutHangarParam } from "../domain/search/searchFactory.js";
 import { loadFactory, saveFactory, STORAGE_WARN_CHARS } from "./factoryStorage.js";
 import { emptyHistory, record as recordHistory, redo as redoHistory, undo as undoHistory } from "../domain/history/history.js";
@@ -98,8 +98,8 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
     if (!result) return setNotice(direction < 0 ? "Nada para desfazer." : "Nada para refazer.");
     // tamanho, portões e docas são passos do pátio: o desfazer do hangar não mexe neles
     const restored = { ...result.layout, hall: now.hall, gates: now.gates, docks: now.docks };
-    const min = minHallFor(restored);
-    if (min.width > now.hall.width || min.depth > now.hall.depth) return setNotice("Não dá para desfazer: o hangar ficou menor que esse passo. Aumente o tamanho antes.");
+    // o tamanho e a altura (8 m para o andar de cima) são do pátio: o passo tem de caber neles
+    if (!layoutFitsHall(restored, now.hall)) return setNotice("Não dá para desfazer: o hangar ficou menor ou mais baixo que esse passo. Aumente-o no pátio antes.");
     historiesRef.current.set(activeId, result.history);
     loadLayout(restored);
     bumpHistory((n) => n + 1);

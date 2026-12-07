@@ -114,3 +114,20 @@ test("letreiro: 5,4 m; sobe para 7,6 com sala de cima no centro do fundo; sem lu
   assert.equal(signHeight([room({ x: 0, floor: 0 })], B), 5.4); // sala do térreo (3,5 m) não cobre o letreiro
   assert.equal(signHeight([{ ...audit, wall: "front" }], B), 5.4);
 });
+
+test("sala de cima sem lugar para a escada: aviso no cartão", async () => {
+  const { roomWarnings } = await import("./roomPlacement.js");
+  const r = (o) => ({ id: "SL-01", type: "auditorio", name: "A", wall: "back", x: 0, length: 6, depth: 4, floor: 0, ...o });
+  const L = { hall: { width: 58, depth: 44, height: 8.5 }, gates: { start: true, end: true }, docks: 0, kanbans: [], cabinets: [], pescadores: [], areas: [], paths: [] };
+  // escada não cabe à esquerda (sala do térreo) nem à direita (ponta da parede)
+  const rooms = [r({ id: "SL-01", x: 15, length: 6 }), r({ id: "SL-02", x: 23, length: 10, floor: 1 })];
+  assert.deepEqual(roomWarnings(rooms[1], { ...L, rooms }), ["Sala sem lugar para a escada"]);
+});
+
+test("layoutFitsHall: tamanho mínimo e 8 m para o andar de cima", async () => {
+  const { layoutFitsHall } = await import("./roomPlacement.js");
+  const L = { kanbans: [], areas: [], paths: [], rooms: [{ id: "SL-01", type: "auditorio", name: "A", wall: "back", x: 0, length: 6, depth: 4, floor: 1 }] };
+  assert.equal(layoutFitsHall(L, { width: 60, depth: 44, height: 8.5 }), true);
+  assert.equal(layoutFitsHall(L, { width: 60, depth: 44, height: 7 }), false);
+  assert.equal(layoutFitsHall(L, { width: 4, depth: 44, height: 8.5 }), false);
+});

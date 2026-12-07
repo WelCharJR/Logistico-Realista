@@ -1,6 +1,7 @@
 import { DoorOpen, Trash2, TriangleAlert, X } from "lucide-react";
 import HoldButton from "../common/HoldButton.jsx";
 import { ROOM, ROOM_TYPES } from "../../domain/rooms/room.js";
+import { finishName } from "../../domain/rooms/roomEdits.js";
 
 const WALLS = [
   ["back", "Fundo"],
@@ -29,7 +30,7 @@ export default function RoomCard({ rooms, viewOnly, hallHeight, onClose }) {
           {viewOnly ? (
             <h3>{room.name}</h3>
           ) : (
-            <input className="log-title-input" maxLength={ROOM.nameMax} value={room.name} onChange={(e) => update({ name: e.target.value })} aria-label="Nome da sala" />
+            <input className="log-title-input" maxLength={ROOM.nameMax} value={room.name} onChange={(e) => update({ name: e.target.value })} onBlur={(e) => e.target.value !== finishName(room, e.target.value) && update({ name: finishName(room, e.target.value) })} aria-label="Nome da sala" />
           )}
         </div>
         <button className="log-close" onClick={onClose} aria-label="Fechar">

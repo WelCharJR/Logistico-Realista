@@ -93,7 +93,8 @@ export function minHallFor(layout) {
   );
   // salas: cabem na parede com a folga das pontas; o hangar tem fundo para as duas faixas + 4 m
   (layout.rooms || []).forEach((r) => {
-    x = Math.max(x, Math.abs(r.x) + r.length / 2 + 0.5);
+    // sala de cima: mais a largura da escada ao lado (1,2 m)
+    x = Math.max(x, Math.abs(r.x) + r.length / 2 + 0.5 + (r.floor === 1 ? 1.2 : 0));
     z = Math.max(z, r.depth + 2);
   });
   return {
