@@ -8,6 +8,7 @@ import { removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff
 import { nextBuildingId } from "../../domain/factory/ids.js";
 import { downloadBackup } from "../backupFile.js";
 import { createPullTimer } from "./pullTimer.js";
+import { isTypingTarget } from "../../domain/ui/typing.js";
 
 const who = (name) => name || "Outra pessoa";
 const sessionId = () => globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2);
@@ -22,10 +23,7 @@ function createBusy() {
   window.addEventListener("pointerdown", down, true);
   window.addEventListener("pointerup", up, true);
   window.addEventListener("pointercancel", up, true);
-  const typing = () => {
-    const el = document.activeElement;
-    return !!el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button)$/.test(el.type)));
-  };
+  const typing = () => isTypingTarget(document.activeElement);
   return {
     isBusy: () => pressed > 0 || typing(),
     dispose() {

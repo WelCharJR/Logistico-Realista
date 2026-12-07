@@ -4,6 +4,7 @@ import { canPlace, snapPose } from "../../domain/factory/site.js";
 import { isHangar } from "../../domain/factory/buildingTypes.js";
 import { createSurfaceDrag } from "./surfacePointer.js";
 import { createDoubleTap } from "../doubleTap.js";
+import { isTypingTarget as typing } from "../../domain/ui/typing.js";
 
 // Mouse, toque e teclado do pátio:
 // - clique numa casca seleciona; sem casca, a peça de terreno sob o ponto (surfaceAt); fora tira a seleção;
@@ -22,9 +23,6 @@ import { createDoubleTap } from "../doubleTap.js";
 const CLICK_PX = 6;
 
 const sameSpot = (a, b) => a.x === b.x && a.z === b.z && (a.rotation ?? 0) === (b.rotation ?? 0);
-const typing = (el) =>
-  !!el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button)$/.test(el.type)));
-
 // canEdit(): false = só ver (sem login na nuvem): clicar seleciona, arrastar só gira a câmera.
 export function attachSitePointer(stage, layer, { getFactory, getSelected, getTool = () => null, setters, resync, onRoadHover = () => {}, canEdit = () => true }) {
   const { camera, renderer, controls, reducedMotion } = stage;

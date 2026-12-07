@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { isTypingTarget as typing } from "../../domain/ui/typing.js";
 
 // Câmera livre do pátio: arrastar com o botão direito (ou o do meio) leva o chão junto com o cursor,
 // a roda aproxima na direção do cursor (como num mapa) e as setas / WASD andam pelo chão. O alvo
@@ -29,9 +30,6 @@ export function keyPanStep(angle, radius, dir) {
 }
 
 const KEYS = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
-const typing = (el) =>
-  el instanceof HTMLElement && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button)$/.test(el.type)));
-
 export function attachSitePan(stage) {
   const { camera, renderer, controls } = stage;
   const el = renderer.domElement;

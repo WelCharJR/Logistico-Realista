@@ -13,11 +13,9 @@ import { useRoadTool } from "./useRoadTool.js";
 import { useMaterialSearch } from "./useMaterialSearch.js";
 import { downloadBackup } from "./backupFile.js";
 import { useStoredToggle } from "./useScreenPrefs.js";
+import { isTypingTarget as typing } from "../domain/ui/typing.js";
 
 // campos de texto ficam com o desfazer deles; barras (range) e caixas de marcar não
-const typing = (el) =>
-  el instanceof HTMLElement && (el.isContentEditable || /TEXTAREA|SELECT/.test(el.tagName) || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button)$/.test(el.type)));
-
 // Tela do pátio: a fábrica vista de fora. Clique seleciona um prédio (card ao lado: HangarCard ou,
 // para os outros tipos, BuildingCard) ou uma peça de terreno (SurfaceCard), arrastar move, R gira
 // (Shift+R, 5°), duplo clique ou "Entrar" abre o hangar (os outros prédios não têm conteúdo: não

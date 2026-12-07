@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { draftAdd, draftReady, draftUndo, emptyDraft } from "../domain/factory/roadDraft.js";
 import { roadStyle } from "../domain/factory/surfaces.js";
+import { isTypingTarget as typing } from "../domain/ui/typing.js";
 
 export const ROAD_NOTICES = {
   short: "A rua precisa de pelo menos 2 pontos.",
   ring: "O anel precisa de pelo menos 3 pontos.",
 };
-
-const typing = (el) =>
-  el instanceof HTMLElement && (el.isContentEditable || /TEXTAREA|SELECT/.test(el.tagName) || (el.tagName === "INPUT" && !/^(range|checkbox|radio|button)$/.test(el.type)));
 
 // Ferramenta de rua do pátio: um modo com rascunho (domain/factory/roadDraft.js). draft é null com
 // o modo desligado. finish entrega o rascunho pronto a onFinish (que grava a rua inteira num passo
