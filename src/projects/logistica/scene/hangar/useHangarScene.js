@@ -213,6 +213,7 @@ export function useHangarScene({
     // Só para medir (desenvolvimento ou VITE_PERF=1): números do renderizador para medir desempenho (window.__hangar).
     if (stage.measure) window.__hangar = { renderer, scene, camera, stats: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }), build: () => ({ ...stage.builder.stats }), warm: () => ({ ...warm.stats }), perf: () => ({ ...stage.perf }), opened: () => hoverFx.opened()?.userData.slotId || null, hovered: () => state.hoveredSlot ? state.hoveredSlot.userData.kanbanId + ' ' + state.hoveredSlot.userData.slotId + (state.hoveredSlot.userData.pullDirection < 0 ? ' (verso)' : '') : null };
     let inset = refs.insetRef?.current || 0; // altura (px) da folha do celular por cima da cena
+    stage.state.inset = inset; // a câmera usa para aproximar sem cortar (fitRadius)
     const resize = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
@@ -229,6 +230,7 @@ export function useHangarScene({
     // folha do celular por cima: o alvo fica no meio da área livre acima dela
     if (refs.insetFnRef) refs.insetFnRef.current = (px) => {
       inset = px;
+      stage.state.inset = px;
       if (host.clientWidth && host.clientHeight) applyViewInset(camera, host.clientWidth, host.clientHeight, inset);
     };
     // escondida, a tela não acompanhou o tamanho da janela

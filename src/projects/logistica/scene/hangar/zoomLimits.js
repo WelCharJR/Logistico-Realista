@@ -10,3 +10,17 @@ export function clampRadius(radius, { maxRadius, closeUp = false, orbit = false 
 
 // Quanto o arrasto vertical afasta: perto da gaveta, proporcional à distância (senão 10 px = 0,8 m).
 export const orbitZoomStep = (dy, radius, closeUp) => dy * 0.08 * (closeUp ? radius / 30 : 1);
+
+// Distância para aproximar de um objeto que caiba na tela. As distâncias de foco (kanban, gaveteiro,
+// pescador, caixa) foram acertadas numa tela de PC (16:10), onde o objeto ocupa ~60% da largura e da
+// altura. Numa tela mais estreita (celular em pé) ou com a folha do celular cobrindo parte da altura
+// (inset, em px), afasta só o bastante para ele caber em ~90% da área livre; nunca aproxima mais
+// que o pedido nem afasta mais que 2,6×.
+const FIT = { refAspect: 1.6, coverage: 0.6, room: 0.9, max: 2.6 };
+export function fitRadius(radius, { width, height, inset = 0 }) {
+  const free = height - Math.max(0, inset);
+  if (!(width > 0) || !(free > 0)) return radius;
+  const wide = (FIT.coverage * FIT.refAspect) / (FIT.room * (width / free)); // caber na largura
+  const high = FIT.coverage / (FIT.room * (free / height)); // caber na altura que sobra acima da folha
+  return radius * Math.min(FIT.max, Math.max(1, wide, high));
+}

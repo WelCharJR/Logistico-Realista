@@ -1,4 +1,4 @@
-import { clampRadius } from "./zoomLimits.js";
+import { clampRadius, fitRadius } from "./zoomLimits.js";
 import * as THREE from "three";
 import { createFlight } from "../core/cameraFlight.js";
 import { clampTarget, clampTilt } from "../../domain/mobile/gestures.js";
@@ -71,10 +71,13 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     stopFlight();
     controls.radiusGoal = clampRadius(controls.radiusGoal + amount * (stage.state?.closeUp ? controls.radius / 30 : 1), { maxRadius, closeUp: stage.state?.closeUp });
   };
-  // y: altura do ponto mirado (0 = chão; a busca mira na prateleira da caixa).
+  // y: altura do ponto mirado (0 = chão; a busca mira na prateleira da caixa). A distância pedida
+  // vale para a tela do PC; numa tela estreita (celular em pé) ou com a folha aberta, afasta o
+  // bastante para o objeto caber (fitRadius). A vista do galpão inteiro tem a própria regra.
+  const fit = (r) => fitRadius(r, { width: host.clientWidth, height: host.clientHeight, inset: stage.state?.inset || 0 });
   focusRef.current = (x, z, radius = 10, angle = 0.63, y = 0) => {
     if (controls.flight?.locked) return;
-    fly({ x, z, y, angle, radius: y > 0 ? radius : overview(radius) });
+    fly({ x, z, y, angle, radius: y <= 0 && radius === overviewView.radius ? overview(radius) : fit(radius) });
   };
   // Celular: deslizar pelo chão (preso dentro de bounds) e inclinar (dedos subindo = mais de cima).
   const pan = (dx, dz, bounds) => {
