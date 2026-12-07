@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lerZip } from './zipMinimo.mjs';
@@ -80,6 +80,20 @@ async function recursoCompleto(item, pasta) {
   if (item.tipo === 'hdri') return existe(join(destino, 'ceu.hdr'));
   if (item.tipo === 'glb-url') return existe(join(destino, 'arvore.glb'));
   return gltfCompleto(destino);
+}
+
+// Arquivos que cada tipo deixa na pasta (o glTF do Poly Haven traz uma lista variável: não limpa).
+const ARQUIVOS = {
+  ambientcg: ['cor.jpg', 'normal.jpg', 'aspereza.jpg'],
+  'polyhaven-textura': ['cor.jpg', 'normal.jpg', 'aspereza.jpg'],
+  hdri: ['ceu.hdr'],
+  'glb-url': ['arvore.glb'],
+};
+async function limparSobras(item, pasta) {
+  const proprios = ARQUIVOS[item.tipo];
+  if (!proprios) return;
+  const destino = join(pasta, item.id);
+  for (const nome of await readdir(destino)) if (!proprios.includes(nome)) await rm(join(destino, nome), { recursive: true, force: true });
 }
 
 async function gravar(arquivo, dados) {
@@ -171,6 +185,7 @@ export async function baixarTudo(lista, { pasta, fetch: fetchFn = globalThis.fet
       // a fonte trocada no recursos.json conta como recurso novo (os arquivos antigos são de outra coisa)
       const mesmaFonte = instalados[item.id]?.fonte === item.fonte;
       if (mesmaFonte && (await recursoCompleto(item, pasta))) {
+        await limparSobras(item, pasta);
         result.pulados.push(item.id);
       } else {
         delete instalados[item.id];

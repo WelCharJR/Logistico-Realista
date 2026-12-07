@@ -204,3 +204,16 @@ test('fonte trocada ou recurso tirado da lista: os arquivos antigos saem da past
   assert.ok(!(await readdir(pasta)).includes('arvore-9'), 'arvore-9 saiu da lista: a pasta dela some');
   assert.ok(!JSON.parse(await readFile(join(pasta, 'recursos-instalados.json'), 'utf8'))['arvore-9']);
 });
+
+test('recurso já instalado (pulado) também perde arquivos que não são dele', async (t) => {
+  const pasta = await mkdtemp(join(tmpdir(), 'recursos-pulado-'));
+  t.after(() => rm(pasta, { recursive: true, force: true }));
+  const { writeFile, readdir } = await import('node:fs/promises');
+  const fetch = async () => response(Buffer.from('glb'));
+  const lista = [{ id: 'arvore-1', tipo: 'glb-url', fonte: 'https://x.test/a.glb', licenca: 'CC0' }];
+  await baixarTudo(lista, { pasta, fetch });
+  await writeFile(join(pasta, 'arvore-1', 'jacaranda_tree.bin'), Buffer.alloc(10));
+  const r = await baixarTudo(lista, { pasta, fetch });
+  assert.deepEqual(r.pulados, ['arvore-1']);
+  assert.deepEqual(await readdir(join(pasta, 'arvore-1')), ['arvore.glb']);
+});
