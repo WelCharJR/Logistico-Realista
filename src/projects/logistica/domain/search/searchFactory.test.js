@@ -150,3 +150,20 @@ test("pescador: mesmo código acha o kanban e a caixinha; nome sozinho também a
   const flat = searchFactory(factory, "AN960", { firstId: "H-02" });
   assert.deepEqual(flat.at(-1), { kind: "pescador", buildingId: "H-01", buildingName: "Hangar H-01", pescadorId: "PE-01", boxId: "1", cellId: "A2", code: "AN960-10", name: "Porca" });
 });
+
+test("salas: busca pelo nome ou pelo tipo, sem acento nem maiúsculas", async () => {
+  const { searchFactory: s } = await import("./searchFactory.js");
+  const rooms = [
+    { id: "SL-01", type: "copa", name: "Copa", wall: "back", x: 0, length: 6, depth: 4, floor: 0 },
+    { id: "SL-02", type: "supervisores", name: "Supervisão turno A", wall: "back", x: 10, length: 8, depth: 5, floor: 0 },
+    { id: "SL-03", type: "maquinas", name: "Compressores", wall: "front", x: 10, length: 6, depth: 5, floor: 0 },
+  ];
+  const f = { buildings: [{ id: "H-01", type: "hangar", name: "Hangar 1", content: { kanbans: [], cabinets: [], pescadores: [], rooms } }] };
+  const ids = (q) => s(f, q).filter((r) => r.kind === "sala").map((r) => r.roomId);
+  assert.deepEqual(ids("COPA"), ["SL-01"]);
+  assert.deepEqual(ids("supervisao"), ["SL-02"]);
+  assert.deepEqual(ids("maquinas"), ["SL-03"]); // pelo tipo "Sala de máquinas"
+  assert.deepEqual(s(f, "copa", { exactCode: "COPA" }).filter((r) => r.kind === "sala"), []);
+  const hit = s(f, "copa").find((r) => r.kind === "sala");
+  assert.deepEqual(hit, { kind: "sala", buildingId: "H-01", buildingName: "Hangar 1", roomId: "SL-01", name: "Copa", type: "copa" });
+});

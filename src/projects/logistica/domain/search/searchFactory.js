@@ -2,6 +2,7 @@
 // sem diferenciar maiúsculas; com um código escolhido, só ele), aplicadas a cada prédio.
 
 import { isHangar } from "../factory/buildingTypes.js";
+import { ROOM_TYPES } from "../rooms/room.js";
 
 // Caixas de uma lista de kanbans que batem com a busca: [{ kanban, slot }] na ordem das estantes.
 export function matchSlots(kanbans, query, exactCode = null) {
@@ -67,6 +68,17 @@ export function factoryPescadorMatches(factory, query, { exactCode = null, first
     .flatMap((b) => matchPescador(b.content?.pescadores || [], query, exactCode).map((r) => ({ buildingId: b.id, buildingName: b.name || "", ...r })));
 }
 
+// Salas (copa, supervisores…) pelo nome ou pelo tipo, sem acento nem maiúsculas. Busca de código
+// exato (um material escolhido) não traz salas.
+const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
+export function factoryRoomMatches(factory, query, { exactCode = null, firstId = null } = {}) {
+  const term = fold(query).trim();
+  if (!term || exactCode) return [];
+  return [...(factory?.buildings || [])]
+    .sort(byHangar(firstId))
+    .flatMap((b) => (b.content?.rooms || []).filter((r) => fold(r.name + " " + (ROOM_TYPES[r.type]?.label || "")).includes(term)).map((room) => ({ buildingId: b.id, buildingName: b.name || "", room })));
+}
+
 // Resultado plano (sem os objetos da fábrica): materiais, ferramentas e caixinhas do pescador.
 export function searchFactory(factory, query, options) {
   const materials = factoryMatches(factory, query, options).map(({ buildingId, buildingName, kanban, slot }) => ({
@@ -101,7 +113,8 @@ export function searchFactory(factory, query, options) {
     code: cell.code,
     name: cell.name || "",
   }));
-  return [...materials, ...tools, ...cells];
+  const rooms = factoryRoomMatches(factory, query, options).map(({ buildingId, buildingName, room }) => ({ kind: "sala", buildingId, buildingName, roomId: room.id, name: room.name, type: room.type }));
+  return [...materials, ...tools, ...cells, ...rooms];
 }
 
 // Código pedido em ?hangar= (como escrito, em maiúsculas) ou "" sem o parâmetro.
