@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Eraser, Minus, Package, Plus, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
+import CheckPartButton from "../parts/CheckPartButton.jsx";
 import { useEffect, useRef, useState } from "react";
 import { PESCADOR } from "../../domain/pescador/pescador.js";
 import { filledCount } from "../../domain/pescador/pescadorEdits.js";
@@ -129,6 +130,7 @@ export default function PescadorCard({ pes, viewOnly, onClose }) {
             ) : (
               <CellEditor key={cell.id} cell={cell} onSave={(patch) => pes.setCell(box.id, cell.id, patch)} />
             ))}
+          {cell && (cell.code || cell.name) && <CheckPartButton code={cell.code} name={cell.name} />}
         </>
       )}
     </aside>

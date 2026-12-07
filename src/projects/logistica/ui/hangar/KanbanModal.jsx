@@ -1,4 +1,5 @@
 import { ClipboardCheck } from "lucide-react";
+import CheckPartButton from "../parts/CheckPartButton.jsx";
 import { STATUS, capacityOf, checkedText, minOf, slotStatus } from "../../domain/stock/stock.js";
 
 // Inspeção de um kanban: grade de caixas (A–F x 1–10) e editor da caixa selecionada.
@@ -61,6 +62,7 @@ export default function KanbanModal({
                 {viewOnly && <span className="log-eyebrow">Modo visualização, somente leitura</span>}
                 <span className="log-eyebrow">Caixa <span className="log-code">{selectedSlot.id}</span></span>
                 <h3>{selectedSlot.code || "Nova caixa"}</h3>
+                {selectedSlot.code && <CheckPartButton code={selectedSlot.code} name={selectedSlot.name} />}
                 {selectedSlot.code && (
                   <div className={"log-stock-row tone-" + STATUS[state.status].tone}>
                     <span className="log-stock-badge">{STATUS[state.status].label}</span>
