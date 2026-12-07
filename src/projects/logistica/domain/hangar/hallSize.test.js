@@ -2,16 +2,36 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HALL_DEFAULT, HALL_LIMITS, hallBounds, hangarDoorWidth, minHallFor, sanitizeHall, wallCutaway } from "./hallSize.js";
 
-test("docas: só duas, uma em cada lado do letreiro, no fundo", () => {
-  for (const width of [40, 60, 100, 160]) {
-    const b = hallBounds({ width, depth: 44 });
-    assert.equal(b.docks.length, 2);
-    assert.equal(b.docks[0], -b.docks[1]);
-    assert.ok(Math.abs(b.docks[0]) > 9, "longe do letreiro, largura " + width);
-  }
+test("bordas do hangar padrão", () => {
   const b = hallBounds(HALL_DEFAULT);
   assert.deepEqual([b.minX, b.maxX, b.minZ, b.maxZ], [-30, 30, -22, 22]);
-  assert.deepEqual(b.docks, [-22, 22]);
+});
+
+test("entradas da logística: nas pontas, ao lado do portão, 0-2 por portão ligado", () => {
+  const two = hallBounds(HALL_DEFAULT, { docks: 2 });
+  assert.equal(two.docks, 2);
+  assert.deepEqual(two.logisticsDoors, [
+    { wall: "left", z: -18, w: 3, h: 3 },
+    { wall: "left", z: 18, w: 3, h: 3 },
+    { wall: "right", z: -18, w: 3, h: 3 },
+    { wall: "right", z: 18, w: 3, h: 3 },
+  ]);
+  assert.deepEqual(hallBounds(HALL_DEFAULT, { docks: 1 }).logisticsDoors.map((d) => d.z), [-18, -18]);
+  assert.deepEqual(hallBounds(HALL_DEFAULT, { docks: 0 }).logisticsDoors, []);
+  assert.deepEqual(hallBounds(HALL_DEFAULT, { docks: 2, gates: { end: false } }).logisticsDoors.map((d) => d.wall), ["left", "left"]);
+  assert.deepEqual(hallBounds(HALL_DEFAULT, { docks: 2, gates: { start: false, end: false } }).logisticsDoors, []);
+  // hangar mínimo (portão de 18 m): ainda cabem, em |z| = 12
+  assert.deepEqual(hallBounds({ width: 40, depth: 30 }, { docks: 2 }).logisticsDoors.map((d) => d.z), [-12, 12, -12, 12]);
+});
+
+test("faixas livres: 5 m a partir da ponta, vão + 1 m de cada lado", async () => {
+  const { entranceZones } = await import("./hallSize.js");
+  const zones = entranceZones(hallBounds(HALL_DEFAULT, { docks: 2 }));
+  assert.equal(zones.length, 6);
+  assert.deepEqual(zones[0], { minX: -30, maxX: -25, minZ: -16, maxZ: 16 }); // portão esquerdo
+  assert.ok(zones.some((z) => z.minX === -30 && z.minZ === -20.5 && z.maxZ === -15.5)); // entrada esquerda de baixo
+  assert.ok(zones.every((z) => z.maxX - z.minX === 5));
+  assert.equal(entranceZones(hallBounds(HALL_DEFAULT, { docks: 0, gates: { start: false, end: false } })).length, 0);
 });
 
 test("portão do hangar nas pontas: proporcional à profundidade, deixando 6 m de cada lado", () => {
@@ -57,11 +77,7 @@ test("sanitizeHall e minHallFor", () => {
   }
 });
 
-test("docas e portões configuráveis: 0, 1 ou 2 docas; 1 doca fica à direita", () => {
-  const half = HALL_DEFAULT.width / 2;
-  assert.deepEqual(hallBounds(HALL_DEFAULT, { docks: 0 }).docks, []);
-  assert.deepEqual(hallBounds(HALL_DEFAULT, { docks: 1 }).docks, [half - 8]);
-  assert.deepEqual(hallBounds(HALL_DEFAULT, { docks: 2 }).docks, [-(half - 8), half - 8]);
+test("portões configuráveis", () => {
   assert.deepEqual(hallBounds(HALL_DEFAULT).gates, { start: true, end: true });
   assert.deepEqual(hallBounds(HALL_DEFAULT, { gates: { start: false, end: true } }).gates, { start: false, end: true });
   assert.deepEqual(hallBounds(HALL_DEFAULT, { gates: { end: false } }).gates, { start: true, end: false });

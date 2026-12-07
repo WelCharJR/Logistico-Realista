@@ -144,7 +144,8 @@ export function buildProps(scene, { reducedMotion = false, bounds = hallBounds(H
   const props = new THREE.Group();
   props.userData.decor = true;
   scene.add(props);
-  const { minX, maxX, minZ, maxZ, docks } = bounds;
+  const { minX, maxX, minZ, maxZ } = bounds;
+  const docks = []; // sem docas no fundo (Task 6 refaz os enfeites)
   // Doca da esquerda recebe paletes; a da direita tem o caminhão sendo carregado. Com uma só, ela é a da direita.
   const dockL = docks.length === 2 ? docks[0] : null;
   const dockR = docks.length ? docks[docks.length - 1] : null;

@@ -32,25 +32,39 @@ export function hangarDoorWidth(depth) {
   return Math.max(16, Math.min(even(depth * 0.66), depth - 12));
 }
 
-// Bordas centradas na origem, portões nas pontas (gates.start = esquerda/minX, gates.end = direita/maxX)
-// e até duas docas de caminhão na parede do fundo (a 8 m dos cantos; com uma só, ela fica à direita).
+// Bordas centradas na origem e portões nas pontas (gates.start = esquerda/minX, gates.end = direita/maxX).
+// Entradas da logística (por onde os carrinhos trazem o material dos kanbans e pescadores): na parede
+// de cada portão ligado, 0 a 2 por portão (docks), portas de 3 × 3 m a 1,5 m da borda do portão;
+// com uma só, ela fica do lado de z negativo. Hangar sem portão não tem entrada.
+export const LOGISTICS_DOOR = { w: 3, h: 3, gap: 1.5 };
 export function hallBounds(hall, { gates, docks = 2 } = {}) {
   const { width, depth, height } = sanitizeHall(hall);
   const half = width / 2;
   const count = Number.isFinite(docks) ? Math.min(2, Math.max(0, Math.round(docks))) : 2;
-  const all = [-(half - 8), half - 8];
-  return {
-    width,
-    depth,
-    height,
-    minX: -half,
-    maxX: half,
-    minZ: -depth / 2,
-    maxZ: depth / 2,
-    gates: { start: gates?.start ?? true, end: gates?.end ?? true },
-    docks: all.slice(2 - count),
-    hangarDoor: { width: hangarDoorWidth(depth), height: hangarDoorHeight(height) },
+  const g = { start: gates?.start ?? true, end: gates?.end ?? true };
+  const hangarDoor = { width: hangarDoorWidth(depth), height: hangarDoorHeight(height) };
+  const offset = hangarDoor.width / 2 + LOGISTICS_DOOR.gap + LOGISTICS_DOOR.w / 2;
+  const sides = [-offset, offset].slice(0, count).filter((z) => Math.abs(z) + LOGISTICS_DOOR.w / 2 <= depth / 2 - 0.5);
+  const logisticsDoors = [
+    ...(g.start ? sides.map((z) => ({ wall: "left", z, w: LOGISTICS_DOOR.w, h: LOGISTICS_DOOR.h })) : []),
+    ...(g.end ? sides.map((z) => ({ wall: "right", z, w: LOGISTICS_DOOR.w, h: LOGISTICS_DOOR.h })) : []),
+  ];
+  return { width, depth, height, minX: -half, maxX: half, minZ: -depth / 2, maxZ: depth / 2, gates: g, docks: count, logisticsDoors, hangarDoor };
+}
+
+// Faixas que nenhuma sala do térreo (nem escada) pode ocupar: 5 m a partir da parede da ponta, na
+// frente de cada portão ligado e de cada entrada da logística, com 1 m a mais de cada lado do vão.
+export const KEEP_CLEAR = { depth: 5, side: 1 };
+export function entranceZones(b) {
+  const zone = (wall, z, w) => {
+    const x0 = wall === "left" ? b.minX : b.maxX - KEEP_CLEAR.depth;
+    return { minX: x0, maxX: x0 + KEEP_CLEAR.depth, minZ: z - w / 2 - KEEP_CLEAR.side, maxZ: z + w / 2 + KEEP_CLEAR.side };
   };
+  return [
+    ...(b.gates.start ? [zone("left", 0, b.hangarDoor.width)] : []),
+    ...(b.gates.end ? [zone("right", 0, b.hangarDoor.width)] : []),
+    ...b.logisticsDoors.map((d) => zone(d.wall, d.z, d.w)),
+  ];
 }
 
 // Paredes em corte, como numa maquete: a parede entre a câmera e o interior some (0), as outras

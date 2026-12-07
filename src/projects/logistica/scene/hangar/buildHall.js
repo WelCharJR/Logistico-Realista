@@ -13,7 +13,8 @@ const THICK = 0.4;
 // shell: só a estrutura (paredes, portões, docas), sem terreno, piso, marcações nem corte de parede.
 // ground: false quando o pátio (gramado) já faz o papel do terreno em volta.
 export function buildHall(scene, structureLayer, bounds = hallBounds(HALL_DEFAULT), { shell = false, ground: withGround = true } = {}) {
-  const { minX, maxX, minZ, maxZ, width, depth, docks: DOCKS, hangarDoor } = bounds;
+  const { minX, maxX, minZ, maxZ, width, depth, hangarDoor } = bounds;
+  const DOCKS = []; // docas do fundo saíram (entradas da logística nas pontas: Task 6)
   const gates = bounds.gates ?? { start: true, end: true };
   const doorHalf = hangarDoor.width / 2;
   const wallHeight = bounds.height ?? HALL_DEFAULT.height;
