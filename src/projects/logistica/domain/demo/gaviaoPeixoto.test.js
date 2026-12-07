@@ -57,7 +57,7 @@ test("planta: 6 hangares com os nomes do spec; G-1350 na origem", () => {
     assert.deepEqual(h.content.areas, [], h.name);
     assert.deepEqual(h.content.paths, [], h.name);
   });
-  for (const name of ["G-1160", "G-1342"]) assert.deepEqual(byName(f, name).content, { kanbans: [], areas: [], paths: [], cabinets: [], pescadores: [] }, name);
+  for (const name of ["G-1160", "G-1342"]) assert.deepEqual(byName(f, name).content, { kanbans: [], areas: [], paths: [], cabinets: [], pescadores: [], rooms: [] }, name);
 });
 
 test("planta: os lugares do spec estão lá, com o tipo certo", () => {
