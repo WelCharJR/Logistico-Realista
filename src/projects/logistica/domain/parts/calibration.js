@@ -8,7 +8,7 @@ const RANGE = [2, 30];
 const valid = (v) => Number.isFinite(v) && v >= RANGE[0] && v <= RANGE[1];
 
 export function pxPerMmFromCard(cardWidthPx) {
-  const v = cardWidthPx / CARD.w;
+  const v = Math.round((cardWidthPx / CARD.w) * 1e4) / 1e4;
   return valid(v) ? v : null;
 }
 
