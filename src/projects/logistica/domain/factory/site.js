@@ -154,7 +154,7 @@ export function removeBuilding(factory, id) {
   return { ...factory, buildings: factory.buildings.filter((b) => b.id !== id) };
 }
 
-// Desfazer/refazer do pátio: volta as cascas (posição, giro, nome, tamanho, portões, docas e a
+// Desfazer/refazer do pátio: volta as cascas (posição, giro, nome, tamanho, portões, entradas e a
 // lista de prédios) da foto `snapshot`, mas o conteúdo de cada hangar que ainda existe é o de
 // agora (o histórico do pátio não desfaz kanbans). O tamanho nunca fica menor que o conteúdo.
 // Prédios que não são hangar e o terreno (site.surfaces) voltam como estavam na foto.

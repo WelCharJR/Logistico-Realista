@@ -4,6 +4,7 @@ import { createDrawerControl } from "./drawerControl.js";
 import { createPescadorLayer } from "./pescadorLayer.js";
 import { createPescadorControl } from "./pescadorControl.js";
 import { createRoomLayer } from "./roomLayer.js";
+import { propsKeepOut, signHeight } from "../../domain/rooms/roomPlacement.js";
 
 // Móveis com gavetas/caixas do hangar (gaveteiros e armários pescador): camadas na cena, a gaveta
 // ou caixa aberta e a sincronização com o estado do app, fora de useHangarScene.
@@ -37,7 +38,12 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt)) },
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
     syncPescadores: (list) => pescadores.sync(list, { skip: skipOf("pescador") }),
-    syncRooms: (list) => rooms.sync(list, { bounds: stage.bounds, skip: skipOf("room") }),
+    // salas mudaram: refaz só elas; enfeites e letreiro desviam do lugar novo
+    syncRooms: (layout) => {
+      rooms.sync(layout.rooms, { bounds: stage.bounds, skip: skipOf("room") });
+      stage.props?.relayout(propsKeepOut(layout, stage.bounds));
+      stage.hall.setSign(signHeight(layout.rooms, stage.bounds));
+    },
     dispose() {
       drawer.dispose();
       pescador.dispose();
@@ -74,7 +80,7 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   // Salas: entram, saem e mudam sem recriar a cena (só a sala que mudou é refeita).
   const roomsKey = JSON.stringify(layout.rooms || []);
   useEffect(() => {
-    api()?.syncRooms(layoutRef.current.rooms);
+    api()?.syncRooms(layoutRef.current);
   }, [roomsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Armários pescador: idem; conteúdo da caixa aberta mudou (ou o armário foi refeito): reabre.
   const pescadoresKey = JSON.stringify(layout.pescadores || []);

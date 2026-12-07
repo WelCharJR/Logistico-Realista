@@ -96,3 +96,21 @@ test("avisos de sala já salva", () => {
   const k = { id: "K-01", x: 5, z: -20, rotation: 0 };
   assert.deepEqual(roomWarnings(room({ x: 5 }), lay({ kanbans: [k] })), ["Sala em cima de outro item"]);
 });
+
+test("enfeites desviam das salas, escadas e faixas livres", async () => {
+  const { propsKeepOut } = await import("./roomPlacement.js");
+  const r = room({ x: 5 });
+  const out = propsKeepOut(lay({ rooms: [r] }), B);
+  assert.ok(out.some((z) => z.minX === -30 && z.maxX === -25 && z.minZ === -16)); // portão esquerdo
+  assert.ok(out.some((z) => z.minX === 2 && z.maxX === 8 && z.minZ === -22)); // a sala
+});
+
+test("letreiro: 5,4 m; sobe para 7,6 com sala de cima no centro do fundo; sem lugar → null", async () => {
+  const { signHeight } = await import("./roomPlacement.js");
+  assert.equal(signHeight([], B), 5.4);
+  const audit = room({ type: "auditorio", floor: 1, x: 0, length: 14 });
+  assert.equal(signHeight([audit], B), 7.6);
+  assert.equal(signHeight([audit], hallBounds({ width: 60, depth: 44, height: 8 })), null);
+  assert.equal(signHeight([room({ x: 0, floor: 0 })], B), 5.4); // sala do térreo (3,5 m) não cobre o letreiro
+  assert.equal(signHeight([{ ...audit, wall: "front" }], B), 5.4);
+});

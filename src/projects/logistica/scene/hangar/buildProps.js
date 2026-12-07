@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { COLORS, addBox, mat, textTexture } from "../core/theme.js";
+import { COLORS, addBox, disposeTree, mat } from "../core/theme.js";
 import { HALL_DEFAULT, hallBounds } from "../../domain/hangar/hallSize.js";
 
-// Objetos decorativos (não clicáveis): caminhões, empilhadeiras, paletes, carregador e árvores.
+// Objetos decorativos (não clicáveis): empilhadeiras, paletes, carregador e árvores.
 // Ficam num grupo próprio, fora do raycast, para não interferir na edição do layout.
 
 const wheelGeo = new THREE.CylinderGeometry(1, 1, 1, 20);
@@ -21,42 +21,7 @@ function wheel(parent, x, y, z, radius, width) {
   parent.add(hub);
 }
 
-let logoTexture = null;
-const logo = () => (logoTexture ??= textTexture("HANGAR", { width: 512, height: 128, bg: "#ffffff", fg: COLORS.blue, font: "800 84px Inter, system-ui, sans-serif" }));
-
-// Caminhão com baú. Origem no centro do conjunto; a cabine aponta para +z.
-export function buildTruck({ trailerLength = 8 } = {}) {
-  const truck = new THREE.Group();
-  const blue = mat(COLORS.blue, { roughness: 0.35, metalness: 0.2 });
-  const white = mat("#ffffff", { roughness: 0.45 });
-  const glass = mat("#24335c", { roughness: 0.1, metalness: 0.5 });
-  const dark = mat("#3a4252", { roughness: 0.6 });
-
-  const cabZ = trailerLength / 2 + 1.2;
-  addBox(truck, 2.5, 0.35, trailerLength + 3, 0, 0.75, 0.9, dark, { radius: 0.05 });
-  addBox(truck, 2.5, 2.3, 2.2, 0, 2.0, cabZ, blue, { radius: 0.32 });
-  addBox(truck, 2.3, 0.9, 0.08, 0, 2.55, cabZ + 1.1, glass, { radius: 0.04, cast: false });
-  [-1, 1].forEach((s) => addBox(truck, 0.08, 0.7, 1, s * 1.26, 2.55, cabZ + 0.3, glass, { radius: 0.03, cast: false }));
-  addBox(truck, 2.3, 0.3, 0.12, 0, 1.15, cabZ + 1.12, mat("#e8edf6"), { radius: 0.05 });
-  [-0.85, 0.85].forEach((x) => addBox(truck, 0.4, 0.18, 0.06, x, 1.15, cabZ + 1.19, mat("#fff6cc", { emissive: "#fff2b0", emissiveIntensity: 0.6 }), { radius: 0.04, cast: false }));
-
-  // Baú branco com faixa azul e logo nas laterais
-  addBox(truck, 2.6, 2.8, trailerLength, 0, 2.55, 0, white, { radius: 0.12 });
-  addBox(truck, 2.64, 0.35, trailerLength - 0.1, 0, 1.35, 0, blue, { radius: 0.06 });
-  [-1, 1].forEach((s) => {
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: logo(), toneMapped: false }));
-    plate.position.set(s * 1.31, 2.75, 0);
-    plate.rotation.y = s * Math.PI / 2;
-    truck.add(plate);
-  });
-
-  [cabZ + 0.2, -trailerLength / 2 + 1.1, -trailerLength / 2 + 2.3].forEach((z) =>
-    [-1.05, 1.05].forEach((x) => wheel(truck, x, 0.5, z, 0.5, 0.42)),
-  );
-  return truck;
-}
-
-// Empilhadeira amarela com proteção superior e garfo. A frente (garfo) aponta para +z.
+// Empilhadeira. Origem no chão, no centro.
 export function buildForklift({ load = false } = {}) {
   const f = new THREE.Group();
   const yellow = mat(COLORS.yellow, { roughness: 0.4, metalness: 0.1 });
@@ -140,56 +105,32 @@ function buildTree(scale = 1) {
   return t;
 }
 
-export function buildProps(scene, { reducedMotion = false, bounds = hallBounds(HALL_DEFAULT) } = {}) {
+// Lugar do canto de recarga (5 × 3,6 m encostado numa parede comprida, de preferência na frente à
+// esquerda) e da faixa da empilhadeira que circula (ao longo do fundo), fora de keepOut.
+const hit = (a, list) => list.some((b) => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ);
+export function propSpots(bounds, keepOut = []) {
+  const { minX, maxX, minZ, maxZ } = bounds;
+  let charger = null;
+  for (const wall of ["front", "back"]) {
+    for (let x = minX + 6; x + 5 <= maxX - 6 && !charger; x += 1) {
+      const z0 = wall === "front" ? maxZ - 4.6 : minZ + 1;
+      const zone = { minX: x, maxX: x + 5, minZ: z0, maxZ: z0 + 3.6 };
+      if (!hit(zone, keepOut)) charger = { ...zone, wall };
+    }
+    if (charger) break;
+  }
+  // faixa: 2,6 m além do que ocupa o fundo (salas e escadas), dentro do hangar
+  const backReach = Math.max(minZ + 6, ...keepOut.filter((r) => r.minZ <= minZ + 1e-6 && r.maxX > minX + 5 && r.minX < maxX - 5).map((r) => r.maxZ));
+  const laneZ = backReach + 2.6;
+  const lane = laneZ < maxZ - 8 ? { from: minX + 6, to: maxX - 6, z: laneZ } : null;
+  return { charger, lane };
+}
+
+export function buildProps(scene, { reducedMotion = false, bounds = hallBounds(HALL_DEFAULT), keepOut = [] } = {}) {
   const props = new THREE.Group();
   props.userData.decor = true;
   scene.add(props);
   const { minX, maxX, minZ, maxZ } = bounds;
-  const docks = []; // sem docas no fundo (Task 6 refaz os enfeites)
-  // Doca da esquerda recebe paletes; a da direita tem o caminhão sendo carregado. Com uma só, ela é a da direita.
-  const dockL = docks.length === 2 ? docks[0] : null;
-  const dockR = docks.length ? docks[docks.length - 1] : null;
-
-  if (dockR !== null) {
-    const truck = buildTruck();
-    truck.position.set(dockR, 0, minZ + 4.6);
-    props.add(truck);
-  }
-
-  // Paletes na vaga da doca da esquerda e ao lado dela, uma carga azul envolta em filme; um ao lado do caminhão
-  const palletSpots = [];
-  if (dockL !== null) palletSpots.push([dockL - 0.8, minZ + 3.4, {}], [dockL + 0.8, minZ + 4.2, { layers: 3, seed: 4 }], [dockL + 3.6, minZ + 1.8, { wrapped: true }], [dockL + 3.6, minZ + 3.8, { seed: 7 }]);
-  if (dockR !== null) palletSpots.push([dockR - 3.6, minZ + 1.6, { layers: 1, seed: 3 }]);
-  palletSpots.forEach(([x, z, opts]) => {
-    const pallet = buildPallet(opts);
-    pallet.position.set(x, 0, z);
-    pallet.rotation.y = (x * 7) % 0.3;
-    props.add(pallet);
-  });
-
-  // Empilhadeiras: uma carregando o caminhão, uma no carregador e uma circulando
-  const lifts = [];
-  if (dockR !== null) {
-    const parked = buildForklift({ load: true });
-    parked.position.set(dockR - 3.6, 0, minZ + 5.4);
-    parked.rotation.y = Math.PI / 2;
-    props.add(parked);
-    lifts.push(parked);
-  }
-
-  const charger = buildCharger();
-  charger.position.set(minX + 2.6, 0, maxZ - 4.4);
-  props.add(charger);
-  const charging = buildForklift();
-  charging.position.set(minX + 4.6, 0, maxZ - 2.7);
-  charging.rotation.y = -Math.PI / 2;
-  props.add(charging);
-
-  const mover = buildForklift({ load: true });
-  props.add(mover);
-  // A empilhadeira que circula vai e volta na faixa em frente às docas (fora da área dos kanbans).
-  const laneTo = (dockR ?? maxX - 8) - 9;
-  const lane = { from: minX + 6, to: laneTo, z: minZ + 8.6, travel: Math.max(10, (laneTo - minX - 6) / 2.4), turn: 3 };
 
   // Lado de fora: árvores
   [[minX - 4, minZ + 8, 1.2], [minX - 5, minZ + 20, 1], [minX - 4, maxZ - 12, 1.3], [minX - 3, maxZ + 8, 1.1], [minX + 18, maxZ + 13, 1.2], [maxX - 24, maxZ + 12.5, 1], [maxX + 4, maxZ + 4, 1.3], [maxX + 5, maxZ - 28, 1.1], [maxX + 4, minZ + 4, 1]].forEach(([x, z, s]) => {
@@ -198,19 +139,59 @@ export function buildProps(scene, { reducedMotion = false, bounds = hallBounds(H
     props.add(tree);
   });
 
+  // Dentro: canto de recarga e empilhadeiras, refeitos quando as salas mudam (relayout)
+  let inside = null;
+  let mover = null;
+  let lane = null;
+  const lifts = [];
+  const relayout = (out) => {
+    if (inside) {
+      props.remove(inside);
+      disposeTree(inside);
+    }
+    inside = new THREE.Group();
+    props.add(inside);
+    lifts.length = 0;
+    const spots = propSpots(bounds, out);
+    if (spots.charger) {
+      const c = spots.charger;
+      const zone = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.6), new THREE.MeshBasicMaterial({ color: "#bfe7cf", transparent: true, opacity: 0.75, depthWrite: false }));
+      zone.rotation.x = -Math.PI / 2;
+      zone.position.set(c.minX + 2.5, 0.012, (c.minZ + c.maxZ) / 2);
+      inside.add(zone);
+      const charger = buildCharger();
+      charger.position.set(c.minX + 0.4, 0, c.wall === "front" ? c.maxZ - 0.4 : c.minZ + 0.4);
+      inside.add(charger);
+      const charging = buildForklift();
+      charging.position.set(c.minX + 2.6, 0, (c.minZ + c.maxZ) / 2);
+      charging.rotation.y = -Math.PI / 2;
+      inside.add(charging);
+      lifts.push(charging);
+    }
+    lane = spots.lane && { ...spots.lane, travel: Math.max(10, (spots.lane.to - spots.lane.from) / 2.4), turn: 3 };
+    mover = lane ? buildForklift({ load: true }) : null;
+    if (mover) {
+      inside.add(mover);
+      lifts.push(mover);
+    }
+    inside.traverse((o) => o.isMesh && (o.receiveShadow = true));
+  };
+  relayout(keepOut);
+
   props.traverse((o) => {
     if (o.isMesh) o.receiveShadow = true;
   });
 
-  lifts.push(charging, mover);
   const smooth = (t) => t * t * (3 - 2 * t);
   return {
     group: props,
+    relayout,
     update(time) {
       const t = time / 1000;
       lifts.forEach((lift, i) => {
         lift.userData.beacon.visible = Math.sin(t * 6 + i) > -0.2;
       });
+      if (!mover) return;
       mover.position.z = lane.z;
       if (reducedMotion) {
         mover.position.x = lane.from;

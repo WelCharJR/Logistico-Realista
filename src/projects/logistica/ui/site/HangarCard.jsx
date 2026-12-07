@@ -9,7 +9,7 @@ const GATES = [
 ];
 
 // Card do hangar selecionado no pátio: nome, tamanho (mínimo = o que o conteúdo precisa),
-// portões nas pontas, docas no fundo, entrar e apagar (segurar 2 s; some quando só resta um).
+// portões nas pontas, entradas da logística ao lado deles, entrar e apagar (segurar 2 s; some quando só resta um).
 // onUpdate(patch) recebe { name } | { width } | { depth } | { height } | { gates } | { docks }.
 export default function HangarCard({ building: b, canRemove, onUpdate, onEnter, onRemove, onClose }) {
   const min = minHallFor(layoutOf(b));
@@ -62,8 +62,8 @@ export default function HangarCard({ building: b, canRemove, onUpdate, onEnter, 
       </div>
 
       <div className="log-yard-field">
-        <span className="log-eyebrow">Docas de caminhão no fundo</span>
-        <div className="log-seg" role="group" aria-label="Docas">
+        <span className="log-eyebrow">Entradas da logística (por portão)</span>
+        <div className="log-seg" role="group" aria-label="Entradas da logística por portão">
           {[0, 1, 2].map((n) => (
             <button key={n} type="button" className={b.docks === n ? "on" : ""} aria-pressed={b.docks === n} onClick={() => onUpdate({ docks: n })}>
               {n}

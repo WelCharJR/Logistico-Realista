@@ -117,3 +117,16 @@ export function findRoomSpot(layout, room) {
 
 // Altura mínima do hangar pelas salas (0 se não há sala no andar de cima).
 export const upperRoomsNeedHeight = (layout) => ((layout.rooms || []).some((r) => r.floor === 1) ? ROOM.upperMinHeight : 0);
+
+// Onde os enfeites (carregador, empilhadeiras) não podem ficar: salas do térreo, escadas e as
+// faixas livres dos portões e entradas.
+export const propsKeepOut = (layout, b = boundsOf(layout)) => [...entranceZones(b), ...roomFootprints(layout, b).map((f) => f.rect)];
+
+// Altura do letreiro "HANGAR DIGITAL" (centro da parede do fundo, |x| ≤ 5,2): 5,4 m; se uma sala de
+// cima o cobre, sobe para 7,6 m (precisa de 8,4 m de parede); senão null (vai para a parede da frente).
+export const SIGN = { halfX: 5.2, y: 5.4, raisedY: 7.6, raisedMinHeight: 8.4 };
+export function signHeight(rooms, b) {
+  const covered = (rooms || []).some((r) => r.floor === 1 && r.wall === "back" && r.x - r.length / 2 < SIGN.halfX && r.x + r.length / 2 > -SIGN.halfX);
+  if (!covered) return SIGN.y;
+  return b.height >= SIGN.raisedMinHeight ? SIGN.raisedY : null;
+}

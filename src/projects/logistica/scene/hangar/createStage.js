@@ -10,6 +10,7 @@ import { createDayNight } from "../core/dayNight.js";
 import { createSiteBackdrop } from "./siteBackdrop.js";
 import { getAssetStore } from "../assets/assetStore.js";
 import { HALL_DEFAULT, hallBounds } from "../../domain/hangar/hallSize.js";
+import { propsKeepOut, signHeight } from "../../domain/rooms/roomPlacement.js";
 
 export const DEFAULT_VIEW = { x: 1, z: -7, radius: 52, angle: 0.63 };
 
@@ -90,6 +91,7 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
   gridLayer.visible = showGrid;
   const layers = { structure: structureLayer, grid: gridLayer };
   const hall = buildHall(scene, structureLayer, bounds, { ground: !siteOpts });
+  hall.setSign(signHeight(layout.rooms, bounds));
   const hasMatchMedia = typeof window.matchMedia === "function";
   const media = (query) => hasMatchMedia && window.matchMedia(query).matches;
   const reducedMotion = media("(prefers-reduced-motion: reduce)");
@@ -97,7 +99,7 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
   const makeSite = () =>
     (stage.site = createSiteBackdrop(scene, siteOpts.getFactory?.() ?? siteOpts.factory, siteOpts.activeId, { assets: getAssetStore(), reducedMotion }));
   const makeProps = () => {
-    stage.props = buildProps(scene, { reducedMotion, bounds });
+    stage.props = buildProps(scene, { reducedMotion, bounds, keepOut: propsKeepOut(layout, bounds) });
     structureLayer.add(stage.props.group); // enfeites somem junto com a estrutura
   };
   const dayNight = createDayNight({ scene, renderer, sun, hemi, fill, bounds, k, structureLayer, reducedMotion });

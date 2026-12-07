@@ -13,7 +13,7 @@ const BAND_MAX = 2.5; // faixa azul da fachada: até 2,5 m logo abaixo da faixa 
 // por fora). 8,5 m → 6,2–8,3; 20 m → 17,3–19,8.
 export const facadeBandOf = (h, door) => [Math.max(door, h - 0.2 - BAND_MAX), h - 0.2];
 
-// Casca do hangar para a vista do pátio: paredes, portões, docas, porta de pessoal, letreiro, telhado e laje,
+// Casca do hangar para a vista do pátio: paredes, portões, entradas da logística, porta de pessoal, letreiro, telhado e laje,
 // fundidos por material. As cores vão em atributo de vértice, então todo o opaco vira um único mesh;
 // o vidro (transparente) e as placas com texto (textura própria) ficam à parte.
 export function buildShell(building) {
