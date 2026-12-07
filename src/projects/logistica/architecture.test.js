@@ -8,7 +8,6 @@ const P = path.dirname(fileURLToPath(import.meta.url));
 
 // Arquivos acima de 300 linhas aceitos de propósito (caminho relativo a P -> motivo).
 const EXCEPTIONS = {
-  "scene/hangar/buildStation.js": "catálogo das estações; dividir por estação na entrega 4",
   "scene/nav/route.js": "algoritmo de rota coeso",
 };
 
