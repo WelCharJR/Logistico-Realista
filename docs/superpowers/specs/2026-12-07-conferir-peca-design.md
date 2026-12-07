@@ -1,6 +1,6 @@
 # Conferir peça — design
 
-Data: 2026-12-07 · Aprovação: pendente (Wel)
+Data: 2026-12-07 · Aprovação: pendente (Wel) · Lido por um revisor; decisões dele registradas
 
 ## Por quê
 
@@ -33,6 +33,11 @@ A conferência é feita de dois jeitos, conforme a pressa (palavras do Wel):
    - **Parafusos e pinos:** AN3 a AN8, NAS6xxx (família NAS6203 a NAS6208), MS24693, MS27039, pino Hi-Lok HL10
    - **Ferramentas:** cleco (CL-), broca (DR-)
 
+   *(decisão do Claude)* **Material e acabamento pelas letras do código:**
+   - As letras que a norma define no código (ex.: `AN960C10` = aço inox; `MS20470AD4-5` = alumínio 2117) são lidas pela tabela da família, e a cor do 3D segue o acabamento.
+   - Sem letra, vale o padrão que a própria norma define.
+   - Letra que a tabela não conhece, ou norma sem padrão: "acabamento não identificado", em cinza neutro. Nunca chuta uma cor.
+
    Código de uma família conhecida com um dash number que a tabela não tem: a janela diz que aquele tamanho não está na tabela e mostra a família. **Nunca inventa** uma medida.
 5. **Peças próprias: modelo 3D cadastrado.**
    - Quem edita sobe um arquivo **GLB ou STL** para um código, pelo próprio app (botão na janela "Conferir peça" quando não há modelo, ou "Trocar modelo").
@@ -41,8 +46,13 @@ A conferência é feita de dois jeitos, conforme a pressa (palavras do Wel):
    - O modelo vale para a **fábrica inteira**: o mesmo código em vários kanbans usa o mesmo arquivo.
    - Arquivo acima de **5 MB** é recusado, com a orientação de exportar mais leve.
    - STEP não é aceito; o guia explica como converter.
+   - *(decisão do Claude)* **Medidas do modelo cadastrado:** a janela mostra o tamanho total da peça (comprimento × largura × altura em mm), medido do próprio arquivo na unidade informada. Nunca mostra as medidas da norma junto de um modelo cadastrado, que pode ser justamente a correção de uma peça especial.
+   - *(decisão do Claude)* **Orientação:** para o tamanho real, o app deita a peça pelo eixo mais comprido ("frente" = vista de cima com o eixo mais longo na horizontal; "lado" = girada 90°). Não há passo extra no cadastro.
+   - *(decisão do Claude)* **Espaço da nuvem:** o formulário de cadastro mostra quanto do 1 GB já foi usado (soma de `size_bytes`) e recusa o envio que passaria de 950 MB.
 6. **Ordem de prioridade:** modelo cadastrado para o código, depois o gerado pela norma, e por último "sem modelo". O cadastrado vence o gerado, para permitir corrigir uma peça padrão especial.
 7. **Sem internet:** os modelos cadastrados já abertos ficam guardados no aparelho (service worker) e abrem sem rede. Os gerados não precisam de rede. Abrir um modelo nunca aberto sem internet mostra "sem internet: este modelo ainda não foi baixado neste aparelho".
+   - *(decisão do Claude)* O app guarda no aparelho uma cópia da **lista** de modelos cadastrados (código → arquivo), atualizada a cada sincronização com a nuvem. Sem internet, ele sabe que o código tem modelo cadastrado mesmo sem o arquivo.
+   - Se o arquivo ainda não foi baixado, a janela avisa e **não mostra a peça da norma no lugar**, porque o cadastrado pode ser a correção dela. Ela só oferece um botão "Ver a peça padrão da norma", marcado como tal.
 8. **Quem pode o quê:** todos veem; só editores (a mesma regra da fábrica, `is_editor()`) cadastram, trocam e apagam modelos.
 
 ## Não metas
