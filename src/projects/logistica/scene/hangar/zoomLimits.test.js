@@ -30,3 +30,13 @@ test("aproximar cabe na tela: PC igual; celular em pé afasta; folha aberta tamb
   assert.ok(fitRadius(2, { width: 200, height: 2000 }) <= 2 * 2.6, "nunca mais que 2,6× (tela muito estreita)");
   assert.equal(fitRadius(2, { width: 0, height: 0 }), 2); // tela sem tamanho ainda: não mexe
 });
+
+test("inclinar não afasta a câmera (senão ela passa do alcance e a cena some)", async () => {
+  const { cameraOffset } = await import("./zoomLimits.js");
+  const old = (a, r, t) => [Math.sin(a) * r, r * t, Math.cos(a) * r];
+  const now = cameraOffset(0.63, 40, 0.9);
+  old(0.63, 40, 0.9).forEach((v, i) => assert.ok(Math.abs(v - now[i]) < 1e-9)); // vista padrão igual à de antes
+  const len = (v) => Math.hypot(...v);
+  for (const t of [0.58, 1, 3, 6]) assert.ok(Math.abs(len(cameraOffset(1.2, 40, t)) - len(now)) < 1e-9, `tilt ${t}`);
+  assert.ok(cameraOffset(0, 40, 6)[1] > cameraOffset(0, 40, 1)[1]); // mais inclinado = mais de cima
+});

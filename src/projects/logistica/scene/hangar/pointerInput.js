@@ -3,7 +3,9 @@ import { releaseGoal, trackVelocity, velocityOf } from "../core/orbitMomentum.js
 import { moveArea } from "../../domain/hangar/stationLayout.js";
 import { applyLod } from "./rackLod.js";
 import { createItemDrag } from "./dragItem.js";
-import { clampRadius, orbitZoomStep } from "./zoomLimits.js";
+import { clampRadius } from "./zoomLimits.js";
+import { freeLook, mouseMode } from "./mouseLook.js";
+import { hallBounds } from "../../domain/hangar/hallSize.js";
 import { createDoubleTap } from "../doubleTap.js";
 
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
@@ -34,7 +36,15 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   const doubleTap = createDoubleTap();
   let lastPointerType = "mouse";
   const onDown = (e) => {
-    if (e.button !== 0) return;
+    controls.look = mouseMode({ button: e.button, shiftKey: e.shiftKey, pointerType: e.pointerType || "mouse", closeUp: state.closeUp });
+    if (!controls.look) return;
+    if (controls.look === "pan") { // direito/meio: só desliza (não seleciona nem arrasta móveis)
+      Object.assign(controls, { down: true, dragging: null, lastX: e.clientX, lastY: e.clientY });
+      rig.stop();
+      orbitSamples = [];
+      renderer.domElement.setPointerCapture(e.pointerId);
+      return;
+    }
     lastPointerType = e.pointerType || "mouse";
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     rig.stop();
@@ -210,13 +220,10 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       raycaster.setFromCamera(pointer, camera);
       if (raycaster.ray.intersectPlane(plane, hit)) drag.move(snapPoint(hit.x, hit.z));
     } else {
-      // girar e afastar seguem o mouse/dedo 1:1 (sem suavizar); a velocidade fica guardada para o embalo
-      const turn = -dx * 0.006;
-      controls.angleGoal += turn;
-      controls.radiusGoal = clampRadius(controls.radiusGoal + orbitZoomStep(dy, controls.radius, state.closeUp), { maxRadius, closeUp: state.closeUp, orbit: true });
-      controls.angle = controls.angleGoal;
-      controls.radius = controls.radiusGoal;
-      orbitSamples = trackVelocity(orbitSamples, turn, performance.now());
+      // deslizar, girar/inclinar ou o giro antigo seguem o mouse/dedo 1:1; a velocidade do giro fica para o embalo
+      const look = { controls, rig, viewportH: renderer.domElement.clientHeight || 800, bounds: hallBounds(layoutRef.current.hall), maxRadius, closeUp: state.closeUp };
+      const turn = freeLook(controls.look, { dx, dy }, look);
+      if (turn) orbitSamples = trackVelocity(orbitSamples, turn, performance.now());
     }
   };
   const onUp = (e) => {

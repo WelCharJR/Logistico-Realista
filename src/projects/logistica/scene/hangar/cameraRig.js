@@ -1,4 +1,4 @@
-import { clampRadius, fitRadius } from "./zoomLimits.js";
+import { cameraOffset, clampRadius, fitRadius } from "./zoomLimits.js";
 import * as THREE from "three";
 import { createFlight } from "../core/cameraFlight.js";
 import { clampTarget, clampTilt } from "../../domain/mobile/gestures.js";
@@ -24,7 +24,7 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     targetGoal: new THREE.Vector3(savedView?.x ?? overviewView.x, 0, savedView?.z ?? overviewView.z),
     dragging: null,
     flight: null, // voo em andamento (focusRef); interrompido por qualquer gesto do usuário
-    tilt: savedView?.tilt ?? 0.9, // altura/distância da câmera (o celular inclina; o PC fica sempre em 0.9)
+    tilt: savedView?.tilt ?? 0.9, // altura/distância da câmera (inclina com dois dedos no celular e arrastando para cima/baixo no PC)
   };
   // Para o voo onde a câmera está agora: os gestos seguintes partem daí. O voo de saída (locked)
   // não para: no fim dele a tela troca para o pátio.
@@ -36,11 +36,8 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     controls.radiusGoal = controls.radius;
   };
   function cameraUpdate() {
-    camera.position.set(
-      controls.target.x + Math.sin(controls.angle) * controls.radius,
-      controls.target.y + controls.radius * controls.tilt,
-      controls.target.z + Math.cos(controls.angle) * controls.radius,
-    );
+    const [ox, oy, oz] = cameraOffset(controls.angle, controls.radius, controls.tilt);
+    camera.position.set(controls.target.x + ox, controls.target.y + oy, controls.target.z + oz);
     camera.lookAt(controls.target);
   }
   cameraUpdate();

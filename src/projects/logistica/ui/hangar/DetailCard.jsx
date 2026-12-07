@@ -205,6 +205,7 @@ export default function DetailCard({
         </button>
       </header>
       <p>Clique em uma estante ou em uma caixa para ver os detalhes. Dois cliques aproximam a câmera.</p>
+      <p className="log-help-camera">Câmera: arraste para girar (para cima/baixo inclina) · botão direito desliza · roda aproxima.</p>
       <ul>
         <li>
           <i className="sw filled" /> Caixa com material
