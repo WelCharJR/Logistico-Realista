@@ -4,9 +4,11 @@ import { MAX_SURFACES, SURFACE_KINDS, surfacesOf } from "../domain/factory/surfa
 import { layoutOf } from "../domain/factory/factory.js";
 import { isHangar } from "../domain/factory/buildingTypes.js";
 import { minHallFor, sanitizeHall } from "../domain/hangar/hallSize.js";
+import { upperRoomsNeedHeight } from "../domain/rooms/roomPlacement.js";
 
 export const SITE_NOTICES = {
   collision: "Não cabe aqui: precisa de 6 m livres em volta.",
+  upperRooms: "Há salas no andar de cima: mude-as para o térreo antes",
   tooSmall: "Não dá para diminuir: há itens perto da borda.",
   last: "A fábrica precisa de pelo menos um hangar.",
   full: `O pátio já tem ${MAX_SURFACES} peças de terreno.`,
@@ -94,6 +96,10 @@ export function useSiteActions({ factory, applySite, setNotice }) {
         setNotice(SITE_NOTICES.tooSmall);
         return null;
       }
+    }
+    if (isHangar(b) && Number.isFinite(patch.height) && patch.height < upperRoomsNeedHeight(layoutOf(b))) {
+      setNotice(SITE_NOTICES.upperRooms);
+      return null;
     }
     return run(updateBuilding(factory, id, patch), SITE_NOTICES.collision, id);
   };

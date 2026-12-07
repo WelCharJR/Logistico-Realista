@@ -91,6 +91,11 @@ export function minHallFor(layout) {
       z = Math.max(z, Math.abs(p.z) + 1);
     }),
   );
+  // salas: cabem na parede com a folga das pontas; o hangar tem fundo para as duas faixas + 4 m
+  (layout.rooms || []).forEach((r) => {
+    x = Math.max(x, Math.abs(r.x) + r.length / 2 + 0.5);
+    z = Math.max(z, r.depth + 2);
+  });
   return {
     width: clamp(even(2 * x), HALL_LIMITS.width),
     depth: clamp(even(2 * z), HALL_LIMITS.depth),

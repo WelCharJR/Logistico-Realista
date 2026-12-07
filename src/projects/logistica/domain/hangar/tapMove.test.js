@@ -124,3 +124,20 @@ test("pescador: mover por toque usa a medida dele e confere colisão", () => {
   assert.deepEqual(placeAt(s, { x: 0, z: 0 }, layout).problem, { kind: "kanban", id: "K-1" });
   assert.equal(placeAt(s, { x: 5, z: 5 }, layout).problem, null);
 });
+
+test("sala: mover só ao longo da parede (a metade do hangar escolhe a parede)", () => {
+  const room = { id: "SL-01", type: "copa", name: "Copa", wall: "back", x: 5, length: 6, depth: 4, floor: 0 };
+  const lay = { hall: { width: 60, depth: 44, height: 8.5 }, gates: { start: true, end: true }, docks: 2, kanbans: [], cabinets: [], pescadores: [], areas: [], paths: [], rooms: [room] };
+  const s0 = startMove(lay, "SL-01");
+  assert.equal(s0.kind, "room");
+  assert.deepEqual(s0.origin, { x: 5, z: -20, rotation: 0, wall: "back" });
+  const s1 = placeAt(s0, { x: 12.2, z: -3 }, lay);
+  assert.deepEqual(s1.pose, { x: 12, z: -20, rotation: 0, wall: "back" });
+  assert.equal(s1.problem, null);
+  const s2 = placeAt(s0, { x: 0.3, z: 6 }, lay); // frente, em cima da porta de pessoas
+  assert.equal(s2.pose.wall, "front");
+  assert.deepEqual(s2.problem, { kind: "door" });
+  assert.equal(rotateMove(s1, lay), s1);
+  const done = commitMove(lay, placeAt(s0, { x: 12, z: 8 }, lay));
+  assert.deepEqual([done.rooms[0].x, done.rooms[0].wall], [12, "front"]);
+});

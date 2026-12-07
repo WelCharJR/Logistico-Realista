@@ -275,3 +275,14 @@ test("updateBuilding num hangar: altura presa em 6–30 m; mudar largura não me
   assert.equal(restoreSite(f, tall).buildings[0].height, 8.5);
   assert.equal(restoreSite(tall, f).buildings[0].height, 20);
 });
+
+test("salas no andar de cima: o hangar não baixa de 8 m (nem pelo desfazer)", () => {
+  const up = { id: "SL-01", type: "auditorio", name: "Auditório", wall: "back", x: 0, length: 14, depth: 6, floor: 1 };
+  const f = makeFactory([makeHangar({ kanbans: [], areas: [], paths: [], rooms: [up] })]);
+  const id = f.buildings[0].id;
+  assert.equal(updateBuilding(f, id, { height: 7.5 }), null);
+  const ground = makeFactory([makeHangar({ kanbans: [], areas: [], paths: [], rooms: [{ ...up, floor: 0 }] })]);
+  assert.equal(updateBuilding(ground, ground.buildings[0].id, { height: 7.5 }).buildings[0].height, 7.5);
+  const snapshot = { ...f, buildings: f.buildings.map((b) => ({ ...b, height: 7 })) };
+  assert.ok(restoreSite(snapshot, f).buildings[0].height >= 8);
+});

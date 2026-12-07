@@ -4,6 +4,7 @@ import { makeHangar, layoutOf } from "./factory.js";
 import { BUILDING_TYPES, hangarsOf, limitsOf, isHangar, makeBuilding, typeOf } from "./buildingTypes.js";
 import { surfacesOf } from "./surfaces.js";
 import { sanitizeHall, minHallFor } from "../hangar/hallSize.js";
+import { upperRoomsNeedHeight } from "../rooms/roomPlacement.js";
 
 export const SITE = { grid: 1, clearance: 6, margin: 40, freeStepDeg: 5 };
 
@@ -135,6 +136,8 @@ export function updateBuilding(factory, id, patch) {
   if (patch.docks !== undefined) next.docks = Number.isFinite(patch.docks) ? Math.min(2, Math.max(0, Math.round(patch.docks))) : b.docks;
   // altura: presa nos limites; não muda a planta, então não passa pela colisão
   if (patch.height !== undefined) next.height = Number.isFinite(patch.height) ? sanitizeHall({ ...b, height: patch.height }).height : b.height;
+  // sala no andar de cima precisa de 8 m: baixar mais é recusado (o app avisa)
+  if (next.height < upperRoomsNeedHeight(layoutOf(b))) return null;
   if (patch.width !== undefined || patch.depth !== undefined) {
     const asked = sanitizeHall({ width: patch.width ?? b.width, depth: patch.depth ?? b.depth });
     const min = minHallFor(layoutOf(b));
@@ -160,7 +163,8 @@ export function restoreSite(snapshot, current) {
     const now = find(current, s.id);
     if (!isHangar(s) || !now || !isHangar(now)) return s;
     const min = minHallFor(layoutOf(now));
-    return { ...s, content: now.content, ...sanitizeHall({ width: Math.max(s.width, min.width), depth: Math.max(s.depth, min.depth), height: s.height }) };
+    const height = Math.max(s.height, upperRoomsNeedHeight(layoutOf(now)));
+    return { ...s, content: now.content, ...sanitizeHall({ width: Math.max(s.width, min.width), depth: Math.max(s.depth, min.depth), height }) };
   });
   return { ...current, site: { ...current.site, surfaces: surfacesOf(snapshot) }, buildings };
 }
