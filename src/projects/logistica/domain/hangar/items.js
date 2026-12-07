@@ -1,9 +1,10 @@
 import { emptySlots } from "./layout.js";
 import { addCabinet } from "../tools/cabinetEdits.js";
 import { addPescador } from "../pescador/pescadorEdits.js";
+import { newRoom, nextRoomId } from "../rooms/room.js";
 
 // Criar e apagar objetos do hangar (celular: "+" e a bolha "Apagar").
-const LISTS = ["kanbans", "cabinets", "pescadores", "areas", "paths"];
+const LISTS = ["kanbans", "cabinets", "pescadores", "rooms", "areas", "paths"];
 
 export function removeItem(layout, id) {
   const key = LISTS.find((k) => (layout[k] || []).some((o) => o.id === id));
@@ -18,6 +19,12 @@ export function addKanbanAt(layout, { x, z }) {
 
 export const addCabinetAt = (layout, { x, z }) => addCabinet(layout, "", x, z);
 export const addPescadorAt = (layout, { x, z }) => addPescador(layout, "", x, z);
+
+// Sala nova no x pedido da parede (o lugar livre é escolhido por quem chama, com findRoomSpot).
+export function addRoomAt(layout, { type, wall, x }) {
+  const id = nextRoomId(layout.rooms);
+  return { id, layout: { ...layout, rooms: [...(layout.rooms || []), newRoom(type, wall, x, id)] } };
+}
 
 // Apagar guardando o que saiu (lista e posição), para o "Desfazer" do celular pôr de volta só ele,
 // sem desfazer outras mudanças feitas depois. removed: { key, index, item } | null.

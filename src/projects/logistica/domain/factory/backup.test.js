@@ -56,3 +56,15 @@ test("pescadores: backup antigo sem eles abre; malformado é recusado; válido v
   bad.factory.buildings[0].content.pescadores[0].boxes = [];
   assert.equal(readBackup(bad), null);
 });
+
+test("salas: backup antigo sem elas abre; malformada é recusada; válida vai e volta", () => {
+  const old = makeBackup(migrateV1(initialLayout), new Date());
+  delete old.factory.buildings[0].content.rooms;
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(old))).buildings[0].content.rooms, []);
+  const room = { id: "SL-01", type: "copa", name: "Copa", wall: "back", x: -10, length: 6, depth: 4, floor: 0 };
+  const good = makeBackup(makeFactory([makeHangar({ ...initialLayout, rooms: [room] })]), new Date());
+  assert.deepEqual(readBackup(JSON.parse(JSON.stringify(good))).buildings[0].content.rooms, [room]);
+  const bad = JSON.parse(JSON.stringify(good));
+  bad.factory.buildings[0].content.rooms[0].x = "longe";
+  assert.equal(readBackup(bad), null);
+});

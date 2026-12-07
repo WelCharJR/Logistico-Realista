@@ -53,3 +53,11 @@ test("pescador: criar no lugar tocado; apagar e Desfazer põem de volta no mesmo
   assert.deepEqual(restoreItem(layout, removed).pescadores.map((p) => p.id), ["PE-01", "PE-02"]);
   assert.deepEqual(removeItem(b.layout, "PE-02").pescadores.map((p) => p.id), ["PE-01"]);
 });
+
+test("salas: adicionar e apagar como os outros itens", async () => {
+  const { addRoomAt } = await import("./items.js");
+  const { id, layout } = addRoomAt({ kanbans: [], rooms: [] }, { type: "copa", wall: "back", x: 3 });
+  assert.equal(id, "SL-01");
+  assert.deepEqual(layout.rooms[0], { id: "SL-01", type: "copa", name: "Copa", wall: "back", x: 3, length: 6, depth: 4, floor: 0 });
+  assert.deepEqual(removeItem(layout, "SL-01").rooms, []);
+});
