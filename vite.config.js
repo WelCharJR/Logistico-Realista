@@ -27,4 +27,24 @@ function dropTestModels() {
   };
 }
 
-export default defineConfig({ plugins: [react(), dropTestModels(), vitePwa()], base: "./" });
+// Bibliotecas em pedaços próprios: mudam pouco, então a cada publicação o navegador (e o PWA) só
+// baixa de novo o código do app.
+const VENDORS = {
+  three: "three",
+  "@supabase": "supabase",
+  react: "react",
+  "react-dom": "react",
+  scheduler: "react",
+  "lucide-react": "icons",
+};
+function vendorChunk(id) {
+  if (id.includes("/three/examples/")) return undefined; // GLTFLoader etc. continuam sob demanda
+  const m = id.match(/node_modules\/((?:@[^/]+)|[^/]+)\//);
+  return m ? VENDORS[m[1]] : undefined;
+}
+
+export default defineConfig({
+  plugins: [react(), dropTestModels(), vitePwa()],
+  base: "./",
+  build: { rollupOptions: { output: { manualChunks: vendorChunk } } },
+});

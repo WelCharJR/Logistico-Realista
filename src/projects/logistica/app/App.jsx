@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import "../styles/index.css";
 import { devDataset } from "../dev/worstCase.js";
 import DevDataToggle from "../dev/DevDataToggle.jsx";
 import { useLayoutStore } from "./useLayoutStore.js";
 import { useHangarTransition } from "./useHangarTransition.js";
-import HangarScreen from "./HangarScreen.jsx";
-import SiteScreen from "./SiteScreen.jsx";
 import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
 import { getClient } from "./cloud/supabaseApi.js";
 import { useAuth } from "./cloud/useAuth.js";
@@ -13,12 +11,20 @@ import { editState, canEdit, cloudOpen } from "./cloud/editState.js";
 import { devToolsAllowed } from "./cloud/devAccess.js";
 import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
-import MobileApp from "./MobileApp.jsx";
 import { usePwa } from "./pwa/usePwa.js";
 import UpdateBanner from "../ui/common/UpdateBanner.jsx";
 import { isMobileDevice } from "../domain/mobile/device.js";
 import { useTheme } from "./useTheme.js";
 import PartCheckRoot from "./parts/PartCheckRoot.jsx";
+
+// celular e PC baixam só a própria tela (pedaços separados no build)
+const MobileApp = lazy(() => import("./MobileApp.jsx"));
+const SiteScreen = lazy(() =>
+  import("./PcScreens.js").then((m) => ({ default: m.SiteScreen })),
+);
+const HangarScreen = lazy(() =>
+  import("./PcScreens.js").then((m) => ({ default: m.HangarScreen })),
+);
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
 // (pátio ou hangar), com o voo entre elas (useHangarTransition). O último hangar visitado fica
@@ -29,22 +35,58 @@ export default function Logistica() {
   const theme = useTheme(); // claro/escuro (o index.html já aplicou antes da primeira pintura)
   const [notice, setNotice] = useState("");
   const pwa = usePwa(); // app instalável: aviso de versão nova (só recarrega quando a pessoa toca)
-  const update = pwa.updateReady ? <UpdateBanner onUpdate={pwa.applyUpdate} /> : null;
+  const update = pwa.updateReady ? (
+    <UpdateBanner onUpdate={pwa.applyUpdate} />
+  ) : null;
   // nuvem (Supabase): só com .env.local configurado; sem ela, tudo como sempre (só o navegador)
   const client = getClient();
   const auth = useAuth(client);
-  const editing = editState({ configured: Boolean(client), session: auth.session, isEditor: auth.isEditor });
+  const editing = editState({
+    configured: Boolean(client),
+    session: auth.session,
+    isEditor: auth.isEditor,
+  });
   const onCloud = Boolean(client) && !devData;
-  const store = useLayoutStore({ devData, setNotice, readOnly: onCloud && !canEdit(editing) });
-  const { status, pending, conflict } = useCloudFactory({ client, store, devData, setNotice, state: editing });
+  const store = useLayoutStore({
+    devData,
+    setNotice,
+    readOnly: onCloud && !canEdit(editing),
+  });
+  const { status, pending, conflict } = useCloudFactory({
+    client,
+    store,
+    devData,
+    setNotice,
+    state: editing,
+  });
   // trocar a fábrica inteira (backup, planta padrão) com a nuvem muda a de todos: confirma antes
-  const confirmShared = () => !onCloud || window.confirm("Isto substitui a fábrica de todos que usam o app. Continuar?");
-  const cloud = onCloud ? { status, sync: { status, pending, conflict }, readOnly: !canEdit(editing), account: <AccountButton auth={auth} state={editing} />, confirmShared } : null;
+  const confirmShared = () =>
+    !onCloud ||
+    window.confirm(
+      "Isto substitui a fábrica de todos que usam o app. Continuar?",
+    );
+  const cloud = onCloud
+    ? {
+        status,
+        sync: { status, pending, conflict },
+        readOnly: !canEdit(editing),
+        account: <AccountButton auth={auth} state={editing} />,
+        confirmShared,
+      }
+    : null;
   // ferramentas de desenvolvedor (dados de teste): com a nuvem, só para o dono (VITE_DEV_EMAIL)
-  const devAllowed = devToolsAllowed({ dev: import.meta.env.DEV, cloud: Boolean(client), email: auth.email, owner: import.meta.env.VITE_DEV_EMAIL });
-  const devToggle = devAllowed ? <DevDataToggle current={devData?.key || null} /> : null;
+  const devAllowed = devToolsAllowed({
+    dev: import.meta.env.DEV,
+    cloud: Boolean(client),
+    email: auth.email,
+    owner: import.meta.env.VITE_DEV_EMAIL,
+  });
+  const devToggle = devAllowed ? (
+    <DevDataToggle current={devData?.key || null} />
+  ) : null;
   useEffect(() => {
-    if (devData && client && auth.ready && !devAllowed) location.replace(location.pathname); // ?data=… só para o dono
+    if (devData && client && auth.ready && !devAllowed)
+      location.replace(location.pathname); // ?data=… só para o dono
   }, [auth.ready, devAllowed]); // eslint-disable-line react-hooks/exhaustive-deps
   const siteViewRef = useRef(null); // câmera do pátio entre as idas ao hangar
   const enteredRef = useRef(false); // já esteve num hangar: o pátio volta com ele selecionado
@@ -66,57 +108,82 @@ export default function Logistica() {
     store.replaceFactory(gaviaoPeixotoFactory());
   };
   // celular: tela própria (MobileApp), decidida na abertura; ?celular=1 / ?celular=0 força
-  const [mobile] = useState(() => isMobileDevice({ coarseNarrow: typeof matchMedia === "function" && matchMedia("(max-width: 820px) and (pointer: coarse)").matches, search: location.search }));
+  const [mobile] = useState(() =>
+    isMobileDevice({
+      coarseNarrow:
+        typeof matchMedia === "function" &&
+        matchMedia("(max-width: 820px) and (pointer: coarse)").matches,
+      search: location.search,
+    }),
+  );
   const onSite = phase === "site" || phase === "entering";
   const flying = phase === "entering" || phase === "leaving";
   const partClient = onCloud ? client : null;
   const partEditor = onCloud && canEdit(editing);
   if (mobile)
     return (
-      <PartCheckRoot client={partClient} canEdit={partEditor} signedIn={cloudOpen(editing)}>
-        <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} theme={theme} />
+      <PartCheckRoot
+        client={partClient}
+        canEdit={partEditor}
+        signedIn={cloudOpen(editing)}
+      >
+        <Suspense fallback={null}>
+          <MobileApp
+            store={store}
+            notice={notice}
+            setNotice={setNotice}
+            cloud={cloud}
+            theme={theme}
+          />
+        </Suspense>
         {update}
       </PartCheckRoot>
     );
   return (
-    <PartCheckRoot client={partClient} canEdit={partEditor} signedIn={cloudOpen(editing)}>
-      {onSite && (
-        <SiteScreen
-          store={store}
-          notice={notice}
-          setNotice={setNotice}
-          viewRef={siteViewRef}
-          cameBack={enteredRef.current}
-          devToggle={devToggle}
-          flying={flying}
-          onEnter={transition.enter}
-          onGoToBox={goToBox}
-          onRestoreDefault={restoreDefault}
-          cloud={cloud}
-          theme={theme}
-          flyRef={refs.flyRef}
-          returnRef={refs.returnRef}
-        />
-      )}
-      {hangarId && (
-        <HangarScreen
-          key={hangarId}
-          active={!onSite}
-          flying={flying}
-          store={store}
-          notice={notice}
-          setNotice={setNotice}
-          devToggle={onSite ? null : devToggle}
-          onLeave={transition.leave}
-          onEnterOther={transition.hop}
-          onGoToBox={goToBox}
-          pickRef={pickRef}
-          arriveRef={refs.arriveRef}
-          doorRef={refs.doorRef}
-          cloud={cloud}
-          theme={theme}
-        />
-      )}
+    <PartCheckRoot
+      client={partClient}
+      canEdit={partEditor}
+      signedIn={cloudOpen(editing)}
+    >
+      <Suspense fallback={null}>
+        {onSite && (
+          <SiteScreen
+            store={store}
+            notice={notice}
+            setNotice={setNotice}
+            viewRef={siteViewRef}
+            cameBack={enteredRef.current}
+            devToggle={devToggle}
+            flying={flying}
+            onEnter={transition.enter}
+            onGoToBox={goToBox}
+            onRestoreDefault={restoreDefault}
+            cloud={cloud}
+            theme={theme}
+            flyRef={refs.flyRef}
+            returnRef={refs.returnRef}
+          />
+        )}
+        {hangarId && (
+          <HangarScreen
+            key={hangarId}
+            active={!onSite}
+            flying={flying}
+            store={store}
+            notice={notice}
+            setNotice={setNotice}
+            devToggle={onSite ? null : devToggle}
+            onLeave={transition.leave}
+            onEnterOther={transition.hop}
+            onGoToBox={goToBox}
+            pickRef={pickRef}
+            arriveRef={refs.arriveRef}
+            doorRef={refs.doorRef}
+            cloud={cloud}
+            theme={theme}
+          />
+        )}
+      </Suspense>
       {update}
     </PartCheckRoot>
   );
