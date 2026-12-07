@@ -1,23 +1,33 @@
-import { useState } from "react";
-import { CARD, pxPerMmFromCard } from "../../domain/parts/calibration.js";
+import { useLayoutEffect, useRef, useState } from "react";
+import { CARD, calibrationEdge, pxPerMmFromCard } from "../../domain/parts/calibration.js";
 
-// Encoste um cartão de crédito na tela e ajuste o retângulo até ter o mesmo tamanho.
+const fmt = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+
+// Encoste um cartão de crédito na tela e ajuste o retângulo até a borda bater com a do cartão.
+// Em tela estreita (celular) o cartão não cabe deitado: alinha-se a borda menor.
 export default function CalibrationCard({ initial = 6, onSave, onCancel }) {
+  const ref = useRef(null);
+  const [edge, setEdge] = useState(CARD.w);
   const [width, setWidth] = useState(Math.round(CARD.w * initial));
-  const height = (width * CARD.h) / CARD.w;
-  const ppm = pxPerMmFromCard(width);
+  useLayoutEffect(() => {
+    const e = calibrationEdge(ref.current?.clientWidth ?? 1000, initial);
+    setEdge(e);
+    setWidth(Math.round(e * initial));
+  }, [initial]);
+  const ppm = pxPerMmFromCard(width, edge);
+  const short = edge === CARD.h;
   return (
-    <div className="log-part-calib">
+    <div className="log-part-calib" ref={ref}>
       <p>
-        Encoste um cartão de crédito (ou outro cartão do mesmo tamanho) na tela e ajuste até o retângulo ficar
-        exatamente do tamanho dele.
+        Encoste um cartão de crédito (ou outro do mesmo tamanho) na tela e ajuste até a largura do retângulo ficar igual à
+        {short ? " borda menor do cartão (cartão em pé)." : " do cartão deitado."}
       </p>
-      <div className="log-part-card" style={{ width, height }} aria-hidden="true">
-        <span>85,60 × 53,98 mm</span>
+      <div className="log-part-card" style={{ width, height: Math.min(160, (width * (short ? CARD.w : CARD.h)) / edge) }} aria-hidden="true">
+        <span>{fmt(edge)} mm</span>
       </div>
       <div className="log-part-calib-row">
         <button type="button" onClick={() => setWidth((w) => w - 1)} aria-label="Diminuir">−</button>
-        <input type="range" min={CARD.w * 2} max={Math.min(CARD.w * 30, 1400)} step={1} value={width} onChange={(e) => setWidth(Number(e.target.value))} aria-label="Largura do cartão na tela" />
+        <input type="range" min={Math.round(edge * 2)} max={Math.round(edge * 30)} step={1} value={width} onChange={(e) => setWidth(Number(e.target.value))} aria-label="Largura do cartão na tela" />
         <button type="button" onClick={() => setWidth((w) => w + 1)} aria-label="Aumentar">+</button>
       </div>
       <div className="log-part-calib-row">

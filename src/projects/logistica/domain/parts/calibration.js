@@ -7,8 +7,9 @@ const RANGE = [2, 30];
 
 const valid = (v) => Number.isFinite(v) && v >= RANGE[0] && v <= RANGE[1];
 
-export function pxPerMmFromCard(cardWidthPx) {
-  const v = Math.round((cardWidthPx / CARD.w) * 1e4) / 1e4;
+// edgeMm: a borda do cartão que a pessoa alinhou (a maior, ou a menor em tela estreita).
+export function pxPerMmFromCard(cardWidthPx, edgeMm = CARD.w) {
+  const v = Math.round((cardWidthPx / edgeMm) * 1e4) / 1e4;
   return valid(v) ? v : null;
 }
 
@@ -37,3 +38,6 @@ export const realSizePx = (mm, pxPerMm) => mm * pxPerMm;
 export function fitsScreen([x, y, z], { width, height }, pxPerMm) {
   return x * pxPerMm <= width && Math.max(y, z) * pxPerMm <= height;
 }
+
+// Qual borda alinhar: a maior só se couber (com folga) na largura disponível; no celular, a menor.
+export const calibrationEdge = (availablePx, pxPerMmGuess) => (CARD.w * pxPerMmGuess <= availablePx - 32 ? CARD.w : CARD.h);

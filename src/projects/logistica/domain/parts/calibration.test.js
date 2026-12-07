@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CARD, KEY, fitsScreen, loadCalibration, pxPerMmFromCard, realSizePx, saveCalibration } from "./calibration.js";
+import { CARD, KEY, calibrationEdge, fitsScreen, loadCalibration, pxPerMmFromCard, realSizePx, saveCalibration } from "./calibration.js";
 
 const memory = () => {
   const m = new Map();
@@ -42,4 +42,10 @@ test("tamanho real em px e se cabe na tela", () => {
   assert.equal(realSizePx(10, 6), 60);
   assert.equal(fitsScreen([100, 10, 10], { width: 700, height: 400 }, 6), true);
   assert.equal(fitsScreen([200, 10, 10], { width: 700, height: 400 }, 6), false);
+});
+
+test("tela estreita: calibra pela borda menor do cartão (53,98 mm)", () => {
+  assert.equal(pxPerMmFromCard(53.98 * 6, CARD.h), 6);
+  assert.equal(calibrationEdge(390, 6), CARD.h);
+  assert.equal(calibrationEdge(1000, 6), CARD.w);
 });

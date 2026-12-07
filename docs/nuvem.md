@@ -81,6 +81,23 @@ Atualizar": ele só recarrega quando você toca, e as mudanças guardadas contin
 As texturas realistas do pátio (`npm run recursos`) ainda não vão para a publicação: lá o pátio
 aparece com cores lisas.
 
+## 5. Modelos de peças ("Conferir peça")
+
+O botão **Conferir peça** (no editor da caixa do kanban e na caixinha do pescador) mostra uma unidade da peça para conferir se o produto guardado é o certo.
+
+- **Peça padrão** (AN960, NAS1149, NAS1611, MS21042, AN365, AN310, HL70, MS20470, MS20426, NAS1097, CR3213, AN3–AN8, MS24693 e brocas `DR-1/4` / `DR-3.2`): o app desenha pela tabela da norma, sem precisar de arquivo. Tamanho fora da tabela aparece como "tamanho fora da tabela": o app nunca inventa medida.
+- **Peça com medida própria**: um editor cadastra o modelo 3D do código na própria janela ("Cadastrar modelo"). O modelo cadastrado vale mais que o da norma.
+
+Quem pode cadastrar: só quem está na lista de editores (seção 3), logado.
+
+Arquivos aceitos: **.glb** ou **.stl**, até **5 MB** cada; o total fica abaixo de **950 MB** (o plano grátis do Supabase tem 1 GB). Informe a unidade do arquivo (mm ou m), o acabamento e, para STL (que não tem cor), a cor.
+
+**Converter um STEP**: o desenho da engenharia costuma vir em STEP. No FreeCAD: *Arquivo → Abrir* o STEP → selecione a peça → *Arquivo → Exportar* → *STL Mesh (\*.stl)*. Exporte em milímetros e escolha "mm" no cadastro. Se ficar acima de 5 MB, reduza a malha (no FreeCAD: *Malha → Malha a partir da forma*, com desvio maior) ou use GLB.
+
+Sem internet: o modelo que já foi aberto neste aparelho fica guardado. Um modelo cadastrado que nunca foi baixado aqui mostra o aviso e o botão "Ver a peça padrão da norma" (quando existe), sem trocar um pelo outro sozinho.
+
+**Tamanho real**: na primeira vez, o app pede para encostar um cartão de crédito na tela e ajustar o retângulo; a calibração fica guardada no aparelho.
+
 ## Como funciona
 
 - Cada computador guarda uma cópia da fábrica no navegador: **sem internet o app abre e edita
