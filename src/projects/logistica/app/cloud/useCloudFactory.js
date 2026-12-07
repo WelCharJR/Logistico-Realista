@@ -3,7 +3,7 @@ import { createCloudSync, SITE_ID } from "./cloudSync.js";
 import { createSupabaseApi } from "./supabaseApi.js";
 import { applyRemoteEvent } from "./applyRemote.js";
 import { mergeBoot } from "./bootMerge.js";
-import { canEdit } from "./editState.js";
+import { canEdit, cloudOpen } from "./editState.js";
 import { removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff.js";
 import { nextBuildingId } from "../../domain/factory/ids.js";
 import { downloadBackup } from "../backupFile.js";
@@ -58,8 +58,11 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
   };
   const say = (text) => live.current.setNotice(text);
 
+  // sem login a nuvem fica fechada (o banco recusa a leitura): nem liga — senão a leitura vazia
+  // pareceria "nuvem sem fábrica" e, ao entrar, ofereceria sobrescrever a fábrica de todos
+  const open = cloudOpen(state);
   useEffect(() => {
-    if (!client || devData) return;
+    if (!client || devData || !open) return;
     const busy = createBusy();
     const sid = sessionId(); // cada aba é uma sessão: o eco das próprias mudanças é ignorado
     const sync = createCloudSync({
@@ -135,7 +138,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
       busy.dispose();
       syncRef.current = null;
     };
-  }, [client, devData]);
+  }, [client, devData, open]);
 
   // nuvem vazia e quem abriu é editor: oferece enviar a fábrica inteira deste computador (sem isso,
   // nada sobe: um pedaço da fábrica sozinho apagaria a dos outros ao abrir)
@@ -159,5 +162,6 @@ export function useCloudFactory({ client, store, devData, setNotice, state }) {
   }, [store.factory]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const on = client && !devData;
+  if (on && !open) return { status: "locked", pending: 0, conflict: false };
   return { status: on ? status : null, pending: on ? pending : 0, conflict: on && conflict };
 }

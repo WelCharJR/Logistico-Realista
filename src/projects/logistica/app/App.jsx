@@ -9,7 +9,7 @@ import SiteScreen from "./SiteScreen.jsx";
 import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
 import { getClient } from "./cloud/supabaseApi.js";
 import { useAuth } from "./cloud/useAuth.js";
-import { editState, canEdit } from "./cloud/editState.js";
+import { editState, canEdit, cloudOpen } from "./cloud/editState.js";
 import { devToolsAllowed } from "./cloud/devAccess.js";
 import AccountButton from "../ui/shell/AccountButton.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
@@ -73,13 +73,13 @@ export default function Logistica() {
   const partEditor = onCloud && canEdit(editing);
   if (mobile)
     return (
-      <PartCheckRoot client={partClient} canEdit={partEditor}>
+      <PartCheckRoot client={partClient} canEdit={partEditor} signedIn={cloudOpen(editing)}>
         <MobileApp store={store} notice={notice} setNotice={setNotice} cloud={cloud} theme={theme} />
         {update}
       </PartCheckRoot>
     );
   return (
-    <PartCheckRoot client={partClient} canEdit={partEditor}>
+    <PartCheckRoot client={partClient} canEdit={partEditor} signedIn={cloudOpen(editing)}>
       {onSite && (
         <SiteScreen
           store={store}

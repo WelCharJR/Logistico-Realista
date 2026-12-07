@@ -35,3 +35,8 @@ test("palavra curta (chip do celular) e texto da barra do PC", () => {
   assert.deepEqual(pick({ status: "offline", pending: 0 }), { short: "Offline", bar: "Offline" });
   assert.deepEqual(pick({ status: "synced", conflict: true }), { short: "Conflito", bar: "Conflito: backup baixado" });
 });
+
+test("sem login: a fábrica da nuvem fica fechada e o chip pede para entrar", () => {
+  assert.deepEqual(main({ status: "locked" }), { tone: "warn", text: "Entre para ver a fábrica compartilhada" });
+  assert.equal(syncLabel({ status: "locked" }).short, "Entrar");
+});

@@ -32,7 +32,7 @@ async function pruneModelCache(entries) {
   }
 }
 
-export function usePartCheck({ client, canEdit }) {
+export function usePartCheck({ client, canEdit, signedIn }) {
   const api = useMemo(() => (client ? partModelsApi(client) : null), [client]);
   // Sem nuvem (dados de teste) não há de onde baixar: a lista guardada não vale.
   const [entries, setEntries] = useState(() => (client ? loadCachedModels(storage()) : []));
@@ -41,7 +41,7 @@ export function usePartCheck({ client, canEdit }) {
   const closes = useRef(0); // fechou a janela durante um envio/apagar: não reabre no fim
 
   const refresh = useCallback(async () => {
-    if (!api) return;
+    if (!api || !signedIn) return; // a lista de modelos só é lida por quem entrou
     try {
       const list = await api.list();
       setEntries(list);
@@ -50,7 +50,7 @@ export function usePartCheck({ client, canEdit }) {
     } catch {
       /* sem internet: segue com a lista guardada */
     }
-  }, [api]);
+  }, [api, signedIn]);
 
   useEffect(() => {
     refresh();

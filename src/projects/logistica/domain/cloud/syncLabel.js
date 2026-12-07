@@ -4,6 +4,7 @@
 // do celular · bar: texto da barra de cima do PC.
 export function syncLabel({ status = null, pending = 0, conflict = false } = {}) {
   if (!status) return null;
+  if (status === "locked") return { tone: "warn", text: "Entre para ver a fábrica compartilhada", short: "Entrar", bar: "Entre para ver a fábrica" };
   if (conflict) return { tone: "alert", text: "Conflito: backup baixado", short: "Conflito", bar: "Conflito: backup baixado" };
   if (status === "saving") return { tone: "busy", text: "Enviando…", short: "Enviando…", bar: "Enviando…" };
   if (status === "offline") {

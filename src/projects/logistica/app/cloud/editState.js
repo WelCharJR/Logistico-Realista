@@ -7,3 +7,5 @@ export function editState({ configured, session, isEditor }) {
   return isEditor ? "editor" : "not-editor";
 }
 export const canEdit = (state) => state === "local" || state === "editor";
+// A nuvem só é lida por quem entrou (a leitura anônima foi fechada no banco).
+export const cloudOpen = (state) => state === "editor" || state === "not-editor" || state === "checking";

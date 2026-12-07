@@ -10,3 +10,10 @@ test("quem pode editar", () => {
   assert.equal(editState({ configured: true, session: { user: {} }, isEditor: null }), "checking", "ainda conferindo a lista");
   assert.deepEqual(["local", "editor", "viewer", "not-editor", "checking"].map(canEdit), [true, true, false, false, false]);
 });
+
+test("cloudOpen: só quem entrou lê a nuvem", async () => {
+  const { cloudOpen } = await import("./editState.js");
+  for (const s of ["editor", "not-editor", "checking"]) assert.equal(cloudOpen(s), true, s);
+  assert.equal(cloudOpen("viewer"), false);
+  assert.equal(cloudOpen("local"), false);
+});
