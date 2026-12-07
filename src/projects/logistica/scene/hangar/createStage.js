@@ -129,6 +129,7 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
     kanbanMeshes,
     cabinetMeshes: new Map(), // gaveteiros (cabinetLayer)
     pescadorMeshes: new Map(), // armários pescador (pescadorLayer)
+    roomMeshes: new Map(), // salas nas paredes (roomLayer)
     kanbanList,
     racks,
     slotGroups,

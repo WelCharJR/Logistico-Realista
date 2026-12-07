@@ -3,6 +3,7 @@ import { createCabinetLayer } from "./cabinetLayer.js";
 import { createDrawerControl } from "./drawerControl.js";
 import { createPescadorLayer } from "./pescadorLayer.js";
 import { createPescadorControl } from "./pescadorControl.js";
+import { createRoomLayer } from "./roomLayer.js";
 
 // Móveis com gavetas/caixas do hangar (gaveteiros e armários pescador): camadas na cena, a gaveta
 // ou caixa aberta e a sincronização com o estado do app, fora de useHangarScene.
@@ -15,6 +16,9 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   cabinets.sync(layoutRef.current.cabinets);
   const pescadores = createPescadorLayer(stage);
   pescadores.sync(layoutRef.current.pescadores);
+  const rooms = createRoomLayer(stage);
+  rooms.sync(layoutRef.current.rooms, { bounds: stage.bounds });
+  stage.rooms = rooms; // o laço de desenho esconde a fachada voltada para a câmera
   const drawer = createDrawerControl(stage, { focusRef, rig, layoutRef });
   const pescador = createPescadorControl(stage, { focusRef, rig, layoutRef });
   if (refs.openRef.current) {
@@ -33,11 +37,13 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt)) },
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
     syncPescadores: (list) => pescadores.sync(list, { skip: skipOf("pescador") }),
+    syncRooms: (list) => rooms.sync(list, { bounds: stage.bounds, skip: skipOf("room") }),
     dispose() {
       drawer.dispose();
       pescador.dispose();
       cabinets.dispose();
       pescadores.dispose();
+      rooms.dispose();
     },
   };
 }
@@ -65,6 +71,11 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   useEffect(() => {
     api()?.drawer.highlight(selectedToolId);
   }, [selectedToolId, cabinetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Salas: entram, saem e mudam sem recriar a cena (só a sala que mudou é refeita).
+  const roomsKey = JSON.stringify(layout.rooms || []);
+  useEffect(() => {
+    api()?.syncRooms(layoutRef.current.rooms);
+  }, [roomsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Armários pescador: idem; conteúdo da caixa aberta mudou (ou o armário foi refeito): reabre.
   const pescadoresKey = JSON.stringify(layout.pescadores || []);
   useEffect(() => {
