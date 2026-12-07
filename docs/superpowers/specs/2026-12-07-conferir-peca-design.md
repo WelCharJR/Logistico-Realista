@@ -1,6 +1,6 @@
 # Conferir peça — design
 
-Data: 2026-12-07 · Aprovação: pendente (Wel) · Lido por um revisor; decisões dele registradas
+Data: 2026-12-07 · Aprovação: pendente (Wel) · Lido por um revisor; perguntas respondidas
 
 ## Por quê
 
@@ -31,7 +31,11 @@ A conferência é feita de dois jeitos, conforme a pressa (palavras do Wel):
    - **Colar Hi-Lok:** HL70
    - **Rebites:** MS20470, MS20426, NAS1097, CR3213 (Cherry)
    - **Parafusos e pinos:** AN3 a AN8, NAS6xxx (família NAS6203 a NAS6208), MS24693, MS27039, pino Hi-Lok HL10
-   - **Ferramentas:** cleco (CL-), broca (DR-)
+   - **Ferramentas (Wel, 2026-12-07):**
+     - **Brocas são por fração e por milímetro.** O diâmetro sai do próprio código: `DR-1/4` = 1/4" = 6,35 mm; `DR-3.2` ou `DR-3,2MM` = 3,2 mm.
+     - O resto da broca (comprimento, ponta 118°) segue um padrão genérico, marcado como aproximado na janela.
+     - Códigos de broca numerados (ex.: `DR-30`, dos dados de exemplo) não são reconhecidos e caem em "tamanho não está na tabela".
+     - **Cleco fica para depois:** o Wel vai passar as medidas exatas ("depois eu passo todas as medidas exatas"). Até lá, `CL-` cai no caminho de modelo cadastrado ou "sem modelo".
 
    *(decisão do Claude)* **Material e acabamento pelas letras do código:**
    - As letras que a norma define no código (ex.: `AN960C10` = aço inox; `MS20470AD4-5` = alumínio 2117) são lidas pela tabela da família, e a cor do 3D segue o acabamento.
