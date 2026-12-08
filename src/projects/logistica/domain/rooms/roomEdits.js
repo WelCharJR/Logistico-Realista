@@ -1,5 +1,5 @@
 // Mudanças numa sala: passam pela normalização (limites) e pelas regras de lugar; recusa sem mudar nada.
-import { ROOM, ROOM_TYPES, normalizeRoom } from "./room.js";
+import { ROOM, defaultName, normalizeRoom } from "./room.js";
 import { roomProblem } from "./roomPlacement.js";
 
 export const ROOM_ERRORS = {
@@ -13,7 +13,7 @@ export function updateRoom(layout, id, patch) {
   if (!old) return { error: ROOM_ERRORS.missing };
   const next = { ...old, ...patch };
   // nome padrão acompanha o tipo; nome escolhido pela pessoa fica
-  if (patch.type && patch.name === undefined && old.name === ROOM_TYPES[old.type]?.label) next.name = ROOM_TYPES[patch.type]?.label ?? old.name;
+  if (patch.type && patch.name === undefined && old.name === defaultName(old.type)) next.name = defaultName(patch.type) ?? old.name;
   const room = normalizeRoom(next);
   // nome enquanto digita: fica como veio (só o limite); espaços e o vazio se acertam ao abrir
   if (typeof patch.name === "string") room.name = [...patch.name].slice(0, ROOM.nameMax).join("");

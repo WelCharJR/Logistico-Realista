@@ -5,6 +5,7 @@ import { GPX_BUILDINGS } from "./gpxBuildings.js";
 import { GPX_SURFACES } from "./gpxTerrain.js";
 import { exampleKanbans } from "./exampleKanbans.js";
 import { exampleCabinets } from "./exampleCabinets.js";
+import { withDefaultEntrance } from "../rooms/entrances.js";
 
 // Ordena do norte para o sul em faixas de 20 m (z / 20 arredondado) e, na mesma faixa, de oeste para
 // leste; numera `${prefix}-01`, `${prefix}-02`… sem mudar a lista recebida.
@@ -26,13 +27,13 @@ const surfaceCenter = (s) =>
 const hallContent = ({ width, depth, height, examples }, now) => {
   const kanbans = examples ? exampleKanbans({ width, depth }, examples, now) : [];
   const front = kanbans.length ? Math.max(...kanbans.map((kanban) => Number(kanban.z) || 0)) : 0;
-  return {
+  return withDefaultEntrance({
     kanbans,
     cabinets: examples ? exampleCabinets(now).map((cabinet) => ({ ...cabinet, z: front + 2.2 })) : [], // na frente da fileira de estantes
     areas: [],
     paths: [],
     hall: { width, depth, height },
-  };
+  });
 };
 
 const hangar = (now) => (row) => makeHangar(hallContent(row, now), { id: row.id, name: row.name, x: row.x, z: row.z, rotation: 0, group: row.group });

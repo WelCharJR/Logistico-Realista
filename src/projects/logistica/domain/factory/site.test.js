@@ -293,3 +293,10 @@ test("hangar baixo com sala de cima (veio do desfazer): renomear no pátio ainda
   assert.equal(updateBuilding(f, "H-01", { name: "Novo" }).buildings[0].name, "Novo");
   assert.equal(updateBuilding(f, "H-01", { height: 6 }), null);
 });
+
+test("hangar novo nasce com uma entrada no meio da frente", async () => {
+  const f = { ...makeFactory(), buildings: [] };
+  const { factory, id } = addBuilding(f, "hangar");
+  const rooms = factory.buildings.find((b) => b.id === id).content.rooms;
+  assert.deepEqual(rooms.map((r) => [r.type, r.wall, r.x]), [["entrada", "front", 0]]);
+});

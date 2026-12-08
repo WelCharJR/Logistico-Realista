@@ -2,11 +2,13 @@ import { emptySlots } from "./layout.js";
 import { addCabinet } from "../tools/cabinetEdits.js";
 import { addPescador } from "../pescador/pescadorEdits.js";
 import { newRoom, nextRoomId } from "../rooms/room.js";
+import { isLastEntrance } from "../rooms/entrances.js";
 
 // Criar e apagar objetos do hangar (celular: "+" e a bolha "Apagar").
 const LISTS = ["kanbans", "cabinets", "pescadores", "rooms", "areas", "paths"];
 
 export function removeItem(layout, id) {
+  if (isLastEntrance(layout, id)) return layout; // o hangar precisa de pelo menos uma entrada
   const key = LISTS.find((k) => (layout[k] || []).some((o) => o.id === id));
   if (!key) return layout;
   return { ...layout, [key]: layout[key].filter((o) => o.id !== id) };
@@ -30,7 +32,7 @@ export function addRoomAt(layout, { type, wall, x }) {
 // sem desfazer outras mudanças feitas depois. removed: { key, index, item } | null.
 export function removeWithUndo(layout, id) {
   const key = LISTS.find((k) => (layout[k] || []).some((o) => o.id === id));
-  if (!key) return { layout, removed: null };
+  if (!key || isLastEntrance(layout, id)) return { layout, removed: null };
   const index = layout[key].findIndex((o) => o.id === id);
   return { layout: removeItem(layout, id), removed: { key, index, item: layout[key][index] } };
 }

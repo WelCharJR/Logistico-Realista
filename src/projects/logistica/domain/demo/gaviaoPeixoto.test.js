@@ -57,7 +57,11 @@ test("planta: 6 hangares com os nomes do spec; G-1350 na origem", () => {
     assert.deepEqual(h.content.areas, [], h.name);
     assert.deepEqual(h.content.paths, [], h.name);
   });
-  for (const name of ["G-1160", "G-1342"]) assert.deepEqual(byName(f, name).content, { kanbans: [], areas: [], paths: [], cabinets: [], pescadores: [], rooms: [] }, name);
+  for (const name of ["G-1160", "G-1342"]) {
+    const { rooms, ...rest } = byName(f, name).content;
+    assert.deepEqual(rest, { kanbans: [], areas: [], paths: [], cabinets: [], pescadores: [] }, name);
+    assert.deepEqual(rooms.map((r) => r.type), ["entrada"], name); // só a entrada do meio da frente
+  }
 });
 
 test("planta: os lugares do spec estão lá, com o tipo certo", () => {
@@ -228,4 +232,9 @@ test("planta: o \"Logistics\" da foto rotulada é o antigo Prédio 4, a nordeste
   assert.deepEqual([log.type, log.width, log.depth], ["predio", 64, 137]);
   assert.ok(log.x > st.x && log.z < st.z);
   assert.equal(f.buildings.filter((b) => b.name === "Logística").length, 1);
+});
+
+test("cada hangar da planta tem uma entrada no meio da frente", async () => {
+  const { gaviaoPeixotoFactory: gp } = await import("./gaviaoPeixoto.js");
+  for (const b of gp().buildings.filter((o) => o.type === "hangar")) assert.deepEqual((b.content.rooms || []).map((r) => [r.type, r.wall, r.x]), [["entrada", "front", 0]], b.id);
 });

@@ -5,6 +5,7 @@ import { BUILDING_TYPES, hangarsOf, limitsOf, isHangar, makeBuilding, typeOf } f
 import { surfacesOf } from "./surfaces.js";
 import { sanitizeHall, minHallFor } from "../hangar/hallSize.js";
 import { upperRoomsNeedHeight } from "../rooms/roomPlacement.js";
+import { withDefaultEntrance } from "../rooms/entrances.js";
 
 export const SITE = { grid: 1, clearance: 6, margin: 40, freeStepDeg: 5 };
 
@@ -90,7 +91,7 @@ export function addBuilding(factory, type = "hangar", { name } = {}) {
   const id = nextBuildingId(factory.buildings, hangar ? "H" : "P");
   let base;
   if (hangar) {
-    base = makeHangar(emptyHangarLayout(), { id, name: name ?? `Hangar ${Number(id.replace(/\D/g, ""))}` });
+    base = makeHangar(withDefaultEntrance(emptyHangarLayout()), { id, name: name ?? `Hangar ${Number(id.replace(/\D/g, ""))}` });
   } else {
     const label = BUILDING_TYPES[key].label;
     const names = new Set(factory.buildings.map((b) => b.name));
