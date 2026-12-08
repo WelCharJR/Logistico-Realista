@@ -56,6 +56,9 @@ Como é no real (palavras do Wel):
 - **Tipo novo em `ROOM_TYPES`:** `entrada`, rótulo "Entrada de pessoas", nome padrão "Entrada", cor
   azul dos detalhes do hangar. Só térreo: o cartão não oferece "Andar de cima" para ela, e normalizar
   força `floor: 0`.
+- **Por dentro da parede** (confirmado pelo Wel): a entrada ocupa o piso do hangar, encostada na parede,
+  como as salas. Por fora a parede fica reta: de fora, a entrada é só um vão com a porta, e o contorno
+  do prédio no pátio não muda.
 - **Tamanho:** padrão 3 m ao longo da parede por 5 m para dentro. Mínimo 3 m de comprimento (corredor
   mais a escada de 1,2 m) e 5 m de profundidade (a escada sobe 3,5 m em 5 m, o `STAIR_RUN` de hoje).
   Máximo de comprimento 8 m e de profundidade 8 m.
