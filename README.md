@@ -11,12 +11,11 @@ Aplicação local para organizar um hangar de fabricação aeronáutica em uma c
 
 ## Salas do hangar
 
-- Salas ao longo das paredes compridas: copa, supervisores, sala de máquinas, ferramentaria, vestiário, auditório e sala genérica.
-- Adicionar: menu "Adicionar ▾" → Sala no PC, ou "+" → Sala no celular (modo Editar). A sala nasce no trecho de parede livre mais perto da vista.
-- Editar: nome, tipo, comprimento (2 a 20 m), profundidade (2 a 8 m) e andar. Arraste a sala ao longo da parede; arrastar até a outra metade troca de parede.
-- Andar de cima: a sala ganha laje e colunas. Exige galpão com pelo menos 8 m de altura. Sobe-se pela escada das entradas da mesma parede; a opção "Escada própria" dá à sala a escada e a varanda dela.
-- Entradas de pessoas: "Adicionar ▾" → Entrada (ou "+" → Entrada no celular). Cada uma tem porta na parede, corredor, catraca e, se houver sala de cima na parede, escada. Ficam por dentro da parede (de fora, só a porta). Todo hangar tem pelo menos uma; os antigos mantêm a porta do meio da frente até ganhar a primeira.
-- Passarela de cima: aparece sozinha nas paredes com entrada e sala de cima, ligando a escada das entradas às salas.
+- As salas e as entradas de pessoas ficam **dentro da parede comprida**, num bloco que vai da primeira à última peça daquela parede. Antes e depois do bloco a parede é a normal (fina).
+- Adicionar: menu "Adicionar ▾" → Sala ou Entrada no PC, ou "+" no celular (modo Editar). Arraste ao longo da parede para mudar o lugar; passando da metade do hangar, troca de parede.
+- Profundidade do bloco: uma por parede (4 a 8 m; 5 a 8 m com entrada), no cartão de qualquer sala ou entrada dela.
+- Térreo: as salas abrem para o hangar (porta e janelas na parede de dentro); os vãos entre peças são parede fechada. Entrada: porta na parede de fora, escada (se o bloco tem andar de cima) e catraca na linha da parede de dentro. Todo hangar tem pelo menos uma entrada; os antigos mantêm a porta do meio da frente até ganhar a primeira.
+- Andar de cima (exige galpão com 8 m): corredor junto da parede de dentro ligando as salas de cima à escada das entradas. "Separada do corredor": a sala fica fora do corredor e é servida por uma entrada encostada nela. "Escada própria" dá à sala uma escada no chão do hangar.
 - Entradas da logística: portas L1, L2… nas paredes dos portões, à esquerda e à direita, por onde os carrinhos abastecem kanbans e pescadores. A faixa tracejada em frente fica livre.
 
 ## Requisitos
