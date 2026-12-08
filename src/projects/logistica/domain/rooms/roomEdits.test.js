@@ -65,3 +65,15 @@ test("sala de cima em cima de entrada: texto próprio", () => {
   const up = room({ id: "SL-02", type: "auditorio", x: 10, length: 6, depth: 6, floor: 1, ownStair: false });
   assert.equal(updateRoom(lay({ rooms: [e, up] }), "SL-02", { x: -19 }).error, "Em cima de uma entrada: a escada dela precisa de espaço");
 });
+
+test("a última entrada não vira outro tipo", () => {
+  const e = room({ id: "SL-05", type: "entrada", name: "Entrada", wall: "front", x: 0, length: 3, depth: 5 });
+  assert.equal(updateRoom(lay({ rooms: [e] }), "SL-05", { type: "copa" }).error, "O hangar precisa de pelo menos uma entrada");
+  const two = lay({ rooms: [e, { ...e, id: "SL-06", x: 15 }] });
+  assert.equal(updateRoom(two, "SL-05", { type: "copa" }).layout.rooms[0].type, "copa");
+});
+
+test("sala que sobe para o andar de cima não ganha escada própria sozinha", () => {
+  const r = updateRoom(lay({ rooms: [room({ x: 10 })] }), "SL-01", { floor: 1 });
+  assert.equal(r.layout.rooms[0].ownStair, false);
+});

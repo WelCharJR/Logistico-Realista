@@ -10,11 +10,12 @@ import { isEntrance } from "../../domain/rooms/entrances.js";
 // parede, que decidem escada, varanda, passarela e colunas) muda.
 // sync(rooms, { bounds, skip }): skip = id da sala sendo arrastada (fica com o mouse/dedo).
 // A fachada (porta, janelas e placa) fica sempre à vista: vista da nave do hangar ela está de frente.
-// O que mais muda o desenho: entrada → se há sala de cima na parede (escada); sala de cima → salas
+// O que mais muda o desenho: entrada → se há sala de cima na parede (escada) e a profundidade da
+// passarela (até onde vai o teto); sala de cima → salas
 // do térreo da parede (escada e colunas) e a passarela dela; sala do térreo → nada.
 function context(room, rooms, bounds) {
   const wall = rooms.filter((o) => o.id !== room.id && o.wall === room.wall);
-  if (isEntrance(room)) return wall.some((o) => o.floor === 1);
+  if (isEntrance(room)) return [wall.some((o) => o.floor === 1), upperCorridors(rooms, bounds).find((c) => c.wall === room.wall)?.depth ?? 0];
   if (room.floor !== 1) return 0;
   return [wall.filter((o) => o.floor === 0), upperCorridors(rooms, bounds).find((c) => c.wall === room.wall) ?? null];
 }

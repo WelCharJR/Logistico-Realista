@@ -38,3 +38,19 @@ test("buildRoom delega a entrada e mantém o userData das salas", () => {
   const door = named(g, "door-outside")[0];
   assert.ok(new THREE.Box3().setFromObject(door).min.z < B.minZ);
 });
+
+test("teto da entrada chega até a passarela quando ela é mais funda", () => {
+  const g = buildEntrance(ent(), B, { rooms: [ent(), aud] });
+  g.updateMatrixWorld(true);
+  const slab = g.getObjectByName("entrance-ceiling");
+  const b = new THREE.Box3().setFromObject(slab);
+  assert.ok(b.max.z >= B.minZ + 6 - 0.05, `teto termina em ${b.max.z}`);
+});
+
+test("porta fora da escada na entrada de 3 m", () => {
+  const g = buildEntrance(ent(), B, { rooms: [ent(), aud] });
+  g.updateMatrixWorld(true);
+  const door = new THREE.Box3().setFromObject(g.getObjectByName("door-inside"));
+  const stair = new THREE.Box3().setFromObject(g.getObjectByName("stair"));
+  assert.ok(door.min.x >= stair.max.x - 0.05 || door.max.x <= stair.min.x + 0.05, `porta ${door.min.x}…${door.max.x}, escada ${stair.min.x}…${stair.max.x}`);
+});

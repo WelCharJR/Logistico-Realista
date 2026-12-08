@@ -56,11 +56,12 @@ function groundBlock(rect, layout) {
   return null;
 }
 
-const coversDoor = (rect, wall, b, layout) => !hasEntrances(layout) && wall === "front" && rect.maxZ >= b.maxZ - 1e-9 && rect.minX < PERSON_DOOR.half && rect.maxX > -PERSON_DOOR.half;
+// a porta antiga só existe sem entradas; a primeira entrada pode ficar justamente no lugar dela
+const coversDoor = (rect, wall, b, layout, self) => !isEntrance(self) && !hasEntrances(layout) && wall === "front" && rect.maxZ >= b.maxZ - 1e-9 && rect.minX < PERSON_DOOR.half && rect.maxX > -PERSON_DOOR.half;
 
 // Checagens de chão de um retângulo (sala do térreo ou escada).
-function floorProblem(rect, wall, layout, b, selfId) {
-  if (coversDoor(rect, wall, b, layout)) return { kind: "door" };
+function floorProblem(rect, wall, layout, b, selfId, self = null) {
+  if (coversDoor(rect, wall, b, layout, self)) return { kind: "door" };
   if (entranceZones(b).some((z) => overlap(z, rect))) return { kind: "entrance" };
   const other = roomFootprints(layout, b).find((f) => f.id !== selfId && overlap(f.rect, rect));
   if (other) return { kind: "room", id: other.id };
@@ -81,7 +82,7 @@ export function roomProblem(room, layout) {
     const s = stairRect(room, b, others);
     return s ? floorProblem(s, room.wall, { ...layout, rooms: others }, b, room.id) : { kind: "stair" };
   }
-  return floorProblem(r, room.wall, layout, b, room.id);
+  return floorProblem(r, room.wall, layout, b, room.id, room);
 }
 
 // Sala de cima sobre uma entrada (ou entrada sob uma sala de cima) da mesma parede: o vão da escada

@@ -40,3 +40,9 @@ test("acesso: escada própria ou entrada na mesma parede", () => {
   assert.equal(upperAccess(aud(), [aud(), ent({ wall: "front" })]), false);
   assert.equal(upperAccess(aud({ ownStair: true }), [aud({ ownStair: true })]), true);
 });
+
+test("colunas não ficam dentro de sala do térreo mais funda que a passarela começa", () => {
+  const cols = corridorColumns([ent(), aud(), copa({ depth: 7 })], B);
+  const xs = cols.map((c) => (c.rect.minX + c.rect.maxX) / 2);
+  assert.ok(xs.every((x) => x <= -11 || x >= -5), `coluna dentro da copa: ${xs}`);
+});

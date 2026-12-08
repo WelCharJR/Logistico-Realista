@@ -177,3 +177,8 @@ test("coluna da passarela bloqueia móvel novo e avisa quem já está embaixo", 
   const owners = ["SL-05", "SL-02"].filter((id) => roomWarnings(withKanban.rooms.find((r) => r.id === id), withKanban).includes("Sala em cima de outro item"));
   assert.equal(owners.length, 1);
 });
+
+test("a primeira entrada pode ficar no lugar da porta antiga", () => {
+  assert.equal(roomProblem(ent({ wall: "front", x: 0 }), lay()), null);
+  assert.equal(findRoomSpot(lay(), ent({ wall: "front", x: 0 })), 0);
+});

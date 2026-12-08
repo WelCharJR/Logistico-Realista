@@ -40,7 +40,8 @@ export function corridorColumns(rooms = [], b) {
   for (const c of upperCorridors(rooms, b)) {
     const band = corridorBand(c, b);
     const [z0, z1] = c.wall === "back" ? [band.maxZ - COLUMN, band.maxZ] : [band.minZ, band.minZ + COLUMN];
-    const holders = rooms.filter((r) => r.wall === c.wall && r.floor === 0 && r.depth >= c.depth + BALCONY).map((r) => roomRect(r, b));
+    // sala do térreo que chega até a passarela: segura a laje (sem coluna) e não pode ter coluna dentro
+    const holders = rooms.filter((r) => r.wall === c.wall && r.floor === 0 && r.depth > c.depth).map((r) => roomRect(r, b));
     const owners = rooms.filter((r) => r.wall === c.wall && (r.floor === 1 || isEntrance(r)));
     const from = c.minX + COLUMN / 2,
       to = c.maxX - COLUMN / 2;

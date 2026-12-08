@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { ROOM } from "../../domain/rooms/room.js";
 import { STAIR_RUN } from "../../domain/rooms/roomPlacement.js";
+import { upperCorridors } from "../../domain/rooms/corridor.js";
 import { addBox, mat } from "../core/theme.js";
 import { drawPersonDoor } from "./personDoor.js";
 
@@ -31,13 +32,14 @@ export function buildEntrance(room, bounds, { rooms = [] } = {}) {
     arm: mat("#c9ced6", { roughness: 0.35, metalness: 0.6 }),
     white: mat("#ffffff", { roughness: 0.9 }),
   };
-  // porta por dentro e por fora da parede (a parede do hangar tem 0,4 m e fica em z −0,4…0)
-  drawPersonDoor(g, 0, 0.06, 1, "door-inside");
-  drawPersonDoor(g, 0, -0.45, -1, "door-outside");
-  [-1, 1].forEach((s) => addBox(g, T, WALL_H, D, s * (L / 2 - T / 2), WALL_H / 2, D / 2, m.wall, { radius: 0.02 }));
-
   const stair = rooms.some((o) => o.id !== room.id && o.wall === room.wall && o.floor === 1);
   const free0 = stair ? -L / 2 + STAIR_W : -L / 2; // a escada ocupa o lado de menor x
+  // porta por dentro e por fora da parede (a parede do hangar tem 0,4 m e fica em z −0,4…0), no
+  // meio da faixa livre (fora da escada)
+  const doorX = (free0 + L / 2) / 2;
+  drawPersonDoor(g, doorX, 0.06, 1, "door-inside");
+  drawPersonDoor(g, doorX, -0.45, -1, "door-outside");
+  [-1, 1].forEach((s) => addBox(g, T, WALL_H, D, s * (L / 2 - T / 2), WALL_H / 2, D / 2, m.wall, { radius: 0.02 }));
   // catracas: poste com três braços, espalhadas na largura livre, perto da ponta de dentro
   const n = turnstileCount(L);
   for (let i = 0; i < n; i++) {
@@ -68,8 +70,13 @@ export function buildEntrance(room, bounds, { rooms = [] } = {}) {
     const rail = addBox(s, 0.05, 0.05, len, cx + STAIR_W / 2 - 0.05, ROOM.storey / 2 + 0.95, STAIR_RUN / 2, m.rail, { radius: 0.02, cast: false });
     rail.rotation.x = -Math.atan2(ROOM.storey, STAIR_RUN);
     g.add(s);
-    // teto (piso do andar de cima) sobre o corredor, deixando o vão da escada
-    addBox(g, L - STAIR_W, 0.2, D, (free0 + L / 2) / 2, ROOM.storey - 0.1, D / 2, m.slab, { radius: 0.02 });
+    // teto (piso do andar de cima) sobre o corredor, deixando o vão da escada; vai até a passarela
+    // quando ela é mais funda que a entrada (a escada chega nela pelo teto)
+    const corridor = upperCorridors(rooms.some((o) => o.id === room.id) ? rooms : [room, ...rooms], bounds).find((c) => c.wall === room.wall);
+    const reach = Math.max(D, corridor?.depth ?? D);
+    const ceiling = addBox(g, L - STAIR_W, 0.2, reach, (free0 + L / 2) / 2, ROOM.storey - 0.1, reach / 2, m.slab, { radius: 0.02 });
+    ceiling.name = "entrance-ceiling";
+    if (reach > D) addBox(g, STAIR_W, 0.2, reach - D, -L / 2 + STAIR_W / 2, ROOM.storey - 0.1, (D + reach) / 2, m.slab, { radius: 0.02 }); // patamar no topo da escada
   }
   Object.assign(g.userData, { id: room.id, kind: "room", wall: room.wall, halfX: L / 2, halfZ: D / 2, columns: 0, stair });
   return g;
