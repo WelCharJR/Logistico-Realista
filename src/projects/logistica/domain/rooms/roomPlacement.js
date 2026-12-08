@@ -4,25 +4,26 @@ import { ROOM } from "./room.js";
 import { entranceZones, hallBounds, minHallFor } from "../hangar/hallSize.js";
 import { HALF, rectsOverlap } from "../hangar/placement.js";
 import { hasModel, stationObstacle } from "../hangar/stationLayout.js";
+import { overlap, roomRect } from "./rect.js";
+import { corridorColumns, upperAccess } from "./corridor.js";
+import { hasEntrances, isEntrance } from "./entrances.js";
+
+export { roomRect };
 
 export const STAIR_RUN = 5; // comprimento da escada (sobe 3,5 m), da parede para dentro
-const PERSON_DOOR = { half: 0.8 + 0.3 }; // porta de pessoas no centro da parede da frente (+ batente)
+const PERSON_DOOR = { half: 0.8 + 0.3 }; // porta fixa antiga (centro da frente, + batente): só sem entradas
+const ACCESS = "Sem acesso: adicione uma entrada nesta parede ou ligue a escada própria";
 
 export const boundsOf = (layout) => hallBounds(layout.hall, { gates: layout.gates, docks: layout.docks });
-const overlap = (a, b) => a.minX < b.maxX - 1e-9 && b.minX < a.maxX - 1e-9 && a.minZ < b.maxZ - 1e-9 && b.minZ < a.maxZ - 1e-9;
 export const asOriented = (r) => ({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2, rotation: 0, halfX: (r.maxX - r.minX) / 2, halfZ: (r.maxZ - r.minZ) / 2 });
 
-export function roomRect(room, b) {
-  const [minX, maxX] = [room.x - room.length / 2, room.x + room.length / 2];
-  return room.wall === "back" ? { minX, maxX, minZ: b.minZ, maxZ: b.minZ + room.depth } : { minX, maxX, minZ: b.maxZ - room.depth, maxZ: b.maxZ };
-}
 
 const sameStrip = (a, b) => a.wall === b.wall && a.floor === b.floor && a.id !== b.id;
 
-// Escada da sala de cima: na lateral de menor x se couber (dentro do hangar e fora das salas do
-// térreo), senão na de maior x; null se não couber em nenhuma.
+// Escada própria da sala de cima: na lateral de menor x se couber (dentro do hangar e fora das salas
+// do térreo), senão na de maior x; null se não couber ou se a sala não tem escada própria.
 export function stairRect(room, b, rooms = []) {
-  if (room.floor !== 1) return null;
+  if (room.floor !== 1 || room.ownStair === false) return null;
   const r = roomRect(room, b);
   const [z0, z1] = room.wall === "back" ? [b.minZ, b.minZ + STAIR_RUN] : [b.maxZ - STAIR_RUN, b.maxZ];
   const ground = rooms.filter((o) => o.floor === 0 && o.wall === room.wall).map((o) => roomRect(o, b));
@@ -55,11 +56,11 @@ function groundBlock(rect, layout) {
   return null;
 }
 
-const coversDoor = (rect, wall, b) => wall === "front" && rect.maxZ >= b.maxZ - 1e-9 && rect.minX < PERSON_DOOR.half && rect.maxX > -PERSON_DOOR.half;
+const coversDoor = (rect, wall, b, layout) => !hasEntrances(layout) && wall === "front" && rect.maxZ >= b.maxZ - 1e-9 && rect.minX < PERSON_DOOR.half && rect.maxX > -PERSON_DOOR.half;
 
 // Checagens de chão de um retângulo (sala do térreo ou escada).
 function floorProblem(rect, wall, layout, b, selfId) {
-  if (coversDoor(rect, wall, b)) return { kind: "door" };
+  if (coversDoor(rect, wall, b, layout)) return { kind: "door" };
   if (entranceZones(b).some((z) => overlap(z, rect))) return { kind: "entrance" };
   const other = roomFootprints(layout, b).find((f) => f.id !== selfId && overlap(f.rect, rect));
   if (other) return { kind: "room", id: other.id };
@@ -72,25 +73,43 @@ export function roomProblem(room, layout) {
   if (r.minX < b.minX + ROOM.endGap - 1e-9 || r.maxX > b.maxX - ROOM.endGap + 1e-9 || room.depth > b.depth / 2 - 1) return { kind: "wall" };
   const peer = (layout.rooms || []).find((o) => sameStrip(o, room) && overlap(roomRect(o, b), r));
   if (peer) return { kind: "room", id: peer.id };
+  if (entranceBelow(room, layout)) return { kind: "entrance-below" };
   if (room.floor === 1) {
     if (b.height < ROOM.upperMinHeight) return { kind: "height" };
     const others = (layout.rooms || []).filter((o) => o.id !== room.id);
+    if (room.ownStair === false) return null; // sobe pela escada das entradas: não ocupa o chão
     const s = stairRect(room, b, others);
     return s ? floorProblem(s, room.wall, { ...layout, rooms: others }, b, room.id) : { kind: "stair" };
   }
   return floorProblem(r, room.wall, layout, b, room.id);
 }
 
+// Sala de cima sobre uma entrada (ou entrada sob uma sala de cima) da mesma parede: o vão da escada
+// da entrada precisa ficar livre.
+function entranceBelow(room, layout) {
+  const other = (o) => o.id !== room.id && o.wall === room.wall;
+  const crossX = (a, c) => a.x - a.length / 2 < c.x + c.length / 2 - 1e-9 && c.x - c.length / 2 < a.x + a.length / 2 - 1e-9;
+  const rooms = layout.rooms || [];
+  if (room.floor === 1) return rooms.some((o) => other(o) && isEntrance(o) && crossX(room, o));
+  return isEntrance(room) && rooms.some((o) => other(o) && o.floor === 1 && crossX(room, o));
+}
+
 // Avisos de uma sala já salva (nada é movido sozinho).
 export function roomWarnings(room, layout) {
   const b = boundsOf(layout);
-  const rect = room.floor === 0 ? roomRect(room, b) : stairRect(room, b, layout.rooms || []);
-  if (!rect) return room.floor === 1 ? ["Sala sem lugar para a escada"] : [];
+  const rooms = layout.rooms || [];
   const out = [];
-  if (entranceZones(b).some((z) => overlap(z, rect))) out.push("Esta sala bloqueia uma entrada");
-  if (groundBlock(rect, layout)) out.push("Sala em cima de outro item");
+  if (room.floor === 1 && !upperAccess(room, rooms)) out.push(ACCESS);
+  const rect = room.floor === 0 ? roomRect(room, b) : stairRect(room, b, rooms);
+  if (!rect && room.floor === 1 && room.ownStair !== false) return ["Sala sem lugar para a escada"];
+  if (rect && entranceZones(b).some((z) => overlap(z, rect))) out.push("Esta sala bloqueia uma entrada");
+  const columns = corridorColumns(rooms, b).filter((c) => c.ownerId === room.id);
+  if ((rect && groundBlock(rect, layout)) || columns.some((c) => groundBlock(c.rect, layout))) out.push("Sala em cima de outro item");
   return out;
 }
+
+// Tudo que ocupa o chão para móveis novos: salas do térreo, escadas próprias e colunas da passarela.
+export const roomObstacles = (layout, b = boundsOf(layout)) => [...roomFootprints(layout, b), ...corridorColumns(layout.rooms || [], b).map((c) => ({ id: c.ownerId, rect: c.rect }))];
 
 const snap = (v) => Math.round(v / ROOM.step) * ROOM.step;
 export function slideRoom(room, x, b) {
@@ -126,7 +145,7 @@ export function layoutFitsHall(layout, hall) {
 
 // Onde os enfeites (carregador, empilhadeiras) não podem ficar: salas do térreo, escadas e as
 // faixas livres dos portões e entradas.
-export const propsKeepOut = (layout, b = boundsOf(layout)) => [...entranceZones(b), ...roomFootprints(layout, b).map((f) => f.rect)];
+export const propsKeepOut = (layout, b = boundsOf(layout)) => [...entranceZones(b), ...roomObstacles(layout, b).map((f) => f.rect)];
 
 // Altura do letreiro "HANGAR DIGITAL" (centro da parede do fundo, |x| ≤ 5,2): 5,4 m; se uma sala de
 // cima o cobre, sobe para 7,6 m (precisa de 8,4 m de parede); senão null (vai para a parede da frente).

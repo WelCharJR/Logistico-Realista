@@ -3,7 +3,7 @@
 import { hasModel, stationObstacle } from "./stationLayout.js";
 import { CABINET } from "../tools/cabinet.js";
 import { PESCADOR } from "../pescador/pescador.js";
-import { asOriented, roomFootprints } from "../rooms/roomPlacement.js";
+import { asOriented, roomObstacles } from "../rooms/roomPlacement.js";
 
 export const PLACE = { rackHalfX: 2.8, rackHalfZ: 0.85, snap: 0.35, gap: 0.1 };
 
@@ -82,7 +82,7 @@ export function collisionAt(item, layout, kind = "kanban") {
     if (k === kind && other.id === item.id) continue;
     if (rectsOverlap(rack, { x: other.x, z: other.z, rotation: other.rotation || 0, ...HALF[k] })) return { kind: k, id: other.id };
   }
-  if ((layout.rooms || []).length) for (const { id, rect } of roomFootprints(layout)) if (rectsOverlap(rack, asOriented(rect))) return { kind: "room", id };
+  if ((layout.rooms || []).length) for (const { id, rect } of roomObstacles(layout)) if (rectsOverlap(rack, asOriented(rect))) return { kind: "room", id };
   for (const area of layout.areas || []) {
     if (!hasModel(area.type)) continue; // área comum pode guardar kanbans
     const ob = stationObstacle(area);

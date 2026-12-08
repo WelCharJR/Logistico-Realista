@@ -83,3 +83,16 @@ test("entryPoint com hangar girado devolve coordenadas do mundo e facing no mund
   near(r.z, -30);
   near(Math.abs(r.facing), Math.PI);
 });
+
+test("sem portões e com entradas: entra pela entrada mais perto", () => {
+  const ent = (id, wall, x) => ({ id, type: "entrada", name: "Entrada", wall, x, length: 3, depth: 5, floor: 0 });
+  const b = hangar({ gates: { start: false, end: false }, content: { rooms: [ent("SL-01", "back", -10), ent("SL-02", "front", 15)] } });
+  const back = entryPoint(b, { x: 0, z: -200 });
+  near(back.x, -10);
+  near(back.z, -22);
+  near(Math.abs(back.facing), Math.PI);
+  const front = entryPoint(b, { x: 0, z: 200 });
+  near(front.x, 15);
+  near(front.z, 22);
+  near(front.facing, 0);
+});

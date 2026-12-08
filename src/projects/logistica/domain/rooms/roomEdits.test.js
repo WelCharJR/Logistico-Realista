@@ -50,3 +50,18 @@ test("sala já em sobreposição tolerada: renomear e trocar o tipo continuam va
   assert.equal(updateRoom(l, "SL-01", { name: "Copa nova" }).layout.rooms[0].name, "Copa nova");
   assert.equal(updateRoom(l, "SL-01", { type: "maquinas" }).layout.rooms[0].type, "maquinas");
 });
+
+test("virar entrada desce para o térreo e confere o lugar de novo", () => {
+  const up = room({ id: "SL-02", type: "auditorio", name: "Auditório", x: 10, length: 6, depth: 6, floor: 1, ownStair: false });
+  const ok = updateRoom(lay({ rooms: [up] }), "SL-02", { type: "entrada" });
+  assert.equal(ok.layout.rooms[0].floor, 0);
+  assert.equal(ok.layout.rooms[0].name, "Entrada");
+  const blocked = updateRoom(lay({ rooms: [up, room({ id: "SL-03", x: 10, length: 6 })] }), "SL-02", { type: "entrada" });
+  assert.equal(blocked.error, "Não cabe aqui");
+});
+
+test("sala de cima em cima de entrada: texto próprio", () => {
+  const e = room({ id: "SL-05", type: "entrada", name: "Entrada", x: -20, length: 3, depth: 5 });
+  const up = room({ id: "SL-02", type: "auditorio", x: 10, length: 6, depth: 6, floor: 1, ownStair: false });
+  assert.equal(updateRoom(lay({ rooms: [e, up] }), "SL-02", { x: -19 }).error, "Em cima de uma entrada: a escada dela precisa de espaço");
+});

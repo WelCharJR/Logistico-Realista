@@ -131,3 +131,49 @@ test("layoutFitsHall: tamanho mínimo e 8 m para o andar de cima", async () => {
   assert.equal(layoutFitsHall(L, { width: 60, depth: 44, height: 7 }), false);
   assert.equal(layoutFitsHall(L, { width: 4, depth: 44, height: 8.5 }), false);
 });
+
+const ent = (o) => ({ id: "SL-05", type: "entrada", name: "Entrada", wall: "back", x: -20, length: 3, depth: 5, floor: 0, ...o });
+
+test("porta antiga só sem entradas", () => {
+  const copaFrente = room({ wall: "front", x: 0 });
+  assert.deepEqual(roomProblem(copaFrente, lay()), { kind: "door" });
+  assert.equal(roomProblem(copaFrente, lay({ rooms: [ent({ wall: "front", x: 20 })] })), null);
+});
+
+test("sala de cima em cima de entrada (e o contrário)", () => {
+  const aud = room({ id: "SL-02", type: "auditorio", x: -15, length: 14, depth: 6, floor: 1, ownStair: false });
+  assert.deepEqual(roomProblem(aud, lay({ rooms: [ent()] })), { kind: "entrance-below" });
+  assert.deepEqual(roomProblem(ent(), lay({ rooms: [aud] })), { kind: "entrance-below" });
+  assert.equal(roomProblem(aud, lay({ rooms: [ent({ wall: "front" })] })), null);
+});
+
+test("sala de cima sem escada própria não pede lugar de escada", () => {
+  // encostada na ponta e com sala do térreo do outro lado: sem lugar para escada
+  const ground = room({ id: "SL-03", x: -24, length: 4 });
+  const up = room({ id: "SL-02", type: "auditorio", x: -15, length: 14, depth: 6, floor: 1 });
+  const L = lay({ rooms: [ground, room({ id: "SL-04", x: -6.5, length: 3 })] });
+  assert.deepEqual(roomProblem({ ...up, ownStair: true }, L), { kind: "stair" });
+  assert.equal(roomProblem({ ...up, ownStair: false }, L), null);
+  assert.equal(stairRect({ ...up, ownStair: false }, B, []), null);
+});
+
+test("aviso de acesso", () => {
+  const up = room({ id: "SL-02", type: "auditorio", x: 10, length: 10, depth: 6, floor: 1, ownStair: false });
+  const msg = "Sem acesso: adicione uma entrada nesta parede ou ligue a escada própria";
+  assert.ok(roomWarnings(up, lay({ rooms: [up] })).includes(msg));
+  assert.ok(!roomWarnings(up, lay({ rooms: [up, ent()] })).includes(msg));
+  const own = { ...up, ownStair: true };
+  assert.ok(!roomWarnings(own, lay({ rooms: [own] })).includes(msg));
+  assert.ok(!roomWarnings(up, lay({ rooms: [up] })).includes("Sala sem lugar para a escada"));
+});
+
+test("coluna da passarela bloqueia móvel novo e avisa quem já está embaixo", () => {
+  const up = room({ id: "SL-02", type: "auditorio", x: 5, length: 14, depth: 6, floor: 1, ownStair: false });
+  const L = lay({ rooms: [ent(), up] });
+  // coluna na ponta de cima da passarela: x ≈ 12, z ≈ −22 + 7,2 − 0,15
+  const hit = collisionAt({ id: "K-NEW", x: 11.8, z: -15, rotation: 0 }, L, "kanban");
+  assert.equal(hit?.kind, "room");
+  const withKanban = { ...L, kanbans: [{ id: "K-1", x: 11.8, z: -15, rotation: 0, slots: [] }] };
+  const owners = ["SL-05", "SL-02"].filter((id) => roomWarnings(withKanban.rooms.find((r) => r.id === id), withKanban).includes("Sala em cima de outro item"));
+  assert.equal(owners.length, 1);
+});
