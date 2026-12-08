@@ -99,6 +99,6 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
 
   return {
     canvas, layout, setLayout, factory, selected, setSelected, viewOnly, toggleViewOnly, inspectedKanban, setInspectedKanban,
-    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs,
+    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs, setNotice,
   };
 }

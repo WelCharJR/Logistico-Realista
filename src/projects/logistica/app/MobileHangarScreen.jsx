@@ -48,9 +48,9 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, o
     const t = h.refs.rigRef.current?.controls.target || { x: 0, z: 0 };
     const at = { x: Math.round(t.x * 2) / 2, z: Math.round(t.z * 2) / 2 };
     const ADD = { kanban: [addKanbanAt, "kanbans"], cabinet: [addCabinetAt, "cabinets"], pescador: [addPescadorAt, "pescadores"] };
-    if (kind === "room") {
-      // sala: na parede mais perto do centro da vista, no trecho livre mais perto; já entra no mover
-      const r = h.rooms.add("generica", at);
+    if (kind === "room" || kind === "entrance") {
+      // sala ou entrada: na parede mais perto do centro da vista, no trecho livre mais perto; já entra no mover
+      const r = h.rooms.add(kind === "entrance" ? "entrada" : "generica", at);
       return r && startMove(r.id, { isNew: true });
     }
     if (ADD[kind]) {

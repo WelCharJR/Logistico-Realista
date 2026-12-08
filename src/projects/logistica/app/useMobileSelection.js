@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { actionsFor } from "../domain/mobile/bubbles.js";
 import { removeWithUndo, restoreItem } from "../domain/hangar/items.js";
 import { routeTap } from "../domain/mobile/tap.js";
+import { isLastEntrance } from "../domain/rooms/entrances.js";
 
 // Seleção no celular: o toque escolhe o objeto (bolhas ao lado), as bolhas abrem o conteúdo na
 // folha ou apagam. content: null | { type: "kanban" | "cabinet" | "pescador" | "room" | "edit", id }.
@@ -33,7 +34,7 @@ export function useMobileSelection(h, extra) {
   // apaga só este objeto e guarda o que saiu (o "Desfazer" põe de volta só ele)
   const remove = (id) => {
     const { removed } = removeWithUndo(layout, id);
-    if (!removed) return;
+    if (!removed) return isLastEntrance(layout, id) && h.setNotice?.("O hangar precisa de pelo menos uma entrada");
     setLayout((l) => removeWithUndo(l, id).layout);
     setSelected(null);
     if (content?.id === id) setContent(null);

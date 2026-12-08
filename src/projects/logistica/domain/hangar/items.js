@@ -7,8 +7,9 @@ import { isLastEntrance } from "../rooms/entrances.js";
 // Criar e apagar objetos do hangar (celular: "+" e a bolha "Apagar").
 const LISTS = ["kanbans", "cabinets", "pescadores", "rooms", "areas", "paths"];
 
-export function removeItem(layout, id) {
-  if (isLastEntrance(layout, id)) return layout; // o hangar precisa de pelo menos uma entrada
+// force: tira mesmo a última entrada (só para desistir de uma recém-criada — o hangar volta como era)
+export function removeItem(layout, id, { force = false } = {}) {
+  if (!force && isLastEntrance(layout, id)) return layout; // o hangar precisa de pelo menos uma entrada
   const key = LISTS.find((k) => (layout[k] || []).some((o) => o.id === id));
   if (!key) return layout;
   return { ...layout, [key]: layout[key].filter((o) => o.id !== id) };

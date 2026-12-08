@@ -72,8 +72,8 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     const v = focusView(lay, id);
     if (v) focusRef.current(v.x, v.z, v.radius, v.angle);
   };
-  const addRoom = () => {
-    const r = rooms.add();
+  const addRoom = (type = "generica") => {
+    const r = rooms.add(type);
     if (r) goToRoom(r.layout, r.id);
   };
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa clicada no 3D

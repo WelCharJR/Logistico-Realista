@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, DoorOpen, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, Wrench } from "lucide-react";
+import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
 import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
 import { useDismiss } from "../common/useDismiss.js";
+import AddMenu from "./AddMenu.jsx";
 
 const DAY = {
   day: { icon: Sun, label: "Dia" },
@@ -191,21 +192,7 @@ export default function TopBar({
               <Plus size={16} /> <span>Kanban</span>
             </button>
           )}
-          {onAddCabinet && !viewOnly && (
-            <button className="log-icon-btn" onClick={onAddCabinet} title="Adicionar gaveteiro de ferramentas" aria-label="Adicionar gaveteiro de ferramentas">
-              <Wrench size={17} />
-            </button>
-          )}
-          {onAddPescador && !viewOnly && (
-            <button className="log-icon-btn" onClick={onAddPescador} title="Adicionar armário pescador" aria-label="Adicionar armário pescador">
-              <Package size={17} />
-            </button>
-          )}
-          {onAddRoom && !viewOnly && (
-            <button className="log-icon-btn" onClick={onAddRoom} title="Adicionar sala (copa, supervisores, auditório…)" aria-label="Adicionar sala">
-              <DoorOpen size={17} />
-            </button>
-          )}
+          {!viewOnly && <AddMenu onAddCabinet={onAddCabinet} onAddPescador={onAddPescador} onAddRoom={onAddRoom} />}
           {themeBtn}
           {cloud?.account}
         </div>

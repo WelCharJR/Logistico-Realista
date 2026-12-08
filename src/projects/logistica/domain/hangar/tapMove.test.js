@@ -141,3 +141,11 @@ test("sala: mover só ao longo da parede (a metade do hangar escolhe a parede)",
   const done = commitMove(lay, placeAt(s0, { x: 12, z: 8 }, lay));
   assert.deepEqual([done.rooms[0].x, done.rooms[0].wall], [12, "front"]);
 });
+
+test("✕ numa entrada recém-criada a tira mesmo sendo a única (hangar antigo sem entradas)", async () => {
+  const { createdCancel: cancel } = await import("./tapMove.js");
+  const e = { id: "SL-01", type: "entrada", name: "Entrada", wall: "front", x: 0, length: 3, depth: 5, floor: 0 };
+  const l = { kanbans: [], areas: [], paths: [], rooms: [e] };
+  assert.deepEqual(cancel(l, { id: "SL-01", isNew: true }).rooms, []);
+  assert.equal(cancel(l, { id: "SL-01", isNew: false }), l);
+});

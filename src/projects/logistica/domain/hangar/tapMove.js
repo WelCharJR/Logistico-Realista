@@ -103,4 +103,4 @@ export function cancelMove(state, layout = null) {
 }
 
 // ✕ num móvel recém-criado pelo "+": ele some do layout. Num móvel que já existia, nada muda.
-export const createdCancel = (layout, state) => (state?.isNew ? removeItem(layout, state.id) : layout);
+export const createdCancel = (layout, state) => (state?.isNew ? removeItem(layout, state.id, { force: true }) : layout);
