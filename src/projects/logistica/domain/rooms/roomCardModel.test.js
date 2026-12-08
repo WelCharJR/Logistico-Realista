@@ -27,3 +27,12 @@ test("copa: andar sim, escada própria não", () => {
   assert.deepEqual([m.showFloor, m.showOwnStair, m.canRemove], [true, false, true]);
   assert.equal(m.types.length, 8);
 });
+
+test("profundidade do bloco: 4–8 m, 5–8 m com entrada na parede; separada só para sala de cima", () => {
+  assert.deepEqual(roomCardModel(copa, lay([copa])).ranges.depth, [4, 8]);
+  const e = { ...ent("SL-01"), wall: "back" };
+  assert.deepEqual(roomCardModel(copa, lay([copa, e])).ranges.depth, [5, 8]);
+  assert.equal(roomCardModel(aud, lay([aud])).showSeparate, true);
+  assert.equal(roomCardModel(copa, lay([copa])).showSeparate, false);
+  assert.equal(roomCardModel(e, lay([e, copa])).showSeparate, false);
+});

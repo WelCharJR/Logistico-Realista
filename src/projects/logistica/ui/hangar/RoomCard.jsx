@@ -88,7 +88,7 @@ export default function RoomCard({ rooms, viewOnly, hallHeight, onClose }) {
           </label>
           {[
             ["length", "Comprimento", ...model.ranges.length],
-            ["depth", "Profundidade", ...model.ranges.depth],
+            ["depth", "Profundidade do bloco", ...model.ranges.depth],
           ].map(([key, label, lo, hi]) => (
             <label className="log-range" key={key}>
               <span>
@@ -166,6 +166,23 @@ export default function RoomCard({ rooms, viewOnly, hallHeight, onClose }) {
               </button>
               <small className="log-room-why">
                 Sem ela, sobe-se pela escada das entradas desta parede.
+              </small>
+            </div>
+          )}
+          {model.showSeparate && (
+            <div className="log-yard-field">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={room.separate === true}
+                className="log-switch"
+                onClick={() => update({ separate: room.separate !== true })}
+              >
+                <span>Separada do corredor</span>
+                <i aria-hidden="true" />
+              </button>
+              <small className="log-room-why">
+                Fora do corredor de cima: chega-se por uma entrada encostada nela.
               </small>
             </div>
           )}
