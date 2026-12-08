@@ -40,3 +40,15 @@ test("um andar sem sala de cima; dois com, com faixa de janelas e corredor", () 
   assert.equal(all(two, "corridor-floor").length, 1);
   assert.ok(all(two, "annex-slab").length >= 1);
 });
+
+test("parede da frente: o vão da laje fica em cima da escada da entrada", async () => {
+  const { buildEntrance } = await import("./buildEntrance.js");
+  const ent = R({ id: "SL-05", type: "entrada", wall: "front", x: -10, length: 4 });
+  const up = R({ id: "SL-02", type: "auditorio", wall: "front", x: 5, length: 14, floor: 1, ownStair: false, separate: false });
+  const rooms = [ent, up];
+  const g = buildAnnex(wallBlocks(rooms, B)[0], rooms, B);
+  const stair = bb(buildEntrance(ent, B, { rooms }).getObjectByName("stair"));
+  const slabs = all(g, "annex-slab").map(bb);
+  const sx = (stair.min.x + stair.max.x) / 2;
+  assert.ok(slabs.every((s) => sx < s.min.x - 0.05 || sx > s.max.x + 0.05), `laje por cima da escada em x ${sx}`);
+});

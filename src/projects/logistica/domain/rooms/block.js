@@ -13,10 +13,25 @@ export function wallDepth(rooms = [], wall, exceptId = null) {
   return ds.length ? Math.max(...ds) : null;
 }
 
-// A peça com a profundidade do bloco da parede dela (peça nova ou que mudou de parede).
+// A peça com a profundidade do bloco da parede dela (peça nova ou que mudou de parede); entrada
+// pede pelo menos 5 m (a escada), e o bloco inteiro aprofunda junto (fitWalls).
 export function placeOnWall(room, rooms = []) {
-  const d = wallDepth(rooms, room.wall, room.id);
-  return d === null || d === room.depth ? room : { ...room, depth: d };
+  let d = wallDepth(rooms, room.wall, room.id) ?? room.depth;
+  if (isEntrance(room)) d = Math.min(BLOCK.maxDepth, Math.max(d, BLOCK.entranceMinDepth));
+  return d === room.depth ? room : { ...room, depth: d };
+}
+
+// Depois de mudar o lugar de uma peça: cada parede com uma só profundidade, dentro dos limites
+// (5 m com entrada). Peças de parede que já estava certa saem iguais (mesmo objeto).
+export function fitWalls(rooms = []) {
+  const want = {};
+  for (const wall of ["back", "front"]) {
+    const d = wallDepth(rooms, wall);
+    if (d === null) continue;
+    const [lo, hi] = depthRange(rooms, wall);
+    want[wall] = Math.min(hi, Math.max(lo, d));
+  }
+  return rooms.map((r) => (want[r.wall] === undefined || want[r.wall] === r.depth ? r : { ...r, depth: want[r.wall] }));
 }
 
 // Cada peça com a profundidade do bloco da sua parede (layout salvo antes do bloco).

@@ -3,7 +3,7 @@ import { addCabinet } from "../tools/cabinetEdits.js";
 import { addPescador } from "../pescador/pescadorEdits.js";
 import { newRoom, nextRoomId } from "../rooms/room.js";
 import { isLastEntrance } from "../rooms/entrances.js";
-import { placeOnWall } from "../rooms/block.js";
+import { fitWalls, placeOnWall } from "../rooms/block.js";
 
 // Criar e apagar objetos do hangar (celular: "+" e a bolha "Apagar").
 const LISTS = ["kanbans", "cabinets", "pescadores", "rooms", "areas", "paths"];
@@ -28,7 +28,7 @@ export const addPescadorAt = (layout, { x, z }) => addPescador(layout, "", x, z)
 export function addRoomAt(layout, { type, wall, x }) {
   const id = nextRoomId(layout.rooms);
   const room = placeOnWall(newRoom(type, wall, x, id), layout.rooms || []); // profundidade do bloco da parede
-  return { id, layout: { ...layout, rooms: [...(layout.rooms || []), room] } };
+  return { id, layout: { ...layout, rooms: fitWalls([...(layout.rooms || []), room]) } };
 }
 
 // Apagar guardando o que saiu (lista e posição), para o "Desfazer" do celular pôr de volta só ele,

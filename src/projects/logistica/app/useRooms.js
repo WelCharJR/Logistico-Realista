@@ -3,6 +3,7 @@ import { newRoom } from "../domain/rooms/room.js";
 import { updateRoom } from "../domain/rooms/roomEdits.js";
 import { findRoomSpot, pickWall, roomWarnings } from "../domain/rooms/roomPlacement.js";
 import { roomCardModel } from "../domain/rooms/roomCardModel.js";
+import { placeOnWall } from "../domain/rooms/block.js";
 
 // Sala selecionada e as edições dela (cartão do PC e folha do celular). add(type, near): cria no
 // lugar livre mais perto de near ({ x, z } — o centro da vista), na parede mais perto; sem lugar,
@@ -13,11 +14,11 @@ export function useRooms({ layout, setLayout, viewOnly, selected, setSelected, s
     if (viewOnly) return null;
     const wall = pickWall(near.z);
     const draft = { ...newRoom(type, wall, near.x, "SL-NEW"), id: "SL-NEW" };
-    let x = findRoomSpot(layout, draft);
+    let x = findRoomSpot(layout, placeOnWall(draft, layout.rooms || [])); // com a profundidade do bloco de lá
     let at = wall;
     if (x === null) {
       at = wall === "back" ? "front" : "back";
-      x = findRoomSpot(layout, { ...draft, wall: at });
+      x = findRoomSpot(layout, placeOnWall({ ...draft, wall: at }, layout.rooms || []));
     }
     if (x === null) {
       setNotice(`Não cabe aqui: não há trecho de parede livre para esta ${type === "entrada" ? "entrada" : "sala"}.`);

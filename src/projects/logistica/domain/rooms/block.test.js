@@ -54,10 +54,53 @@ test("kanban novo no vão fechado do bloco é recusado", () => {
 });
 
 test("mudar de parede assume a profundidade do bloco de lá", () => {
-  const l = lay([R({ depth: 6 }), R({ id: "SL-02", wall: "front", x: 15, depth: 7 })]);
+  const l = lay([R({ depth: 6 }), R({ id: "SL-02", wall: "front", x: -18, depth: 7 })]); // longe da porta antiga do meio
   assert.equal(placeOnWall({ ...l.rooms[0], wall: "front" }, l.rooms).depth, 7);
   assert.equal(updateRoom(l, "SL-01", { wall: "front", x: -10 }).layout.rooms[0].depth, 7);
   let s = startMove(l, "SL-01");
   s = placeAt(s, { x: -10, z: 20 }, l); // fora da porta antiga do meio da frente
   assert.equal(commitMove(l, s).rooms.find((o) => o.id === "SL-01").depth, 7);
+});
+
+// ---- revisão final ----
+test("entrada numa parede rasa aprofunda o bloco inteiro para 5 m (adicionar, mover, cartão)", async () => {
+  const { addRoomAt } = await import("../hangar/items.js");
+  const l = lay([R({ depth: 4 }), R({ id: "SL-02", x: 15, depth: 4 })]);
+  const a = addRoomAt(l, { type: "entrada", wall: "back", x: -20 }).layout;
+  assert.deepEqual(a.rooms.map((r) => r.depth), [5, 5, 5]);
+  const withFront = lay([R({ depth: 4 }), R({ id: "SL-05", type: "entrada", wall: "front", x: -20, length: 3, depth: 6 })]);
+  assert.deepEqual(updateRoom(withFront, "SL-05", { wall: "back", x: -20 }).layout.rooms.map((r) => r.depth), [5, 5]);
+  let s = startMove(withFront, "SL-05");
+  s = placeAt(s, { x: -20, z: -20 }, withFront);
+  assert.deepEqual(commitMove(withFront, s).rooms.map((r) => r.depth), [5, 5]);
+  assert.deepEqual(updateRoom(l, "SL-02", { type: "entrada" }).layout.rooms.map((r) => r.depth), [5, 5]);
+});
+
+test("mover a peça da ponta não reconfere o vão que já existia", () => {
+  const k = { id: "K1", x: -5, z: -22 + 2, rotation: 0, slots: [] }; // preso num vão (layout antigo)
+  const l = lay([R({ x: -15 }), R({ id: "SL-02", x: 10 })], { kanbans: [k] });
+  assert.equal(updateRoom(l, "SL-01", { x: -14 }).error, undefined);
+});
+
+test("item preso dentro do bloco ganha aviso", async () => {
+  const { roomWarnings } = await import("./roomPlacement.js");
+  const k = { id: "K1", x: -5, z: -22 + 2, rotation: 0, slots: [] };
+  const l = lay([R({ x: -15 }), R({ id: "SL-02", x: 10 })], { kanbans: [k] });
+  assert.ok(roomWarnings(l.rooms[0], l).includes("Item preso dentro do bloco"));
+});
+
+test("escada própria prefere o lado de fora do bloco e o bloco não a engole", async () => {
+  const { stairRect, roomProblem } = await import("./roomPlacement.js");
+  const e = R({ id: "E", type: "entrada", x: -20, length: 3 });
+  const up = R({ id: "U", type: "auditorio", x: 5, length: 6, floor: 1, ownStair: true });
+  const s = stairRect(up, B, [e]);
+  assert.ok(s.minX >= 8 - 1e-9, `escada dentro do bloco: ${s.minX}`);
+  const beyond = R({ id: "C", x: 14, length: 6 }); // 11 … 17: o bloco passaria por cima da escada (8 … 9,2)
+  assert.equal(roomProblem(beyond, lay([e, up])).kind, "room");
+});
+
+test("bloco não cresce por cima da porta antiga (sem entradas)", async () => {
+  const { roomProblem } = await import("./roomPlacement.js");
+  const l = lay([R({ wall: "front", x: -10 })]);
+  assert.equal(roomProblem(R({ id: "SL-02", wall: "front", x: 10 }), l)?.kind, "door");
 });

@@ -42,7 +42,8 @@ export function buildAnnex(block, rooms, bounds) {
 
   if (block.storeys === 2) {
     // laje a 3,5 m, com o vão da escada (1,2 m, lado de menor x de cada entrada)
-    const holes = on.filter(isEntrance).map((e) => span(e.x - e.length / 2, e.x - e.length / 2 + ROOM.stairWidth).map((v) => v)).map(([a, b]) => (back ? [a, b] : [b - ROOM.stairWidth, b])).sort((a, b) => a[0] - b[0]);
+    // a escada fica no lado de x local menor da entrada (na frente, o grupo gira: é o lado de x maior)
+    const holes = on.filter(isEntrance).map((e) => [lx(e.x) - e.length / 2, lx(e.x) - e.length / 2 + ROOM.stairWidth]).sort((a, b) => a[0] - b[0]);
     let s = x0;
     for (const [a, b] of [...holes, [x1, x1]]) {
       if (a - s > 0.05) named(addBox(g, a - s, 0.25, D, (s + a) / 2, H - 0.125, D / 2, m.slab, { radius: 0.02 }), "annex-slab");

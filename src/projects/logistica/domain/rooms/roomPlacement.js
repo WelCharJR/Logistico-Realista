@@ -28,7 +28,13 @@ export function stairRect(room, b, rooms = []) {
   const r = roomRect(room, b);
   const [z0, z1] = room.wall === "back" ? [b.minZ, b.minZ + STAIR_RUN] : [b.maxZ - STAIR_RUN, b.maxZ];
   const ground = rooms.filter((o) => o.floor === 0 && o.wall === room.wall).map((o) => roomRect(o, b));
-  for (const [x0, x1] of [[r.minX - ROOM.stairWidth, r.minX], [r.maxX, r.maxX + ROOM.stairWidth]]) {
+  // primeiro o lado que fica fora do bloco da parede (dentro, a escada cairia num vão fechado)
+  const wallPieces = [room, ...rooms.filter((o) => o.wall === room.wall && o.id !== room.id)];
+  const lo = Math.min(...wallPieces.map((o) => o.x - o.length / 2)),
+    hi = Math.max(...wallPieces.map((o) => o.x + o.length / 2));
+  const sides = [[r.minX - ROOM.stairWidth, r.minX], [r.maxX, r.maxX + ROOM.stairWidth]];
+  const outside = ([x0, x1]) => x1 <= lo + 1e-9 || x0 >= hi - 1e-9;
+  for (const [x0, x1] of [...sides.filter(outside), ...sides.filter((sd) => !outside(sd))]) {
     const s = { minX: x0, maxX: x1, minZ: z0, maxZ: z1 };
     if (x0 >= b.minX + ROOM.endGap && x1 <= b.maxX - ROOM.endGap && !ground.some((g) => overlap(g, s))) return s;
   }
@@ -73,10 +79,15 @@ function floorProblem(rect, wall, layout, b, selfId, self = null) {
 function growthProblem(room, layout, b) {
   const rooms = layout.rooms || [];
   const others = rooms.filter((o) => o.id !== room.id);
-  const before = wallBlocks(others, b).find((k) => k.wall === room.wall);
+  // comparado com o bloco de agora (a peça no lugar antigo): só o chão novo de verdade é conferido
+  const before = wallBlocks(rooms, b).find((k) => k.wall === room.wall);
   const after = wallBlocks([...others, room], b).find((k) => k.wall === room.wall);
+  const stairs = roomFootprints({ ...layout, rooms: others }, b).filter((f) => others.find((o) => o.id === f.id)?.floor === 1);
   for (const g of blockGrowth(before, after)) {
+    if (coversDoor(g, room.wall, b, layout, room)) return { kind: "door" };
     if (entranceZones(b).some((z) => overlap(z, g))) return { kind: "entrance" };
+    const stair = stairs.find((f) => overlap(f.rect, g));
+    if (stair) return { kind: "room", id: stair.id };
     const hit = groundBlock(g, layout);
     if (hit) return hit;
   }
@@ -120,6 +131,8 @@ export function roomWarnings(room, layout) {
   if (!rect && room.floor === 1 && room.ownStair !== false) return ["Sala sem lugar para a escada"];
   if (rect && entranceZones(b).some((z) => overlap(z, rect))) out.push("Esta sala bloqueia uma entrada");
   if (rect && groundBlock(rect, layout)) out.push("Sala em cima de outro item");
+  const blk = wallBlocks(rooms, b).find((k) => k.wall === room.wall);
+  if (blk && groundBlock(blk.rect, layout) && !(rect && groundBlock(rect, layout))) out.push("Item preso dentro do bloco");
   return out;
 }
 

@@ -1,7 +1,7 @@
 // Mudanças numa sala: passam pela normalização (limites) e pelas regras de lugar; recusa sem mudar nada.
 import { ROOM, defaultName, normalizeRoom } from "./room.js";
 import { roomProblem, setWallDepth } from "./roomPlacement.js";
-import { placeOnWall } from "./block.js";
+import { fitWalls, placeOnWall } from "./block.js";
 import { isEntrance, isLastEntrance } from "./entrances.js";
 
 export const ROOM_ERRORS = {
@@ -29,7 +29,7 @@ export function updateRoom(layout, id, patch) {
   if (patch.type && patch.name === undefined && old.name === defaultName(old.type)) next.name = defaultName(patch.type) ?? old.name;
   // subir para o andar de cima: sem escada própria (sobe pela das entradas), a não ser que peça
   if (next.floor === 1 && old.floor !== 1 && patch.ownStair === undefined) next.ownStair = false;
-  const room = normalizeRoom(next);
+  const room = placeOnWall(normalizeRoom(next), layout.rooms); // entrada: o bloco precisa de 5 m
   if (isLastEntrance(layout, id) && !isEntrance(room)) return { error: ROOM_ERRORS.lastEntrance };
   // nome enquanto digita: fica como veio (só o limite); espaços e o vazio se acertam ao abrir
   if (typeof patch.name === "string") room.name = [...patch.name].slice(0, ROOM.nameMax).join("");
@@ -38,7 +38,7 @@ export function updateRoom(layout, id, patch) {
   const moved = PLACE.some((k) => room[k] !== normalizeRoom(old)[k]) || isEntrance(room) !== isEntrance(old);
   const problem = moved && roomProblem(room, layout);
   if (problem) return { error: errorOf(problem.kind), problem };
-  return { layout: { ...layout, rooms: layout.rooms.map((r) => (r.id === id ? room : r)) } };
+  return { layout: { ...layout, rooms: fitWalls(layout.rooms.map((r) => (r.id === id ? room : r))) } };
 }
 
 // Nome ao sair do campo: sem espaços nas pontas; em branco volta ao nome do tipo.

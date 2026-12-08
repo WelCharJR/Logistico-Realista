@@ -3,7 +3,7 @@ import { hallBounds } from "./hallSize.js";
 import { removeItem } from "./items.js";
 import { clampCenter, moveArea, orientedRect } from "./stationLayout.js";
 import { boundsOf, pickWall, roomProblem, roomRect, slideRoom } from "../rooms/roomPlacement.js";
-import { placeOnWall } from "../rooms/block.js";
+import { fitWalls, placeOnWall } from "../rooms/block.js";
 
 // Mover por toque (celular): escolhe o móvel, toca no chão onde ele está agora e ajusta com
 // girar e setas. Tudo puro: o estado é um objeto simples e só "Pronto" (commitMove) muda o layout.
@@ -83,7 +83,7 @@ export function commitMove(layout, state) {
   const key = LIST[state.kind];
   if (!(layout[key] || []).some((o) => o.id === state.id)) return layout;
   const { x, z, rotation } = state.pose;
-  if (state.kind === "room") return { ...layout, rooms: layout.rooms.map((r) => (r.id === state.id ? placeOnWall({ ...r, x, wall: state.pose.wall }, layout.rooms) : r)) };
+  if (state.kind === "room") return { ...layout, rooms: fitWalls(layout.rooms.map((r) => (r.id === state.id ? placeOnWall({ ...r, x, wall: state.pose.wall }, layout.rooms) : r))) };
   if (state.kind === "area") return { ...layout, areas: layout.areas.map((a) => (a.id === state.id ? { ...a, points: moveArea(a.points, x - state.origin.x, z - state.origin.z) } : a)) };
   return { ...layout, [key]: layout[key].map((o) => (o.id === state.id ? { ...o, x, z, rotation } : o)) };
 }
