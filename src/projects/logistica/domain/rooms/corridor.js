@@ -10,7 +10,7 @@ const SPAN = 6; // vão máximo entre colunas
 
 // Uma passarela por parede comprida que tem sala de cima e entrada: cobre todas elas em x e fica na
 // frente da mais funda (de depth a depth + 1,2 m a partir da parede).
-export function upperCorridors(rooms = [], b) {
+export function upperCorridors(rooms = [], _b) {
   const out = [];
   for (const wall of ["back", "front"]) {
     const ups = rooms.filter((r) => r.wall === wall && r.floor === 1);
