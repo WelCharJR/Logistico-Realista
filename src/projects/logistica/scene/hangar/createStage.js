@@ -11,6 +11,7 @@ import { createSiteBackdrop } from "./siteBackdrop.js";
 import { getAssetStore } from "../assets/assetStore.js";
 import { HALL_DEFAULT, hallBounds } from "../../domain/hangar/hallSize.js";
 import { propsKeepOut, signHeight } from "../../domain/rooms/roomPlacement.js";
+import { hasEntrances } from "../../domain/rooms/entrances.js";
 
 export const DEFAULT_VIEW = { x: 1, z: -7, radius: 52, angle: 0.63 };
 
@@ -90,7 +91,7 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
   scene.add(structureLayer);
   gridLayer.visible = showGrid;
   const layers = { structure: structureLayer, grid: gridLayer };
-  const hall = buildHall(scene, structureLayer, bounds, { ground: !siteOpts });
+  const hall = buildHall(scene, structureLayer, bounds, { ground: !siteOpts, legacyDoor: !hasEntrances(layout) });
   hall.setSign(signHeight(layout.rooms, bounds));
   const hasMatchMedia = typeof window.matchMedia === "function";
   const media = (query) => hasMatchMedia && window.matchMedia(query).matches;

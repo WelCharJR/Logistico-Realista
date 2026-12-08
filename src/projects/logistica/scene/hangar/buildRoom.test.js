@@ -53,3 +53,17 @@ test("placa: corta nome longo com reticências contando letras (emoji inteiro)",
   assert.equal(windowCount(10), 2);
   assert.equal(windowCount(20), 4);
 });
+
+test("sala de cima sem escada própria não desenha escada; varanda some onde passa a passarela", () => {
+  const up = room({ id: "SL-02", type: "auditorio", x: 5, length: 14, depth: 6, floor: 1 });
+  const count = (g, name) => {
+    let n = 0;
+    g.traverse((o) => o.name === name && n++);
+    return n;
+  };
+  assert.equal(count(buildRoom({ ...up, ownStair: true }, B, { rooms: [] }), "stair"), 1);
+  assert.equal(count(buildRoom({ ...up, ownStair: false }, B, { rooms: [] }), "stair"), 0);
+  assert.equal(count(buildRoom({ ...up, ownStair: false }, B, { rooms: [] }), "balcony"), 1);
+  const e = { id: "SL-05", type: "entrada", name: "Entrada", wall: "back", x: -20, length: 3, depth: 5, floor: 0 };
+  assert.equal(count(buildRoom({ ...up, ownStair: false }, B, { rooms: [e] }), "balcony"), 0);
+});

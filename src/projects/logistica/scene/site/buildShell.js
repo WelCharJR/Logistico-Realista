@@ -4,6 +4,8 @@ import { COLORS, addBox } from "../core/theme.js";
 import { buildHall } from "../hangar/buildHall.js";
 import { hallBounds } from "../../domain/hangar/hallSize.js";
 import { layoutOf } from "../../domain/factory/factory.js";
+import { entrancesOf, hasEntrances } from "../../domain/rooms/entrances.js";
+import { drawPersonDoor } from "../hangar/personDoor.js";
 
 const SLAB_MARGIN = 1.2;
 const BAND_MAX = 2.5; // faixa azul da fachada: até 2,5 m logo abaixo da faixa do beiral
@@ -22,7 +24,12 @@ export function buildShell(building) {
   const { width, depth, height: wallHeight } = bounds;
 
   const structure = new THREE.Group();
-  buildHall(new THREE.Group(), structure, bounds, { shell: true });
+  buildHall(new THREE.Group(), structure, bounds, { shell: true, legacyDoor: !hasEntrances(layout) });
+  // entradas de pessoas: de fora, só a porta na parede (o corredor fica por dentro)
+  for (const r of entrancesOf(layout)) {
+    const back = r.wall === "back";
+    drawPersonDoor(structure, r.x, back ? bounds.minZ - 0.45 : bounds.maxZ + 0.45, back ? -1 : 1, "door-outside");
+  }
 
   // Telhado: laje fina cinza-claro com faixa azul na borda; e a laje de concreto do piso.
   const extras = new THREE.Group();

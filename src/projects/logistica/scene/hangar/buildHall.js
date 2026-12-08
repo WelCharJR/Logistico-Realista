@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { COLORS, addBox, mat, textTexture } from "../core/theme.js";
 import { HALL_DEFAULT, hallBounds, wallCutaway } from "../../domain/hangar/hallSize.js";
+import { drawPersonDoor } from "./personDoor.js";
 
 // Galpão centrado na origem; o tamanho vem do layout (padrão 60 x 44 m).
 // Quatro paredes altas: portões de hangar nas pontas (esquerda e direita, o galpão é comprido em x),
@@ -12,7 +13,7 @@ const THICK = 0.4;
 
 // shell: só a estrutura (paredes, portões, entradas), sem terreno, piso, marcações nem corte de parede.
 // ground: false quando o pátio (gramado) já faz o papel do terreno em volta.
-export function buildHall(scene, structureLayer, bounds = hallBounds(HALL_DEFAULT), { shell = false, ground: withGround = true } = {}) {
+export function buildHall(scene, structureLayer, bounds = hallBounds(HALL_DEFAULT), { shell = false, ground: withGround = true, legacyDoor = true } = {}) {
   const { minX, maxX, minZ, maxZ, width, depth, hangarDoor } = bounds;
   const DOORS = bounds.logisticsDoors || []; // entradas da logística, ao lado dos portões
   const gates = bounds.gates ?? { start: true, end: true };
@@ -69,9 +70,9 @@ export function buildHall(scene, structureLayer, bounds = hallBounds(HALL_DEFAUL
       stripe(x + inward * 0.9, -doorHalf - 0.6, 1.4, 0.14);
       stripe(x + inward * 0.9, doorHalf + 0.6, 1.4, 0.14);
     });
-    // Faixa de pedestres saindo da porta de pessoal (centro da frente)
+    // Faixa de pedestres saindo da porta fixa antiga (centro da frente; só sem entradas de pessoas)
     const white = paint("#ffffff");
-    for (let i = 0; i < 7; i++) stripe(0, maxZ - 1 - i * 0.7, 2.6, 0.34, white);
+    if (legacyDoor) for (let i = 0; i < 7; i++) stripe(0, maxZ - 1 - i * 0.7, 2.6, 0.34, white);
   }
 
   // ---- estrutura (pode ser ocultada) ----
@@ -114,7 +115,7 @@ export function buildHall(scene, structureLayer, bounds = hallBounds(HALL_DEFAUL
   const doorOpenings = (wall) => DOORS.filter((d) => d.wall === wall).map((d) => ({ c: d.z, w: d.w + 0.4, h: d.h + 0.35 }));
   const personOpening = { c: 0, w: 1.6, h: 2.6 };
   const signSpace = { c: 0, w: 10.4, h: 0 }; // nervuras e pilares não cobrem o letreiro
-  const openingsOf = { back: [], front: [personOpening], left: gates.start ? [hangarOpening, ...doorOpenings("left")] : [], right: gates.end ? [hangarOpening, ...doorOpenings("right")] : [] };
+  const openingsOf = { back: [], front: legacyDoor ? [personOpening] : [], left: gates.start ? [hangarOpening, ...doorOpenings("left")] : [], right: gates.end ? [hangarOpening, ...doorOpenings("right")] : [] };
 
   // as quatro paredes, faixa azul no topo, nervuras e pilares por dentro
   [["back", minZ, 1], ["front", maxZ, -1]].forEach(([name, z, inward]) => {
@@ -134,7 +135,7 @@ export function buildHall(scene, structureLayer, bounds = hallBounds(HALL_DEFAUL
       addBox(g, 0.45, H, 0.45, x, H / 2, z + inward * 0.25, steelMat, { radius: 0.06 });
     }
   });
-  personDoor(sides.front, maxZ, -1);
+  if (legacyDoor) drawPersonDoor(sides.front, 0, maxZ + 0.2, -1); // porta fixa antiga: só sem entradas
   [["left", minX, 1], ["right", maxX, -1]].forEach(([name, x, inward]) => {
     const g = sides[name];
     const openings = openingsOf[name];
@@ -166,15 +167,6 @@ export function buildHall(scene, structureLayer, bounds = hallBounds(HALL_DEFAUL
     wallRun(plinth, true, z - inward * 0.2, minX - 0.36, maxX + 0.36, openingsOf[name], 0.7, wallMat, 0.34, false),
   );
   [["left", minX, 1], ["right", maxX, -1]].forEach(([name, x, inward]) => wallRun(plinth, false, x - inward * 0.2, minZ, maxZ, openingsOf[name], 0.7, wallMat, 0.34, false));
-
-  // Porta de pessoal: moldura azul, folha cinza e placa verde de saída
-  function personDoor(g, z, inward) {
-    const face = z - inward * 0.2;
-    [-1, 1].forEach((s) => addBox(g, 0.2, 2.6, 0.5, s * 0.7, 1.3, face, blueMat, { radius: 0.04 }));
-    addBox(g, 1.6, 0.2, 0.5, 0, 2.6, face, blueMat, { radius: 0.04 });
-    addBox(g, 1.2, 2.45, 0.08, 0, 1.23, face + inward * 0.12, mat("#dfe4ec", { roughness: 0.5 }), { radius: 0.02 });
-    addBox(g, 0.5, 0.22, 0.06, 0, 3.0, face + inward * 0.22, mat(COLORS.green, { roughness: 0.5 }), { radius: 0.03, cast: false });
-  }
 
   // Portão de hangar: viga azul com trilho, colunas e folhas deslizantes escalonadas com fita de janelas.
   function hangarGate(g, z, inward) {

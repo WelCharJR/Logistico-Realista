@@ -20,6 +20,7 @@ import { entryView } from "../site/flyIn.js";
 import { createWarmup } from "./warmup.js";
 import { drawnLimits, sliceDrawn } from "./drawnChunks.js";
 import { toWorld, viewToLocal } from "../../domain/factory/pose.js";
+import { hasEntrances } from "../../domain/rooms/entrances.js";
 
 // Cena Three.js do hangar: câmera, luzes, galpão, kanbans, áreas, caminhos e mouse.
 // Só é recriada quando muda a posição dos kanbans, as áreas ou os caminhos (mesmas dependências de antes).
@@ -103,8 +104,9 @@ export function useHangarScene({
     if (factory) siteRef.current?.site?.sync(factory);
   }, [factory]);
 
-  // altura, portões e docas também mudam a casca do galpão: recriam a cena
-  const hallKey = [layout.hall?.width, layout.hall?.depth, layout.hall?.height, layout.gates?.start, layout.gates?.end, layout.docks].join("x");
+  // altura, portões e docas também mudam a casca do galpão: recriam a cena (e a porta fixa antiga,
+  // que some quando o hangar ganha a primeira entrada de pessoas e volta se a última sair)
+  const hallKey = [layout.hall?.width, layout.hall?.depth, layout.hall?.height, layout.gates?.start, layout.gates?.end, layout.docks, hasEntrances(layout)].join("x");
   useEffect(() => {
     // Montada escondida (voo de entrada): o palco é criado no quadro seguinte ao clique, separado
     // do commit do React; o resto vem por partes no laço escondido.

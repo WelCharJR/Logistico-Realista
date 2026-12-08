@@ -7,8 +7,10 @@ import { applyShellDetail } from "./shellDetail.js";
 // quando muda o que a casca desenha; telhado esmaecido e casca escondida sobrevivem à recriação.
 // Com modelo 3D no catálogo, a casca em código aparece até o modelo chegar e então fica escondida
 // no mesmo grupo (sem chamadas de desenho); no voo de entrada (telhado < 1) ela volta no lugar dele.
+// portas das entradas de pessoas (parede e x): mudam a casca vista de fora
+const doorsKey = (b) => (b.content?.rooms || []).filter((r) => r.type === "entrada").map((r) => `${r.wall}${r.x}`).join(",");
 const shellKey = (b) =>
-  (isHangar(b) ? ["hangar", b.width, b.depth, b.height, b.gates?.start, b.gates?.end, b.docks] : [b.type, b.width, b.depth, b.height]).concat(b.model ?? "").join("|");
+  (isHangar(b) ? ["hangar", b.width, b.depth, b.height, b.gates?.start, b.gates?.end, b.docks, doorsKey(b)] : [b.type, b.width, b.depth, b.height]).concat(b.model ?? "").join("|");
 
 const roofOf = (group) => group.children.find((o) => o.userData.role === "roof") ?? null;
 
