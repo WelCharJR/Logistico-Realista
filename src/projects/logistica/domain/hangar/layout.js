@@ -4,6 +4,7 @@ import { demoAreas } from "../demo/demoAreas.js";
 import { normalizeCabinet } from "../tools/cabinet.js";
 import { normalizePescador } from "../pescador/pescador.js";
 import { normalizeRoom } from "../rooms/room.js";
+import { unifyDepths } from "../rooms/block.js";
 
 export const emptySlots = () =>
   ROWS.flatMap((row) =>
@@ -102,7 +103,7 @@ export function normalizeLayout(saved) {
     paths: saved.paths || [],
     cabinets: (saved.cabinets || []).map(normalizeCabinet),
     pescadores: (saved.pescadores || []).map(normalizePescador),
-    rooms: (saved.rooms || []).map(normalizeRoom),
+    rooms: unifyDepths((saved.rooms || []).map(normalizeRoom)), // bloco da parede: uma profundidade por parede
     hall: sanitizeHall(saved.hall),
   };
 }

@@ -48,7 +48,8 @@ test("kanban não entra na sala do térreo nem na escada", () => {
   assert.ok(s);
   const cx = (s.minX + s.maxX) / 2, cz = (s.minZ + s.maxZ) / 2;
   assert.deepEqual(collisionAt({ id: "P-9", x: cx, z: cz, rotation: 0 }, lay({ rooms: [up] }), "pescador"), { kind: "room", id: "SL-01" });
-  assert.equal(collisionAt({ id: "K-9", x: 5, z: -20, rotation: 0 }, lay({ rooms: [up] }), "kanban"), null); // embaixo da sala de cima (sem escada) pode
+  // embaixo da sala de cima é o bloco da parede (fechado): também não
+  assert.deepEqual(collisionAt({ id: "K-9", x: 5, z: -20, rotation: 0 }, lay({ rooms: [up] }), "kanban"), { kind: "room", id: "SL-01" });
 });
 
 test("escada: lado de menor x se couber; senão o outro; ocupa 1,2 m", () => {
@@ -149,7 +150,7 @@ test("sala de cima em cima de entrada (e o contrário)", () => {
 
 test("sala de cima sem escada própria não pede lugar de escada", () => {
   // encostada na ponta e com sala do térreo do outro lado: sem lugar para escada
-  const ground = room({ id: "SL-03", x: -24, length: 4 });
+  const ground = room({ id: "SL-03", x: -22, length: 4 });
   const up = room({ id: "SL-02", type: "auditorio", x: -15, length: 14, depth: 6, floor: 1 });
   const L = lay({ rooms: [ground, room({ id: "SL-04", x: -6.5, length: 3 })] });
   assert.deepEqual(roomProblem({ ...up, ownStair: true }, L), { kind: "stair" });
@@ -165,17 +166,6 @@ test("aviso de acesso", () => {
   const own = { ...up, ownStair: true };
   assert.ok(!roomWarnings(own, lay({ rooms: [own] })).includes(msg));
   assert.ok(!roomWarnings(up, lay({ rooms: [up] })).includes("Sala sem lugar para a escada"));
-});
-
-test("coluna da passarela bloqueia móvel novo e avisa quem já está embaixo", () => {
-  const up = room({ id: "SL-02", type: "auditorio", x: 5, length: 14, depth: 6, floor: 1, ownStair: false });
-  const L = lay({ rooms: [ent(), up] });
-  // coluna na ponta de cima da passarela: x ≈ 12, z ≈ −22 + 7,2 − 0,15
-  const hit = collisionAt({ id: "K-NEW", x: 11.8, z: -15, rotation: 0 }, L, "kanban");
-  assert.equal(hit?.kind, "room");
-  const withKanban = { ...L, kanbans: [{ id: "K-1", x: 11.8, z: -15, rotation: 0, slots: [] }] };
-  const owners = ["SL-05", "SL-02"].filter((id) => roomWarnings(withKanban.rooms.find((r) => r.id === id), withKanban).includes("Sala em cima de outro item"));
-  assert.equal(owners.length, 1);
 });
 
 test("a primeira entrada pode ficar no lugar da porta antiga", () => {

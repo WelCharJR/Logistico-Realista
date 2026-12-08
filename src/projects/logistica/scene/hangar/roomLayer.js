@@ -1,37 +1,33 @@
-import * as THREE from "three";
 import { buildRoom } from "./buildRoom.js";
-import { buildCorridor } from "./buildCorridor.js";
-import { corridorColumns, upperCorridors } from "../../domain/rooms/corridor.js";
+import { buildAnnex } from "./buildAnnex.js";
+import { upperCorridors } from "../../domain/rooms/corridor.js";
+import { wallBlocks } from "../../domain/rooms/block.js";
 import { disposeTree } from "../core/theme.js";
 import { isEntrance } from "../../domain/rooms/entrances.js";
 
-// Salas e entradas na cena, iguais a layout.rooms, mais as passarelas do andar de cima. Cada peça é
-// refeita só quando ela (ou o que muda o desenho dela: tamanho do hangar e as outras peças da mesma
-// parede, que decidem escada, varanda, passarela e colunas) muda.
+// Salas e entradas na cena, iguais a layout.rooms, mais o resto do bloco de cada parede (buildAnnex).
+// Cada peça é refeita só quando ela (ou o que muda o desenho dela) muda.
 // sync(rooms, { bounds, skip }): skip = id da sala sendo arrastada (fica com o mouse/dedo).
 // A fachada (porta, janelas e placa) fica sempre à vista: vista da nave do hangar ela está de frente.
-// O que mais muda o desenho: entrada → se há sala de cima na parede (escada) e a profundidade da
-// passarela (até onde vai o teto); sala de cima → salas
-// do térreo da parede (escada e colunas) e a passarela dela; sala do térreo → nada.
-function context(room, rooms, bounds) {
+// O que mais muda o desenho de uma peça: entrada → se o bloco tem andar de cima (escada); sala de cima
+// com escada própria → as salas do térreo da parede (lado da escada); o resto → nada.
+function context(room, rooms) {
   const wall = rooms.filter((o) => o.id !== room.id && o.wall === room.wall);
-  if (isEntrance(room)) return [wall.some((o) => o.floor === 1), upperCorridors(rooms, bounds).find((c) => c.wall === room.wall)?.depth ?? 0];
-  if (room.floor !== 1) return 0;
-  return [wall.filter((o) => o.floor === 0), upperCorridors(rooms, bounds).find((c) => c.wall === room.wall) ?? null];
+  if (isEntrance(room)) return wall.some((o) => o.floor === 1);
+  if (room.floor === 1 && room.ownStair !== false) return wall.filter((o) => o.floor === 0);
+  return 0;
 }
-const keyOf = (room, rooms, bounds) => JSON.stringify([room, bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ, context(room, rooms, bounds)]);
-
-// coluna pertence à passarela da parede de que está mais perto
-const sameWall = (col, c, b) => (col.rect.minZ < (b.minZ + b.maxZ) / 2) === (c.wall === "back");
+const keyOf = (room, rooms, bounds) => JSON.stringify([room, bounds.minX, bounds.maxX, bounds.minZ, bounds.maxZ, context(room, rooms)]);
 
 export function createRoomLayer(stage) {
   const { scene, roomMeshes } = stage;
-  let corridors = null; // grupo das passarelas (refeito quando elas mudam)
-  const dropCorridors = () => {
-    if (!corridors) return;
-    scene.remove(corridors);
-    disposeTree(corridors);
-    corridors = null;
+  const annexes = new Map(); // parede → { group, key }: o resto do bloco (refeito quando ele muda)
+  const dropAnnex = (wall) => {
+    const a = annexes.get(wall);
+    if (!a) return;
+    scene.remove(a.group);
+    disposeTree(a.group);
+    annexes.delete(wall);
   };
   const remove = (id) => {
     const g = roomMeshes.get(id);
@@ -53,22 +49,27 @@ export function createRoomLayer(stage) {
         roomMeshes.set(room.id, g);
         scene.add(g);
       }
-      // passarelas: sem a peça arrastada (ela volta a valer quando é solta)
+      // bloco de cada parede: sem a peça arrastada (ela volta a contar quando é solta)
       const still = rooms.filter((r) => r.id !== skip);
-      const list = upperCorridors(still, bounds);
-      const cols = corridorColumns(still, bounds);
-      const key = JSON.stringify([list, cols]);
-      if (corridors?.userData.key === key) return;
-      dropCorridors();
-      if (!list.length) return;
-      corridors = new THREE.Group();
-      corridors.userData.key = key;
-      for (const c of list) corridors.add(buildCorridor(c, cols.filter((o) => list.length === 1 || sameWall(o, c, bounds)), bounds));
-      scene.add(corridors);
+      const blocks = wallBlocks(still, bounds);
+      for (const wall of ["back", "front"]) {
+        const blk = blocks.find((k) => k.wall === wall);
+        if (!blk) {
+          dropAnnex(wall);
+          continue;
+        }
+        const on = still.filter((r) => r.wall === wall).map((r) => [r.x, r.length, r.floor, r.type === "entrada", r.separate === true]);
+        const key = JSON.stringify([blk, on, upperCorridors(still).filter((c) => c.wall === wall), bounds.minZ, bounds.maxZ]);
+        if (annexes.get(wall)?.key === key) continue;
+        dropAnnex(wall);
+        const group = buildAnnex(blk, still, bounds);
+        annexes.set(wall, { group, key });
+        scene.add(group);
+      }
     },
     dispose() {
       [...roomMeshes.keys()].forEach(remove);
-      dropCorridors();
+      ["back", "front"].forEach(dropAnnex);
     },
   };
 }

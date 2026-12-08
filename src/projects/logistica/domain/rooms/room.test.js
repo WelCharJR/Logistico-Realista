@@ -30,7 +30,7 @@ test("id: o primeiro SL-NN livre (como PE-NN do pescador)", () => {
 
 test("newRoom usa os padrões do tipo", () => {
   const r = newRoom("auditorio", "back", 4, "SL-03");
-  assert.deepEqual(r, { id: "SL-03", type: "auditorio", name: "Auditório", wall: "back", x: 4, length: 14, depth: 6, floor: 1, ownStair: false });
+  assert.deepEqual(r, { id: "SL-03", type: "auditorio", name: "Auditório", wall: "back", x: 4, length: 14, depth: 6, floor: 1, ownStair: false, separate: false });
 });
 
 test("layout sem salas abre com rooms vazio; backup valida salas", () => {

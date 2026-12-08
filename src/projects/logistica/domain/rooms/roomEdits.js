@@ -1,6 +1,7 @@
 // Mudanças numa sala: passam pela normalização (limites) e pelas regras de lugar; recusa sem mudar nada.
 import { ROOM, defaultName, normalizeRoom } from "./room.js";
-import { roomProblem } from "./roomPlacement.js";
+import { roomProblem, setWallDepth } from "./roomPlacement.js";
+import { placeOnWall } from "./block.js";
 import { isEntrance, isLastEntrance } from "./entrances.js";
 
 export const ROOM_ERRORS = {
@@ -15,7 +16,15 @@ const errorOf = (kind) => (kind === "height" ? ROOM_ERRORS.height : kind === "en
 export function updateRoom(layout, id, patch) {
   const old = (layout.rooms || []).find((r) => r.id === id);
   if (!old) return { error: ROOM_ERRORS.missing };
-  const next = { ...old, ...patch };
+  // profundidade é do bloco da parede inteira
+  if (patch.depth !== undefined) {
+    const r = setWallDepth(layout, old.wall, patch.depth);
+    if (r.error) return r;
+    const { depth: _d, ...rest } = patch;
+    return Object.keys(rest).length ? updateRoom(r.layout, id, rest) : r;
+  }
+  let next = { ...old, ...patch };
+  if (patch.wall && patch.wall !== old.wall) next = placeOnWall(next, layout.rooms); // assume o bloco de lá
   // nome padrão acompanha o tipo; nome escolhido pela pessoa fica
   if (patch.type && patch.name === undefined && old.name === defaultName(old.type)) next.name = defaultName(patch.type) ?? old.name;
   // subir para o andar de cima: sem escada própria (sobe pela das entradas), a não ser que peça
@@ -25,7 +34,7 @@ export function updateRoom(layout, id, patch) {
   // nome enquanto digita: fica como veio (só o limite); espaços e o vazio se acertam ao abrir
   if (typeof patch.name === "string") room.name = [...patch.name].slice(0, ROOM.nameMax).join("");
   // só o lugar passa pelas regras: sala já numa sobreposição tolerada continua renomeável
-  const PLACE = ["x", "wall", "length", "depth", "floor", "ownStair"];
+  const PLACE = ["x", "wall", "length", "depth", "floor", "ownStair", "separate"];
   const moved = PLACE.some((k) => room[k] !== normalizeRoom(old)[k]) || isEntrance(room) !== isEntrance(old);
   const problem = moved && roomProblem(room, layout);
   if (problem) return { error: errorOf(problem.kind), problem };

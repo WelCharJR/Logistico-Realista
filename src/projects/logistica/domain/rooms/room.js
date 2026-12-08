@@ -3,6 +3,7 @@
 // Estrutura: { id: "SL-NN", type, name, wall: "front"|"back", x, length, depth, floor: 0|1, ownStair? }
 // Entrada de pessoas (type "entrada"): porta, corredor, catraca e escada; sempre no térreo.
 // ownStair (só no andar de cima): escada própria; sem ela, o acesso é pela escada das entradas.
+// separate (só no andar de cima): fora do corredor de cima; acesso por uma entrada encostada nela.
 // x: centro ao longo da parede (m); a sala vai da parede para dentro `depth` metros.
 
 export const ROOM = { minLength: 2, maxLength: 20, minDepth: 2, maxDepth: 8, step: 0.5, endGap: 0.5, storey: 3.5, upperMinHeight: 8, stairWidth: 1.2, nameMax: 40 };
@@ -43,13 +44,16 @@ export function normalizeRoom(raw = {}) {
     floor,
   };
   // sala de cima salva antes da escada opcional (sem o campo) continua com a escada dela
-  if (floor === 1) room.ownStair = raw.ownStair !== false;
+  if (floor === 1) {
+    room.ownStair = raw.ownStair !== false;
+    room.separate = raw.separate === true; // fora do corredor de cima (acesso por uma entrada encostada)
+  }
   return room;
 }
 
 // Sala crua do backup: confere os tipos antes de normalizar (para recusar arquivo estragado).
 export const validRoom = (r) =>
-  !!r && typeof r.id === "string" && typeof r.type === "string" && typeof r.name === "string" && (r.wall === "front" || r.wall === "back") && [r.x, r.length, r.depth].every(Number.isFinite) && (r.floor === 0 || r.floor === 1) && (r.ownStair === undefined || typeof r.ownStair === "boolean");
+  !!r && typeof r.id === "string" && typeof r.type === "string" && typeof r.name === "string" && (r.wall === "front" || r.wall === "back") && [r.x, r.length, r.depth].every(Number.isFinite) && (r.floor === 0 || r.floor === 1) && (r.ownStair === undefined || typeof r.ownStair === "boolean") && (r.separate === undefined || typeof r.separate === "boolean");
 
 const pad = (n) => String(n).padStart(2, "0");
 export function nextRoomId(list) {
@@ -63,5 +67,5 @@ export function newRoom(type, wall, x, id) {
   const t = ROOM_TYPES[type] ? type : "generica";
   const d = ROOM_TYPES[t];
   const room = { id, type: t, name: defaultName(t), wall: wall === "back" ? "back" : "front", x, length: d.length, depth: d.depth, floor: d.floor };
-  return d.floor === 1 ? { ...room, ownStair: false } : room; // nova: sobe pela escada das entradas
+  return d.floor === 1 ? { ...room, ownStair: false, separate: false } : room; // nova: sobe pela escada das entradas
 }

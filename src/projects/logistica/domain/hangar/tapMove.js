@@ -3,6 +3,7 @@ import { hallBounds } from "./hallSize.js";
 import { removeItem } from "./items.js";
 import { clampCenter, moveArea, orientedRect } from "./stationLayout.js";
 import { boundsOf, pickWall, roomProblem, roomRect, slideRoom } from "../rooms/roomPlacement.js";
+import { placeOnWall } from "../rooms/block.js";
 
 // Mover por toque (celular): escolhe o móvel, toca no chão onde ele está agora e ajusta com
 // girar e setas. Tudo puro: o estado é um objeto simples e só "Pronto" (commitMove) muda o layout.
@@ -35,7 +36,7 @@ export function startMove(layout, id, { isNew = false } = {}) {
 export function placeProblem(item, kind, layout) {
   if (kind === "room") {
     const room = layout.rooms.find((r) => r.id === item.id);
-    return room ? roomProblem({ ...room, x: item.x, wall: item.wall }, layout) : null;
+    return room ? roomProblem(placeOnWall({ ...room, x: item.x, wall: item.wall }, layout.rooms), layout) : null;
   }
   const b = hallBounds(layout.hall);
   if (kind === "area") {
@@ -57,7 +58,7 @@ const rotationOf = (state) => state.pose?.rotation ?? state.origin.rotation;
 export function placeAt(state, point, layout) {
   if (state.kind === "room") {
     const room = layout.rooms.find((r) => r.id === state.id);
-    const moved = slideRoom({ ...room, wall: pickWall(point.z) }, point.x, boundsOf(layout));
+    const moved = slideRoom(placeOnWall({ ...room, wall: pickWall(point.z) }, layout.rooms), point.x, boundsOf(layout));
     return withPose(state, poseOf(moved, "room", layout), layout);
   }
   if (state.kind === "area") return withPose(state, { x: Math.round(point.x * 2) / 2, z: Math.round(point.z * 2) / 2, rotation: 0 }, layout);
@@ -82,7 +83,7 @@ export function commitMove(layout, state) {
   const key = LIST[state.kind];
   if (!(layout[key] || []).some((o) => o.id === state.id)) return layout;
   const { x, z, rotation } = state.pose;
-  if (state.kind === "room") return { ...layout, rooms: layout.rooms.map((r) => (r.id === state.id ? { ...r, x, wall: state.pose.wall } : r)) };
+  if (state.kind === "room") return { ...layout, rooms: layout.rooms.map((r) => (r.id === state.id ? placeOnWall({ ...r, x, wall: state.pose.wall }, layout.rooms) : r)) };
   if (state.kind === "area") return { ...layout, areas: layout.areas.map((a) => (a.id === state.id ? { ...a, points: moveArea(a.points, x - state.origin.x, z - state.origin.z) } : a)) };
   return { ...layout, [key]: layout[key].map((o) => (o.id === state.id ? { ...o, x, z, rotation } : o)) };
 }

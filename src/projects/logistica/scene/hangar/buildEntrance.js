@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import { ROOM } from "../../domain/rooms/room.js";
 import { STAIR_RUN } from "../../domain/rooms/roomPlacement.js";
-import { upperCorridors } from "../../domain/rooms/corridor.js";
 import { addBox, mat } from "../core/theme.js";
 import { drawPersonDoor } from "./personDoor.js";
+import { plate } from "./blockKit.js";
 
-// Entrada de pessoas: porta na parede do hangar (vista também de fora), corredor entre duas paredes
-// baixas, linha de catracas na ponta de dentro e faixa de pedestres saindo dela. Com sala de cima
-// na mesma parede, a escada sobe da porta até a ponta de dentro (3,5 m) e o corredor ganha teto.
+// Entrada de pessoas, dentro do bloco da parede: porta na parede de fora (vista também de fora),
+// divisórias nas pontas, catracas na linha da parede de dentro e faixa de pedestres saindo para o
+// hangar. Com andar de cima no bloco, a escada sobe da porta até o corredor de cima (3,5 m); a laje e
+// o teto são do bloco (buildAnnex.js).
 // Coordenadas locais iguais às das salas: a parede do hangar em z = 0 e a entrada para +z.
 
 const WALL_H = ROOM.storey - 0.2;
@@ -39,18 +40,21 @@ export function buildEntrance(room, bounds, { rooms = [] } = {}) {
   const doorX = (free0 + L / 2) / 2;
   drawPersonDoor(g, doorX, 0.06, 1, "door-inside");
   drawPersonDoor(g, doorX, -0.45, -1, "door-outside");
+  // divisórias nas pontas e a verga sobre o vão das catracas (na linha da parede de dentro)
   [-1, 1].forEach((s) => addBox(g, T, WALL_H, D, s * (L / 2 - T / 2), WALL_H / 2, D / 2, m.wall, { radius: 0.02 }));
+  addBox(g, L, ROOM.storey - 2.5, T, 0, 2.5 + (ROOM.storey - 2.5) / 2, D - T / 2, m.wall, { radius: 0.02 });
+  plate(g, room.name, 0, 2.95, D + 0.06, Math.min(2.4, L - 0.4));
   // catracas: poste com três braços, espalhadas na largura livre, perto da ponta de dentro
   const n = turnstileCount(L);
   for (let i = 0; i < n; i++) {
     const t = new THREE.Group();
     t.name = "turnstile";
     const x = free0 + ((L / 2 - free0) * (i + 0.5)) / n;
-    addBox(t, 0.22, 1, 0.22, x, 0.5, D - 0.4, m.steel, { radius: 0.04 });
+    addBox(t, 0.22, 1, 0.22, x, 0.5, D - 0.5, m.steel, { radius: 0.04 });
     // três braços girando em volta do poste (o pivô é o próprio poste)
     for (let k = 0; k < 3; k++) {
       const pivot = new THREE.Group();
-      pivot.position.set(x, 0.95, D - 0.4);
+      pivot.position.set(x, 0.95, D - 0.5);
       pivot.rotation.y = (k * Math.PI * 2) / 3;
       addBox(pivot, 0.5, 0.04, 0.04, 0.25, 0, 0, m.arm, { radius: 0.01, cast: false });
       t.add(pivot);
@@ -70,13 +74,6 @@ export function buildEntrance(room, bounds, { rooms = [] } = {}) {
     const rail = addBox(s, 0.05, 0.05, len, cx + STAIR_W / 2 - 0.05, ROOM.storey / 2 + 0.95, STAIR_RUN / 2, m.rail, { radius: 0.02, cast: false });
     rail.rotation.x = -Math.atan2(ROOM.storey, STAIR_RUN);
     g.add(s);
-    // teto (piso do andar de cima) sobre o corredor, deixando o vão da escada; vai até a passarela
-    // quando ela é mais funda que a entrada (a escada chega nela pelo teto)
-    const corridor = upperCorridors(rooms.some((o) => o.id === room.id) ? rooms : [room, ...rooms], bounds).find((c) => c.wall === room.wall);
-    const reach = Math.max(D, corridor?.depth ?? D);
-    const ceiling = addBox(g, L - STAIR_W, 0.2, reach, (free0 + L / 2) / 2, ROOM.storey - 0.1, reach / 2, m.slab, { radius: 0.02 });
-    ceiling.name = "entrance-ceiling";
-    if (reach > D) addBox(g, STAIR_W, 0.2, reach - D, -L / 2 + STAIR_W / 2, ROOM.storey - 0.1, (D + reach) / 2, m.slab, { radius: 0.02 }); // patamar no topo da escada
   }
   Object.assign(g.userData, { id: room.id, kind: "room", wall: room.wall, halfX: L / 2, halfZ: D / 2, columns: 0, stair });
   return g;

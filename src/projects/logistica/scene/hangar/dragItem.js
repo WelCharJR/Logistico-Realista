@@ -1,6 +1,7 @@
 import { HALF, alignTo, collisionAt } from "../../domain/hangar/placement.js";
 import { lift } from "../motion/liftMotion.js";
 import { boundsOf, pickWall, roomProblem, roomRect, slideRoom } from "../../domain/rooms/roomPlacement.js";
+import { placeOnWall } from "../../domain/rooms/block.js";
 
 // Arrastar um objeto do chão do hangar (estante de kanban, gaveteiro ou armário pescador): encaixe no alinhamento
 // dos outros, aviso de colisão e, ao soltar, volta ao último lugar livre se não couber.
@@ -16,7 +17,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
     const current = layoutRef.current;
     const room = current.rooms.find((r) => r.id === controls.dragging);
     const b = boundsOf(current);
-    const moved = slideRoom({ ...room, wall: pickWall(point.z) }, point.x, b);
+    const moved = slideRoom(placeOnWall({ ...room, wall: pickWall(point.z) }, current.rooms), point.x, b);
     return { moved, b, problem: roomProblem(moved, current) };
   };
   const placeRoomMesh = (m, room, b) => {
@@ -74,7 +75,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
         controls.blocked = null;
         controls.lastValid = null;
         if (blocked) setNotice("Não cabe aqui. A sala voltou para o último lugar livre.");
-        setLayout((prev) => ({ ...prev, rooms: prev.rooms.map((r) => (r.id === id ? { ...r, x: last.x, wall: last.wall } : r)) }));
+        setLayout((prev) => ({ ...prev, rooms: prev.rooms.map((r) => (r.id === id ? placeOnWall({ ...r, x: last.x, wall: last.wall }, prev.rooms) : r)) }));
         const b = boundsOf(layoutRef.current);
         placeRoomMesh(m, { x: last.x, wall: last.wall }, b);
         return;

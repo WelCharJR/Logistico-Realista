@@ -82,7 +82,7 @@ export function collisionAt(item, layout, kind = "kanban") {
     if (k === kind && other.id === item.id) continue;
     if (rectsOverlap(rack, { x: other.x, z: other.z, rotation: other.rotation || 0, ...HALF[k] })) return { kind: k, id: other.id };
   }
-  if ((layout.rooms || []).length) for (const { id, rect } of roomObstacles(layout)) if (rectsOverlap(rack, asOriented(rect))) return { kind: "room", id };
+  if ((layout.rooms || []).length) for (const { id, rect, idAt } of roomObstacles(layout)) if (rectsOverlap(rack, asOriented(rect))) return { kind: "room", id: idAt ? idAt(item.x) : id };
   for (const area of layout.areas || []) {
     if (!hasModel(area.type)) continue; // área comum pode guardar kanbans
     const ob = stationObstacle(area);

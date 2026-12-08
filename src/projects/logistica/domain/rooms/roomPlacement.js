@@ -5,7 +5,8 @@ import { entranceZones, hallBounds, minHallFor } from "../hangar/hallSize.js";
 import { HALF, rectsOverlap } from "../hangar/placement.js";
 import { hasModel, stationObstacle } from "../hangar/stationLayout.js";
 import { overlap, roomRect } from "./rect.js";
-import { corridorColumns, upperAccess } from "./corridor.js";
+import { upperAccess } from "./corridor.js";
+import { blockGrowth, setWallDepthWith, wallBlocks } from "./block.js";
 import { hasEntrances, isEntrance } from "./entrances.js";
 
 export { roomRect };
@@ -68,6 +69,20 @@ function floorProblem(rect, wall, layout, b, selfId, self = null) {
   return groundBlock(rect, layout);
 }
 
+// O bloco da parede cresce com a peça (mais comprida ou mais funda): o chão novo tem de estar livre.
+function growthProblem(room, layout, b) {
+  const rooms = layout.rooms || [];
+  const others = rooms.filter((o) => o.id !== room.id);
+  const before = wallBlocks(others, b).find((k) => k.wall === room.wall);
+  const after = wallBlocks([...others, room], b).find((k) => k.wall === room.wall);
+  for (const g of blockGrowth(before, after)) {
+    if (entranceZones(b).some((z) => overlap(z, g))) return { kind: "entrance" };
+    const hit = groundBlock(g, layout);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 export function roomProblem(room, layout) {
   const b = boundsOf(layout);
   const r = roomRect(room, b);
@@ -78,11 +93,11 @@ export function roomProblem(room, layout) {
   if (room.floor === 1) {
     if (b.height < ROOM.upperMinHeight) return { kind: "height" };
     const others = (layout.rooms || []).filter((o) => o.id !== room.id);
-    if (room.ownStair === false) return null; // sobe pela escada das entradas: não ocupa o chão
+    if (room.ownStair === false) return growthProblem(room, layout, b); // sobe pela escada das entradas
     const s = stairRect(room, b, others);
-    return s ? floorProblem(s, room.wall, { ...layout, rooms: others }, b, room.id) : { kind: "stair" };
+    return s ? floorProblem(s, room.wall, { ...layout, rooms: others }, b, room.id) || growthProblem(room, layout, b) : { kind: "stair" };
   }
-  return floorProblem(r, room.wall, layout, b, room.id, room);
+  return floorProblem(r, room.wall, layout, b, room.id, room) || growthProblem(room, layout, b);
 }
 
 // Sala de cima sobre uma entrada (ou entrada sob uma sala de cima) da mesma parede: o vão da escada
@@ -104,13 +119,29 @@ export function roomWarnings(room, layout) {
   const rect = room.floor === 0 ? roomRect(room, b) : stairRect(room, b, rooms);
   if (!rect && room.floor === 1 && room.ownStair !== false) return ["Sala sem lugar para a escada"];
   if (rect && entranceZones(b).some((z) => overlap(z, rect))) out.push("Esta sala bloqueia uma entrada");
-  const columns = corridorColumns(rooms, b).filter((c) => c.ownerId === room.id);
-  if ((rect && groundBlock(rect, layout)) || columns.some((c) => groundBlock(c.rect, layout))) out.push("Sala em cima de outro item");
+  if (rect && groundBlock(rect, layout)) out.push("Sala em cima de outro item");
   return out;
 }
 
-// Tudo que ocupa o chão para móveis novos: salas do térreo, escadas próprias e colunas da passarela.
-export const roomObstacles = (layout, b = boundsOf(layout)) => [...roomFootprints(layout, b), ...corridorColumns(layout.rooms || [], b).map((c) => ({ id: c.ownerId, rect: c.rect }))];
+// Tudo que ocupa o chão para móveis novos: o bloco de cada parede (de ponta a ponta, vãos fechados
+// inclusive) e as escadas próprias das salas de cima. O id é o da peça mais perto do ponto.
+export function roomObstacles(layout, b = boundsOf(layout)) {
+  const rooms = layout.rooms || [];
+  const near = (wall, x) => rooms.filter((r) => r.wall === wall).reduce((best, r) => (!best || Math.abs(r.x - x) < Math.abs(best.x - x) ? r : best), null);
+  const blocks = wallBlocks(rooms, b).map((k) => ({ id: near(k.wall, (k.minX + k.maxX) / 2).id, rect: k.rect, block: k }));
+  const stairs = rooms.flatMap((r) => {
+    const s = stairRect(r, b, rooms);
+    return s ? [{ id: r.id, rect: s }] : [];
+  });
+  // o id certo para a mensagem: a peça mais perto do centro do retângulo atingido
+  return [...blocks.map((o) => ({ ...o, idAt: (x) => near(o.block.wall, x).id })), ...stairs];
+}
+
+// Muda a profundidade do bloco de uma parede (cartão de qualquer peça dela).
+export const setWallDepth = (layout, wall, depth) => {
+  const b = boundsOf(layout);
+  return setWallDepthWith(layout, wall, depth, b, (rect) => !!groundBlock(rect, layout) || entranceZones(b).some((z) => overlap(z, rect)));
+};
 
 const snap = (v) => Math.round(v / ROOM.step) * ROOM.step;
 export function slideRoom(room, x, b) {
