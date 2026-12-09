@@ -18,6 +18,15 @@ Aplicação local para organizar um hangar de fabricação aeronáutica em uma c
 - Andar de cima (exige galpão com 8 m): corredor junto da parede de dentro ligando as salas de cima à escada das entradas. "Separada do corredor": a sala fica fora do corredor e é servida por uma entrada encostada nela. "Escada própria" dá à sala uma escada no chão do hangar.
 - Entradas da logística: portas L1, L2… nas paredes dos portões, à esquerda e à direita, por onde os carrinhos abastecem kanbans e pescadores. A faixa tracejada em frente fica livre.
 
+## Fila de reposição
+
+- Qualquer pessoa que entrou na conta pede reposição de uma caixa: na janela do kanban ("Pedir reposição") ou na caixa do armário pescador. Quem pediu pode cancelar enquanto o pedido está aberto.
+- Botão "Reposição" no topo (PC e celular), com o número de itens na fila: pedidos das áreas, reposição recorrente e sugestões (caixas acabando ou que acabaram, que não viram pedido sozinhas).
+- Editores atendem: no kanban, "Atendido" deixa a caixa cheia e conferida agora; no pescador, "Recolhido" (foi para a logística) e depois "Devolvido".
+- Reposição recorrente por caixa ("Repor sempre": toda semana ou todo mês, no dia escolhido). A partir do dia, a caixa entra na fila daquele período; atender ou "Pular" fecha o período.
+- Ponto de recolha: tipo de área. As caixas de pescador pedidas aparecem empilhadas no ponto mais perto; no armário, o lugar delas fica translúcido.
+- Com a nuvem, a fila fica na tabela `replenish_requests` (ao vivo para todos); sem nuvem, no próprio navegador.
+
 ## Requisitos
 
 - Node.js 20 ou superior
