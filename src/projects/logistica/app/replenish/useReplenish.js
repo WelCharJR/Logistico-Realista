@@ -122,6 +122,7 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
     now,
     openCount: openCount(queue),
     cartOf: (buildingId) => plans.get(buildingId) || null,
+    allCarts: () => [...plans].map(([buildingId, p]) => ({ buildingId, rounds: p.rounds })),
     canCancel: (item) => canDo(role, "cancel", item?.request, me) && canCancelNow(item, roundsOf(item.buildingId), new Date()),
     markReady,
     saveCart,

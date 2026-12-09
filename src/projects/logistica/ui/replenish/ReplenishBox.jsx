@@ -3,7 +3,7 @@ import { useReplenishCtx } from "./replenishContext.js";
 import { boxRecurring, setBoxRecurring } from "../../domain/replenish/recurring.js";
 
 const WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
-const STAGE = { aberto: "Reposição pedida", recolhido: "Na logística" };
+const STAGE = { aberto: "Reposição pedida", recolhido: "Na logística", pronto: "Cheia, esperando o carrinho" };
 
 export const everyText = (r) => (r.every === "week" ? `toda semana (${WEEKDAYS[r.day - 1]})` : `todo mês (dia ${r.day})`);
 
@@ -35,7 +35,12 @@ export default function ReplenishBox({ targetKind, target, boxId, hasMaterial = 
               <PackageCheck size={14} /> {targetKind === "kanban" ? "Atendido" : "Devolvido"}
             </button>
           )}
-          {item.status === "aberto" && rep.can("cancel", item) && (
+          {targetKind === "pescador" && item.status === "recolhido" && rep.can("attend", item) && (
+            <button type="button" className="log-btn" onClick={() => rep.markReady(item)}>
+              <PackageCheck size={14} /> Cheia, pronta para voltar
+            </button>
+          )}
+          {item.status === "aberto" && rep.canCancel(item) && (
             <button type="button" className="log-btn ghost" onClick={() => rep.cancel(item)}>
               <X size={14} /> {item.kind === "recorrente" ? "Pular" : "Cancelar pedido"}
             </button>

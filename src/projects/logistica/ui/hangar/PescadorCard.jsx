@@ -74,7 +74,7 @@ export default function PescadorCard({ pes, viewOnly, onClose }) {
                   <small>
                     {filledCount(b)} de {total(b)} preenchidas · 2 × {b.perSide}
                   </small>
-                  {away(b) && <span className={"log-rep-tag is-" + away(b)}>{away(b) === "recolhido" ? "Na logística" : "No ponto de recolha"}</span>}
+                  {away(b) && <span className={"log-rep-tag is-" + away(b)}>{away(b) === "recolhido" ? "Na logística" : away(b) === "pronto" ? "Cheia, esperando o carrinho" : "No ponto de recolha"}</span>}
                   <ChevronRight size={16} />
                 </button>
               </li>

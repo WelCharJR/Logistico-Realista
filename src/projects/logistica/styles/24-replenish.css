@@ -42,3 +42,13 @@
   .log-actions .log-rep-btn span { display: none; } /* só o ícone e o número: o topo não transborda */
 }
 .log-rep-list section { display: grid; gap: 6px; }
+.log-cart-head { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); }
+.log-cart-head > p { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; }
+.log-cart-times summary { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; cursor: pointer; }
+.log-cart-times ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+.log-cart-times li { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 8px; border-radius: 8px; background: var(--hover); font-variant-numeric: tabular-nums; }
+.log-cart-add { display: flex; gap: 6px; }
+.log-cart-add input { height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 16px; }
+.log-cart-days { display: flex; gap: 4px; margin-top: 8px; }
+.log-cart-days button { flex: 1; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 12px; }
+.log-cart-days button.on { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
