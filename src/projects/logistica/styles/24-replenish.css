@@ -1,0 +1,44 @@
+/* Fila de reposição: botão do topo, painel e o bloco de reposição da caixa. */
+.log-rep-btn { position: relative; }
+.log-rep-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: var(--on-accent); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 18px; text-align: center; }
+
+.log-rep-panel { position: fixed; top: calc(var(--gap) + 72px); right: var(--gap); bottom: var(--gap); z-index: 30; width: 380px; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.log-rep-panel .log-seg { display: flex; }
+.log-rep-panel .log-seg button { flex: 1; }
+.log-rep-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 14px; }
+.log-rep-list h4 { display: flex; justify-content: space-between; margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; }
+.log-rep-list ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.log-rep-item { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); }
+.log-rep-item.kind-pedido { border-left: 3px solid var(--blue); }
+.log-rep-item.kind-recorrente { border-left: 3px solid var(--green); }
+.log-rep-item.kind-sugestao { border-left: 3px solid var(--yellow); }
+.log-rep-item.is-recolhido { background: var(--blue-soft); }
+.log-rep-target { display: grid; gap: 2px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.log-rep-target:disabled { cursor: default; }
+.log-rep-target small { color: var(--muted); font-size: 12px; }
+.log-rep-kind { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.log-rep-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.log-rep-actions .log-btn { height: 30px; font-size: 13px; }
+.log-rep-more { justify-self: start; }
+.log-rep-empty { display: flex; align-items: center; gap: 8px; margin: 12px 0; color: var(--muted); }
+
+.log-rep-box { display: grid; gap: 8px; margin: 4px 0; }
+.log-rep-ask { justify-content: center; }
+.log-rep-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--blue-soft); color: var(--ink); }
+.log-rep-state > span { display: grid; flex: 1 1 140px; }
+.log-rep-state .log-btn { height: 30px; font-size: 13px; }
+.log-rep-state small { color: var(--muted); font-size: 12px; }
+.log-rep-combo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
+.log-rep-combo > span { display: inline-flex; align-items: center; gap: 4px; }
+.log-rep-combo select { height: 30px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 16px; }
+.log-rep-note { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.log-rep-tag { padding: 1px 6px; border-radius: 6px; background: var(--warn-soft); color: var(--yellow); font-size: 11px; }
+.log-rep-tag.is-recolhido { background: var(--blue-soft); color: var(--blue); }
+
+@media (max-width: 720px) {
+  .log-rep-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 78dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 1700px) {
+  .log-actions .log-rep-btn span { display: none; } /* só o ícone e o número: o topo não transborda */
+}
+.log-rep-list section { display: grid; gap: 6px; }

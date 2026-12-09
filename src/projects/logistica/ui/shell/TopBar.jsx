@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
+import ReplenishButton from "../replenish/ReplenishButton.jsx";
 import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
@@ -154,6 +155,7 @@ export default function TopBar({
         <div className="log-actions">
           <FactoryMenu onRestoreDefault={cloud?.readOnly ? null : onRestoreDefault} onExportBackup={onExportBackup} />
           {!cloud?.readOnly && <SiteAddMenus onAddBuilding={onAddBuilding} onAddSurface={onAddSurface} onStartRoad={onStartRoad} />}
+          <ReplenishButton />
           {themeBtn}
           {cloud?.account}
         </div>
@@ -184,9 +186,10 @@ export default function TopBar({
           <button className={"log-btn ghost" + (navOpen ? " on" : "")} onClick={onOpenNav} aria-pressed={navOpen} title="Rota até o kanban mais perto (GPS)">
             <Navigation size={16} /> <span>Rota</span>
           </button>
-          <button className="log-btn ghost" onClick={onOpenInventory}>
+          <button className="log-btn ghost" onClick={onOpenInventory} title="Materiais">
             <Package size={16} /> <span>Materiais</span>
           </button>
+          <ReplenishButton />
           {!viewOnly && (
             <button className="log-btn primary" onClick={onAddKanban}>
               <Plus size={16} /> <span>Kanban</span>

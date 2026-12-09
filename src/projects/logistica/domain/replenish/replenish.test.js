@@ -114,3 +114,16 @@ test("ações: pedido existente vira update; recorrente calculado vira registro 
   assert.equal(actionFor({ ...ped, targetKind: "pescador" }, "attend").effect, "return");
   assert.deepEqual(newRequest({ buildingId: "H-01", targetKind: "pescador", targetId: "PE-01", boxId: "2" }, "Caixa 2").status, "aberto");
 });
+
+test("combinado por caixa: liga, troca e desliga sem mexer nas outras", async () => {
+  const { boxRecurring, setBoxRecurring } = await import("./recurring.js");
+  let r = setBoxRecurring([], "A-1", "week", 1);
+  r = setBoxRecurring(r, "A-2", "week", 1);
+  assert.deepEqual(r.map((c) => c.boxes), [["A-1", "A-2"]]);
+  r = setBoxRecurring(r, "A-2", "month", 5);
+  assert.deepEqual(boxRecurring(r, "A-2"), { every: "month", day: 5 });
+  assert.deepEqual(boxRecurring(r, "A-1"), { every: "week", day: 1 });
+  r = setBoxRecurring(setBoxRecurring(r, "A-1", null), "A-2", null);
+  assert.deepEqual(r, []);
+  assert.equal(boxRecurring(undefined, "A-1"), null);
+});

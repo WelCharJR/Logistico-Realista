@@ -29,13 +29,14 @@ import HangarCards from "./HangarCards.jsx";
 // active: false = escondida no pátio (cache do último hangar); flying: voo de entrada/saída;
 // onLeave/onEnterOther/arriveRef/doorRef: o voo (useHangarTransition); onGoToBox/pickRef: caixa
 // noutro hangar (busca, gaveta) e a caixa pedida antes de entrar neste (useMaterialSearch).
-export default function HangarScreen({ store, notice, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, arriveRef, doorRef, cloud = null, theme = null }) {
+export default function HangarScreen({ store, notice, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, pickTick = 0, arriveRef, doorRef, cloud = null, theme = null }) {
   const canvas = useRef(null);
   const { layout, setLayout, stepHistory, canUndo, canRedo, factory, replaceFactory } = store;
   const [selected, setSelected] = useState(null);
   const [viewOnly, setViewOnly] = useState(false);
   const viewOnlyRef = useRef(false);
   const zoomRef = useRef(() => {});
+  const openKanbanRef = useRef(null); // a busca abre a janela do kanban (ações vêm depois dela)
   const focusRef = useRef(() => {});
   const viewRef = useRef(null);
   const [inspectedKanban, setInspectedKanban] = useState(null);
@@ -78,7 +79,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
   };
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa clicada no 3D
   const { toolResults, pickTool, pescadorResults, pickPescador, roomResults, pickRoom, query, changeQuery, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = useMaterialSearch({
-    factory, activeId: store.activeId, onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, arriveRef,
+    factory, activeId: store.activeId, onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, pickTick, openKanbanRef, arriveRef,
     layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell,
     onRoomHere: ({ roomId }) => (setSelected(roomId), goToRoom(layout, roomId)),
   });
@@ -96,6 +97,7 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     selectedSlotId, setSelectedSlotId, setFocusedSlotId, setInventoryOpen, focusRef, viewRef, resetView,
   });
   const { addKanban, rotateKanban, renameKanban, openKanban, closeKanban, updateSlot, addItem, removeItem } = actions;
+  openKanbanRef.current = openKanban;
   const { exportBackup, importBackup, addDemoAreas, applyDemoContents, applyDemoStock } = actions;
 
   const drawing = useDrawingTools({ layout, setLayout, setNotice, viewOnly, selected, setSelected, focusRef });

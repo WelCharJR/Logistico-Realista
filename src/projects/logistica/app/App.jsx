@@ -17,6 +17,8 @@ import ChunkError from "../ui/common/ChunkError.jsx";
 import { isMobileDevice } from "../domain/mobile/device.js";
 import { useTheme } from "./useTheme.js";
 import PartCheckRoot from "./parts/PartCheckRoot.jsx";
+import ReplenishRoot from "./replenish/ReplenishRoot.jsx";
+import { pickOf } from "../domain/replenish/queue.js";
 
 // celular e PC baixam só a própria tela (pedaços separados no build)
 const MobileApp = lazy(() => import("./MobileApp.jsx"));
@@ -105,8 +107,10 @@ export default function Logistica() {
   // Resultado da busca (ou caixa da gaveta) noutro hangar: entra nele (com o voo) e, quando ele
   // abre, o HangarScreen acha a caixa ({ buildingId, kanbanId, slotId }).
   const pickRef = useRef(null);
+  const [pickTick, setPickTick] = useState(0); // caixa pedida neste mesmo hangar (fila de reposição)
   const goToBox = (pick) => {
     pickRef.current = pick;
+    if (phase === "hangar" && pick.buildingId === store.activeId) return setPickTick((n) => n + 1);
     if (!transition.visit(pick.buildingId)) pickRef.current = null; // não entrou: o pedido não fica para depois
   };
   // "Restaurar planta padrão" (menu Fábrica do pátio): o hangar guardado sai e a fábrica inteira
@@ -129,6 +133,14 @@ export default function Logistica() {
   const flying = phase === "entering" || phase === "leaving";
   const partClient = onCloud ? client : null;
   const partEditor = onCloud && canEdit(editing);
+  // fila de reposição: pedidos de todos que entraram; sem nuvem, guardada neste navegador
+  const replenish = { client, state: editing, uid: auth.session?.user?.id, onCloud, store, setNotice };
+  const repActive = store.mode === "hangar" ? store.activeId : null;
+  const goToMobile = (pick) => {
+    pickRef.current = pick;
+    if (pick.buildingId === store.activeId) setPickTick((n) => n + 1);
+    else store.openHangar(pick.buildingId);
+  };
   if (mobile)
     return (
       <PartCheckRoot
@@ -136,17 +148,21 @@ export default function Logistica() {
         canEdit={partEditor}
         signedIn={cloudOpen(editing)}
       >
-        <ChunkError>
-          <Suspense fallback={null}>
-            <MobileApp
-              store={store}
-              notice={notice}
-              setNotice={setNotice}
-              cloud={cloud}
-              theme={theme}
-            />
-          </Suspense>
-        </ChunkError>
+        <ReplenishRoot args={replenish} activeId={repActive} onGoTo={(item) => goToMobile(pickOf(item))}>
+          <ChunkError>
+            <Suspense fallback={null}>
+              <MobileApp
+                store={store}
+                notice={notice}
+                setNotice={setNotice}
+                cloud={cloud}
+                theme={theme}
+                pickRef={pickRef}
+                pickTick={pickTick}
+              />
+            </Suspense>
+          </ChunkError>
+        </ReplenishRoot>
         {update}
       </PartCheckRoot>
     );
@@ -156,6 +172,7 @@ export default function Logistica() {
       canEdit={partEditor}
       signedIn={cloudOpen(editing)}
     >
+      <ReplenishRoot args={replenish} activeId={repActive} onGoTo={(item) => goToBox(pickOf(item))}>
       <ChunkError>
         <Suspense fallback={null}>
           <PcScreens
@@ -190,6 +207,7 @@ export default function Logistica() {
                 onEnterOther: transition.hop,
                 onGoToBox: goToBox,
                 pickRef,
+                pickTick,
                 arriveRef: refs.arriveRef,
                 doorRef: refs.doorRef,
                 cloud,
@@ -199,6 +217,7 @@ export default function Logistica() {
           />
         </Suspense>
       </ChunkError>
+      </ReplenishRoot>
       {update}
     </PartCheckRoot>
   );

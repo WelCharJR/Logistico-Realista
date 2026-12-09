@@ -7,6 +7,9 @@
   .log-kpi { min-width: 0; }
   .log-kpi em { display: none; }
 }
+@media (max-width: 1500px) {
+  .log-actions .log-btn.ghost:not(.log-view-btn) span { display: none; } /* Rota, Materiais, Reposição, Adicionar: só o ícone (o title diz o nome) */
+}
 @media (max-width: 1180px) {
   .log-kpis .log-kpi:nth-child(n + 3):not(:last-child) { display: none; } /* mantém o card de alertas */
   .log-track-card { width: calc(100% - 380px - 3 * var(--gap)); }

@@ -10,10 +10,11 @@ import { groupResults, slotStatus } from "../domain/stock/stock.js";
 // outro hangar chama onOtherHangar({ buildingId, kanbanId, slotId, code }) (entrar e achar a caixa).
 // Pinos, raio-X e rota usam só os do hangar atual (localResults/localGroups).
 // pickRef/arriveRef/active: caixa pedida antes de entrar (achada quando a tela aparece, depois da chegada).
+// pickTick: muda quando a caixa pedida é deste mesmo hangar (fila de reposição): acha na hora.
 // onToolHere({ cabinetId, drawerId, toolId }): ferramenta escolhida neste hangar (abre a gaveta).
 // onPescadorHere({ pescadorId, boxId, cellId }): caixinha de armário pescador neste hangar (abre a caixa).
 // onRoomHere({ roomId }): sala deste hangar (seleciona e leva a câmera até ela).
-export function useMaterialSearch({ factory, activeId = null, onOtherHangar, active = false, pickRef, arriveRef, layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere, onPescadorHere, onRoomHere }) {
+export function useMaterialSearch({ factory, activeId = null, onOtherHangar, active = false, pickRef, pickTick = 0, openKanbanRef = null, arriveRef, layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere, onPescadorHere, onRoomHere }) {
   const [query, setQuery] = useState("");
   // Material escolhido na lista da busca: a busca passa a ser exata (só esse código), e não as
   // sugestões parecidas que apareciam enquanto digitava.
@@ -114,10 +115,11 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
     const kanban = layout.kanbans.find((k) => k.id === pick.kanbanId);
     const slot = kanban?.slots.find((s) => s.id === pick.slotId);
     if (!slot) return;
-    const go = () => pickResult(kanban, slot);
+    // da fila de reposição (pick.open): além de achar, abre a janela do kanban na caixa
+    const go = () => (pickResult(kanban, slot), pick.open && openKanbanRef?.current?.(kanban.id, slot.id));
     if (arriveRef?.current) arriveRef.current = { ...arriveRef.current, onArrive: go };
     else go();
-  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, pickTick]); // eslint-disable-line react-hooks/exhaustive-deps
   // Seleciona pela lista e leva a câmera até o item.
   const pickFromList = (id) => {
     setSelected(id);

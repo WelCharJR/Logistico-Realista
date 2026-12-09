@@ -49,3 +49,21 @@ export function dueRecurring(factory, requests, date) {
 }
 
 export { targets };
+
+// Combinado de uma caixa: { every, day } ou null.
+export function boxRecurring(recurring, boxId) {
+  const c = normalizeRecurring(recurring).find((x) => x.boxes.includes(boxId));
+  return c ? { every: c.every, day: c.day } : null;
+}
+
+// Põe a caixa num combinado (junta com o de mesma frequência e dia) ou tira (every = null).
+export function setBoxRecurring(recurring, boxId, every, day = 1) {
+  const list = normalizeRecurring(recurring).map((c) => ({ ...c, boxes: c.boxes.filter((b) => b !== boxId) }));
+  if (every) {
+    const [norm] = normalizeRecurring([{ id: "x", boxes: [boxId], every, day }]);
+    const same = list.find((c) => c.every === norm.every && c.day === norm.day);
+    if (same) same.boxes.push(boxId);
+    else list.push({ ...norm, id: `c${Date.now().toString(36)}${list.length}` });
+  }
+  return list.filter((c) => c.boxes.length);
+}

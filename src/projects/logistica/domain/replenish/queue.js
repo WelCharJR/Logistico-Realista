@@ -63,3 +63,7 @@ export const openCount = (queue) => queue.filter((i) => i.kind !== "sugestao").l
 
 // Itens do painel: "Todos" ou só o hangar aberto.
 export const queueRows = (queue, { buildingId } = {}) => (buildingId ? queue.filter((i) => i.buildingId === buildingId) : queue);
+
+// Para onde levar a tela ao tocar num item da fila (o mesmo formato da busca).
+export const pickOf = (item) =>
+  item.targetKind === "pescador" ? { buildingId: item.buildingId, pescadorId: item.targetId, boxId: item.boxId } : { buildingId: item.buildingId, kanbanId: item.targetId, slotId: item.boxId, open: true };

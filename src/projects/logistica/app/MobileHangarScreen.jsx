@@ -19,9 +19,9 @@ import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
 // Visitante (sem permissão de editor) que toca em Editar vê o login, não o modo de edição.
-export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, onOtherHangar }) {
+export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, pickTick = 0, onOtherHangar }) {
   const [loginOpen, setLoginOpen] = useState(false);
-  const h = useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHangar, onArrive: () => {} });
+  const h = useMobileHangar({ store, setNotice, cloud, pickRef, pickTick, onOtherHangar, onArrive: () => {} });
   const toggle = () => {
     if (!h.toggleViewOnly()) setLoginOpen(true);
   };

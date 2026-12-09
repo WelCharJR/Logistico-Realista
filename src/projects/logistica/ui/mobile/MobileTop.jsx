@@ -1,7 +1,8 @@
 import SearchBox from "../shell/SearchBox.jsx";
 import ModeSwitch from "./ModeSwitch.jsx";
+import ReplenishButton from "../replenish/ReplenishButton.jsx";
 
-// Topo do celular: só a busca de produtos e o Ver | Editar.
+// Topo do celular: a busca de produtos, a fila de reposição e o Ver | Editar.
 // search: o que useMaterialSearch devolve; onToggle: troca o modo (quem chama cuida do login).
 export default function MobileTop({ search, viewOnly, onToggle }) {
   return (
@@ -23,6 +24,7 @@ export default function MobileTop({ search, viewOnly, onToggle }) {
         onToggleFav={search.toggleFav}
         placeholder="Buscar produto…"
       />
+      <ReplenishButton compact />
       <ModeSwitch viewOnly={viewOnly} onChange={onToggle} />
     </header>
   );

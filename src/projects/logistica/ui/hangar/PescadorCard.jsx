@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight, Eraser, Minus, Package, Plus, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import CheckPartButton from "../parts/CheckPartButton.jsx";
+import ReplenishBox from "../replenish/ReplenishBox.jsx";
+import { useReplenishCtx } from "../replenish/replenishContext.js";
 import { useEffect, useRef, useState } from "react";
 import { PESCADOR } from "../../domain/pescador/pescador.js";
 import { filledCount } from "../../domain/pescador/pescadorEdits.js";
@@ -42,6 +44,9 @@ export default function PescadorCard({ pes, viewOnly, onClose }) {
   const box = openBox && pescador.boxes.find((b) => b.id === openBox.boxId);
   const cell = box?.cells.find((c) => c.id === cellId);
   const total = (b) => 2 * b.perSide; // lados A e B
+  const rep = useReplenishCtx();
+  const out = rep?.available && rep.activeId ? rep.outFor(rep.activeId) : null;
+  const away = (b) => out?.get(`${pescador.id}:${b.id}`);
   return (
     <aside className="log-card log-detail-card log-pes-card">
       <header>
@@ -69,6 +74,7 @@ export default function PescadorCard({ pes, viewOnly, onClose }) {
                   <small>
                     {filledCount(b)} de {total(b)} preenchidas · 2 × {b.perSide}
                   </small>
+                  {away(b) && <span className={"log-rep-tag is-" + away(b)}>{away(b) === "recolhido" ? "Na logística" : "No ponto de recolha"}</span>}
                   <ChevronRight size={16} />
                 </button>
               </li>
@@ -113,6 +119,7 @@ export default function PescadorCard({ pes, viewOnly, onClose }) {
               </select>
             )}
           </div>
+          <ReplenishBox targetKind="pescador" target={pescador} boxId={box.id} viewOnly={viewOnly} />
           <div className="log-pes-grid" style={{ gridTemplateColumns: `repeat(${box.perSide}, minmax(0, 1fr))` }} role="grid" aria-label={"Caixinhas da caixa " + box.id}>
             {box.cells.map((c) => (
               <button key={c.id} role="gridcell" className={(c.name || c.code ? "filled" : "") + (c.id === cellId ? " selected" : "")} onClick={() => pes.setCellId(c.id === cellId ? null : c.id)} title={[c.id, c.name, c.code].filter(Boolean).join(" · ")}>

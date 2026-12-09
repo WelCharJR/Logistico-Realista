@@ -1,5 +1,6 @@
 import { ClipboardCheck } from "lucide-react";
 import CheckPartButton from "../parts/CheckPartButton.jsx";
+import ReplenishBox from "../replenish/ReplenishBox.jsx";
 import { STATUS, capacityOf, checkedText, minOf, slotStatus } from "../../domain/stock/stock.js";
 
 // Inspeção de um kanban: grade de caixas (A–F x 1–10) e editor da caixa selecionada.
@@ -74,6 +75,7 @@ export default function KanbanModal({
                     )}
                   </div>
                 )}
+                <ReplenishBox targetKind="kanban" target={inspected} boxId={selectedSlot.id} hasMaterial={Boolean(selectedSlot.code)} viewOnly={viewOnly} />
                 <label>
                   Código
                   <input

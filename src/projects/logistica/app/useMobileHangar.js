@@ -15,7 +15,7 @@ import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 // desenho, ações), com a cena em modo toque (touchInput) e sem o pátio em volta (mais leve).
 // pickRef: caixa pedida noutro hangar (a busca troca de hangar e acha a caixa quando a cena abre).
 // Devolve tudo que a tela do celular (MobileHangarScreen) e os hooks dela usam.
-export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHangar, onArrive }) {
+export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0, onOtherHangar, onArrive }) {
   const canvas = useRef(null);
   const { layout, setLayout, factory, replaceFactory } = store;
   const [selected, setSelected] = useState(null);
@@ -29,6 +29,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
   // caixa pedida pela busca (useMaterialSearch põe onArrive aqui), já com a câmera pronta
   const arriveRef = useRef({});
   const [inspectedKanban, setInspectedKanban] = useState(null);
+  const openKanbanRef = useRef(null); // a busca abre a janela do kanban (ações vêm depois dela)
   const [selectedSlotId, setSelectedSlotId] = useState(null);
   const [focusedSlotId, setFocusedSlotId] = useState(null);
   const overlayRef = useRef(false);
@@ -57,7 +58,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
   const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa tocada no 3D
   const search = useMaterialSearch({
-    factory, activeId: store.activeId, onOtherHangar, active: true, pickRef, arriveRef,
+    factory, activeId: store.activeId, onOtherHangar, active: true, pickRef, pickTick, openKanbanRef, arriveRef,
     layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell,
     onRoomHere: ({ roomId }) => {
       setSelected(roomId);
@@ -73,6 +74,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, onOtherHanga
     layout, setLayout, factory, replaceFactory, setNotice, viewOnly, confirmShared: cloud?.confirmShared, setSelected, inspectedKanban, setInspectedKanban,
     selectedSlotId, setSelectedSlotId, setFocusedSlotId, setInventoryOpen: () => {}, focusRef, viewRef, resetView,
   });
+  openKanbanRef.current = actions.openKanban;
   const drawing = useDrawingTools({ layout, setLayout, setNotice, viewOnly, selected, setSelected, focusRef });
 
   const toggleViewOnly = () => {
