@@ -1,4 +1,12 @@
-import { isDue, periodKey } from "./period.js";
+import { isDue, isoWeekday, periodKey } from "./period.js";
+
+// Dia em que o combinado venceu no período atual (00:00 local).
+function dueDate(combo, date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  if (combo.every === "month") d.setDate(combo.day);
+  else d.setDate(d.getDate() - (isoWeekday(date) - combo.day));
+  return d.toISOString();
+}
 
 const EVERY = { week: 7, month: 28 }; // último dia válido de cada um
 
@@ -17,7 +25,7 @@ export function normalizeRecurring(raw) {
 
 export const boxKey = (buildingId, targetKind, targetId, boxId) => `${buildingId}|${targetKind}|${targetId}|${boxId}`;
 const rowKey = (r) => boxKey(r.building_id, r.target_kind, r.target_id, r.box_id);
-const OPEN = new Set(["aberto", "recolhido"]);
+const OPEN = new Set(["aberto", "recolhido", "pronto"]);
 export const isOpen = (r) => OPEN.has(r.status);
 
 function* targets(factory) {
@@ -41,7 +49,7 @@ export function dueRecurring(factory, requests, date) {
       for (const boxId of combo.boxes) {
         const key = boxKey(building.id, kind, target.id, boxId);
         if (done.has(`${key}|${period}`) || open.has(key) || out.has(key)) continue;
-        out.set(key, { buildingId: building.id, targetKind: kind, targetId: target.id, boxId, period });
+        out.set(key, { buildingId: building.id, targetKind: kind, targetId: target.id, boxId, period, dueAt: dueDate(combo, date) });
       }
     }
   }

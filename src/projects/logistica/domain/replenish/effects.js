@@ -21,7 +21,7 @@ export function pescadorOut(requests, buildingId) {
   const out = new Map();
   for (const r of requests) {
     if (r.building_id !== buildingId || r.target_kind !== "pescador") continue;
-    if (r.status === "aberto" || r.status === "recolhido") out.set(`${r.target_id}:${r.box_id}`, r.status);
+    if (r.status === "aberto" || r.status === "recolhido" || r.status === "pronto") out.set(`${r.target_id}:${r.box_id}`, r.status);
   }
   return out;
 }

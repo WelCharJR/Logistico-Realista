@@ -133,3 +133,11 @@ test("pedido aberto mostra o material gravado, mesmo se a caixa mudou de materia
   const q = buildQueue(f, [req({ label: "MS21042 · Porca — Ferramentas · caixa A-2" })], d("2026-12-08"));
   assert.deepEqual([q[0].label, q[0].sub], ["MS21042 · Porca", "Ferramentas · caixa A-2"]);
 });
+
+test("recorrente vencido sabe quando venceu; pronto conta como aberto e fora do armário", async () => {
+  const f = factory({ kanbans: [kanban({ recurring: [{ id: "c1", boxes: ["A-1"], every: "week", day: 1 }] })] });
+  assert.equal(new Date(dueRecurring(f, [], d("2026-12-09")).at(0).dueAt).getDate(), 7); // segunda 07/12
+  const m = pescadorOut([req({ target_kind: "pescador", target_id: "PE-01", box_id: "2", status: "pronto" })], "H-01");
+  assert.equal(m.get("PE-01:2"), "pronto");
+  assert.equal(buildQueue(factory({}), [req({ status: "pronto" })], d("2026-12-08")).length, 1);
+});
