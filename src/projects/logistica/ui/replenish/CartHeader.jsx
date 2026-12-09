@@ -70,7 +70,12 @@ export default function CartHeader({ rep }) {
         </p>
       ))}
       {rep.can("combos") && <CartTimes cart={plan?.cart} onSave={(c) => rep.saveCart(id, c)} />}
-      {shown && <small className="log-rep-note">Saída {clock(shown.departAt)} · volta termina {clock(shown.endAt)}</small>}
+      {shown && (
+        <small className="log-rep-note">
+          Saída {clock(shown.departAt)} · volta termina {shown.estimate ? "por volta das " : ""}
+          {clock(shown.endAt)}
+        </small>
+      )}
     </div>
   );
 }

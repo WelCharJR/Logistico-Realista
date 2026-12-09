@@ -4,7 +4,7 @@ import { stationObstacle } from "../../domain/hangar/stationLayout.js";
 import { cartDuration, cartRounds, normalizeCart } from "../../domain/replenish/cart.js";
 import { samplePath } from "../../scene/hangar/buildDrawn.js";
 import { buildGrid } from "../../scene/nav/route.js";
-import { planCartRound } from "../../scene/nav/cartRoute.js";
+import { logisticsStart, planCartRound } from "../../scene/nav/cartRoute.js";
 
 const center = (pts) => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, z: pts.reduce((s, p) => s + p.z, 0) / pts.length });
 
@@ -46,6 +46,11 @@ function gridOf(building) {
 // O cálculo da rota é caro (centenas de ms com várias paradas): fica guardado pela geometria do
 // hangar e pelas paradas. Mexer em estoque, nos pedidos da mesma volta ou o relógio andar não refaz.
 const CACHE_MAX = 48;
+// A rota de verdade só é calculada perto da saída (ou quando pedem para ver); antes disso o fim da
+// volta é uma estimativa em linha reta. Assim mexer no hangar com um carrinho marcado não trava.
+const EXACT_BEFORE_MS = 10 * 60000;
+const DETOUR = 1.3; // o caminho de verdade desvia das estantes
+export const routeStats = { computed: 0 };
 const grids = new Map();
 const routes = new Map();
 const remember = (map, key, make) => {
@@ -66,6 +71,20 @@ function geometryKey(b) {
   ]);
 }
 
+// Volta estimada: vizinho mais perto em linha reta, com folga para os desvios.
+function estimateLength(b, stops) {
+  let cur = logisticsStart(hallBounds({ width: b.width, depth: b.depth, height: b.height }, { gates: b.gates, docks: b.docks }));
+  const start = cur;
+  let left = stops.slice(), total = 0;
+  while (left.length) {
+    const next = left.reduce((a, s) => (Math.hypot(s.x - cur.x, s.z - cur.z) < Math.hypot(a.x - cur.x, a.z - cur.z) ? s : a));
+    total += Math.hypot(next.x - cur.x, next.z - cur.z);
+    cur = next;
+    left = left.filter((s) => s !== next);
+  }
+  return (total + Math.hypot(start.x - cur.x, start.z - cur.z)) * DETOUR;
+}
+
 // Voltas do carrinho de cada hangar com horários: Map(buildingId → { cart, rounds, planOf(round) }).
 export function cartPlans(factory, queue, now) {
   const out = new Map();
@@ -79,10 +98,13 @@ export function cartPlans(factory, queue, now) {
       const stops = stopsOf(b.content, its);
       return remember(routes, geo + JSON.stringify(stops), () => {
         const space = remember(grids, geo, () => gridOf(b));
+        routeStats.computed++;
         return planCartRound(space.grid, space.bounds, stops);
       });
     };
-    const rounds = cartRounds(cart, items, now, (its) => cartDuration(planOf(its).length, its.length));
+    const exact = (departAt) => departAt - now <= EXACT_BEFORE_MS;
+    const length = (its, departAt) => (exact(departAt) ? planOf(its).length : estimateLength(b, stopsOf(b.content, its)));
+    const rounds = cartRounds(cart, items, now, (its, departAt) => cartDuration(length(its, departAt), its.length)).map((r) => ({ ...r, estimate: !exact(r.departAt) }));
     out.set(b.id, { cart, rounds, planOf: (r) => planOf(r.items) });
   }
   return out;

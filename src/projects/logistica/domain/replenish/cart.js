@@ -42,6 +42,7 @@ export function readyAt(item) {
 export const cartDuration = (lengthM, boxes) => lengthM / CART.speed + CART.perBox * boxes;
 
 // Voltas com itens: [{ departAt, endAt, items }], em ordem de saída.
+// durationOf(items, departAt) → segundos
 export function cartRounds(cart, items, now, durationOf) {
   const by = new Map();
   for (const it of items) {
@@ -54,7 +55,7 @@ export function cartRounds(cart, items, now, durationOf) {
   }
   return [...by.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([k, its]) => ({ departAt: new Date(k), endAt: new Date(k + Math.round(durationOf(its) * 1000)), items: its }));
+    .map(([k, its]) => ({ departAt: new Date(k), endAt: new Date(k + Math.round(durationOf(its, new Date(k)) * 1000)), items: its }));
 }
 
 // Baixas devidas: voltas que já terminaram.
