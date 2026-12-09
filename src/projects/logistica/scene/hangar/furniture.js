@@ -4,6 +4,7 @@ import { createDrawerControl } from "./drawerControl.js";
 import { createPescadorLayer } from "./pescadorLayer.js";
 import { createPescadorControl } from "./pescadorControl.js";
 import { createRoomLayer } from "./roomLayer.js";
+import { createPickupLayer } from "./pickupLayer.js";
 import { propsKeepOut, signHeight } from "../../domain/rooms/roomPlacement.js";
 
 // Móveis com gavetas/caixas do hangar (gaveteiros e armários pescador): camadas na cena, a gaveta
@@ -11,12 +12,20 @@ import { propsKeepOut, signHeight } from "../../domain/rooms/roomPlacement.js";
 //   createFurniture(stage, ...) monta tudo quando a cena é criada;
 //   useFurnitureSync(...) mantém a cena igual ao layout e ao que está aberto.
 
+const NO_AWAY = new Map();
+
 export function createFurniture(stage, { rig, controls, layoutRef, focusRef, refs }) {
   const { state } = stage;
   const cabinets = createCabinetLayer(stage);
   cabinets.sync(layoutRef.current.cabinets);
   const pescadores = createPescadorLayer(stage);
   pescadores.sync(layoutRef.current.pescadores);
+  const pickup = createPickupLayer(stage);
+  const syncAway = (layout, away) => {
+    pescadores.setAway(away);
+    pickup.sync(layout.areas, layout.pescadores, away);
+  };
+  syncAway(layoutRef.current, refs.awayRef.current);
   const rooms = createRoomLayer(stage);
   rooms.sync(layoutRef.current.rooms, { bounds: stage.bounds });
   const drawer = createDrawerControl(stage, { focusRef, rig, layoutRef });
@@ -37,6 +46,8 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt)) },
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
     syncPescadores: (list) => pescadores.sync(list, { skip: skipOf("pescador") }),
+    // fila de reposição: caixas fora dos armários e a pilha no ponto de recolha
+    syncAway,
     // salas mudaram: refaz só elas; enfeites e letreiro desviam do lugar novo
     syncRooms: (layout) => {
       rooms.sync(layout.rooms, { bounds: stage.bounds, skip: skipOf("room") });
@@ -48,12 +59,15 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
       pescador.dispose();
       cabinets.dispose();
       pescadores.dispose();
+      pickup.dispose();
       rooms.dispose();
     },
   };
 }
 
-export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId }) {
+export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, away = NO_AWAY }) {
+  const awayRef = useRef(away);
+  awayRef.current = away;
   const openRef = useRef(openDrawer);
   openRef.current = openDrawer;
   const selectedToolRef = useRef(selectedToolId);
@@ -97,5 +111,11 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   useEffect(() => {
     api()?.pescador.highlight(selectedCellId);
   }, [selectedCellId]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { openRef, selectedToolRef, openBoxRef, cellRef };
+  // Caixas de pescador fora do lugar e a pilha no ponto de recolha (o armário refeito volta pintado).
+  const awayKey = JSON.stringify([...away]);
+  const areasKey = JSON.stringify((layout.areas || []).filter((a) => a.type === "pickup"));
+  useEffect(() => {
+    api()?.syncAway(layoutRef.current, awayRef.current);
+  }, [awayKey, areasKey, pescadoresKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef };
 }

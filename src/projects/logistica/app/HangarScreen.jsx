@@ -23,6 +23,7 @@ import { useDrawingTools } from "./useDrawingTools.js";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts.js";
 import { useScreenPrefs } from "./useScreenPrefs.js";
 import HangarCards from "./HangarCards.jsx";
+import { useReplenishCtx } from "../ui/replenish/replenishContext.js";
 
 // Tela do hangar: estado da tela, ligação dos hooks (app/use*.js) com a cena 3D e os cards.
 // store: o que vem de useLayoutStore (o hangar ativo); notice/setNotice: a mensagem da barra de cima.
@@ -114,8 +115,9 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
     if (flying || toolRef.current !== "select") return;
     if (onEnterOther?.(id, view)) setSelected(null); // prédio que não é hangar: hop devolve false e nada muda
   };
+  const rep = useReplenishCtx(); // fila de reposição: caixas de pescador fora do lugar
   useHangarScene({
-    canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId,
+    canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId, away: rep?.available ? rep.outFor(store.activeId) : undefined,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
       marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef,
