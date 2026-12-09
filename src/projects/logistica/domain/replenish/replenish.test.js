@@ -103,3 +103,14 @@ test("layout salvo: combinados normalizados no kanban e no pescador", async () =
   assert.deepEqual(l.pescadores[0].recurring, [{ id: "p", boxes: ["2"], every: "week", day: 2 }]);
   assert.equal("recurring" in normalizeLayout({ kanbans: [kanban()] }).kanbans[0], false);
 });
+
+test("ações: pedido existente vira update; recorrente calculado vira registro com período", async () => {
+  const { actionFor, newRequest } = await import("./actions.js");
+  const f = factory({ kanbans: [kanban({ recurring: [{ id: "c1", boxes: ["A-3"], every: "month", day: 1 }] })], pescadores: [pescador()] });
+  const [ped, rec] = buildQueue(f, [req()], d("2026-12-08"));
+  assert.deepEqual(actionFor(ped, "attend"), { update: { id: "r1", patch: { status: "atendido" } }, effect: "fill" });
+  const a = actionFor(rec, "cancel");
+  assert.deepEqual([a.insert.source, a.insert.status, a.insert.period, a.effect], ["recorrente", "cancelado", "2026-12", null]);
+  assert.equal(actionFor({ ...ped, targetKind: "pescador" }, "attend").effect, "return");
+  assert.deepEqual(newRequest({ buildingId: "H-01", targetKind: "pescador", targetId: "PE-01", boxId: "2" }, "Caixa 2").status, "aberto");
+});
