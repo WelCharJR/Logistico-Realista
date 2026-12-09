@@ -35,7 +35,7 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
     setRows([]);
     if (!api) return undefined;
     reload();
-    return api.subscribe(merge);
+    return api.subscribe(merge, reload);
   }, [api, reload, merge]);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), MINUTE);
@@ -56,6 +56,9 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
     else if (res?.exists) {
       setNotice("Outra pessoa já registrou essa reposição.");
       reload();
+    } else if (res?.changed) {
+      setNotice("Esse item já foi mudado por outra pessoa.");
+      reload();
     } else if (res?.denied) setNotice(DENIED);
     return Boolean(res?.ok);
   };
@@ -69,7 +72,7 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
   const run = async (item, action) => {
     if (!api || !canDo(role, action, item.request, me)) return setNotice(DENIED);
     const plan = actionFor(item, action);
-    const ok = await guard(plan.insert ? api.insert(plan.insert) : api.update(plan.update.id, plan.update.patch));
+    const ok = await guard(plan.insert ? api.insert(plan.insert) : api.update(plan.update.id, plan.update.patch, { from: item.status }));
     if (!ok || !plan.effect) return;
     const at = new Date().toISOString();
     const fn = plan.effect === "fill" ? (l) => fillKanbanBox(l, item.targetId, item.boxId, at) : (l) => returnPescadorBox(l, item.targetId, item.boxId, at);

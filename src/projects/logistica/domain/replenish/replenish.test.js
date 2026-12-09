@@ -127,3 +127,9 @@ test("combinado por caixa: liga, troca e desliga sem mexer nas outras", async ()
   assert.deepEqual(r, []);
   assert.equal(boxRecurring(undefined, "A-1"), null);
 });
+
+test("pedido aberto mostra o material gravado, mesmo se a caixa mudou de material", () => {
+  const f = factory({ kanbans: [kanban()] }); // A-2 hoje é NAS1097 · Rebite
+  const q = buildQueue(f, [req({ label: "MS21042 · Porca — Ferramentas · caixa A-2" })], d("2026-12-08"));
+  assert.deepEqual([q[0].label, q[0].sub], ["MS21042 · Porca", "Ferramentas · caixa A-2"]);
+});

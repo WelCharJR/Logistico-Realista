@@ -56,6 +56,8 @@ create trigger stamp_replenish before insert or update on public.replenish_reque
 
 alter table public.replenish_requests enable row level security;
 revoke all on public.replenish_requests from anon;
+-- o projeto não dá permissões sozinho: quem entrou lê, pede e muda (nunca apaga); o RLS decide o resto
+grant select, insert, update on public.replenish_requests to authenticated;
 
 create policy "reposição: quem entrou lê" on public.replenish_requests for select to authenticated using (true);
 create policy "reposição: quem entrou pede" on public.replenish_requests for insert to authenticated

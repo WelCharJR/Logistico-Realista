@@ -36,3 +36,10 @@ test("loja local: armazenamento corrompido vira lista vazia", async () => {
   storage.setItem(LOCAL_KEY, "{lixo");
   assert.deepEqual(await createLocalReplenish(storage).list(), []);
 });
+
+test("loja local: update condicionado ao status atual (outro editor já mudou)", async () => {
+  const store = createLocalReplenish(memory());
+  const { row: r } = await store.insert(row());
+  assert.equal((await store.update(r.id, { status: "recolhido" }, { from: "aberto" })).ok, true);
+  assert.deepEqual(await store.update(r.id, { status: "cancelado" }, { from: "aberto" }), { changed: true });
+});

@@ -42,9 +42,11 @@ export function createLocalReplenish(storage) {
       emit(row);
       return { ok: true, row };
     },
-    async update(id, patch) {
+    // from: só muda se o status ainda for esse (outro editor pode ter mudado antes)
+    async update(id, patch, { from = null } = {}) {
       const i = rows.findIndex((r) => r.id === id);
       if (i < 0) return { gone: true };
+      if (from && rows[i].status !== from) return { changed: true };
       const row = { ...rows[i], ...patch, updated_by: "você", updated_at: new Date().toISOString() };
       rows[i] = row;
       save();

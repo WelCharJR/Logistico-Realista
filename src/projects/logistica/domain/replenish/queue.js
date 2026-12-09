@@ -22,14 +22,17 @@ export function requestLabel(factory, buildingId, targetKind, targetId, boxId) {
 }
 
 function item(factory, kind, fields, request) {
-  const d = describe(factory, fields.buildingId, fields.targetKind, fields.targetId, fields.boxId);
+  const live = describe(factory, fields.buildingId, fields.targetKind, fields.targetId, fields.boxId);
+  // pedido gravado: vale o que estava na caixa quando pediram (a caixa pode ter mudado de material)
+  const [label, sub = ""] = request?.label ? request.label.split(" — ") : [];
+  const d = label ? { ...live, label, sub } : live;
   return {
     key: request ? request.id : `${kind}|${boxKey(fields.buildingId, fields.targetKind, fields.targetId, fields.boxId)}|${fields.period || ""}`,
     kind,
     status: request?.status || "aberto",
     ...fields,
     hangar: d.hangar,
-    label: d.label || request?.label || `${fields.targetId} · caixa ${fields.boxId}`,
+    label: d.label || `${fields.targetId} · caixa ${fields.boxId}`,
     sub: d.label ? d.sub : "",
     requestedBy: request?.requested_by || "",
     createdAt: request?.created_at || "",

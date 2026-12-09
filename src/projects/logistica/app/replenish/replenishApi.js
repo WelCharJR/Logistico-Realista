@@ -23,17 +23,22 @@ export function createReplenishApi(sb) {
       if (error) fail(error);
       return { ok: true, row: data };
     },
-    async update(id, patch) {
-      const { data, error } = await table().update(patch).eq("id", id).select(COLS);
+    // from: só muda se o status ainda for esse; nada gravado = outro mudou antes (ou o RLS recusou)
+    async update(id, patch, { from = null } = {}) {
+      let q = table().update(patch).eq("id", id);
+      if (from) q = q.eq("status", from);
+      const { data, error } = await q.select(COLS);
       if (error?.code === "42501") return { denied: true };
       if (error) fail(error);
-      return data.length ? { ok: true, row: data[0] } : { denied: true };
+      if (data.length) return { ok: true, row: data[0] };
+      return from ? { changed: true } : { denied: true };
     },
-    subscribe(onRow) {
+    // onReady: canal (re)conectado; quem usa relê a lista (eventos perdidos com o celular dormindo)
+    subscribe(onRow, onReady = () => {}) {
       const channel = sb
         .channel("reposicao-main")
         .on("postgres_changes", { event: "*", schema: "public", table: "replenish_requests" }, (p) => p.new?.id && onRow(p.new))
-        .subscribe();
+        .subscribe((status) => status === "SUBSCRIBED" && onReady());
       return () => sb.removeChannel(channel);
     },
   };
