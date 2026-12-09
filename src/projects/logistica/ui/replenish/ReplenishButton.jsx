@@ -15,7 +15,11 @@ export default function ReplenishButton({ compact = false }) {
       aria-label={`Reposição${n ? `: ${n} na fila` : ""}`}
     >
       <PackagePlus size={16} /> {!compact && <span>Reposição</span>}
-      {n > 0 && <b className="log-rep-count">{n > 99 ? "99+" : n}</b>}
+      {n > 0 && (
+        <b key={n} className="log-rep-count">
+          {n > 99 ? "99+" : n}
+        </b>
+      )}
     </button>
   );
 }

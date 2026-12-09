@@ -52,3 +52,22 @@
 .log-cart-days { display: flex; gap: 4px; margin-top: 8px; }
 .log-cart-days button { flex: 1; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 12px; }
 .log-cart-days button.on { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
+
+/* ---------- movimento ---------- */
+/* número do topo: muda com uma ponte curta (o elemento remonta a cada número) */
+.log-rep-count { transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out); }
+@starting-style { .log-rep-count { transform: scale(0.7); opacity: 0; } }
+/* "Reposição pedida": confirma o toque */
+.log-rep-state { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+@starting-style { .log-rep-state { opacity: 0; transform: translateY(4px); } }
+/* celular: a folha sobe da borda de baixo (sem escala nem desfoque) */
+@media (max-width: 720px) {
+  .log-rep-panel { transition: transform 400ms var(--ease-drawer), opacity 160ms ease; }
+  @starting-style { .log-rep-panel { transform: translateY(100%); opacity: 1; filter: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .log-rep-count, .log-rep-state { transition: opacity 160ms ease; }
+  @starting-style { .log-rep-count, .log-rep-state { transform: none; } }
+  .log-rep-panel { transition: opacity 160ms ease; }
+  @starting-style { .log-rep-panel { transform: none; opacity: 0; } }
+}
