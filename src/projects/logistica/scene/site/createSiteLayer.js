@@ -31,14 +31,14 @@ function grassGeometry({ minX, maxX, minZ, maxZ }) {
 
 const NO_ALERTS = {};
 
-export function createSiteLayer(scene, factory, { models = defaultModels, showAlerts = true, assets = null, reducedMotion = false } = {}) {
+export function createSiteLayer(scene, factory, { models = defaultModels, showAlerts = true, assets = null, reducedMotion = false, treeDetail = null } = {}) {
   let alertsOn = showAlerts;
   const root = new THREE.Group();
   root.name = "site";
   scene.add(root);
 
   const landscape = createLandscape(root, { assets });
-  const trees = createTrees(root, { assets, reducedMotion });
+  const trees = createTrees(root, { assets, reducedMotion, detailed: treeDetail });
   const grassMat = new THREE.MeshStandardMaterial({ color: GRASS_COLOR, roughness: 0.95 });
   const grass = new THREE.Mesh(new THREE.BufferGeometry(), grassMat);
   grass.receiveShadow = true;

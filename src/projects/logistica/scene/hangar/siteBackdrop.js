@@ -13,6 +13,8 @@ export function placeSiteRoot(root, building) {
   root.updateMatrixWorld(true);
 }
 
+const TREE_DETAIL_M = 45; // além da parede do hangar
+
 const shown = (o) => {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
@@ -24,7 +26,12 @@ export function createSiteBackdrop(scene, factory, activeId, { assets = null, re
   const root = new THREE.Group();
   root.name = "site-backdrop";
   scene.add(root);
-  const layer = createSiteLayer(root, factory, { assets, reducedMotion });
+  // De dentro do hangar o pátio é pano de fundo: árvore de verdade só perto do hangar; as de longe
+  // (pontinhos na tela) ficam na simples. Eram ~9 milhões de triângulos por quadro.
+  const active = factory?.buildings?.find((b) => b.id === activeId);
+  const near = active ? Math.max(active.width || 0, active.depth || 0) / 2 + TREE_DETAIL_M : Infinity;
+  const treeDetail = active ? (p) => Math.hypot(p.x - (active.x || 0), p.z - (active.z || 0)) < near : null;
+  const layer = createSiteLayer(root, factory, { assets, reducedMotion, treeDetail });
   layer.setHidden(activeId, true);
   const place = (f) => {
     const active = f.buildings.find((b) => b.id === activeId);

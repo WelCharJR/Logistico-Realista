@@ -113,3 +113,20 @@ test("árvores: todas balançam com o vento (inclusive a sombra) e tick avança 
   assert.ok(trees.wind.uniforms.uTreeTime.value > t0);
   trees.dispose();
 });
+
+test("árvores: com 'detailed', só as de perto usam o modelo; as de longe ficam simples (poucos triângulos)", async () => {
+  const parent = new THREE.Group();
+  const trees = createTrees(parent, { assets: store([fakeModel()]), detailed: (p) => p.x < 50 });
+  await trees.ready;
+  trees.sync(factory());
+  const near = trees.meshes().filter((m) => m.userData.treeModel === 0);
+  const far = trees.meshes().find((m) => m.name === "trees-far");
+  assert.equal(near.length, 2);
+  assert.ok(far && far.count > 0 && near[0].count > 0);
+  const pos = new THREE.Vector3();
+  for (let i = 0; i < far.count; i++) {
+    far.getMatrixAt(i, new THREE.Matrix4()).decompose(pos, new THREE.Quaternion(), new THREE.Vector3());
+    assert.ok(pos.x >= 50);
+  }
+  trees.dispose();
+});

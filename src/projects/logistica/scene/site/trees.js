@@ -86,7 +86,9 @@ export function treeParts(model) {
   return parts;
 }
 
-export function createTrees(parent, { assets = null, reducedMotion = false } = {}) {
+// detailed(spot): quais árvores usam o modelo de verdade; as outras ficam na árvore simples (poucos
+// triângulos). Sem ele, todas usam o modelo.
+export function createTrees(parent, { assets = null, reducedMotion = false, detailed = null } = {}) {
   const wind = createWind({ reducedMotion });
   const simple = { geometry: treeGeometry(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) };
   let models = []; // [[{ geometry, material }]] por modelo
@@ -131,8 +133,10 @@ export function createTrees(parent, { assets = null, reducedMotion = false } = {
     const spots = factory ? treeSpots(factory) : [];
     if (!spots.length) return;
     if (!models.length) return instanced(simple, spots, "trees");
+    const rich = detailed ? spots.filter(detailed) : spots;
+    if (rich.length < spots.length) instanced(simple, spots.filter((p) => !detailed(p)), "trees-far");
     models.forEach((parts, k) => {
-      const mine = spots.filter((_, i) => i % models.length === k);
+      const mine = rich.filter((_, i) => i % models.length === k);
       if (mine.length) parts.forEach((part) => instanced(part, mine, `trees-${k}`, k));
     });
   };
