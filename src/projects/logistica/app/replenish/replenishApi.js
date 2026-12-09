@@ -1,7 +1,7 @@
 // Fila de reposição no Supabase (tabela replenish_requests): a mesma forma da loja local.
 const FACTORY = "main";
 const RECENT_DAYS = 40; // fechados recentes: os recorrentes atendidos do período atual
-const COLS = "id, building_id, target_kind, target_id, box_id, source, period, status, label, requested_by, requester, created_at, updated_by, updated_at";
+const COLS = "id, building_id, target_kind, target_id, box_id, source, period, status, label, requested_by, requester, created_at, updated_by, updated_at, round_at, delivered_at";
 
 const fail = (error) => {
   throw Object.assign(new Error(error.message), { code: error.code });

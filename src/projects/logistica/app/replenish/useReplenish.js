@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cloudOpen } from "../cloud/editState.js";
 import { layoutOf, withLayout } from "../../domain/factory/factory.js";
 import { buildQueue, openCount, requestLabel } from "../../domain/replenish/queue.js";
@@ -7,6 +7,8 @@ import { fillKanbanBox, pescadorOut, returnPescadorBox } from "../../domain/repl
 import { can as canDo } from "../../domain/replenish/permissions.js";
 import { createReplenishApi } from "./replenishApi.js";
 import { createLocalReplenish } from "./localReplenish.js";
+import { cartPlans } from "./cartPlans.js";
+import { canCancelNow, normalizeCart, settleDue } from "../../domain/replenish/cart.js";
 
 const MINUTE = 60000;
 const DENIED = "Sem permissão para isso na fila de reposição.";
@@ -51,8 +53,9 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
     const b = factory.buildings.find((x) => x.id === buildingId);
     if (b) store.applySite(withLayout(factory, buildingId, fn(layoutOf(b))));
   };
-  const answer = (res) => {
+  const answer = (res, quiet = false) => {
     if (res?.ok) merge(res.row);
+    else if (quiet && (res?.exists || res?.changed)) reload(); // baixa do carrinho: outro editor já deu
     else if (res?.exists) {
       setNotice("Outra pessoa já registrou essa reposição.");
       reload();
@@ -62,21 +65,50 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
     } else if (res?.denied) setNotice(DENIED);
     return Boolean(res?.ok);
   };
-  const guard = (promise) => promise.then(answer, () => (setNotice(OFFLINE), false));
+  const guard = (promise, quiet = false) => promise.then((r) => answer(r, quiet), () => (quiet || setNotice(OFFLINE), false));
+  const plans = useMemo(() => cartPlans(factory, queue, new Date(now)), [factory, queue, now]);
+  const roundsOf = (buildingId) => plans.get(buildingId)?.rounds || [];
 
   const request = (target) => {
     if (!api || !canDo(role, "request")) return setNotice(DENIED);
     if (queue.some((i) => i.kind !== "sugestao" && sameBox(i, target.buildingId, target.targetKind, target.targetId, target.boxId))) return setNotice("Essa caixa já está na fila de reposição.");
     return guard(api.insert(newRequest(target, requestLabel(factory, target.buildingId, target.targetKind, target.targetId, target.boxId))));
   };
+  // grava a ação; devolve o efeito na fábrica (ou null). extra: campos a mais (baixa do carrinho).
+  const record = async (item, action, extra = null, quiet = false) => {
+    const plan = actionFor(item, action);
+    const write = plan.insert ? api.insert({ ...plan.insert, ...extra }) : api.update(plan.update.id, { ...plan.update.patch, ...extra }, { from: item.status });
+    if (!(await guard(write, quiet)) || !plan.effect) return null;
+    const at = extra?.delivered_at || new Date().toISOString();
+    return plan.effect === "fill" ? (l) => fillKanbanBox(l, item.targetId, item.boxId, at) : (l) => returnPescadorBox(l, item.targetId, item.boxId, at);
+  };
   const run = async (item, action) => {
     if (!api || !canDo(role, action, item.request, me)) return setNotice(DENIED);
-    const plan = actionFor(item, action);
-    const ok = await guard(plan.insert ? api.insert(plan.insert) : api.update(plan.update.id, plan.update.patch, { from: item.status }));
-    if (!ok || !plan.effect) return;
-    const at = new Date().toISOString();
-    const fn = plan.effect === "fill" ? (l) => fillKanbanBox(l, item.targetId, item.boxId, at) : (l) => returnPescadorBox(l, item.targetId, item.boxId, at);
-    changeLayout(item.buildingId, fn);
+    if (action === "cancel" && !canCancelNow(item, roundsOf(item.buildingId), new Date())) return setNotice("O carrinho já saiu com esse pedido.");
+    const fn = await record(item, action);
+    if (fn) changeLayout(item.buildingId, fn);
+  };
+  // Baixa do carrinho: depois do fim calculado da volta, tudo dela é dado como reabastecido. Quem
+  // grava é o app de um editor (ou o modo sem nuvem); as mudanças de cada hangar vão juntas.
+  const settled = useRef(new Set());
+  useEffect(() => {
+    if (!api || (role !== "editor" && role !== "local")) return;
+    const due = [...plans.values()].flatMap((p) => settleDue(p.rounds, new Date(now))).filter((d) => !settled.current.has(d.item.key));
+    if (!due.length) return;
+    due.forEach((d) => settled.current.add(d.item.key));
+    Promise.all(due.map((d) => record(d.item, d.action === "return" ? "attend" : d.action, { round_at: d.roundAt, delivered_at: d.deliveredAt }, true).then((fn) => (fn ? [d.item.buildingId, fn] : null)))).then((done) => {
+      const by = new Map();
+      for (const [id, fn] of done.filter(Boolean)) by.set(id, [...(by.get(id) || []), fn]);
+      for (const [id, fns] of by) changeLayout(id, (l) => fns.reduce((acc, fn) => fn(acc), l));
+    });
+  }, [plans, role, api]); // eslint-disable-line react-hooks/exhaustive-deps
+  const markReady = (item) => {
+    if (!api || !canDo(role, "attend")) return setNotice(DENIED);
+    return guard(api.update(item.request.id, { status: "pronto" }, { from: "recolhido" }));
+  };
+  const saveCart = (buildingId, cart) => {
+    if (!canDo(role, "combos")) return setNotice(DENIED);
+    changeLayout(buildingId, (l) => ({ ...l, cart: normalizeCart(cart) }));
   };
   const saveCombos = (buildingId, kind, targetId, recurring) => {
     if (!canDo(role, "combos")) return setNotice(DENIED);
@@ -87,7 +119,12 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
   return {
     available: Boolean(api),
     queue,
+    now,
     openCount: openCount(queue),
+    cartOf: (buildingId) => plans.get(buildingId) || null,
+    canCancel: (item) => canDo(role, "cancel", item?.request, me) && canCancelNow(item, roundsOf(item.buildingId), new Date()),
+    markReady,
+    saveCart,
     can: (action, item) => canDo(role, action, item?.request, me),
     request,
     cancel: (item) => run(item, "cancel"),
