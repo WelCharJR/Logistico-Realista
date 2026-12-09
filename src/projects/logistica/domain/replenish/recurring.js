@@ -18,7 +18,8 @@ export function normalizeRecurring(raw) {
     .map((c, i) => {
       const boxes = [...new Set((Array.isArray(c.boxes) ? c.boxes : []).filter((b) => typeof b === "string" && b))];
       const day = Math.min(EVERY[c.every], Math.max(1, Math.round(Number(c.day)) || 1));
-      return { id: typeof c.id === "string" && c.id ? c.id : `c${i + 1}`, boxes, every: c.every, day };
+      const since = typeof c.since === "string" && Number.isFinite(Date.parse(c.since)) ? { since: c.since } : {};
+      return { id: typeof c.id === "string" && c.id ? c.id : `c${i + 1}`, boxes, every: c.every, day, ...since };
     })
     .filter((c) => c.boxes.length);
 }
@@ -49,7 +50,9 @@ export function dueRecurring(factory, requests, date) {
       for (const boxId of combo.boxes) {
         const key = boxKey(building.id, kind, target.id, boxId);
         if (done.has(`${key}|${period}`) || open.has(key) || out.has(key)) continue;
-        out.set(key, { buildingId: building.id, targetKind: kind, targetId: target.id, boxId, period, dueAt: dueDate(combo, date) });
+        // combinado salvo depois do dia: só vale a partir de quando foi salvo (não reabastece o passado)
+        const due = dueDate(combo, date);
+        out.set(key, { buildingId: building.id, targetKind: kind, targetId: target.id, boxId, period, dueAt: combo.since && combo.since > due ? combo.since : due });
       }
     }
   }
@@ -65,13 +68,13 @@ export function boxRecurring(recurring, boxId) {
 }
 
 // Põe a caixa num combinado (junta com o de mesma frequência e dia) ou tira (every = null).
-export function setBoxRecurring(recurring, boxId, every, day = 1) {
+export function setBoxRecurring(recurring, boxId, every, day = 1, now = new Date().toISOString()) {
   const list = normalizeRecurring(recurring).map((c) => ({ ...c, boxes: c.boxes.filter((b) => b !== boxId) }));
   if (every) {
     const [norm] = normalizeRecurring([{ id: "x", boxes: [boxId], every, day }]);
     const same = list.find((c) => c.every === norm.every && c.day === norm.day);
     if (same) same.boxes.push(boxId);
-    else list.push({ ...norm, id: `c${Date.now().toString(36)}${list.length}` });
+    else list.push({ ...norm, id: `c${Date.now().toString(36)}${list.length}`, since: now });
   }
   return list.filter((c) => c.boxes.length);
 }

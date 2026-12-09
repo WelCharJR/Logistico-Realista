@@ -19,7 +19,7 @@ export function createLocalReplenish(storage) {
   let rows = read();
   const listeners = new Set();
   const save = () => {
-    const open = rows.filter((r) => r.status === "aberto" || r.status === "recolhido");
+    const open = rows.filter((r) => r.status === "aberto" || r.status === "recolhido" || r.status === "pronto");
     const closed = rows.filter((r) => !open.includes(r)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     rows = [...open, ...closed.slice(0, Math.max(0, MAX_ROWS - open.length))];
     try {

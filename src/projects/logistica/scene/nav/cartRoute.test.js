@@ -49,3 +49,12 @@ test("pose: para na parada pelo tempo da caixa, pessoa desce, enche e sobe", () 
   assert.equal(after.phase, "drive");
   assert.ok(cartPose(plan, 1e6).done);
 });
+
+test("sem entradas e só o portão da direita: sai pela direita; com duas entradas, a volta mais curta", () => {
+  const right = hallBounds({ width: 60, depth: 44, height: 8.5 }, { docks: 0, gates: { start: false, end: true } });
+  assert.deepEqual(logisticsStart(right), { x: right.maxX - 1, z: 0 });
+  const both = hallBounds({ width: 60, depth: 44, height: 8.5 });
+  const stops = [k("K-r", 25, 8)];
+  const plan = planCartRound(buildGrid(both, stops), both, stops);
+  assert.ok(plan.points[0].x > 0, "saiu pela entrada do lado direito, mais perto");
+});

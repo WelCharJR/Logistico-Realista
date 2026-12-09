@@ -141,3 +141,11 @@ test("recorrente vencido sabe quando venceu; pronto conta como aberto e fora do 
   assert.equal(m.get("PE-01:2"), "pronto");
   assert.equal(buildQueue(factory({}), [req({ status: "pronto" })], d("2026-12-08")).length, 1);
 });
+
+test("combinado novo não conta o período que já passou: pronto desde quando foi salvo", async () => {
+  const { setBoxRecurring } = await import("./recurring.js");
+  const r = setBoxRecurring([], "A-1", "week", 1, "2026-12-09T15:00:00.000Z");
+  assert.equal(r[0].since, "2026-12-09T15:00:00.000Z");
+  const f = factory({ kanbans: [kanban({ recurring: r })] });
+  assert.equal(dueRecurring(f, [], d("2026-12-09"))[0].dueAt, "2026-12-09T15:00:00.000Z");
+});

@@ -228,6 +228,19 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
   // (mesma função em todo render: há efeitos que dependem de setLayout)
   const guardedRef = useRef((next) => setLayout((prev) => guardedUpdate(readOnlyRef.current, prev, next)));
   const setLayoutGuarded = guardedRef.current;
+  // Muda vários hangares de uma vez sem passar pelo histórico (baixa do carrinho): o aberto pelo
+  // layout da tela; os outros direto na fábrica guardada, sempre a partir do estado mais novo.
+  const updateBuildings = (fns) => {
+    if (readOnlyRef.current) return;
+    const own = fns.get(activeId);
+    if (own) setLayoutGuarded(own);
+    const others = [...fns].filter(([id]) => id !== activeId);
+    if (others.length)
+      setBase((prev) => others.reduce((f, [id, fn]) => {
+        const b = f.buildings.find((x) => x.id === id);
+        return b ? withLayout(f, id, fn(layoutOf(b))) : f;
+      }, prev));
+  };
   return {
     layout,
     setLayout: setLayoutGuarded,
@@ -246,5 +259,6 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
     resizeActive,
     replaceFactory,
     applyRemote,
+    updateBuildings,
   };
 }

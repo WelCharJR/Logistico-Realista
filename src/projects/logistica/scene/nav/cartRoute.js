@@ -5,17 +5,26 @@ import { CART } from "../../domain/replenish/cart.js";
 // (kanbans ou pontos de recolha) na ordem do vizinho mais perto e volta. Usa a grade do GPS.
 const PHASE = { down: 0.12, up: 0.12 }; // fração da parada para descer e subir; o resto é encher
 
-export function logisticsStart(bounds) {
-  const door = bounds.logisticsDoors?.[0];
-  if (!door) return { x: bounds.minX + 1, z: 0 };
-  return { x: door.wall === "left" ? bounds.minX + 1 : bounds.maxX - 1, z: door.z };
+const inside = (bounds, wall, z) => ({ x: wall === "left" ? bounds.minX + 1 : bounds.maxX - 1, z });
+// Saídas possíveis: as entradas da logística; sem elas, o portão que existe (o da esquerda primeiro).
+export function startsOf(bounds) {
+  const doors = (bounds.logisticsDoors || []).map((d) => inside(bounds, d.wall, d.z));
+  if (doors.length) return doors;
+  return [inside(bounds, bounds.gates?.start === false && bounds.gates?.end !== false ? "right" : "left", 0)];
 }
+export const logisticsStart = (bounds) => startsOf(bounds)[0];
 
 const target = (p) => ({ id: "@start", x: p.x, z: p.z, access: [{ x: p.x, z: p.z }] });
 
 // stops: [{ id, x, z, rotation?, access?, boxes }]
+// Tenta cada saída e fica com a volta mais curta.
 export function planCartRound(grid, bounds, stops) {
-  const start = logisticsStart(bounds);
+  return startsOf(bounds)
+    .map((start) => planFrom(grid, start, stops))
+    .reduce((best, p) => (!best || p.length < best.length ? p : best), null);
+}
+
+function planFrom(grid, start, stops) {
   const points = [start];
   const order = [];
   const stopsAt = [];

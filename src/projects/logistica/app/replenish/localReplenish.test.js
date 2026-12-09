@@ -43,3 +43,11 @@ test("loja local: update condicionado ao status atual (outro editor já mudou)",
   assert.equal((await store.update(r.id, { status: "recolhido" }, { from: "aberto" })).ok, true);
   assert.deepEqual(await store.update(r.id, { status: "cancelado" }, { from: "aberto" }), { changed: true });
 });
+
+test("loja local: pronto conta como aberto ao enxugar", async () => {
+  const store = createLocalReplenish(memory());
+  const { row: r } = await store.insert(row());
+  await store.update(r.id, { status: "pronto" });
+  for (let i = 0; i < 520; i++) await store.insert(row({ box_id: "B" + i, status: "atendido" }));
+  assert.ok((await store.list()).some((x) => x.id === r.id));
+});

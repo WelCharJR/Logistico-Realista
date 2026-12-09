@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cloudOpen } from "../cloud/editState.js";
-import { layoutOf, withLayout } from "../../domain/factory/factory.js";
 import { buildQueue, openCount, requestLabel } from "../../domain/replenish/queue.js";
 import { actionFor, newRequest } from "../../domain/replenish/actions.js";
 import { fillKanbanBox, pescadorOut, returnPescadorBox } from "../../domain/replenish/effects.js";
@@ -48,11 +47,7 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
   const queue = useMemo(() => buildQueue(factory, rows, new Date(now)), [factory, rows, now]);
 
   // muda o layout de um hangar: o aberto pela tela; os outros pela fábrica
-  const changeLayout = (buildingId, fn) => {
-    if (buildingId === store.activeId) return store.setLayout(fn);
-    const b = factory.buildings.find((x) => x.id === buildingId);
-    if (b) store.applySite(withLayout(factory, buildingId, fn(layoutOf(b))));
-  };
+  const changeLayout = (buildingId, fn) => store.updateBuildings(new Map([[buildingId, fn]]));
   const answer = (res, quiet = false) => {
     if (res?.ok) merge(res.row);
     else if (quiet && (res?.exists || res?.changed)) reload(); // baixa do carrinho: outro editor já deu
@@ -93,13 +88,19 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
   const settled = useRef(new Set());
   useEffect(() => {
     if (!api || (role !== "editor" && role !== "local")) return;
-    const due = [...plans.values()].flatMap((p) => settleDue(p.rounds, new Date(now))).filter((d) => !settled.current.has(d.item.key));
+    const tag = (d) => `${d.item.key}|${d.action}|${d.roundAt}`; // a mesma caixa pode ir e voltar em voltas diferentes
+    const due = [...plans.values()].flatMap((p) => settleDue(p.rounds, new Date(now))).filter((d) => !settled.current.has(tag(d)));
     if (!due.length) return;
-    due.forEach((d) => settled.current.add(d.item.key));
-    Promise.all(due.map((d) => record(d.item, d.action === "return" ? "attend" : d.action, { round_at: d.roundAt, delivered_at: d.deliveredAt }, true).then((fn) => (fn ? [d.item.buildingId, fn] : null)))).then((done) => {
+    due.forEach((d) => settled.current.add(tag(d)));
+    const one = (d) =>
+      record(d.item, d.action === "return" ? "attend" : d.action, { round_at: d.roundAt, delivered_at: d.deliveredAt }, true)
+        .catch(() => null)
+        .then((fn) => fn || (settled.current.delete(tag(d)), null)) // falhou: tenta de novo no próximo minuto
+        .then((fn) => fn && [d.item.buildingId, fn]);
+    Promise.all(due.map(one)).then((done) => {
       const by = new Map();
       for (const [id, fn] of done.filter(Boolean)) by.set(id, [...(by.get(id) || []), fn]);
-      for (const [id, fns] of by) changeLayout(id, (l) => fns.reduce((acc, fn) => fn(acc), l));
+      if (by.size) store.updateBuildings(new Map([...by].map(([id, fns]) => [id, (l) => fns.reduce((acc, fn) => fn(acc), l)])));
     });
   }, [plans, role, api]); // eslint-disable-line react-hooks/exhaustive-deps
   const markReady = (item) => {

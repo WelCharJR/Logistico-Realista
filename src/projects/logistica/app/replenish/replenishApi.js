@@ -12,7 +12,7 @@ export function createReplenishApi(sb) {
   return {
     async list() {
       const since = new Date(Date.now() - RECENT_DAYS * 86400000).toISOString();
-      const { data, error } = await table().select(COLS).eq("factory_id", FACTORY).or(`status.in.(aberto,recolhido),updated_at.gte.${since}`).order("created_at").limit(2000);
+      const { data, error } = await table().select(COLS).eq("factory_id", FACTORY).or(`status.in.(aberto,recolhido,pronto),updated_at.gte.${since}`).order("created_at").limit(2000);
       if (error) fail(error);
       return data;
     },
