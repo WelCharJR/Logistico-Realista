@@ -3,6 +3,7 @@ import { HALL_DEFAULT, hallBounds, sanitizeHall } from "./hallSize.js";
 import { demoAreas } from "../demo/demoAreas.js";
 import { normalizeCabinet } from "../tools/cabinet.js";
 import { normalizePescador } from "../pescador/pescador.js";
+import { normalizeRecurring } from "../replenish/recurring.js";
 import { normalizeRoom } from "../rooms/room.js";
 import { unifyDepths } from "../rooms/block.js";
 
@@ -97,6 +98,7 @@ export function normalizeLayout(saved) {
       return {
         ...kanban,
         slots: savedSlots?.some((slot) => slot.code) ? savedSlots : makeSlots(items || []),
+        ...(k.recurring ? { recurring: normalizeRecurring(k.recurring) } : {}),
       };
     }),
     areas: saved.areas || [],

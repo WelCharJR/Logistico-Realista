@@ -11,6 +11,7 @@ export const AREA_TYPES = {
   final: { label: "Montagem final", color: "#f08c1a", short: "MONTAGEM FINAL" },
   jigs: { label: "Depósito de gabaritos", color: "#64748b", short: "GABARITOS" },
   generic: { label: "Área genérica", color: "#3d6bff", short: "" },
+  pickup: { label: "Ponto de recolha", color: "#f5a524", short: "RECOLHA" }, // onde as caixas de pescador esperam a logística
 };
 
 export const AIRCRAFT = {
@@ -25,7 +26,7 @@ export const STAGES = {
 };
 
 // Tipos que têm gabarito + peça (os outros só ganham piso e placa).
-export const hasModel = (type) => type in AREA_TYPES && type !== "generic";
+export const hasModel = (type) => type in AREA_TYPES && type !== "generic" && type !== "pickup";
 export const hasStage = (type) => hasModel(type) && type !== "jigs";
 
 // Progresso (0–100) -> etapa visual da peça: estrutura, revestimento, completa.

@@ -1,3 +1,4 @@
+import { normalizeRecurring } from "../replenish/recurring.js";
 // Armário pescador: armário pequeno com caixas empilhadas (1 = a de baixo); cada caixa tem 2 lados
 // de caixinhas (A e B). Na tampa de cada caixinha: nome do conteúdo e código do material (o mesmo
 // do kanban). Sem quantidade: ninguém atualizaria no dia a dia.
@@ -61,7 +62,8 @@ function normalizeBox(raw, index) {
 export function normalizePescador(raw) {
   const num = (v) => (Number.isFinite(v) ? v : 0);
   const boxes = Array.isArray(raw?.boxes) && raw.boxes.length ? raw.boxes.slice(0, PESCADOR.maxBoxes).map(normalizeBox) : emptyPescador("", "").boxes;
-  return { ...raw, id: typeof raw?.id === "string" ? raw.id : "", name: typeof raw?.name === "string" ? raw.name : "", x: num(raw?.x), z: num(raw?.z), rotation: num(raw?.rotation), boxes };
+  const recurring = raw?.recurring ? { recurring: normalizeRecurring(raw.recurring) } : {};
+  return { ...raw, id: typeof raw?.id === "string" ? raw.id : "", name: typeof raw?.name === "string" ? raw.name : "", x: num(raw?.x), z: num(raw?.z), rotation: num(raw?.rotation), boxes, ...recurring };
 }
 
 // Dados crus de um backup: recusa o que a normalização esconderia (sem caixas, caixas sem caixinhas).
