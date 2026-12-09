@@ -6,16 +6,18 @@ import { flightAt } from "../core/cameraFlight.js";
 import { easeOut } from "../motion/hoverMotion.js";
 import { liftY } from "../motion/liftMotion.js";
 import { createNavigator } from "../nav/buildNavigator.js";
+import { createCartLayer } from "./cartLayer.js";
 import { pointAlong } from "../nav/route.js";
 
 // O quadro: anima tudo na ordem certa e desenha. Devolve draw(time) (com draw.dispose()).
 // arriveRef: vista de chegada pedida pelo voo de entrada (consumida no quadro seguinte).
-export function createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, { openSlotRef, marksRef, navRef, dayModeRef, overlayRef, arriveRef }) {
+export function createDrawLoop(stage, { drawn, intro, rig, picking, search, drawer }, { openSlotRef, marksRef, navRef, dayModeRef, overlayRef, arriveRef, cartRef }) {
   const { scene, camera, renderer, hall, dayNight, kanbanMeshes, racks, lifts, reducedMotion } = stage;
   const { controls } = rig;
   const { hoverFx, updateLabel, label } = picking;
   const pins = createPins(scene, kanbanMeshes, { reducedMotion });
   const navigator = createNavigator(scene, { reducedMotion });
+  const cartLayer = createCartLayer(scene); // carrinho de reposição (cartRef)
   // Estado do GPS já desenhado (para só refazer a faixa quando a rota muda).
   let navRoute = null,
     navLastProgress = 0,
@@ -139,6 +141,7 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search, draw
       navigator.setMe(pose);
     }
     navigator.update(time, camera);
+    cartLayer.sync(cartRef?.current || null, Date.now());
     drawn.updateLines(time);
     dayNight.update(Math.min(0.1, timer.getDelta()), dayModeRef?.current || "day");
     drawn.update(time);
@@ -173,6 +176,7 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search, draw
   draw.prepare = prepare; // estante nova montada com a tela escondida (useHangarScene)
   draw.dispose = () => {
     navigator.dispose();
+    cartLayer.dispose();
     timer.dispose();
   };
   return draw;

@@ -11,6 +11,7 @@ import { useDrawingTools } from "./useDrawingTools.js";
 import { useScreenPrefs } from "./useScreenPrefs.js";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { useReplenishCtx } from "../ui/replenish/replenishContext.js";
+import { cartState } from "./replenish/cartView.js";
 
 // Hangar no celular: o mesmo estado e os mesmos hooks da tela do PC (busca, rota, gaveteiros,
 // desenho, ações), com a cena em modo toque (touchInput) e sem o pátio em volta (mais leve).
@@ -89,6 +90,8 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
   useForcedViewOnly(Boolean(cloud?.readOnly), viewOnly, toggleViewOnly);
 
   const rep = useReplenishCtx(); // fila de reposição: caixas de pescador fora do lugar
+  const cartRef = useRef(null);
+  cartRef.current = cartState(rep, store.activeId, Date.now()); // carrinho no 3D (muda a cada minuto)
   useHangarScene({
     canvas, layout, kanbanPositions, selectedId: selected, showStructure: prefs.showStructure, showGrid: prefs.showGrid, factory: null, activeId: store.activeId,
     active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId, away: rep?.available ? rep.outFor(store.activeId) : undefined, touch: true,
@@ -96,7 +99,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
       toolRef: drawing.toolRef, draftRef: drawing.draftRef, pathTypeRef: drawing.pathTypeRef, snapRef: drawing.snapRef, layerRefs: prefs.layerRefs,
       clearPreviewRef: drawing.clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef, marksRef, openSlotRef, navRef: nav.navRef, selectedRef,
       presetRef: drawing.presetRef, dayModeRef: prefs.dayModeRef, timelapseRef: drawing.timelapseRef, xrayRef: search.xrayRef, overlayRef,
-      arriveRef, onOpenDrawerRef, ...refs,
+      arriveRef, onOpenDrawerRef, cartRef, ...refs,
     },
     setters: { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft: drawing.setDraft, setCursorWorld: drawing.setCursorWorld, setCursorScreen: drawing.setCursorScreen },
   });

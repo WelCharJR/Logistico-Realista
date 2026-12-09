@@ -27,6 +27,14 @@ Aplicação local para organizar um hangar de fabricação aeronáutica em uma c
 - Ponto de recolha: tipo de área. As caixas de pescador pedidas aparecem empilhadas no ponto mais perto; no armário, o lugar delas fica translúcido.
 - Com a nuvem, a fila fica na tabela `replenish_requests` (ao vivo para todos); sem nuvem, no próprio navegador.
 
+## Carrinho de reposição
+
+- Cada hangar tem os horários do carrinho (painel "Reposição" → "Horários do carrinho", editores; de segunda a sexta por padrão, horário de São Paulo).
+- Pedidos e recorrentes entram no próximo carrinho do hangar ("No carrinho das 10:30"). Dá para cancelar até a saída.
+- A volta sai da entrada da logística, passa pelos kanbans e pontos de recolha na ordem mais curta (preferindo as rotas desenhadas) e volta. Fim = caminho ÷ 1,5 m/s + 45 s por caixa.
+- No fim da volta tudo é dado como reabastecido: kanban cheio e conferido, pescador indo para a logística, ou voltando se estava "Cheia, pronta para voltar". Quem grava é o app de um editor aberto (ou o modo sem nuvem).
+- No 3D: "Ver rota do carrinho" mostra a volta com as paradas numeradas; "Ver a volta" repete 20× mais rápido; durante a volta real o rebocador anda e a pessoa desce para repor.
+
 ## Requisitos
 
 - Node.js 20 ou superior

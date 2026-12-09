@@ -44,18 +44,20 @@ export function cartPose(plan, t, { speed = CART.speed, perBox = CART.perBox } =
   let clock = 0, dist = 0;
   for (const s of plan.stopsAt) {
     const drive = (s.at - dist) / speed;
-    if (t < clock + drive) return { ...pose(plan, dist + (t - clock) * speed), stopId: null, phase: "drive" };
+    if (t < clock + drive) return { ...pose(plan, dist + (t - clock) * speed), stopId: null, phase: "drive", f: 0 };
     clock += drive;
     dist = s.at;
     const dwell = perBox * s.boxes;
     if (t < clock + dwell) {
       const f = (t - clock) / dwell;
-      return { ...pose(plan, dist), stopId: s.id, phase: f < PHASE.down ? "down" : f > 1 - PHASE.up ? "up" : "fill" };
+      const phase = f < PHASE.down ? "down" : f > 1 - PHASE.up ? "up" : "fill";
+      const into = phase === "down" ? f / PHASE.down : phase === "up" ? (f - (1 - PHASE.up)) / PHASE.up : (f - PHASE.down) / (1 - PHASE.down - PHASE.up);
+      return { ...pose(plan, dist), stopId: s.id, phase, f: into };
     }
     clock += dwell;
   }
   const p = pose(plan, dist + (t - clock) * speed);
-  return { ...p, stopId: null, phase: "drive" };
+  return { ...p, stopId: null, phase: "drive", f: 0 };
 }
 
 function pose(plan, distance) {
