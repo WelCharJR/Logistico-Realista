@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as edits from "../domain/pescador/pescadorEdits.js";
+import { askConfirm, askText } from "../ui/common/dialogs.js";
 
 const WHY = { max: "O armário já tem o máximo de 20 caixas.", min: "O armário precisa de pelo menos uma caixa." };
 
@@ -45,11 +46,11 @@ export function usePescador({ layout, setLayout, viewOnly, selected, setSelected
 
   const edit = (fn) => !viewOnly && pescador && setLayout((prev) => fn(prev, pescador.id));
   // pode apagar conteúdo: confere no layout atual, pergunta e só então grava
-  const risky = (run, boxId) => {
+  const risky = async (run, boxId) => {
     if (viewOnly || !pescador) return;
     const r = run(layout, pescador.id);
     if (r.error) return setNotice(WHY[r.error]);
-    if (r.lost && !window.confirm(edits.lossQuestion(boxId, r.lost))) return;
+    if (r.lost && !(await askConfirm({ title: edits.lossQuestion(boxId, r.lost), confirm: "Apagar", danger: true }))) return;
     setLayout(() => r.layout);
   };
 
@@ -62,9 +63,9 @@ export function usePescador({ layout, setLayout, viewOnly, selected, setSelected
     openCell: ({ pescadorId, boxId, cellId: c }) => open(pescadorId, boxId, c),
     openBoxById: (boxId) => pescador && open(pescador.id, boxId, null),
     closeBox: close,
-    add: () => {
+    add: async () => {
       if (viewOnly) return;
-      const name = window.prompt("Nome do armário pescador (deixe vazio para usar o nome genérico):", "");
+      const name = await askText({ title: "Novo armário pescador", label: "Nome (vazio usa o nome genérico)", confirm: "Adicionar" });
       if (name === null) return;
       const r = edits.addPescador(layout, name);
       setLayout(() => r.layout);
@@ -73,8 +74,8 @@ export function usePescador({ layout, setLayout, viewOnly, selected, setSelected
     },
     rename: (name) => edit((l, id) => edits.renamePescador(l, id, name)),
     rotate: (delta) => edit((l, id) => edits.rotatePescador(l, id, delta)),
-    remove: () => {
-      if (!pescador || viewOnly || !window.confirm(`Remover o armário ${pescador.id} e todas as caixas dele?`)) return;
+    remove: async () => {
+      if (!pescador || viewOnly || !(await askConfirm({ title: `Remover o armário ${pescador.id}?`, body: "Todas as caixas dele saem junto.", confirm: "Remover", danger: true }))) return;
       close();
       setSelected(null);
       setLayout((l) => edits.removePescador(l, pescador.id));

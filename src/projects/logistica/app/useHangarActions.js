@@ -5,6 +5,7 @@ import { downloadBackup } from "./backupFile.js";
 import { demoStock } from "../domain/stock/stock.js";
 import { demoHangar } from "../domain/demo/demoContents.js";
 import { demoAreas } from "../domain/demo/demoAreas.js";
+import { askText } from "../ui/common/dialogs.js";
 
 // Ações sobre kanbans, caixas e itens, backup e conteúdo de exemplo.
 export function useHangarActions({
@@ -14,7 +15,7 @@ export function useHangarActions({
   replaceFactory,
   setNotice,
   viewOnly,
-  confirmShared = () => true, // nuvem: confirma antes de trocar a fábrica de todos
+  confirmShared = async () => true, // nuvem: confirma antes de trocar a fábrica de todos
   setSelected,
   inspectedKanban,
   setInspectedKanban,
@@ -26,9 +27,9 @@ export function useHangarActions({
   viewRef,
   resetView,
 }) {
-  const addKanban = () => {
+  const addKanban = async () => {
     if (viewOnly) return;
-    const enteredName = window.prompt("Nome do kanban (deixe vazio para usar o nome genérico):", "");
+    const enteredName = await askText({ title: "Novo kanban", label: "Nome (vazio usa o nome genérico)", confirm: "Adicionar" });
     if (enteredName === null) return;
     const name = enteredName.trim() || "Novo kanban";
     const id = "K-" + String(Date.now()).slice(-4);
@@ -52,7 +53,7 @@ export function useHangarActions({
     try {
       const restored = readBackup(JSON.parse(await file.text()));
       if (!restored) throw new Error("Arquivo inválido");
-      if (!confirmShared()) return;
+      if (!(await confirmShared())) return;
       viewRef.current = { reset: true };
       replaceFactory(restored);
       setSelected(null);

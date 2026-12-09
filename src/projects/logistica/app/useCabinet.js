@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as edits from "../domain/tools/cabinetEdits.js";
+import { askConfirm, askText } from "../ui/common/dialogs.js";
 
 const WHY = { alta: "Não cabe: ferramenta alta demais para gaveta rasa.", cheia: "Não cabe: gaveta cheia." };
 
@@ -62,9 +63,9 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     openTool: ({ cabinetId, drawerId, toolId: t }) => open(cabinetId, drawerId, t),
     openDrawerById: (drawerId) => cabinet && open(cabinet.id, drawerId, null),
     closeDrawer: close,
-    add: () => {
+    add: async () => {
       if (viewOnly) return;
-      const name = window.prompt("Nome do gaveteiro (deixe vazio para usar o nome genérico):", "");
+      const name = await askText({ title: "Novo gaveteiro", label: "Nome (vazio usa o nome genérico)", confirm: "Adicionar" });
       if (name === null) return;
       const r = edits.addCabinet(layout, name);
       setLayout(() => r.layout);
@@ -73,8 +74,8 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     },
     rename: (name) => cabinet && edit((l) => edits.renameCabinet(l, cabinet.id, name)),
     rotate: (delta) => cabinet && edit((l) => edits.rotateCabinet(l, cabinet.id, delta)),
-    remove: () => {
-      if (!cabinet || viewOnly || !window.confirm(`Remover o gaveteiro ${cabinet.id} e todas as ferramentas dele?`)) return;
+    remove: async () => {
+      if (!cabinet || viewOnly || !(await askConfirm({ title: `Remover o gaveteiro ${cabinet.id}?`, body: "Todas as ferramentas dele saem junto.", confirm: "Remover", danger: true }))) return;
       close();
       setSelected(null);
       edit((l) => edits.removeCabinet(l, cabinet.id));

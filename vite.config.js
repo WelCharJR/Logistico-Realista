@@ -36,6 +36,11 @@ const VENDORS = {
   "react-dom": "react",
   scheduler: "react",
   "lucide-react": "icons",
+  // janelas (base-ui) e avisos (sonner)
+  "@base-ui": "ui",
+  "@floating-ui": "ui",
+  sonner: "ui",
+  "use-sync-external-store": "react",
 };
 function vendorChunk(id) {
   if (id.includes("/three/examples/")) return undefined; // GLTFLoader etc. continuam sob demanda

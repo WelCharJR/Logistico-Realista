@@ -6,6 +6,7 @@ import { createPartStage } from "../../scene/parts/partStage.js";
 import { sizeMm } from "../../scene/parts/partGeometry.js";
 import CalibrationCard from "./CalibrationCard.jsx";
 import UploadModel from "./UploadModel.jsx";
+import { askConfirm } from "../common/dialogs.js";
 
 const store = () => (typeof localStorage === "undefined" ? null : localStorage);
 const mm = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -187,7 +188,7 @@ export default function PartViewer({ check }) {
                     type="button"
                     className="danger"
                     onClick={async () => {
-                      if (!confirm("Apagar o modelo cadastrado deste código?")) return;
+                      if (!(await askConfirm({ title: "Apagar o modelo cadastrado deste código?", confirm: "Apagar", danger: true }))) return;
                       const r = await check.remove();
                       setActionMsg(r.error || r.warning || "");
                     }}

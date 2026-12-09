@@ -38,13 +38,6 @@
 .log-m-chip-list button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; }
 .log-m-chip-list button span:nth-child(2) { flex: 1; }
 .log-m-chip-list button:active, .log-m-chip-list button[aria-checked="true"] { background: var(--blue-soft); }
-.log-m-toast {
-  position: absolute; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; max-width: 86vw; margin: 0;
-  padding: 10px 16px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 92%, transparent); color: var(--bg); font-size: 14px; text-align: center;
-  animation: log-m-toast 2.5s var(--ease-out, ease) both;
-}
-@keyframes log-m-toast { 0% { opacity: 0; transform: translateY(6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .log-m-toast { animation: none; } }
 
 /* menu de ações preso ao objeto tocado: cartão com o nome, ações em colunas iguais e setinha */
 .log-mobile .log-m-bubbles { position: absolute; z-index: 15; top: 0; left: 0; width: max-content; min-width: 200px; max-width: min(316px, calc(100vw - 16px)); visibility: hidden; --tail-x: 50%; }

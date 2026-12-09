@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import "../styles/index.css";
 import { devDataset } from "../dev/worstCase.js";
 import DevDataToggle from "../dev/DevDataToggle.jsx";
@@ -19,6 +19,10 @@ import { useTheme } from "./useTheme.js";
 import PartCheckRoot from "./parts/PartCheckRoot.jsx";
 import ReplenishRoot from "./replenish/ReplenishRoot.jsx";
 import { pickOf } from "../domain/replenish/queue.js";
+import { toast } from "sonner";
+import Notices from "../ui/common/Notices.jsx";
+import DialogHost from "../ui/common/DialogHost.jsx";
+import { askConfirm } from "../ui/common/dialogs.js";
 
 // celular e PC baixam só a própria tela (pedaços separados no build)
 const MobileApp = lazy(() => import("./MobileApp.jsx"));
@@ -31,7 +35,8 @@ export default function Logistica() {
   // ?data=worst|empty|one|many|factory|factory-many|planta|demo… (só em desenvolvimento): dados de teste no lugar do layout salvo
   const [devData] = useState(devDataset);
   const theme = useTheme(); // claro/escuro (o index.html já aplicou antes da primeira pintura)
-  const [notice, setNotice] = useState("");
+  // avisos (Sonner): o mesmo id troca o aviso que está na tela em vez de empilhar
+  const setNotice = useCallback((text) => text && toast(String(text), { id: "aviso" }), []);
   const pwa = usePwa(); // app instalável: aviso de versão nova (só recarrega quando a pessoa toca)
   const update = pwa.updateReady ? (
     <UpdateBanner onUpdate={pwa.applyUpdate} />
@@ -63,19 +68,14 @@ export default function Logistica() {
     const left = await flush();
     if (
       left > 0 &&
-      !window.confirm(
-        `${left} mudança(s) ainda não foram enviadas (sem conexão?). Sair descarta. Sair mesmo assim?`,
-      )
+      !(await askConfirm({ title: "Sair mesmo assim?", body: `${left} mudança(s) ainda não foram enviadas (sem conexão?). Sair descarta.`, confirm: "Sair", danger: true }))
     )
       return;
     return auth.signOut();
   };
   // trocar a fábrica inteira (backup, planta padrão) com a nuvem muda a de todos: confirma antes
-  const confirmShared = () =>
-    !onCloud ||
-    window.confirm(
-      "Isto substitui a fábrica de todos que usam o app. Continuar?",
-    );
+  const confirmShared = async () =>
+    !onCloud || askConfirm({ title: "Substituir a fábrica de todos?", body: "Isto troca a fábrica de todos que usam o app.", confirm: "Substituir", danger: true });
   const cloud = onCloud
     ? {
         status,
@@ -115,8 +115,8 @@ export default function Logistica() {
   };
   // "Restaurar planta padrão" (menu Fábrica do pátio): o hangar guardado sai e a fábrica inteira
   // vira a planta, com os históricos zerados (como restaurar um backup).
-  const restoreDefault = () => {
-    if (!confirmShared()) return;
+  const restoreDefault = async () => {
+    if (!(await confirmShared())) return;
     transition.forget();
     store.replaceFactory(gaviaoPeixotoFactory());
   };
@@ -153,7 +153,6 @@ export default function Logistica() {
             <Suspense fallback={null}>
               <MobileApp
                 store={store}
-                notice={notice}
                 setNotice={setNotice}
                 cloud={cloud}
                 theme={theme}
@@ -164,6 +163,8 @@ export default function Logistica() {
           </ChunkError>
         </ReplenishRoot>
         {update}
+        <Notices theme={theme.theme} mobile />
+        <DialogHost />
       </PartCheckRoot>
     );
   return (
@@ -180,7 +181,6 @@ export default function Logistica() {
             site={
               onSite && {
                 store,
-                notice,
                 setNotice,
                 viewRef: siteViewRef,
                 cameBack: enteredRef.current,
@@ -200,7 +200,6 @@ export default function Logistica() {
                 active: !onSite,
                 flying,
                 store,
-                notice,
                 setNotice,
                 devToggle: onSite ? null : devToggle,
                 onLeave: transition.leave,
@@ -219,6 +218,8 @@ export default function Logistica() {
       </ChunkError>
       </ReplenishRoot>
       {update}
+      <Notices theme={theme.theme} />
+      <DialogHost />
     </PartCheckRoot>
   );
 }

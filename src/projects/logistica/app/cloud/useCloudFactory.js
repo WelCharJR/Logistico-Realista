@@ -11,6 +11,7 @@ import { nextBuildingId } from "../../domain/factory/ids.js";
 import { downloadBackup } from "../backupFile.js";
 import { createPullTimer } from "./pullTimer.js";
 import { isTypingTarget } from "../../domain/ui/typing.js";
+import { askConfirm } from "../../ui/common/dialogs.js";
 
 const who = (name) => name || "Outra pessoa";
 const sessionId = () => globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2);
@@ -157,9 +158,11 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
   useEffect(() => {
     if (!empty || state !== "editor") return;
     setEmpty(false);
-    if (!window.confirm("A nuvem ainda não tem fábrica. Enviar a fábrica deste computador? Ela passa a ser a fábrica de todos.")) return;
-    syncRef.current?.seed(store.factory);
-    prevRef.current = store.factory;
+    askConfirm({ title: "Enviar a fábrica deste computador?", body: "A nuvem ainda não tem fábrica. A deste computador passa a ser a fábrica de todos.", confirm: "Enviar" }).then((ok) => {
+      if (!ok) return;
+      syncRef.current?.seed(store.factory);
+      prevRef.current = store.factory;
+    });
   }, [empty, state]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // mudança local: um editor envia (ou deixa na fila); quem não edita só acompanha

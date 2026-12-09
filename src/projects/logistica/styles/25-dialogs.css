@@ -1,0 +1,23 @@
+/* Perguntas do app (DialogHost, base-ui) e avisos (Sonner). */
+.log-dialog-backdrop { position: fixed; inset: 0; z-index: 90; background: var(--overlay); transition: opacity 200ms var(--ease-out); }
+.log-dialog-backdrop[data-starting-style], .log-dialog-backdrop[data-ending-style] { opacity: 0; }
+.log-dialog {
+  position: fixed; top: 50%; left: 50%; z-index: 91; width: min(420px, calc(100vw - 32px)); padding: 20px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-solid); color: var(--ink); box-shadow: var(--shadow-lg);
+  transform: translate(-50%, -50%); transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+.log-dialog[data-starting-style], .log-dialog[data-ending-style] { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+.log-dialog form { display: grid; gap: 12px; }
+.log-dialog-title { margin: 0; font-size: 16px; font-weight: 650; }
+.log-dialog-body { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.log-dialog-field { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.log-dialog-field input { height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
+.log-dialog-field input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.log-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.log-btn.danger { background: var(--red); color: var(--on-accent); }
+@media (prefers-reduced-motion: reduce) {
+  .log-dialog[data-starting-style], .log-dialog[data-ending-style] { transform: translate(-50%, -50%); }
+}
+
+/* Sonner: só as cores do app (o resto é o padrão dele) */
+.log-toast { --normal-bg: var(--panel-solid); --normal-text: var(--ink); --normal-border: var(--line); font-family: inherit; }

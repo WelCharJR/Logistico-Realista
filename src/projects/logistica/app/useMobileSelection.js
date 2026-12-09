@@ -3,6 +3,7 @@ import { actionsFor } from "../domain/mobile/bubbles.js";
 import { removeWithUndo, restoreItem } from "../domain/hangar/items.js";
 import { routeTap } from "../domain/mobile/tap.js";
 import { isLastEntrance } from "../domain/rooms/entrances.js";
+import { askConfirm } from "../ui/common/dialogs.js";
 
 // Seleção no celular: o toque escolhe o objeto (bolhas ao lado), as bolhas abrem o conteúdo na
 // folha ou apagam. content: null | { type: "kanban" | "cabinet" | "pescador" | "room" | "edit", id }.
@@ -54,7 +55,7 @@ export function useMobileSelection(h, extra) {
     else if (action === "Editar") setContent({ type: "edit", id });
     else if (action === "Ir até") extra.onGo(id, kind);
     else if (action === "Mover") extra.onMove(id);
-    else if (action === "Apagar" && window.confirm("Apagar " + nameOf(id) + "?")) remove(id);
+    else if (action === "Apagar") askConfirm({ title: "Apagar " + nameOf(id) + "?", confirm: "Apagar", danger: true }).then((ok) => ok && remove(id));
   };
   const kind = selected && kindOf(selected);
   return { content, setContent, onTap, onAction, remove, bubbles: kind && !content ? actionsFor(kind, !viewOnly) : [], undo, setUndo, undoRemove };

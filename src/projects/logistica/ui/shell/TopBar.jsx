@@ -35,7 +35,6 @@ export default function TopBar({
   searchResults,
   searchGroups = [],
   onPickResult,
-  notice,
   viewOnly,
   onToggleViewOnly,
   showGrid,
@@ -138,10 +137,6 @@ export default function TopBar({
           {kpiOpen && <div className="log-pop log-kpi-pop">{kpiPanel}</div>}
         </div>
       )}
-
-      <p className="log-notice" role="status" title={notice} key={notice}>
-        {notice}
-      </p>
 
       {cloud?.status ? (
         <CloudStatus sync={cloud.sync} />

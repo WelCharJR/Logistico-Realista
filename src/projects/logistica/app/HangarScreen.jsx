@@ -31,7 +31,7 @@ import { cartState } from "./replenish/cartView.js";
 // active: false = escondida no pátio (cache do último hangar); flying: voo de entrada/saída;
 // onLeave/onEnterOther/arriveRef/doorRef: o voo (useHangarTransition); onGoToBox/pickRef: caixa
 // noutro hangar (busca, gaveta) e a caixa pedida antes de entrar neste (useMaterialSearch).
-export default function HangarScreen({ store, notice, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, pickTick = 0, arriveRef, doorRef, cloud = null, theme = null }) {
+export default function HangarScreen({ store, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, pickTick = 0, arriveRef, doorRef, cloud = null, theme = null }) {
   const canvas = useRef(null);
   const { layout, setLayout, stepHistory, canUndo, canRedo, factory, replaceFactory } = store;
   const [selected, setSelected] = useState(null);
@@ -189,7 +189,6 @@ export default function HangarScreen({ store, notice, setNotice, devToggle = nul
         recent={searchMemory.recent}
         favs={searchMemory.favs}
         onToggleFav={toggleFav}
-        notice={notice}
         viewOnly={viewOnly}
         onToggleViewOnly={toggleViewOnly}
         showGrid={showGrid}

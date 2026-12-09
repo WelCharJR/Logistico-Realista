@@ -35,11 +35,7 @@
 .log-result-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-result-head .log-stock-badge { flex: none; }
 @media (min-width: 900px) { .log-search-results { min-width: 400px; } }
-.log-notice:empty { display: none; }
-.log-notice { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
 /* aviso novo entra de leve (o texto troca bastante: movimento quase imperceptível) */
-.log-notice { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
-@starting-style { .log-notice { opacity: 0; transform: translateY(3px); } }
 .log-site { display: flex; align-items: center; flex: none; padding: 0 4px; }
 .log-site-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--blue); color: var(--on-accent); font-size: 10px; font-weight: 600; }
 .log-site b { display: block; font-size: 12px; }
