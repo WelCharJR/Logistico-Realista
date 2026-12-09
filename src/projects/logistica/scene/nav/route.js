@@ -119,48 +119,65 @@ export function nearestFree(grid, p) {
 
 // ---------- custos a partir de um ponto (Dijkstra, 8 direções, sem cortar quina) ----------
 
-function distanceField(grid, startIndex) {
+// goals: células que interessam; quando todas saem do heap (custo final), para — o resto do mapa
+// não precisa ser varrido. Heap em arrays tipados (sem criar um par por passo: era o gargalo).
+function distanceField(grid, startIndex, goals = null) {
   const n = grid.blocked.length;
   // Float64: com Float32 o arredondamento faz o Dijkstra pular ou repetir células.
   const dist = new Float64Array(n).fill(Infinity);
   const prev = new Int32Array(n).fill(-1);
-  const heap = []; // heap binário de [custo, índice]
+  let hk = new Float64Array(1024), hi = new Int32Array(1024), size = 0; // heap binário: custo, índice
+  const swap = (x, y) => {
+    const k = hk[x]; hk[x] = hk[y]; hk[y] = k;
+    const i = hi[x]; hi[x] = hi[y]; hi[y] = i;
+  };
   const push = (d, i) => {
-    heap.push([d, i]);
-    let k = heap.length - 1;
+    if (size === hk.length) {
+      const k2 = new Float64Array(size * 2), i2 = new Int32Array(size * 2);
+      k2.set(hk); i2.set(hi); hk = k2; hi = i2;
+    }
+    hk[size] = d; hi[size] = i;
+    let k = size++;
     while (k > 0) {
       const p = (k - 1) >> 1;
-      if (heap[p][0] <= heap[k][0]) break;
-      [heap[p], heap[k]] = [heap[k], heap[p]];
+      if (hk[p] <= hk[k]) break;
+      swap(p, k);
       k = p;
     }
   };
+  let popD = 0;
   const pop = () => {
-    const top = heap[0],
-      last = heap.pop();
-    if (heap.length) {
-      heap[0] = last;
+    popD = hk[0];
+    const top = hi[0];
+    size--;
+    if (size) {
+      hk[0] = hk[size]; hi[0] = hi[size];
       let k = 0;
       for (;;) {
-        const l = 2 * k + 1,
-          r = l + 1;
+        const l = 2 * k + 1, r = l + 1;
         let m = k;
-        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (l < size && hk[l] < hk[m]) m = l;
+        if (r < size && hk[r] < hk[m]) m = r;
         if (m === k) break;
-        [heap[m], heap[k]] = [heap[k], heap[m]];
+        swap(m, k);
         k = m;
       }
     }
     return top;
   };
+  let pending = goals ? new Set(goals) : null;
   dist[startIndex] = 0;
   push(0, startIndex);
   const { cols, rows, blocked, road, cell } = grid;
   const weight = (i) => (road[i] ? ROUTE.roadFactor : 1);
-  while (heap.length) {
-    const [d, i] = pop();
+  while (size) {
+    const i = pop();
+    const d = popD;
     if (d > dist[i]) continue;
+    if (pending) {
+      pending.delete(i);
+      if (!pending.size) break; // todas as células pedidas já têm o custo final
+    }
     const col = i % cols,
       row = (i - col) / cols;
     for (let dr = -1; dr <= 1; dr++)
@@ -274,12 +291,12 @@ export function accessPoints(k) {
 export function rankKanbans(grid, from, kanbans) {
   const start = nearestFree(grid, from);
   if (start < 0) return [];
-  const { dist, prev } = distanceField(grid, start);
+  const faces = kanbans.map((k) => accessPoints(k).map((a) => ({ a, goal: nearestFree(grid, a) })));
+  const { dist, prev } = distanceField(grid, start, faces.flat().map((x) => x.goal).filter((g) => g >= 0));
   const ranked = [];
-  for (const k of kanbans) {
+  for (const [ki, k] of kanbans.entries()) {
     let best = null;
-    for (const access of accessPoints(k)) {
-      const goal = nearestFree(grid, access);
+    for (const { a: access, goal } of faces[ki]) {
       if (goal < 0 || !Number.isFinite(dist[goal])) continue;
       if (!best || dist[goal] < best.cost) best = { cost: dist[goal], goal, face: access.face };
     }

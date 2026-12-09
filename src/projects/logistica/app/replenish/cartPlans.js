@@ -43,6 +43,29 @@ function gridOf(building) {
   return { bounds, grid: buildGrid(bounds, [...(l.kanbans || []), ...(l.areas || []).map(stationObstacle).filter(Boolean)], roads) };
 }
 
+// O cálculo da rota é caro (centenas de ms com várias paradas): fica guardado pela geometria do
+// hangar e pelas paradas. Mexer em estoque, nos pedidos da mesma volta ou o relógio andar não refaz.
+const CACHE_MAX = 48;
+const grids = new Map();
+const routes = new Map();
+const remember = (map, key, make) => {
+  if (map.has(key)) return map.get(key);
+  const v = make();
+  map.set(key, v);
+  if (map.size > CACHE_MAX) map.delete(map.keys().next().value);
+  return v;
+};
+function geometryKey(b) {
+  const l = b.content;
+  return JSON.stringify([
+    b.width, b.depth, b.height, b.gates, b.docks,
+    (l.kanbans || []).map((k) => [k.id, k.x, k.z, k.rotation || 0]),
+    (l.areas || []).map(({ name, ...a }) => a), // a estação ocupa conforme tipo, avião, estágio...
+    (l.paths || []).map((p) => [p.type, p.width, p.points]),
+    (l.pescadores || []).map((p) => [p.id, p.x, p.z]),
+  ]);
+}
+
 // Voltas do carrinho de cada hangar com horários: Map(buildingId → { cart, rounds, planOf(round) }).
 export function cartPlans(factory, queue, now) {
   const out = new Map();
@@ -50,15 +73,14 @@ export function cartPlans(factory, queue, now) {
     const cart = normalizeCart(b.content?.cart);
     if (b.type !== "hangar" || !b.content || !cart.times.length) continue;
     const items = queue.filter((i) => i.buildingId === b.id && i.kind !== "sugestao");
-    let space = null;
-    const plans = new Map();
+    let geo = null;
     const planOf = (its) => {
-      const key = its.map((i) => i.key).join("|");
-      if (!plans.has(key)) {
-        space ??= gridOf(b);
-        plans.set(key, { ...planCartRound(space.grid, space.bounds, stopsOf(b.content, its)) });
-      }
-      return plans.get(key);
+      geo ??= geometryKey(b);
+      const stops = stopsOf(b.content, its);
+      return remember(routes, geo + JSON.stringify(stops), () => {
+        const space = remember(grids, geo, () => gridOf(b));
+        return planCartRound(space.grid, space.bounds, stops);
+      });
     };
     const rounds = cartRounds(cart, items, now, (its) => cartDuration(planOf(its).length, its.length));
     out.set(b.id, { cart, rounds, planOf: (r) => planOf(r.items) });

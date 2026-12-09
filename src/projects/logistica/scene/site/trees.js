@@ -159,7 +159,9 @@ export function createTrees(parent, { assets = null, reducedMotion = false, deta
     meshes: () => [...meshes],
     // Refaz só quando prédios ou terreno mudaram (mover um prédio muda onde cabem árvores).
     sync(factory) {
-      const next = factory?.buildings && factory?.site ? [factory.buildings, factory.site.surfaces] : null;
+      // as árvores só dependem de onde ficam os prédios (não do que tem dentro): mexer num kanban
+      // trocava a lista de prédios e refazia milhares de árvores a cada soltura
+      const next = factory?.buildings && factory?.site ? [factory.buildings.map((b) => [b.id, b.x, b.z, b.rotation || 0, b.width, b.depth].join()).join("|"), factory.site.surfaces] : null;
       if (next && key && next[0] === key[0] && next[1] === key[1]) return;
       key = next;
       last = factory;

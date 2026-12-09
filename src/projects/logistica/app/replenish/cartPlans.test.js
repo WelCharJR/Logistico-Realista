@@ -22,3 +22,16 @@ test("voltas com rota e duração pelo caminho", () => {
   assert.equal(rounds[0].endAt - rounds[0].departAt, Math.round((plan.length / 1.5 + 45) * 1000));
   assert.equal(cartPlans({ buildings: [{ ...factory.buildings[0], content: { ...content, cart: undefined } }] }, [], new Date()).size, 0);
 });
+
+test("rota guardada: mexer em estoque ou o relógio andar não recalcula; mexer num kanban recalcula", () => {
+  const items = [item({ key: "a" })];
+  const at = new Date("2026-12-08T12:00:00Z");
+  const p1 = cartPlans(factory, items, at).get("H-01");
+  const plan1 = p1.planOf(p1.rounds[0]);
+  const stock = { buildings: [{ ...factory.buildings[0], content: { ...content, kanbans: [{ ...content.kanbans[0], slots: [{ id: "A-1", qty: 9 }] }] } }] };
+  const p2 = cartPlans(stock, items, new Date(at.getTime() + 60000)).get("H-01");
+  assert.equal(p2.planOf(p2.rounds[0]), plan1);
+  const moved = { buildings: [{ ...factory.buildings[0], content: { ...content, kanbans: [{ ...content.kanbans[0], x: 5 }] } }] };
+  const p3 = cartPlans(moved, items, at).get("H-01");
+  assert.notEqual(p3.planOf(p3.rounds[0]), plan1);
+});

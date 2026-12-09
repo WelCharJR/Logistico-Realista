@@ -130,3 +130,17 @@ test("árvores: com 'detailed', só as de perto usam o modelo; as de longe ficam
   }
   trees.dispose();
 });
+
+test("árvores: mudar o conteúdo de um prédio (mexer num kanban) não refaz as árvores; mover o prédio refaz", () => {
+  const parent = new THREE.Group();
+  const trees = createTrees(parent);
+  const b = { id: "H-01", type: "hangar", x: 100, z: 40, width: 30, depth: 20, rotation: 0, content: { kanbans: [] } };
+  const surfaces = [road];
+  trees.sync({ buildings: [b], site: { surfaces } });
+  const first = trees.meshes()[0];
+  trees.sync({ buildings: [{ ...b, content: { kanbans: [{ id: "K-01" }] } }], site: { surfaces } });
+  assert.equal(trees.meshes()[0], first);
+  trees.sync({ buildings: [{ ...b, x: 120 }], site: { surfaces } });
+  assert.notEqual(trees.meshes()[0], first);
+  trees.dispose();
+});
