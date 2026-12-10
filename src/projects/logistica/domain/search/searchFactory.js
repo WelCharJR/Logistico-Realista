@@ -1,3 +1,4 @@
+import { bitLabel, mm } from "../tools/brocario.js";
 // Busca de material na fábrica inteira: as mesmas regras da busca do hangar (código ou descrição,
 // sem diferenciar maiúsculas; com um código escolhido, só ele), aplicadas a cada prédio.
 
@@ -40,12 +41,28 @@ export function matchTools(cabinets, query, exactCode = null) {
   );
 }
 
+// Brocas dos brocários pela medida ("broca 4,5", "ø4.5", "4,5 mm") ou as que estão faltando /
+// quebradas. Número sozinho fica para os códigos de material. Mesmo formato de matchTools, com
+// tool.bit = true (cabinet = o brocário, drawer.id = furo).
+export function matchBits(brocarios, query) {
+  const q = String(query || "").trim().toLocaleLowerCase();
+  const sized = /broca|ø|⌀|mm\b/.test(q) && q.match(/(\d+(?:[.,]\d+)?)/);
+  const state = /falt/.test(q) ? "falta" : /quebr/.test(q) ? "quebrada" : null;
+  if (!sized && !(state && /broca/.test(q))) return [];
+  const d = sized ? Number(sized[1].replace(",", ".")) : null;
+  return (brocarios || []).flatMap((b) =>
+    (b.bits || [])
+      .filter((bit) => bit.d && (d == null || Math.abs(bit.d - d) < 0.05) && (!state || bit.s === state))
+      .map((bit) => ({ cabinet: b, drawer: { id: bit.id }, tool: { id: bit.id, bit: true, s: bit.s, code: "Ø" + mm(bit.d), name: "Broca " + bitLabel(bit.d, bit.l) + " mm", out: null } })),
+  );
+}
+
 // Ferramentas da fábrica inteira, pela mesma ordem de hangares de factoryMatches.
 export function factoryToolMatches(factory, query, { exactCode = null, firstId = null } = {}) {
   return [...(factory?.buildings || [])]
     .sort(byHangar(firstId))
     .flatMap((building) =>
-      matchTools(building.content?.cabinets || [], query, exactCode)
+      [...matchTools(building.content?.cabinets || [], query, exactCode), ...(exactCode ? [] : matchBits(building.content?.brocarios, query))]
         .map((match) => ({ buildingId: building.id, buildingName: building.name || "", ...match })),
     );
 }

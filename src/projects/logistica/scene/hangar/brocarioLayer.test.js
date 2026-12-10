@@ -30,3 +30,28 @@ test("camada: entra, move, gira, refaz ao mudar as brocas e sai", () => {
   layer.dispose();
   assert.equal(stage.brocarioMeshes.size, 0);
 });
+
+test("camada: em cima do pescador, segue o armário (posição, giro e altura) a cada quadro", () => {
+  const scene = new THREE.Scene();
+  const pe = new THREE.Group();
+  pe.position.set(3, 0, 4);
+  pe.rotation.y = Math.PI / 2;
+  pe.userData.height = 1.2;
+  const stage = { scene, pescadorMeshes: new Map([["PE-01", pe]]) };
+  const layer = createBrocarioLayer(stage);
+  layer.sync([{ ...emptyBrocario("BRO-01", "A", 1, 1), on: "PE-01" }]);
+  const g = stage.brocarioMeshes.get("BRO-01");
+  layer.follow();
+  assert.deepEqual([g.position.x, g.position.y, g.position.z], [3, 1.2, 4]);
+  assert.equal(g.rotation.y, Math.PI / 2);
+  pe.position.x = 7; // arrastando o armário
+  layer.follow();
+  assert.equal(g.position.x, 7);
+  layer.follow("BRO-01"); // o próprio brocário sendo arrastado: fica com o mouse
+  pe.position.x = 9;
+  layer.follow("BRO-01");
+  assert.equal(g.position.x, 7);
+  layer.sync([emptyBrocario("BRO-01", "A", 1, 1)]); // tirou de cima: volta ao chão
+  layer.follow();
+  assert.deepEqual([g.position.x, g.position.y], [1, 0]);
+});

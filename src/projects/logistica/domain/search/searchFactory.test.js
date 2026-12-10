@@ -167,3 +167,23 @@ test("salas: busca pelo nome ou pelo tipo, sem acento nem maiúsculas", async ()
   const hit = s(f, "copa").find((r) => r.kind === "sala");
   assert.deepEqual(hit, { kind: "sala", buildingId: "H-01", buildingName: "Hangar 1", roomId: "SL-01", name: "Copa", type: "copa" });
 });
+
+// Revisão do brocário: achar a broca pela medida ("broca 4,5", "ø4.5", "4,5 mm") ou as que faltam.
+test("busca de broca pela medida e pelas que estão faltando", async () => {
+  const { matchBits } = await import("./searchFactory.js");
+  const { emptyBrocario } = await import("../tools/brocario.js");
+  const b = emptyBrocario("BRO-01", "Linha 2");
+  b.bits[2] = { ...b.bits[2], s: "falta" }; // 3 mm
+  const list = [b];
+  for (const q of ["broca 4,5", "ø4.5", "4,5 mm", "Broca 4.5"]) {
+    const r = matchBits(list, q);
+    assert.equal(r.length, 1, q);
+    assert.equal(r[0].tool.id, "6");
+    assert.equal(r[0].cabinet.id, "BRO-01");
+    assert.ok(r[0].tool.bit);
+  }
+  assert.deepEqual(matchBits(list, "4,5"), [], "número sozinho é código de material, não broca");
+  assert.deepEqual(matchBits(list, "broca faltando").map((r) => r.tool.id), ["3"]);
+  const f = { buildings: [{ id: "H-01", name: "H", content: { cabinets: [], brocarios: list } }] };
+  assert.equal(factoryToolMatches(f, "broca 10")[0].tool.code, "Ø10");
+});

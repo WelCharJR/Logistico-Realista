@@ -149,3 +149,11 @@ test("✕ numa entrada recém-criada a tira mesmo sendo a única (hangar antigo 
   assert.deepEqual(cancel(l, { id: "SL-01", isNew: true }).rooms, []);
   assert.equal(cancel(l, { id: "SL-01", isNew: false }), l);
 });
+
+test("mover no celular um brocário que estava em cima do pescador: ele desce para o chão", async () => {
+  const { emptyBrocario } = await import("../tools/brocario.js");
+  const layout = { kanbans: [], areas: [], paths: [], brocarios: [{ ...emptyBrocario("BRO-01", "B", 5, 5), on: "PE-01" }], pescadores: [{ id: "PE-01", x: 5, z: 5, rotation: 0, boxes: [] }] };
+  const out = commitMove(layout, { kind: "brocario", id: "BRO-01", pose: { x: 1, z: 2, rotation: 0 } });
+  assert.equal(out.brocarios[0].on, null);
+  assert.equal(out.brocarios[0].x, 1);
+});

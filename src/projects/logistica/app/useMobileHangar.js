@@ -63,11 +63,11 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa tocada no 3D
   const search = useMaterialSearch({
     factory, activeId: store.activeId, onOtherHangar, active: true, pickRef, pickTick, openKanbanRef, arriveRef,
-    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell,
+    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell, onBitHere: bro.showHole,
     onRoomHere: ({ roomId }) => {
       setSelected(roomId);
       const v = focusView(layout, roomId);
-      if (v) focusRef.current(v.x, v.z, v.radius, v.angle);
+      if (v) focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
     },
   });
   selectedRef.current = selected;

@@ -29,6 +29,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       controls.dragging = o.userData.id;
       controls.dragKind = o.userData.kind in LIST ? o.userData.kind : "kanban";
       controls.lastValid = { x: o.position.x, z: o.position.z, wall: o.userData.wall };
+      controls.mountOn = o.userData.kind === "brocario" ? o.userData.on || null : null; // em cima de qual pescador
       controls.blocked = null;
       controls.dragMoved = false;
     },
@@ -54,7 +55,24 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       m.position.x = p.x;
       m.position.z = p.z;
       const rotation = (current[LIST[kind]] || []).find((k) => k.id === id)?.rotation || 0;
-      const blocked = collisionAt({ id, x: p.x, z: p.z, rotation }, current, kind);
+      let blocked = collisionAt({ id, x: p.x, z: p.z, rotation }, current, kind);
+      // brocário solto em cima de um armário pescador livre: sobe para o tampo dele
+      if (kind === "brocario") {
+        const pe = blocked?.kind === "pescador" && !(current.brocarios || []).some((b) => b.id !== id && b.on === blocked.id) && pescadorMeshes.get(blocked.id);
+        m.position.y = pe ? pe.userData.height || 0 : 0;
+        if (pe) {
+          m.position.x = pe.position.x;
+          m.position.z = pe.position.z;
+          m.rotation.y = pe.rotation.y;
+          controls.mountOn = blocked.id;
+          controls.lastValid = { x: pe.position.x, z: pe.position.z };
+          controls.blocked = null;
+          dragFx.show({ x: pe.position.x, z: pe.position.z }, (pe.rotation.y * 180) / Math.PI, null, [], HALF.pescador);
+          return;
+        }
+        m.rotation.y = (rotation * Math.PI) / 180;
+        if (!blocked) controls.mountOn = null;
+      }
       if (!blocked) controls.lastValid = { x: p.x, z: p.z };
       controls.blocked = blocked;
       dragFx.show(p, rotation, blocked, p.guides, kind === "kanban" ? null : HALF[kind]);
@@ -92,7 +110,15 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       controls.blocked = null;
       controls.lastValid = null;
       const key = LIST[kind];
-      setLayout((prev) => ({ ...prev, [key]: (prev[key] || []).map((k) => (k.id === id ? { ...k, x: final.x, z: final.z } : k)) }));
+      const on = kind === "brocario" ? controls.mountOn : undefined;
+      controls.mountOn = null;
+      if (on) {
+        const pe = (layoutRef.current.pescadores || []).find((p) => p.id === on);
+        setLayout((prev) => ({ ...prev, brocarios: prev.brocarios.map((k) => (k.id === id ? { ...k, on, x: final.x, z: final.z, rotation: pe?.rotation || 0 } : k)) }));
+        if (!back) setNotice("Em cima do armário " + on + ". Ele acompanha o armário.");
+        return;
+      }
+      setLayout((prev) => ({ ...prev, [key]: (prev[key] || []).map((k) => (k.id === id ? { ...k, x: final.x, z: final.z, ...(kind === "brocario" ? { on: null } : {}) } : k)) }));
       if (!back) setNotice("Posição salva neste navegador.");
     },
   };

@@ -85,7 +85,8 @@ export function commitMove(layout, state) {
   const { x, z, rotation } = state.pose;
   if (state.kind === "room") return { ...layout, rooms: fitWalls(layout.rooms.map((r) => (r.id === state.id ? placeOnWall({ ...r, x, wall: state.pose.wall }, layout.rooms) : r))) };
   if (state.kind === "area") return { ...layout, areas: layout.areas.map((a) => (a.id === state.id ? { ...a, points: moveArea(a.points, x - state.origin.x, z - state.origin.z) } : a)) };
-  return { ...layout, [key]: layout[key].map((o) => (o.id === state.id ? { ...o, x, z, rotation } : o)) };
+  const floor = state.kind === "brocario" ? { on: null } : {}; // o brocário movido no celular fica no chão
+  return { ...layout, [key]: layout[key].map((o) => (o.id === state.id ? { ...o, x, z, rotation, ...floor } : o)) };
 }
 
 // O layout mudou no meio (outro editor, kanban novo, hangar redimensionado): recalcula o problema

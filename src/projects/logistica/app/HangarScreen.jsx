@@ -75,7 +75,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const goToRoom = (lay, id) => {
     const v = focusView(lay, id);
-    if (v) focusRef.current(v.x, v.z, v.radius, v.angle);
+    if (v) focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
   };
   const addRoom = (type = "generica") => {
     const r = rooms.add(type);
@@ -84,7 +84,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa clicada no 3D
   const { toolResults, pickTool, pescadorResults, pickPescador, roomResults, pickRoom, query, changeQuery, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = useMaterialSearch({
     factory, activeId: store.activeId, onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, pickTick, openKanbanRef, arriveRef,
-    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell,
+    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell, onBitHere: bro.showHole,
     onRoomHere: ({ roomId }) => (setSelected(roomId), goToRoom(layout, roomId)),
   });
   // Pinos no 3D: kanban selecionado + kanbans com resultado da busca neste hangar.

@@ -31,9 +31,9 @@ test("etiqueta mostra diâmetro e comprimento", () => {
 test("normalizar completa furos faltantes e limita as medidas", () => {
   const n = normalizeBrocario({ id: "BRO-02", name: "B", x: "3", z: 1, bits: [{ id: "1", d: 4.8, l: 120 }, { id: "2", d: 99, l: 10 }] });
   assert.equal(n.bits.length, holes);
-  assert.deepEqual(n.bits[0], { id: "1", d: 4.8, l: 120 });
-  assert.deepEqual(n.bits[1], { id: "2", d: BROCARIO.maxD, l: BROCARIO.minL });
-  assert.deepEqual(n.bits[2], { id: "3", d: null, l: null });
+  assert.deepEqual(n.bits[0], { id: "1", d: 4.8, l: 120, s: null });
+  assert.deepEqual(n.bits[1], { id: "2", d: BROCARIO.maxD, l: BROCARIO.minL, s: null });
+  assert.deepEqual(n.bits[2], { id: "3", d: null, l: null, s: null });
   assert.equal(n.x, 0, "texto não vira número");
   assert.equal(n.z, 1);
 });
@@ -45,4 +45,45 @@ test("backup cru: recusa furo a menos, medida fora da faixa e id repetido", () =
   assert.ok(!validBrocario({ ...good, bits: good.bits.map((b, i) => (i ? b : { ...b, d: 20 })) }));
   assert.ok(!validBrocario({ ...good, bits: good.bits.map((b, i) => (i ? b : { ...b, id: "2" })) }));
   assert.ok(!validBrocario({ ...good, x: "1" }));
+});
+
+// --- revisão: tamanho, situação da broca e em cima do pescador ---
+import { BIT_STATES, holeSpot as spotOf, placeOf, widthOf } from "./brocario.js";
+
+test("tamanho: 8, 12, 16 ou 20 furos; a caixa alarga com as colunas", () => {
+  assert.equal(holeIds(4).length, 8);
+  assert.equal(holeIds(10).length, 20);
+  assert.ok(widthOf(8) > widthOf(6) && Math.abs(widthOf(6) - BROCARIO.w) < 1e-9);
+  const last = spotOf("16", 8);
+  assert.ok(last.x > 0 && last.x < widthOf(8) / 2 && last.row === 1);
+  const b = normalizeBrocario({ ...emptyBrocario("BRO-01", "x"), cols: 8 });
+  assert.equal(b.bits.length, 16);
+  assert.equal(normalizeBrocario({ ...emptyBrocario("BRO-01", "x"), cols: 7 }).cols, BROCARIO.cols);
+});
+
+test("situação da broca: faltando ou quebrada; o resto é ok", () => {
+  assert.deepEqual(Object.keys(BIT_STATES), ["falta", "quebrada"]);
+  const raw = emptyBrocario("BRO-01", "x");
+  raw.bits[0] = { ...raw.bits[0], s: "falta" };
+  raw.bits[1] = { ...raw.bits[1], s: "sumiu" };
+  const b = normalizeBrocario(raw);
+  assert.equal(b.bits[0].s, "falta");
+  assert.equal(b.bits[1].s, null);
+  assert.equal(validBrocario({ ...raw, bits: raw.bits.map((x) => ({ ...x, s: null })) }), true);
+  assert.equal(validBrocario(raw), false);
+});
+
+test("em cima do pescador: segue o armário; sem armário, fica no chão onde estava", () => {
+  const pe = { id: "PE-01", x: 4, z: 5, rotation: 90, boxes: [] };
+  const b = { ...emptyBrocario("BRO-01", "x", 1, 1), on: "PE-01" };
+  assert.deepEqual(placeOf(b, { pescadores: [pe] }), { x: 4, z: 5, rotation: 90, on: pe });
+  assert.deepEqual(placeOf(b, { pescadores: [] }), { x: 1, z: 1, rotation: 0, on: null });
+  assert.equal(normalizeBrocario({ ...b, on: 3 }).on, null);
+  assert.equal(normalizeBrocario(b).on, "PE-01");
+});
+
+test("layout: brocário em cima de armário que não existe mais volta para o chão", async () => {
+  const { normalizeLayout } = await import("../hangar/layout.js");
+  const l = normalizeLayout({ kanbans: [], brocarios: [{ ...emptyBrocario("BRO-01", "x"), on: "PE-09" }], pescadores: [] });
+  assert.equal(l.brocarios[0].on, null);
 });

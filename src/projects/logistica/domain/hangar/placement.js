@@ -2,7 +2,7 @@
 // aviso de colisão (em cima de outro kanban, de uma estação ou de um caminho). Sem Three.js.
 import { hasModel, stationObstacle } from "./stationLayout.js";
 import { CABINET } from "../tools/cabinet.js";
-import { BROCARIO } from "../tools/brocario.js";
+import { BROCARIO, widthOf } from "../tools/brocario.js";
 import { PESCADOR } from "../pescador/pescador.js";
 import { asOriented, roomObstacles } from "../rooms/roomPlacement.js";
 
@@ -76,18 +76,21 @@ export const HALF = {
 };
 
 // O que o item (kanban, gaveteiro ou pescador, na posição candidata) atrapalha? { kind, id } ou null.
+// Meia-medida deste objeto: o brocário alarga com as colunas de furos.
+const halfOf = (kind, o) => (kind === "brocario" && o?.cols ? { ...HALF.brocario, halfX: widthOf(o.cols) / 2 } : HALF[kind]);
+
 export function collisionAt(item, layout, kind = "kanban") {
-  const h = HALF[kind];
+  const h = halfOf(kind, item.cols ? item : (layout[kind === "brocario" ? "brocarios" : ""] || []).find((o) => o.id === item.id));
   const rack = { x: item.x, z: item.z, rotation: item.rotation || 0, halfX: h.halfX - PLACE.gap, halfZ: h.halfZ - PLACE.gap };
   const others = [
     ...(layout.kanbans || []).map((o) => ["kanban", o]),
     ...(layout.cabinets || []).map((o) => ["cabinet", o]),
-    ...(layout.brocarios || []).map((o) => ["brocario", o]),
+    ...(layout.brocarios || []).filter((o) => !o.on).map((o) => ["brocario", o]), // em cima do pescador não ocupa chão
     ...(layout.pescadores || []).map((o) => ["pescador", o]),
   ];
   for (const [k, other] of others) {
     if (k === kind && other.id === item.id) continue;
-    if (rectsOverlap(rack, { x: other.x, z: other.z, rotation: other.rotation || 0, ...HALF[k] })) return { kind: k, id: other.id };
+    if (rectsOverlap(rack, { x: other.x, z: other.z, rotation: other.rotation || 0, ...halfOf(k, other) })) return { kind: k, id: other.id };
   }
   if ((layout.rooms || []).length) for (const { id, rect, idAt } of roomObstacles(layout)) if (rectsOverlap(rack, asOriented(rect))) return { kind: "room", id: idAt ? idAt(item.x) : id };
   for (const area of layout.areas || []) {

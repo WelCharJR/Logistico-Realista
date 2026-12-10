@@ -14,7 +14,9 @@ import { groupResults, slotStatus } from "../domain/stock/stock.js";
 // onToolHere({ cabinetId, drawerId, toolId }): ferramenta escolhida neste hangar (abre a gaveta).
 // onPescadorHere({ pescadorId, boxId, cellId }): caixinha de armário pescador neste hangar (abre a caixa).
 // onRoomHere({ roomId }): sala deste hangar (seleciona e leva a câmera até ela).
-export function useMaterialSearch({ factory, activeId = null, onOtherHangar, active = false, pickRef, pickTick = 0, openKanbanRef = null, arriveRef, layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere, onPescadorHere, onRoomHere }) {
+// onBitHere({ brocarioId, holeId }): broca de um brocário deste hangar (seleciona e marca o furo).
+export function useMaterialSearch({ factory, activeId = null, onOtherHangar, active = false, pickRef, pickTick = 0, openKanbanRef = null, arriveRef, layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere, onPescadorHere, onRoomHere, onBitHere }) {
+  const bitHere = onBitHere || ((pick) => setSelected?.(pick.brocarioId)); // broca: o brocário, com o furo marcado
   const [query, setQuery] = useState("");
   // Material escolhido na lista da busca: a busca passa a ser exata (só esse código), e não as
   // sugestões parecidas que apareciam enquanto digitava.
@@ -79,11 +81,12 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
   };
   const pickTool = ({ buildingId, cabinet, drawer, tool }) => {
     document.activeElement?.blur?.();
-    const pick = { buildingId, cabinetId: cabinet.id, drawerId: drawer.id, toolId: tool.id, code: tool.code };
-    if (query.trim()) setSearchMemory((m) => ({ ...m, recent: pushRecent(m.recent, tool.code || query) }));
+    // broca do brocário: seleciona o brocário (a câmera chega perto e a tampa abre) com o furo marcado
+    const pick = tool.bit ? { buildingId, brocarioId: cabinet.id, holeId: tool.id, code: tool.code } : { buildingId, cabinetId: cabinet.id, drawerId: drawer.id, toolId: tool.id, code: tool.code };
+    if (query.trim()) setSearchMemory((m) => ({ ...m, recent: pushRecent(m.recent, tool.bit ? query.trim() : tool.code || query) }));
     if (buildingId !== activeId || !activeId) return onOtherHangar?.(pick);
-    onToolHere?.(pick);
-    setNotice((tool.code || tool.id) + " · " + cabinet.id + " · gaveta " + drawer.id);
+    (tool.bit ? bitHere : onToolHere)?.(pick);
+    setNotice((tool.code || tool.id) + " · " + cabinet.id + (tool.bit ? " · furo " : " · gaveta ") + drawer.id);
   };
   const pickPescador = ({ buildingId, pescador, box, cell }) => {
     document.activeElement?.blur?.();
@@ -106,8 +109,8 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
     const pick = pickRef?.current;
     if (!active || !pick || pick.buildingId !== activeId) return;
     pickRef.current = null;
-    if (pick.cabinetId || pick.pescadorId || pick.roomId) {
-      const go = () => (pick.roomId ? onRoomHere : pick.pescadorId ? onPescadorHere : onToolHere)?.(pick);
+    if (pick.cabinetId || pick.pescadorId || pick.roomId || pick.brocarioId) {
+      const go = () => (pick.roomId ? onRoomHere : pick.pescadorId ? onPescadorHere : pick.brocarioId ? bitHere : onToolHere)?.(pick);
       if (arriveRef?.current) arriveRef.current = { ...arriveRef.current, onArrive: go };
       else go();
       return;
@@ -125,7 +128,7 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
     setSelected(id);
     const kanban = layout.kanbans.find((k) => k.id === id);
     const furniture = !kanban && [...(layout.pescadores || []), ...(layout.cabinets || []), ...(layout.brocarios || []), ...(layout.rooms || [])].some((p) => p.id === id) && focusView(layout, id);
-    if (furniture) return focusRef.current(furniture.x, furniture.z, furniture.radius, furniture.angle);
+    if (furniture) return focusRef.current(furniture.x, furniture.z, furniture.radius, furniture.angle, furniture.y);
     const shape = layout.areas.find((a) => a.id === id) || layout.paths.find((p) => p.id === id);
     if (kanban) {
       setSelectedSlotId(kanban.slots.find((s) => s.code)?.id || null);

@@ -49,7 +49,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     drawer,
     pescador,
     // o que a entrada e o laço usam: hover/pick das ferramentas e a animação das duas
-    input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt), brocario.update(dt)) },
+    input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt), brocarios.follow(skipOf("brocario")), brocario.update(dt)) },
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
     syncBrocarios: (list) => brocarios.sync(list, { skip: skipOf("brocario") }),
     brocario,

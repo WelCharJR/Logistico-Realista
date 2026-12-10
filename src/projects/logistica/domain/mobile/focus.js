@@ -1,5 +1,7 @@
 import { orientedRect } from "../hangar/stationLayout.js";
 import { boundsOf, roomRect } from "../rooms/roomPlacement.js";
+import { BROCARIO_VIEW, placeOf } from "../tools/brocario.js";
+import { pescadorHeight } from "../pescador/pescador.js";
 
 // Vista aproximada de um objeto (celular: "Ir até" e o duplo toque) — a mesma do duplo clique do
 // PC: kanban de perto (11 m), gaveteiro e pescador bem de perto (5 m, para gavetas e caixas), estação inteira.
@@ -8,7 +10,14 @@ export function focusView(layout, id) {
   const deg = (r) => ((r || 0) * Math.PI) / 180;
   const kanban = layout.kanbans.find((k) => k.id === id);
   if (kanban) return { x: kanban.x, z: kanban.z, radius: 11, angle: deg(kanban.rotation) };
-  const cabinet = [...(layout.cabinets || []), ...(layout.brocarios || []), ...(layout.pescadores || [])].find((c) => c.id === id);
+  // brocário: bem de perto, de frente, na altura das etiquetas (em cima do pescador, no tampo dele)
+  const bro = (layout.brocarios || []).find((b) => b.id === id);
+  if (bro) {
+    const p = placeOf(bro, layout);
+    const y = (p.on ? pescadorHeight(p.on.boxes?.length || 0) : 0) + BROCARIO_VIEW.y;
+    return { x: p.x, z: p.z, radius: BROCARIO_VIEW.radiusFor(bro.cols), angle: deg(p.rotation), y };
+  }
+  const cabinet = [...(layout.cabinets || []), ...(layout.pescadores || [])].find((c) => c.id === id);
   if (cabinet) return { x: cabinet.x, z: cabinet.z, radius: 5, angle: deg(cabinet.rotation) };
   // sala: de frente para a fachada (câmera do lado de dentro do hangar), longe o bastante para caber
   const room = (layout.rooms || []).find((r) => r.id === id);

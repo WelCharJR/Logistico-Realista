@@ -105,7 +105,7 @@ export function normalizeLayout(saved) {
     areas: saved.areas || [],
     paths: saved.paths || [],
     cabinets: (saved.cabinets || []).map(normalizeCabinet),
-    brocarios: (saved.brocarios || []).map(normalizeBrocario),
+    brocarios: (saved.brocarios || []).map(normalizeBrocario).map((b) => (b.on && !(saved.pescadores || []).some((p) => p?.id === b.on) ? { ...b, on: null } : b)),
     pescadores: (saved.pescadores || []).map(normalizePescador),
     rooms: unifyDepths((saved.rooms || []).map(normalizeRoom)), // bloco da parede: uma profundidade por parede
     hall: sanitizeHall(saved.hall),

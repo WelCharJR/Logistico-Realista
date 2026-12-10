@@ -1,10 +1,11 @@
 import * as THREE from "three";
+import { BROCARIO_VIEW } from "../../domain/tools/brocario.js";
 
 // Brocário na cena: a tampa abre para trás quando ele está selecionado e a câmera voa para perto,
 // de frente para a caixa, para ler as etiquetas dos furos. Ao sair, a vista de antes volta (como na
 // gaveta do gaveteiro); quem manda é o estado do app, aqui só a animação e a câmera.
 const DEG = 112;
-const NEAR = { radius: 1.15, y: 0.16, shift: 0.32 }; // o mais perto que a caixa inteira cabe na tela
+const SHIFT = 0.17; // fração da distância: numa tela larga a caixa fica à esquerda do cartão
 
 export function createBrocarioControl(stage, { focusRef = null, rig = null, seconds = 0.3, restoreDelay = 250 } = {}) {
   let open = null; // id do brocário com a tampa aberta
@@ -14,13 +15,15 @@ export function createBrocarioControl(stage, { focusRef = null, rig = null, seco
 
   // De frente para a caixa, mirada na altura das etiquetas; numa tela larga o alvo desliza um pouco
   // para a esquerda, para o cartão (à direita) não tapar a caixa.
+  // A altura vem da própria malha: em cima do pescador, ela já está no tampo do armário.
   const focusOn = (g) => {
     if (!focusRef || !g) return;
     const angle = g.rotation.y;
-    const shift = (stage.host?.clientWidth || 0) > 900 ? NEAR.shift : 0;
+    const radius = BROCARIO_VIEW.radiusFor(g.userData.cols);
+    const shift = (stage.host?.clientWidth || 0) > 900 ? radius * SHIFT : 0;
     const x = g.position.x + Math.cos(angle) * shift;
     const z = g.position.z - Math.sin(angle) * shift;
-    focusRef.current(x, z, NEAR.radius, angle, NEAR.y);
+    focusRef.current(x, z, radius, angle, g.position.y + BROCARIO_VIEW.y);
   };
 
   return {
@@ -29,6 +32,7 @@ export function createBrocarioControl(stage, { focusRef = null, rig = null, seco
       if (next === open) return; // mesma seleção: editar uma broca não mexe na câmera
       const wasOpen = Boolean(open);
       open = next;
+      if (stage.state) stage.state.brocarioOpen = Boolean(next); // a gaveta e o pescador não devolvem a vista
       clearTimeout(restore);
       restore = null;
       if (next) {

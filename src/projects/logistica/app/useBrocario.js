@@ -1,6 +1,7 @@
-import { askText } from "../ui/common/dialogs.js";
+import { useState } from "react";
+import { askConfirm, askText } from "../ui/common/dialogs.js";
 import * as edits from "../domain/tools/brocarioEdits.js";
-import { nextBrocarioId } from "../domain/tools/brocario.js";
+import { holeIds, nextBrocarioId } from "../domain/tools/brocario.js";
 
 const WHY = "Medida fora da faixa: diâmetro de 1 a 13 mm e comprimento de 40 a 300 mm.";
 
@@ -9,9 +10,33 @@ const WHY = "Medida fora da faixa: diâmetro de 1 a 13 mm e comprimento de 40 a 
 export function useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice }) {
   const brocario = (layout.brocarios || []).find((b) => b.id === selected) || null;
   const edit = (fn) => !viewOnly && brocario && setLayout((prev) => fn(prev, brocario.id));
+  const [hint, setHint] = useState(null); // furo marcado pela busca ({ id, holeId })
 
   return {
     brocario,
+    hint: hint && brocario && hint.id === brocario.id ? hint.holeId : null,
+    // busca de broca: seleciona o brocário e marca o furo no cartão
+    showHole: ({ brocarioId, holeId }) => {
+      setSelected(brocarioId);
+      setHint({ id: brocarioId, holeId });
+    },
+    // armários pescadores para pôr em cima: [{ id, name, busy }] (busy = outro brocário já está nele)
+    pescadores: (layout.pescadores || []).map((p) => ({ id: p.id, name: p.name, busy: (layout.brocarios || []).some((b) => b.on === p.id && b.id !== brocario?.id) })),
+    mount: (pescadorId) => {
+      if (!brocario || viewOnly) return;
+      const r = edits.mountOn(layout, brocario.id, pescadorId);
+      if (r.error) return setNotice?.(r.error === "ocupado" ? "Já tem um brocário em cima desse armário." : "Armário não encontrado.");
+      setLayout((prev) => edits.mountOn(prev, brocario.id, pescadorId).layout);
+      setNotice?.(pescadorId ? "Em cima do armário " + pescadorId + ". Ele acompanha o armário." : "No chão, na frente do armário. Arraste para o lugar certo.");
+    },
+    setCols: async (cols) => {
+      if (!brocario || viewOnly) return;
+      const keep = new Set(holeIds(cols));
+      const lost = brocario.bits.filter((b) => b.d && !keep.has(b.id)).length;
+      if (lost && !(await askConfirm({ title: "Diminuir o brocário?", danger: true, body: `${lost} ${lost === 1 ? "broca sai" : "brocas saem"} dos furos que deixam de existir.`, confirm: "Diminuir" }))) return;
+      edit((l, id) => edits.setCols(l, id, cols));
+    },
+    setBitState: (holeId, state) => edit((l, id) => edits.setBitState(l, id, holeId, state)),
     rename: (name) => edit((l, id) => edits.renameBrocario(l, id, name)),
     rotate: (delta) => edit((l, id) => edits.rotateBrocario(l, id, delta)),
     remove: () => {

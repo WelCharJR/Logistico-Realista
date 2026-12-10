@@ -48,7 +48,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
       clearTimeout(restore);
       restore = setTimeout(() => {
         restore = null;
-        if (key || !mem.before || stage.state?.boxOpen) return; // a caixa aberta agora é dona da vista
+        if (key || !mem.before || stage.state?.boxOpen || stage.state?.brocarioOpen) return; // a caixa aberta (ou o brocário) agora é dona da vista
         focusRef.current(mem.before.x, mem.before.z, mem.before.radius, mem.before.angle);
         mem.before = null;
         setCloseUp();

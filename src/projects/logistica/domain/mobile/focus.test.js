@@ -38,3 +38,19 @@ test("sala: vista de frente para a fachada, longe o bastante para caber inteira"
   assert.deepEqual([v.x, v.z, v.radius], [-5, 19, 19.6]);
   assert.ok(Math.abs(v.angle - Math.PI) < 1e-9);
 });
+
+// Revisão do brocário: o "Ir até" e o duplo clique paravam a 5 m — longe demais para ler as brocas.
+test("brocário: bem de perto, mirando as etiquetas; em cima do pescador, na altura do tampo", async () => {
+  const { emptyBrocario, BROCARIO_VIEW } = await import("../tools/brocario.js");
+  const { pescadorHeight } = await import("../pescador/pescador.js");
+  const pe = { id: "PE-01", x: 4, z: 6, rotation: 90, boxes: Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1) })) };
+  const floor = { kanbans: [], areas: [], paths: [], pescadores: [pe], brocarios: [emptyBrocario("BRO-01", "B", 1, 2)] };
+  const v = focusView(floor, "BRO-01");
+  assert.ok(v.radius < 2.5);
+  assert.deepEqual([v.x, v.z, v.y], [1, 2, BROCARIO_VIEW.y]);
+  const up = { ...floor, brocarios: [{ ...floor.brocarios[0], on: "PE-01" }] };
+  const w = focusView(up, "BRO-01");
+  assert.deepEqual([w.x, w.z], [4, 6]);
+  assert.ok(Math.abs(w.y - (pescadorHeight(10) + BROCARIO_VIEW.y)) < 1e-9);
+  assert.ok(Math.abs(w.angle - Math.PI / 2) < 1e-9);
+});

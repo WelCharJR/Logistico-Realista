@@ -1,26 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
-import { BROCARIO, bitText, holeIds, mm } from "../../domain/tools/brocario.js";
+import { BIT_STATES, BROCARIO, bitText, holeIds, mm } from "../../domain/tools/brocario.js";
 
-// Cartão do brocário: os 12 furos na mesma ordem do 3D (duas fileiras), a medida de cada broca e o
-// editor do furo escolhido. Ler mostra "Ø4,8 mm · 120 mm"; editar troca a medida ou tira a broca.
+const STATES = [[null, "Ok"], ...Object.entries(BIT_STATES)];
+
+// Cartão do brocário: os furos na mesma ordem do 3D (duas fileiras), a medida e a situação de cada
+// broca, o editor do furo escolhido, onde ele fica (chão ou em cima de um armário pescador) e o
+// tamanho. Ler mostra "Ø4,8 mm · 120 mm"; editar troca a medida, marca faltando/quebrada ou tira.
 export default function BrocarioCard({ bro, viewOnly, onClose }) {
   const b = bro.brocario;
   const [hole, setHole] = useState(null);
   const [d, setD] = useState("");
   const [l, setL] = useState("");
   const bits = new Map((b.bits || []).map((bit) => [bit.id, bit]));
+  const ids = holeIds(b.cols);
   const filled = (b.bits || []).filter((bit) => bit.d).length;
+  const missing = (b.bits || []).filter((bit) => bit.d && bit.s).length;
   const pick = (id) => {
     const bit = bits.get(id);
     setHole(id);
     setD(bit?.d ? String(bit.d) : "");
     setL(bit?.l ? String(bit.l) : "");
   };
+  // furo achado pela busca ("broca 4,5"): já vem marcado
+  useEffect(() => {
+    if (bro.hint) pick(bro.hint);
+  }, [bro.hint]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = (e) => {
     e.preventDefault();
     if (bro.setBit(hole, { d: Number(d), l: Number(l) })) setHole(null);
   };
+  const current = hole && bits.get(hole);
   return (
     <aside className="log-card log-detail-card log-brocario-card">
       <header>
@@ -38,41 +48,55 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
           <X size={16} />
         </button>
       </header>
-      <p className="log-brocario-hint">
-        Brocas em pé nos furos. A etiqueta sob cada furo mostra o diâmetro e o comprimento em mm.
-      </p>
-      <div className="log-brocario-grid" aria-label="Furos do brocário">
-        {holeIds().map((id) => {
+      <div className="log-brocario-grid" style={{ "--cols": Math.min(b.cols, 6) }} aria-label="Furos do brocário">
+        {ids.map((id) => {
           const bit = bits.get(id);
+          const state = bit?.d && bit.s;
           return (
             <button
               key={id}
               type="button"
-              className={"log-brocario-hole" + (bit?.d ? " full" : "") + (hole === id ? " on" : "")}
-              onClick={() => !viewOnly && pick(id)}
-              disabled={viewOnly}
+              className={"log-brocario-hole" + (bit?.d ? " full" : "") + (state ? " " + state : "") + (hole === id ? " on" : "")}
+              onClick={() => (hole === id ? setHole(null) : pick(id))}
               aria-pressed={hole === id}
-              aria-label={`Furo ${id}: ${bitText(bit?.d, bit?.l)}`}
-              title={`Furo ${id}: ${bitText(bit?.d, bit?.l)}`}
+              aria-label={`Furo ${id}: ${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
+              title={`Furo ${id}: ${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
             >
               <i aria-hidden="true" />
               <b>{bit?.d ? "Ø" + mm(bit.d) : "—"}</b>
-              <small>{bit?.d ? mm(bit.l) + " mm" : "vazio"}</small>
+              <small>{state ? BIT_STATES[state] : bit?.d ? mm(bit.l) + " mm" : "vazio"}</small>
             </button>
           );
         })}
       </div>
+      {hole && viewOnly && current && (
+        <p className="log-brocario-hint">
+          Furo {hole}: {bitText(current.d, current.l)}
+          {current.s ? " · " + BIT_STATES[current.s] : ""}
+        </p>
+      )}
       {hole && !viewOnly && (
         <form className="log-brocario-form" onSubmit={save}>
           <b>Furo {hole}</b>
-          <label>
-            Diâmetro (mm)
-            <input type="number" min={BROCARIO.minD} max={BROCARIO.maxD} step="0.1" value={d} onChange={(e) => setD(e.target.value)} autoFocus />
-          </label>
-          <label>
-            Comprimento (mm)
-            <input type="number" min={BROCARIO.minL} max={BROCARIO.maxL} step="1" value={l} onChange={(e) => setL(e.target.value)} placeholder={String(BROCARIO.defaultL)} />
-          </label>
+          <div className="log-brocario-sizes">
+            <label>
+              Diâmetro (mm)
+              <input type="number" inputMode="decimal" min={BROCARIO.minD} max={BROCARIO.maxD} step="0.1" value={d} onChange={(e) => setD(e.target.value)} />
+            </label>
+            <label>
+              Comprimento (mm)
+              <input type="number" inputMode="numeric" min={BROCARIO.minL} max={BROCARIO.maxL} step="1" value={l} onChange={(e) => setL(e.target.value)} placeholder={String(BROCARIO.defaultL)} />
+            </label>
+          </div>
+          {current?.d && (
+            <div className="log-brocario-states" role="radiogroup" aria-label="Situação da broca">
+              {STATES.map(([key, label]) => (
+                <button key={label} type="button" role="radio" aria-checked={(current.s || null) === key} className={(current.s || null) === key ? "on " + (key || "ok") : ""} onClick={() => bro.setBitState(hole, key)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="log-brocario-form-actions">
             <button type="submit" className="log-btn primary" disabled={!d}>
               <Check size={15} /> Guardar
@@ -86,18 +110,50 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
           </div>
         </form>
       )}
+      {!viewOnly && (
+        <div className="log-brocario-place">
+          <label>
+            Onde fica
+            <select value={b.on || ""} onChange={(e) => bro.mount(e.target.value || null)}>
+              <option value="">No chão</option>
+              {bro.pescadores.map((p) => (
+                <option key={p.id} value={p.id} disabled={p.busy}>
+                  Em cima do {p.id}
+                  {p.name ? " · " + p.name : ""}
+                  {p.busy ? " (ocupado)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Furos
+            <select value={b.cols} onChange={(e) => bro.setCols(Number(e.target.value))}>
+              {BROCARIO.colsOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c * BROCARIO.rows} furos
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="log-brocario-foot">
         <small>
-          {filled} de {holeIds().length} furos com broca
+          {filled} de {ids.length} com broca{missing ? ` · ${missing} com problema` : ""}
+          {viewOnly && b.on ? ` · em cima do ${b.on}` : ""}
         </small>
         {!viewOnly && (
           <>
-            <button className="log-btn" onClick={() => bro.rotate(-15)} title="Girar 15° para a esquerda">
-              <RotateCcw size={15} />
-            </button>
-            <button className="log-btn" onClick={() => bro.rotate(15)} title="Girar 15° para a direita">
-              <RotateCw size={15} />
-            </button>
+            {!b.on && (
+              <>
+                <button className="log-btn" onClick={() => bro.rotate(-15)} title="Girar 15° para a esquerda" aria-label="Girar para a esquerda">
+                  <RotateCcw size={15} />
+                </button>
+                <button className="log-btn" onClick={() => bro.rotate(15)} title="Girar 15° para a direita" aria-label="Girar para a direita">
+                  <RotateCw size={15} />
+                </button>
+              </>
+            )}
             <button className="log-btn danger" onClick={bro.remove}>
               <Trash2 size={15} /> Remover
             </button>

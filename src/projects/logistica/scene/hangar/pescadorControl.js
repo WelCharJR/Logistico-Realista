@@ -91,7 +91,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
   const motions = new Map(); // objeto -> { apply(k), from, to, t, now }
   const flag = (v) => stage.state && (stage.state.boxOpen = v);
   const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(mem.before));
-  const otherOpen = () => Boolean(stage.state?.drawerOpen);
+  const otherOpen = () => Boolean(stage.state?.drawerOpen || stage.state?.brocarioOpen);
   const isCabinet = (id) => (layoutRef.current.cabinets || []).some((c) => c.id === id);
   const slide = (box) => (k) => (box.position.z = box.userData.closedZ + BOX_OPEN.slide * k);
   const swing = (group) => (k) => group.userData.doors.forEach((d) => (d.rotation.y = d.userData.side * rad(BOX_OPEN.doorDeg) * k));

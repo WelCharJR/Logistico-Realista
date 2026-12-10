@@ -4,6 +4,7 @@ const days = (n) => (n === 0 ? "desde hoje" : "há " + n + (n === 1 ? " dia" : "
 
 // Selo de uma ferramenta no cartão: { label, tone } (tone: green, amber, red).
 export function toolBadge(tool, now = Date.now()) {
+  if (tool?.bit) return tool.s === "falta" ? { label: "Faltando", tone: "red" } : tool.s === "quebrada" ? { label: "Quebrada", tone: "amber" } : { label: "No lugar", tone: "green" }; // broca do brocário
   const { out, calibration } = toolStatus(tool, now);
   const expired = calibration?.status === "expired";
   if (out) return { label: `Fora · ${out.who} ${days(out.days)}` + (expired ? " · calibração vencida" : ""), tone: "red" };

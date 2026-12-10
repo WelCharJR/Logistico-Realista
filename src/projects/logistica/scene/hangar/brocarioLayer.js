@@ -35,10 +35,21 @@ export function createBrocarioLayer(stage) {
           meshes.set(b.id, g);
           scene.add(g);
         }
-        if (b.id !== skip) {
+        g.userData.on = b.on || null;
+        if (b.id !== skip && !g.userData.on) {
           g.position.set(b.x, 0, b.z);
           g.rotation.y = THREE.MathUtils.degToRad(b.rotation || 0);
         }
+      }
+    },
+    // A cada quadro: o que está em cima de um pescador acompanha o armário (inclusive enquanto ele é
+    // arrastado ou ganha caixas e fica mais alto). skip = brocário que o mouse está levando.
+    follow(skip = null) {
+      for (const [id, g] of meshes) {
+        const pe = g.userData.on && id !== skip && stage.pescadorMeshes?.get(g.userData.on);
+        if (!pe) continue;
+        g.position.set(pe.position.x, pe.userData.height || 0, pe.position.z);
+        g.rotation.y = pe.rotation.y;
       }
     },
     dispose() {

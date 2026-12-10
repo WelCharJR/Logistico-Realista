@@ -19,7 +19,12 @@ export function addPescador(layout, name, x = 0, z = 0) {
 
 export const renamePescador = (layout, id, name) => withPescador(layout, id, (p) => ({ ...p, name }));
 export const rotatePescador = (layout, id, delta) => withPescador(layout, id, (p) => ({ ...p, rotation: ((p.rotation || 0) + delta + 360) % 360 }));
-export const removePescador = (layout, id) => ({ ...layout, pescadores: listOf(layout).filter((p) => p.id !== id) });
+// Sem o armário, o brocário que estava em cima fica no chão, no lugar dele.
+export const removePescador = (layout, id) => ({
+  ...layout,
+  pescadores: listOf(layout).filter((p) => p.id !== id),
+  ...(layout.brocarios ? { brocarios: layout.brocarios.map((b) => (b.on === id ? { ...b, on: null } : b)) } : {}),
+});
 
 export function addBox(layout, id) {
   const p = findPescador(layout, id);

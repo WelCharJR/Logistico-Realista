@@ -134,7 +134,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
                     </b>
                     <span className="log-stock-badge">{badge.label}</span>
                   </span>
-                  <small>{(r.tool.name || r.tool.type) + " · gaveta " + r.drawer.id}</small>
+                  <small>{(r.tool.name || r.tool.type) + (r.tool.bit ? " · furo " : " · gaveta ") + r.drawer.id}</small>
                 </span>
               </button>
             );

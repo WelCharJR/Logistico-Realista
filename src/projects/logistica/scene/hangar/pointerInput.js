@@ -270,7 +270,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     const cabinet = [...(layoutRef.current.cabinets || []), ...(layoutRef.current.brocarios || []), ...(layoutRef.current.pescadores || [])].find((item) => item.id === rack?.userData.id);
     if (cabinet) {
       setSelected(cabinet.id);
-      focusRef.current(cabinet.x, cabinet.z, 5, THREE.MathUtils.degToRad(cabinet.rotation || 0));
+      if (!cabinet.bits) focusRef.current(cabinet.x, cabinet.z, 5, THREE.MathUtils.degToRad(cabinet.rotation || 0)); // o brocário: o controle dele chega bem perto
       const what = cabinet.bits ? "broca" : cabinet.boxes ? "caixa" : "gaveta";
       return setNotice(cabinet.name + (fromTap ? " · toque numa " : " · clique numa ") + what + " para abrir");
     }

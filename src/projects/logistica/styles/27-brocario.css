@@ -1,6 +1,6 @@
 /* Brocário: a grade dos 12 furos (duas fileiras, como no 3D) e o editor da broca. */
 .log-brocario-hint { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
-.log-brocario-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.log-brocario-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); gap: 6px; }
 .log-brocario-hole {
   display: grid; gap: 1px; place-items: center; min-width: 0; padding: 7px 2px 6px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--muted);
@@ -23,6 +23,27 @@
 .log-brocario-foot small { flex: 1; color: var(--muted); font-size: 12px; }
 .log-brocario-foot .log-btn { height: 34px; padding: 0 10px; }
 
+/* situação da broca: faltando (vermelho) e quebrada (âmbar) */
+.log-brocario-hole.falta { border-color: color-mix(in srgb, var(--red) 55%, var(--line)); background: var(--red-soft); color: var(--red); }
+.log-brocario-hole.falta i { background: transparent; box-shadow: inset 0 0 0 2px var(--red); }
+.log-brocario-hole.quebrada { border-color: color-mix(in srgb, var(--yellow) 55%, var(--line)); background: var(--warn-soft); color: var(--yellow); }
+.log-brocario-hole.quebrada i { background: var(--yellow); }
+.log-brocario-hole.on { box-shadow: var(--focus-ring); }
+.log-brocario-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.log-brocario-states { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--panel-solid); }
+.log-brocario-states button {
+  flex: 1; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+.log-brocario-states button.on.ok { background: var(--green-soft); color: var(--green); }
+.log-brocario-states button.on.falta { background: var(--red-soft); color: var(--red); }
+.log-brocario-states button.on.quebrada { background: var(--warn-soft); color: var(--yellow); }
+.log-brocario-place { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+.log-brocario-place label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: 12px; }
+.log-brocario-place select { height: 34px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 14px; }
+.log-brocario-place select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 @media (max-width: 520px) {
+  .log-brocario-place select, .log-brocario-form input { font-size: 16px; } /* sem zoom do iOS ao tocar */
   .log-brocario-grid { grid-template-columns: repeat(4, 1fr); }
 }

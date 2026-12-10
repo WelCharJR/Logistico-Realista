@@ -30,7 +30,7 @@ test("setBit grava a medida no furo certo e recusa o que não cabe na etiqueta",
   const r = setBit(layout, "BRO-01", "11", { d: 4.8, l: 120 });
   assert.equal(r.error, undefined);
   const bit = r.layout.brocarios[0].bits.find((b) => b.id === "11");
-  assert.deepEqual(bit, { id: "11", d: 4.8, l: 120 });
+  assert.deepEqual(bit, { id: "11", d: 4.8, l: 120, s: null });
   assert.equal(r.layout.brocarios[0].bits.find((b) => b.id === "1").d, 2, "outro furo não muda");
   assert.equal(setBit(layout, "BRO-01", "3", { d: 20, l: 100 }).error, "medida");
   assert.equal(setBit(layout, "BRO-01", "3", { d: 0, l: 100 }).error, "medida");
@@ -42,6 +42,57 @@ test("setBit grava a medida no furo certo e recusa o que não cabe na etiqueta",
 test("clearBit deixa o furo vazio sem apagar a posição", () => {
   const { layout } = one();
   const cleared = clearBit(layout, "BRO-01", "1");
-  assert.deepEqual(cleared.brocarios[0].bits[0], { id: "1", d: null, l: null });
+  assert.deepEqual(cleared.brocarios[0].bits[0], { id: "1", d: null, l: null, s: null });
   assert.equal(cleared.brocarios[0].bits.length, 12);
+});
+
+// --- revisão: tamanho, situação e em cima do pescador ---
+import { mountOn, setBitState, setCols } from "./brocarioEdits.js";
+import { removePescador } from "../pescador/pescadorEdits.js";
+import { collisionAt } from "../hangar/placement.js";
+
+const withPescador = () => ({ ...one().layout, pescadores: [{ id: "PE-01", name: "P", x: 6, z: 7, rotation: 180, boxes: [] }] });
+
+test("setCols muda o número de furos e guarda as brocas dos furos que continuam", () => {
+  const { layout } = one();
+  const small = setCols(layout, "BRO-01", 4);
+  assert.equal(small.brocarios[0].bits.length, 8);
+  assert.equal(small.brocarios[0].bits[0].d, layout.brocarios[0].bits[0].d);
+  const big = setCols(small, "BRO-01", 10);
+  assert.equal(big.brocarios[0].bits.length, 20);
+  assert.equal(big.brocarios[0].bits[19].d, null);
+  assert.equal(setCols(layout, "BRO-01", 5), layout); // tamanho que não existe: nada muda
+});
+
+test("setBitState marca faltando ou quebrada e volta para ok", () => {
+  const { layout } = one();
+  const out = setBitState(layout, "BRO-01", "2", "falta");
+  assert.equal(out.brocarios[0].bits[1].s, "falta");
+  assert.equal(setBitState(out, "BRO-01", "2", null).brocarios[0].bits[1].s, null);
+});
+
+test("mountOn põe em cima do pescador, recusa armário ocupado e tira para o chão na frente dele", () => {
+  const layout = withPescador();
+  const up = mountOn(layout, "BRO-01", "PE-01");
+  assert.equal(up.layout.brocarios[0].on, "PE-01");
+  assert.equal(up.layout.brocarios[0].x, 6);
+  const other = addBrocario(up.layout, "Outro").layout;
+  assert.equal(mountOn(other, "BRO-02", "PE-01").error, "ocupado");
+  const down = mountOn(up.layout, "BRO-01", null).layout.brocarios[0];
+  assert.equal(down.on, null);
+  assert.ok(Math.hypot(down.x - 6, down.z - 7) > 0.5); // fora do pé do armário
+});
+
+test("em cima do pescador não é obstáculo no chão; tirar o pescador deixa o brocário no lugar dele", () => {
+  const up = mountOn(withPescador(), "BRO-01", "PE-01").layout;
+  assert.equal(collisionAt({ id: "K-9", x: 1, z: 2 }, up, "kanban"), null); // onde o brocário estava antes
+  const gone = removePescador(up, "PE-01").brocarios[0];
+  assert.equal(gone.on, null);
+  assert.equal(gone.x, 6);
+});
+
+test("brocário largo (10 colunas) ocupa mais chão", () => {
+  const wide = setCols(one().layout, "BRO-01", 10); // em x = 1, z = 2; largura ~1,25 m
+  assert.equal(collisionAt({ id: "G-9", x: 1.9, z: 2 }, { ...wide, cabinets: [] }, "cabinet")?.id, "BRO-01");
+  assert.equal(collisionAt({ id: "G-9", x: 1.9, z: 2 }, { ...one().layout, cabinets: [] }, "cabinet"), null);
 });

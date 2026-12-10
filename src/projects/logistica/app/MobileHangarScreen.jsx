@@ -36,7 +36,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
     const v = focusView(h.layout, id);
     if (!v) return;
     h.setSelected(id);
-    h.focusRef.current(v.x, v.z, v.radius, v.angle);
+    h.focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
   };
   const move = useTapMove({ layout: h.layout, setLayout: h.setLayout, setNotice, enabled: !h.viewOnly, previewRef: h.refs.movePreviewRef, tapMoveRef: h.refs.tapMoveRef });
   const startMove = (id, opts) => {
