@@ -9,6 +9,8 @@ const SHIFT = 0.17; // fração da distância: numa tela larga a caixa fica à e
 
 export function createBrocarioControl(stage, { focusRef = null, rig = null, seconds = 0.3, restoreDelay = 250 } = {}) {
   let open = null; // id do brocário com a tampa aberta
+  let place = null; // onde ele estava (chave do lugar no layout): mudou = a câmera vai atrás
+  let refly = null;
   let restore = null;
   const mem = (stage.closeUpMem ??= { before: null }); // vista de antes (dividida com a gaveta e a caixa)
   const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(mem.before));
@@ -26,12 +28,24 @@ export function createBrocarioControl(stage, { focusRef = null, rig = null, seco
     focusRef.current(x, z, radius, angle, g.position.y + BROCARIO_VIEW.y);
   };
 
+  stage.refocusBrocario = () => open && focusOn(stage.brocarioMeshes.get(open)); // duplo clique
   return {
-    sync(selectedId) {
+    // placeKey (opcional): o lugar do brocário no layout; com o mesmo aberto e outro lugar (subiu no
+    // pescador, desceu para o chão), a câmera vai atrás depois de um quadro (a malha já no lugar novo).
+    sync(selectedId, placeKey) {
       const next = selectedId && stage.brocarioMeshes?.has(selectedId) ? selectedId : null;
-      if (next === open) return; // mesma seleção: editar uma broca não mexe na câmera
+      const moved = placeKey !== undefined && place !== null && placeKey !== place;
+      if (placeKey !== undefined) place = placeKey;
+      if (next === open) {
+        if (next && moved) {
+          clearTimeout(refly);
+          refly = setTimeout(() => open === next && focusOn(stage.brocarioMeshes.get(next)), 16);
+        }
+        return; // mesma seleção: editar uma broca não mexe na câmera
+      }
       const wasOpen = Boolean(open);
       open = next;
+      place = placeKey ?? null; // outro brocário: o lugar dele começa a contar agora
       if (stage.state) stage.state.brocarioOpen = Boolean(next); // a gaveta e o pescador não devolvem a vista
       clearTimeout(restore);
       restore = null;
@@ -51,6 +65,10 @@ export function createBrocarioControl(stage, { focusRef = null, rig = null, seco
         setCloseUp();
       }, restoreDelay);
     },
+    // duplo clique no brocário já aberto (depois de a câmera ter saído de perto)
+    refocus() {
+      if (open) focusOn(stage.brocarioMeshes.get(open));
+    },
     update(dt) {
       for (const [id, g] of stage.brocarioMeshes || []) {
         const lid = g.userData.lid;
@@ -65,6 +83,7 @@ export function createBrocarioControl(stage, { focusRef = null, rig = null, seco
     },
     dispose() {
       clearTimeout(restore);
+      clearTimeout(refly);
       open = null;
     },
   };

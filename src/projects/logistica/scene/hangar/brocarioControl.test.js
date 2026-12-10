@@ -47,3 +47,20 @@ test("ao sair do brocário, a vista de antes volta uma vez", async () => {
   const back = flights.filter((f) => f.x === 40 && f.z === 40);
   assert.equal(back.length, 1, JSON.stringify(flights));
 });
+
+// Revisão final: pôr o brocário aberto em cima do pescador (ou tirar) muda o lugar dele; a câmera vai junto.
+test("brocário aberto mudou de lugar (subiu no pescador): a câmera vai atrás; duplo clique reaproxima", async () => {
+  const { stage, flights, brocario } = setup();
+  brocario.sync("BRO-01", "chão");
+  const g = stage.brocarioMeshes.get("BRO-01");
+  g.position.set(8, 1.1, 9);
+  brocario.sync("BRO-01", "chão"); // mesmo lugar: nada
+  await wait(30);
+  assert.equal(flights.length, 1);
+  brocario.sync("BRO-01", "PE-01");
+  await wait(30);
+  assert.equal(flights.length, 2);
+  assert.ok(Math.abs(flights[1].x - 8) < 0.6 && flights[1].y > 1.1);
+  brocario.refocus();
+  assert.equal(flights.length, 3);
+});

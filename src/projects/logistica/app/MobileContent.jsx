@@ -63,7 +63,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
         </>
       )}
       {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} viewOnly={viewOnly} onClose={onClose} />}
-      {content.type === "brocario" && h.bro.brocario && <BrocarioCard bro={h.bro} viewOnly={viewOnly} onClose={onClose} />}
+      {content.type === "brocario" && h.bro.brocario && <BrocarioCard key={h.bro.brocario.id} bro={h.bro} viewOnly={viewOnly} onClose={onClose} />}
       {content.type === "pescador" && h.pes.pescador && <PescadorCard pes={h.pes} viewOnly={viewOnly} onClose={onClose} />}
       {content.type === "room" && h.rooms.room && <RoomCard rooms={h.rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={onClose} />}
       {content.type === "edit" && detail}

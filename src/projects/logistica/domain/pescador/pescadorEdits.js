@@ -1,3 +1,4 @@
+import { dropFrom } from "../tools/brocario.js";
 // Edições do armário pescador sobre o layout do hangar (funções puras: layout -> layout novo).
 // Caixas entram e saem só no topo da pilha: as de baixo nunca mudam de número ("Caixa 3" é sempre a
 // mesma). As que podem apagar conteúdo devolvem { layout, lost } (caixinhas preenchidas perdidas),
@@ -23,7 +24,7 @@ export const rotatePescador = (layout, id, delta) => withPescador(layout, id, (p
 export const removePescador = (layout, id) => ({
   ...layout,
   pescadores: listOf(layout).filter((p) => p.id !== id),
-  ...(layout.brocarios ? { brocarios: layout.brocarios.map((b) => (b.on === id ? { ...b, on: null } : b)) } : {}),
+  ...(layout.brocarios ? { brocarios: dropFrom(layout.brocarios, findPescador(layout, id)) } : {}),
 });
 
 export function addBox(layout, id) {

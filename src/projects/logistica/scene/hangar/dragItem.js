@@ -1,3 +1,4 @@
+import { widthOf } from "../../domain/tools/brocario.js";
 import { HALF, alignTo, collisionAt } from "../../domain/hangar/placement.js";
 import { lift } from "../motion/liftMotion.js";
 import { boundsOf, pickWall, roomProblem, roomRect, slideRoom } from "../../domain/rooms/roomPlacement.js";
@@ -50,7 +51,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
         dragFx.show({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 }, 0, controls.blocked, [], { halfX: moved.length / 2, halfZ: moved.depth / 2 });
         return;
       }
-      const others = [...current.kanbans, ...(current.cabinets || []), ...(current.brocarios || []), ...(current.pescadores || [])].filter((k) => k.id !== id);
+      const others = [...current.kanbans, ...(current.cabinets || []), ...(current.brocarios || []).filter((b) => !b.on), ...(current.pescadores || [])].filter((k) => k.id !== id); // em cima do pescador não é guia
       const p = alignTo(point, others);
       m.position.x = p.x;
       m.position.z = p.z;
@@ -75,7 +76,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       }
       if (!blocked) controls.lastValid = { x: p.x, z: p.z };
       controls.blocked = blocked;
-      dragFx.show(p, rotation, blocked, p.guides, kind === "kanban" ? null : HALF[kind]);
+      dragFx.show(p, rotation, blocked, p.guides, kind === "kanban" ? null : kind === "brocario" ? { ...HALF.brocario, halfX: widthOf(m.userData.cols) / 2 } : HALF[kind]);
       // começou a arrastar de verdade: a estante sobe (um clique sozinho não levanta nada)
       if (kind === "kanban" && !reducedMotion && lifts.get(id)?.kind !== "up") lifts.set(id, lift("up", m.position.y, performance.now()));
     },

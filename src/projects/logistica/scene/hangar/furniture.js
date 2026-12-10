@@ -101,7 +101,8 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
     const f = api();
     if (!f) return;
     f.syncBrocarios(layoutRef.current.brocarios);
-    f.brocario.sync(selectedId);
+    const b = (layoutRef.current.brocarios || []).find((x) => x.id === selectedId);
+    f.brocario.sync(selectedId, b ? JSON.stringify([b.id, b.on, b.x, b.z, b.rotation]) : undefined); // mudou de lugar: a câmera vai atrás
   }, [brocariosKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     api()?.brocario.sync(selectedId);

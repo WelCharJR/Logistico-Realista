@@ -46,7 +46,8 @@ export function matchTools(cabinets, query, exactCode = null) {
 // tool.bit = true (cabinet = o brocário, drawer.id = furo).
 export function matchBits(brocarios, query) {
   const q = String(query || "").trim().toLocaleLowerCase();
-  const sized = /broca|ø|⌀|mm\b/.test(q) && q.match(/(\d+(?:[.,]\d+)?)/);
+  // o número logo depois de "broca"/"ø", ou a busca inteira "4,5 mm"
+  const sized = q.match(/(?:broca|ø|⌀)\s*(\d+(?:[.,]\d+)?)/) || q.match(/^(\d+(?:[.,]\d+)?)\s*mm$/);
   const state = /falt/.test(q) ? "falta" : /quebr/.test(q) ? "quebrada" : null;
   if (!sized && !(state && /broca/.test(q))) return [];
   const d = sized ? Number(sized[1].replace(",", ".")) : null;

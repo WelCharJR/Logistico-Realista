@@ -161,3 +161,7 @@ export function placeOf(b, layout) {
   const on = (b?.on && (layout?.pescadores || []).find((p) => p.id === b.on)) || null;
   return on ? { x: on.x, z: on.z, rotation: on.rotation || 0, on } : { x: b.x, z: b.z, rotation: b.rotation || 0, on: null };
 }
+
+// Armário pescador saiu: os brocários em cima dele ficam no chão, onde o armário estava.
+export const dropFrom = (brocarios, pescador) =>
+  brocarios && pescador ? brocarios.map((b) => (b.on === pescador.id ? { ...b, on: null, x: pescador.x, z: pescador.z, rotation: pescador.rotation || 0 } : b)) : brocarios;

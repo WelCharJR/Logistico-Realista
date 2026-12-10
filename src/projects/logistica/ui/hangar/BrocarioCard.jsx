@@ -24,8 +24,12 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
   };
   // furo achado pela busca ("broca 4,5"): já vem marcado
   useEffect(() => {
-    if (bro.hint) pick(bro.hint);
+    if (!bro.hint) return;
+    pick(bro.hint);
+    bro.clearHint?.();
   }, [bro.hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  // diminuiu o brocário: o furo aberto pode não existir mais
+  if (hole && !ids.includes(hole)) setHole(null);
   const save = (e) => {
     e.preventDefault();
     if (bro.setBit(hole, { d: Number(d), l: Number(l) })) setHole(null);

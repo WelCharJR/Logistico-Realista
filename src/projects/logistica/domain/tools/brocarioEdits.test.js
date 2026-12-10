@@ -96,3 +96,15 @@ test("brocário largo (10 colunas) ocupa mais chão", () => {
   assert.equal(collisionAt({ id: "G-9", x: 1.9, z: 2 }, { ...wide, cabinets: [] }, "cabinet")?.id, "BRO-01");
   assert.equal(collisionAt({ id: "G-9", x: 1.9, z: 2 }, { ...one().layout, cabinets: [] }, "cabinet"), null);
 });
+
+// Revisão final: o armário andou depois de receber o brocário; sem ele, o brocário fica onde o
+// armário estava por último (não no lugar antigo), e o apagar do celular faz o mesmo.
+test("tirar o pescador (PC ou celular): o brocário desce onde o armário está agora", async () => {
+  const { removeItem, removeWithUndo } = await import("../hangar/items.js");
+  const up = mountOn(withPescador(), "BRO-01", "PE-01").layout;
+  const moved = { ...up, pescadores: [{ ...up.pescadores[0], x: 20, z: 21, rotation: 90 }] };
+  for (const out of [removePescador(moved, "PE-01"), removeItem(moved, "PE-01"), removeWithUndo(moved, "PE-01").layout]) {
+    const b = out.brocarios[0];
+    assert.deepEqual([b.on, b.x, b.z, b.rotation], [null, 20, 21, 90]);
+  }
+});

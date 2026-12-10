@@ -187,3 +187,13 @@ test("busca de broca pela medida e pelas que estão faltando", async () => {
   const f = { buildings: [{ id: "H-01", name: "H", content: { cabinets: [], brocarios: list } }] };
   assert.equal(factoryToolMatches(f, "broca 10")[0].tool.code, "Ø10");
 });
+
+test("busca de broca: 'mm' de outro material não vira broca; vale o número depois de 'broca'", async () => {
+  const { matchBits } = await import("./searchFactory.js");
+  const { emptyBrocario } = await import("../tools/brocario.js");
+  const list = [emptyBrocario("BRO-01", "x")];
+  assert.deepEqual(matchBits(list, "rebite 3 mm"), []);
+  assert.equal(matchBits(list, "3 mm").length, 1);
+  assert.equal(matchBits(list, "broca 135° 4,5").length, 0);
+  assert.equal(matchBits(list, "broca 4,5 135°")[0].tool.id, "6");
+});

@@ -15,6 +15,7 @@ export function useBrocario({ layout, setLayout, viewOnly, selected, setSelected
   return {
     brocario,
     hint: hint && brocario && hint.id === brocario.id ? hint.holeId : null,
+    clearHint: () => setHint(null), // o cartão já marcou o furo
     // busca de broca: seleciona o brocário e marca o furo no cartão
     showHole: ({ brocarioId, holeId }) => {
       setSelected(brocarioId);

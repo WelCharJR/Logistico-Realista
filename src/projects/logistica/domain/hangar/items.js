@@ -1,3 +1,4 @@
+import { dropFrom } from "../tools/brocario.js";
 import { emptySlots } from "./layout.js";
 import { addCabinet } from "../tools/cabinetEdits.js";
 import { addBrocario } from "../tools/brocarioEdits.js";
@@ -14,7 +15,8 @@ export function removeItem(layout, id, { force = false } = {}) {
   if (!force && isLastEntrance(layout, id)) return layout; // o hangar precisa de pelo menos uma entrada
   const key = LISTS.find((k) => (layout[k] || []).some((o) => o.id === id));
   if (!key) return layout;
-  return { ...layout, [key]: layout[key].filter((o) => o.id !== id) };
+  const brocarios = key === "pescadores" ? { brocarios: dropFrom(layout.brocarios, layout.pescadores.find((p) => p.id === id)) } : {}; // o brocário de cima desce
+  return { ...layout, [key]: layout[key].filter((o) => o.id !== id), ...brocarios };
 }
 
 export function addKanbanAt(layout, { x, z }) {

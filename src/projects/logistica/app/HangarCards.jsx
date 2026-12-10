@@ -15,7 +15,7 @@ export default function HangarCards({ layout, selected, viewOnly, selectedSlotId
     <>
       <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} {...detail} />
       {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
-      {bro?.brocario && <BrocarioCard bro={bro} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
+      {bro?.brocario && <BrocarioCard key={bro.brocario.id} bro={bro} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
       {pes?.pescador && <PescadorCard pes={pes} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
       {rooms?.room && <RoomCard rooms={rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={() => setSelected(null)} />}
       {layout.kanbans.some((k) => k.id === selected) && <TrackCard layout={layout} selected={selected} selectedSlotId={selectedSlotId} onOpenKanban={openKanban} />}

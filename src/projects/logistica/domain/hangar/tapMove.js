@@ -1,3 +1,4 @@
+import { placeOf } from "../tools/brocario.js";
 import { HALF, alignTo, collisionAt, corners } from "./placement.js";
 import { hallBounds } from "./hallSize.js";
 import { removeItem } from "./items.js";
@@ -16,6 +17,10 @@ function poseOf(item, kind, layout) {
   if (kind === "room") {
     const r = roomRect(item, boundsOf(layout));
     return { x: item.x, z: (r.minZ + r.maxZ) / 2, rotation: 0, wall: item.wall };
+  }
+  if (kind === "brocario") {
+    const p = placeOf(item, layout); // em cima do pescador: parte de onde o armário está
+    return { x: p.x, z: p.z, rotation: p.rotation };
   }
   if (kind !== "area") return { x: item.x, z: item.z, rotation: item.rotation || 0 };
   const r = orientedRect(item.points);
@@ -62,7 +67,7 @@ export function placeAt(state, point, layout) {
     return withPose(state, poseOf(moved, "room", layout), layout);
   }
   if (state.kind === "area") return withPose(state, { x: Math.round(point.x * 2) / 2, z: Math.round(point.z * 2) / 2, rotation: 0 }, layout);
-  const others = [...(layout.kanbans || []), ...(layout.cabinets || []), ...(layout.brocarios || []), ...(layout.pescadores || [])].filter((o) => o.id !== state.id);
+  const others = [...(layout.kanbans || []), ...(layout.cabinets || []), ...(layout.brocarios || []).filter((b) => !b.on), ...(layout.pescadores || [])].filter((o) => o.id !== state.id); // em cima do pescador não é guia no chão
   const p = alignTo(point, others);
   return withPose(state, { x: p.x, z: p.z, rotation: rotationOf(state) }, layout);
 }
