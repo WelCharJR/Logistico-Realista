@@ -10,11 +10,12 @@ export function actionsFor(kind, editing) {
 const GAP = 12,
   EDGE = 8;
 
-// anchor: ponto do objeto na tela; size: tamanho da bolha; viewport: { w, h, top, bottom } (top =
-// fim da barra de cima). Acima do objeto, centralizada e presa na tela; sem espaço em cima, embaixo.
+// anchor: { x, y (topo do objeto na tela), bottom? (base dele) }; size: tamanho da bolha; viewport:
+// { w, h, top, bottom } (top = fim da barra de cima). Acima do objeto, centralizada e presa na tela;
+// sem espaço em cima, embaixo do objeto INTEIRO (de perto, embaixo do topo é em cima da estante).
 export function bubbleAt(anchor, size, viewport) {
   const x = Math.min(viewport.w - EDGE - size.w, Math.max(EDGE, anchor.x - size.w / 2));
   const above = anchor.y - GAP - size.h;
   if (above >= viewport.top) return { x, y: above, below: false };
-  return { x, y: Math.min(viewport.bottom - size.h, anchor.y + GAP), below: true };
+  return { x, y: Math.min(viewport.bottom - size.h, (anchor.bottom ?? anchor.y) + GAP), below: true };
 }

@@ -35,3 +35,11 @@ test("sala: ver, ir até; em Editar também mover e apagar", () => {
   assert.deepEqual(actionsFor("room", false), ["Ver sala", "Ir até"]);
   assert.deepEqual(actionsFor("room", true), ["Ver sala", "Ir até", "Mover", "Apagar"]);
 });
+
+test("objeto de perto (topo fora da tela): a bolha vai para baixo do objeto inteiro, não para cima dele", () => {
+  const vp = { w: 390, h: 844, top: 70, bottom: 774 };
+  const p = bubbleAt({ x: 200, y: 40, bottom: 500 }, { w: 300, h: 100 }, vp);
+  assert.deepEqual([p.y, p.below], [512, true]);
+  // ocupa a tela toda: fica no pé da tela (o mínimo em cima do objeto)
+  assert.equal(bubbleAt({ x: 200, y: 20, bottom: 800 }, { w: 300, h: 100 }, vp).y, 674);
+});
