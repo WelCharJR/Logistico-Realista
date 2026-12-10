@@ -1,8 +1,9 @@
 import SearchBox from "../shell/SearchBox.jsx";
-import ModeSwitch from "./ModeSwitch.jsx";
+import EditToggle from "./EditToggle.jsx";
 import ReplenishButton from "../replenish/ReplenishButton.jsx";
 
-// Topo do celular: a busca de produtos, a fila de reposição e o Ver | Editar.
+// Topo do celular: a busca larga e, à direita, Reposição e o lápis de editar. Ao tocar na busca
+// os botões recolhem e ela ocupa a linha toda (CSS :focus-within).
 // search: o que useMaterialSearch devolve; onToggle: troca o modo (quem chama cuida do login).
 export default function MobileTop({ search, viewOnly, onToggle }) {
   return (
@@ -24,8 +25,15 @@ export default function MobileTop({ search, viewOnly, onToggle }) {
         onToggleFav={search.toggleFav}
         placeholder="Buscar produto…"
       />
-      <ReplenishButton compact />
-      <ModeSwitch viewOnly={viewOnly} onChange={onToggle} />
+      <div className="log-m-top-actions">
+        <ReplenishButton compact />
+        <EditToggle viewOnly={viewOnly} onToggle={onToggle} />
+      </div>
+      {!viewOnly && (
+        <span className="log-m-editing" role="status">
+          Modo editar
+        </span>
+      )}
     </header>
   );
 }

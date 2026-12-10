@@ -37,3 +37,9 @@ test("puxar para baixo a partir do resumo fecha a folha", () => {
   assert.equal(snapSheet(h800, 60, 0), "closed");
   assert.equal(snapSheet(h800, 130, 0), "low");
 });
+
+test("resumo mais fino quando pedido (folha do hangar)", () => {
+  const h = sheetHeights(800, 34, 64);
+  assert.equal(h.low, 98);
+  assert.ok(h.mid > h.low && h.full > h.mid);
+});

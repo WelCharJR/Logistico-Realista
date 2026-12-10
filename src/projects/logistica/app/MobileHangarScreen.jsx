@@ -16,10 +16,11 @@ import { peekFor } from "../domain/mobile/peek.js";
 import DrawBar from "../ui/mobile/DrawBar.jsx";
 import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
+import HangarSheet from "../ui/mobile/HangarSheet.jsx";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
 // Visitante (sem permissão de editor) que toca em Editar vê o login, não o modo de edição.
-export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, pickTick = 0, onOtherHangar }) {
+export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, pickTick = 0, onOtherHangar, nav = null }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const h = useMobileHangar({ store, setNotice, cloud, pickRef, pickTick, onOtherHangar, onArrive: () => {} });
   const toggle = () => {
@@ -114,6 +115,9 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
           <span>{sel.undo.name} apagado</span>
           <button onClick={sel.undoRemove}>Desfazer</button>
         </div>
+      )}
+      {nav && !sel.content && !mdraw.draw && !move.state && !inspected && (
+        <HangarSheet layout={h.layout} activeId={store.activeId} nav={nav} selected={h.selected} onPickItem={h.search.pickFromList} onHeight={setInset} />
       )}
       {inspected && (
         <KanbanModal

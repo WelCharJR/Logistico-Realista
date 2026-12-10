@@ -16,20 +16,21 @@ const viewportH = () => window.visualViewport?.height || window.innerHeight;
 // Folha do celular: se puxa de baixo pela alça/cabeçalho e encaixa em low/mid/full ao soltar.
 // snap: "low" | "mid" | "full"; peek: o resumo (sempre visível); hidden: some (rota, mover);
 // onHeight(px): altura visível, para a cena centralizar o alvo acima dela.
-export default function MobileSheet({ snap, onSnap, peek, hidden = false, onHeight, children }) {
-  const [heights, setHeights] = useState(() => sheetHeights(viewportH(), safeBottom()));
+// lowPx: altura do resumo, se diferente do padrão (a folha do hangar é mais fina).
+export default function MobileSheet({ snap, onSnap, peek, hidden = false, onHeight, lowPx = undefined, children }) {
+  const [heights, setHeights] = useState(() => sheetHeights(viewportH(), safeBottom(), lowPx));
   const [dragH, setDragH] = useState(null);
   const drag = useRef(null);
   useEffect(() => {
     const safe = safeBottom();
-    const update = () => setHeights(sheetHeights(viewportH(), safe));
+    const update = () => setHeights(sheetHeights(viewportH(), safe, lowPx));
     window.addEventListener("resize", update);
     window.visualViewport?.addEventListener("resize", update);
     return () => {
       window.removeEventListener("resize", update);
       window.visualViewport?.removeEventListener("resize", update);
     };
-  }, []);
+  }, [lowPx]);
   const height = dragH ?? heights[snap];
   useEffect(() => onHeight?.(hidden ? 0 : height), [hidden, height]); // eslint-disable-line react-hooks/exhaustive-deps
 

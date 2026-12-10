@@ -1,0 +1,47 @@
+/* Celular: topo (busca larga + Reposição + lápis), modo editar e a folha do hangar. */
+/* a regra de tela estreita do PC põe a busca no fim (order: 3): no celular ela vem primeiro */
+.log-mobile .log-m-top .log-search { order: 0; }
+.log-mobile .log-m-top-actions { order: 1; flex: none; display: flex; gap: 8px; max-width: 120px; transition: max-width 220ms var(--ease-out), opacity 160ms var(--ease-out), transform 220ms var(--ease-out); }
+/* tocou na busca: os botões recolhem e ela ocupa a linha toda */
+.log-mobile .log-m-top:focus-within .log-m-top-actions { max-width: 0; margin-left: -8px; opacity: 0; transform: translateX(12px); pointer-events: none; }
+.log-mobile .log-m-icon,
+.log-mobile .log-m-top .log-rep-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--panel-solid); color: var(--ink); box-shadow: var(--shadow); }
+.log-mobile .log-m-top .log-rep-btn { position: relative; }
+.log-mobile .log-m-top .log-rep-count { position: absolute; top: -4px; right: -4px; }
+.log-mobile .log-m-edit { transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out); }
+.log-mobile .log-m-edit.on { background: var(--blue); color: var(--on-accent); }
+.log-mobile .log-m-icon:active { transform: scale(0.96); }
+
+/* modo editar: selo sob o topo e uma borda azul na tela (estado que muda o que o toque faz) */
+.log-mobile .log-m-editing { position: absolute; top: calc(100% - 2px); left: 50%; padding: 4px 10px; border-radius: 99px; background: var(--blue); color: var(--on-accent); font-size: 12px; font-weight: 600; transform: translateX(-50%); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); pointer-events: none; }
+@starting-style { .log-mobile .log-m-editing { opacity: 0; transform: translate(-50%, -6px); } }
+.log-mobile .log-m-top:focus-within .log-m-editing { opacity: 0; }
+.log-mobile:not(.log-view-only)::after { content: ""; position: fixed; inset: 0; z-index: 30; pointer-events: none; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--blue) 75%, transparent); transition: opacity 240ms var(--ease-out); }
+@starting-style { .log-mobile:not(.log-view-only)::after { opacity: 0; } }
+
+/* folha do hangar */
+.log-mobile .log-hsheet-peek { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 24px; color: var(--muted); }
+.log-mobile .log-hsheet-peek small { font-size: 13px; }
+.log-mobile .log-hsheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px 6px; }
+.log-mobile .log-hsheet-head > div { flex: 1; min-width: 0; }
+.log-mobile .log-hsheet-head p { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 2px 0 0; }
+.log-mobile .log-hsheet-head b { min-width: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.log-mobile .log-hsheet-head .log-btn { flex: none; height: 40px; }
+.log-mobile .log-list-embed { display: flex; flex-direction: column; min-height: 0; padding: 0 8px; }
+.log-mobile .log-hsheet-pick { display: grid; gap: 6px; padding: 0 8px; }
+.log-mobile .log-hsheet-pick .log-btn { justify-self: start; }
+.log-mobile .log-hsheet-pick [role="menu"] { display: grid; }
+.log-mobile .log-hsheet-pick [role="menu"] button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-align: left; }
+.log-mobile .log-hsheet-pick [role="menu"] button span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-mobile .log-hsheet-pick [aria-checked="true"] { background: var(--blue-soft); color: var(--blue); }
+/* folha no resumo: só o puxador e o resumo; o conteúdo aparece ao subir */
+.log-mobile .log-sheet-body { transition: opacity 200ms var(--ease-out); }
+.log-mobile .log-sheet[data-snap="low"]:not(.dragging) .log-sheet-body { opacity: 0; pointer-events: none; }
+/* o "+" sobe para ficar acima do resumo da folha */
+.log-mobile .log-m-add { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .log-mobile .log-m-top-actions { transition: opacity 160ms ease; }
+  .log-mobile .log-m-top:focus-within .log-m-top-actions { transform: none; }
+  @starting-style { .log-mobile .log-m-editing { transform: translateX(-50%); } }
+}

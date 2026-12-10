@@ -5,9 +5,9 @@ export const SHEET = { low: 96, mid: 0.45, full: 0.88, flick: 0.5 };
 const ORDER = ["low", "mid", "full"];
 
 // Alturas em px. Sempre em ordem (low < mid < full), mesmo com a tela baixinha (teclado aberto).
-export function sheetHeights(viewportH, safeBottom = 0) {
+export function sheetHeights(viewportH, safeBottom = 0, lowPx = SHEET.low) {
   const cap = viewportH - 24;
-  const low = SHEET.low + safeBottom;
+  const low = lowPx + safeBottom;
   let mid = Math.max(low + 80, Math.round(viewportH * SHEET.mid));
   let full = Math.max(mid + 80, Math.round(viewportH * SHEET.full));
   mid = Math.max(low + 1, Math.min(mid, cap));

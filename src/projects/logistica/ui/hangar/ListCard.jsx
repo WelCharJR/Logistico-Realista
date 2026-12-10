@@ -18,7 +18,8 @@ const EMPTY = {
 };
 
 // Lista do layout em abas (canto inferior direito). Clicar seleciona e leva a câmera até o item.
-export default function ListCard({ layout, selected, onPick, onClose }) {
+// embedded: dentro de outra coisa (folha do hangar no celular), sem cartão próprio.
+export default function ListCard({ layout, selected, onPick, onClose, embedded = false }) {
   const [tab, setTab] = useState("kanbans");
   const rowsRef = useRef(null);
   const tabsRef = useRef(null);
@@ -115,7 +116,7 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
     }));
 
   return (
-    <section className="log-card log-list-card">
+    <section className={embedded ? "log-list-card log-list-embed" : "log-card log-list-card"}>
       <div className="log-tabs">
         <div className="log-tabs-scroll" role="tablist" ref={tabsRef} onScroll={checkTabs} onWheel={(e) => tabsRef.current && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (tabsRef.current.scrollLeft += e.deltaY)} data-more={moreTabs || undefined}>
           {tabs.map(([key, label, count]) => (
