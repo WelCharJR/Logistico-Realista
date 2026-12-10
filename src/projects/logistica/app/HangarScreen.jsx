@@ -246,6 +246,13 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
           }}
           onRotate={rotatePreset}
           onClose={() => chooseTool("select")}
+          points={draft.length}
+          onFinish={finishDrawing}
+          onCancel={() => {
+            draftRef.current = [];
+            setDraft([]);
+            clearPreviewRef.current();
+          }}
         />
       )}
       {hallOpen && !viewOnly && <HallSizeCard layout={layout} onApply={applyHall} onClose={() => setHallOpen(false)} />}

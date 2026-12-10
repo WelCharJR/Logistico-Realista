@@ -61,7 +61,8 @@ export default function ScenePanel({
         )}
       </nav>
 
-      {drawing && (
+      {/* área: os pontos e o Concluir ficam no cartão da ferramenta de área (AreaPresetCard) */}
+      {drawing && tool !== "area" && (
         <div className="log-draw-card">
           <span className="log-eyebrow">{tool === "area" ? "Nova área" : "Novo caminho"}</span>
           {tool === "path" && (
