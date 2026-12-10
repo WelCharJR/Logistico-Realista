@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Boxes, DoorClosed, DoorOpen, Package, Plus, Route, Square, Wrench } from "lucide-react";
+import { Boxes, DoorClosed, DoorOpen, Drill, Package, Plus, Route, Square, Wrench } from "lucide-react";
 import { useDismiss } from "../common/useDismiss.js";
 
 const ITEMS = [
   ["kanban", Boxes, "Kanban"],
   ["cabinet", Wrench, "Gaveteiro"],
+  ["brocario", Drill, "Brocário"],
   ["pescador", Package, "Pescador"],
   ["room", DoorOpen, "Sala"],
   ["entrance", DoorClosed, "Entrada"],

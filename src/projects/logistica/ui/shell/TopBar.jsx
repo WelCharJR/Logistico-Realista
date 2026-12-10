@@ -45,6 +45,7 @@ export default function TopBar({
   onToggleStructure,
   onAddKanban,
   onAddCabinet,
+  onAddBrocario,
   onAddPescador,
   onAddRoom,
   roomResults,
@@ -190,7 +191,7 @@ export default function TopBar({
               <Plus size={16} /> <span>Kanban</span>
             </button>
           )}
-          {!viewOnly && <AddMenu onAddCabinet={onAddCabinet} onAddPescador={onAddPescador} onAddRoom={onAddRoom} />}
+          {!viewOnly && <AddMenu onAddCabinet={onAddCabinet} onAddBrocario={onAddBrocario} onAddPescador={onAddPescador} onAddRoom={onAddRoom} />}
           {themeBtn}
           {cloud?.account}
         </div>

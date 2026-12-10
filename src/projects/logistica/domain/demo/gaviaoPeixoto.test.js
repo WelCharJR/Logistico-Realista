@@ -59,7 +59,7 @@ test("planta: 6 hangares com os nomes do spec; G-1350 na origem", () => {
   });
   for (const name of ["G-1160", "G-1342"]) {
     const { rooms, ...rest } = byName(f, name).content;
-    assert.deepEqual(rest, { kanbans: [], areas: [], paths: [], cabinets: [], pescadores: [] }, name);
+    assert.deepEqual(rest, { kanbans: [], areas: [], paths: [], cabinets: [], brocarios: [], pescadores: [] }, name);
     assert.deepEqual(rooms.map((r) => r.type), ["entrada"], name); // só a entrada do meio da frente
   }
 });

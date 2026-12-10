@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { createBrocarioLayer } from "./brocarioLayer.js";
+import { emptyBrocario } from "../../domain/tools/brocario.js";
+import { setBit } from "../../domain/tools/brocarioEdits.js";
+
+test("camada: entra, move, gira, refaz ao mudar as brocas e sai", () => {
+  const scene = new THREE.Scene();
+  const stage = { scene };
+  const layer = createBrocarioLayer(stage);
+  const a = emptyBrocario("BRO-01", "A", 1, 1);
+  const b = emptyBrocario("BRO-02", "B", 5, 1);
+  layer.sync([a, b]);
+  assert.deepEqual([...stage.brocarioMeshes.keys()], ["BRO-01", "BRO-02"]);
+  const first = stage.brocarioMeshes.get("BRO-01");
+  layer.sync([{ ...a, x: 3, rotation: 90 }, b]);
+  assert.equal(stage.brocarioMeshes.get("BRO-01"), first, "mover não recria");
+  assert.equal(first.position.x, 3);
+  assert.ok(Math.abs(first.rotation.y - Math.PI / 2) < 1e-9);
+  const changed = setBit({ brocarios: [a, b] }, "BRO-01", "1", { d: 9, l: 140 }).layout.brocarios[0];
+  layer.sync([changed, b]);
+  assert.notEqual(stage.brocarioMeshes.get("BRO-01"), first, "as brocas mudaram: refaz");
+  assert.equal(first.parent, null, "o modelo antigo sai da cena");
+  layer.sync([b]);
+  assert.deepEqual([...stage.brocarioMeshes.keys()], ["BRO-02"]);
+  const held = stage.brocarioMeshes.get("BRO-02");
+  layer.sync([{ ...b, x: 9 }], { skip: "BRO-02" });
+  assert.equal(held.position.x, 5, "o que está sendo arrastado fica com o mouse");
+  layer.dispose();
+  assert.equal(stage.brocarioMeshes.size, 0);
+});

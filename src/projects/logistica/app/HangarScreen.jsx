@@ -12,6 +12,7 @@ import KanbanModal from "../ui/hangar/KanbanModal.jsx";
 import KpiCards from "../ui/shell/KpiCards.jsx";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { useCabinet } from "./useCabinet.js";
+import { useBrocario } from "./useBrocario.js";
 import { useOpenDispatch, usePescador } from "./usePescador.js";
 import { useRooms } from "./useRooms.js";
 import { focusView } from "../domain/mobile/focus.js";
@@ -69,6 +70,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const selectedRef = useRef(null);
   const { dayMode, setDayMode, dayModeRef, helpOpen, setHelpOpen, closeHelp, listOpen, setListOpen, showStructure, setShowStructure, showGrid, setShowGrid, layerRefs, toggleLayer } = useScreenPrefs();
   const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const bro = useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const goToRoom = (lay, id) => {
@@ -152,7 +154,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   }, [focusedSlotId, inspectedKanban]);
   const detail = { onRenameKanban: renameKanban, onRotateKanban: rotateKanban, onPathWidth: setPathWidth, onUpdateArea: updateArea, onRotateArea: rotateAreaBy, onFitArea: fitArea,
     onRouteToArea: (id) => openNav(id), timelapse, onTimelapse: startTimelapse, onStopTimelapse: stopTimelapse, onRemove: removeSelected, showHelp: helpOpen, onCloseHelp: closeHelp };
-  const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }} />;
+  const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }} />;
   const navCard = navOpen && (
     <NavCard
       locating={locating}
@@ -197,7 +199,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
         onToggleStructure={() => toggleLayer("structure", setShowStructure, showStructure)}
         dayMode={dayMode}
         onCycleDayMode={() => setDayMode((m) => DAY_MODES[(DAY_MODES.indexOf(m) + 1) % DAY_MODES.length])}
-        onAddKanban={addKanban} onAddCabinet={cab.add} onAddPescador={pes.add} onAddRoom={addRoom} toolResults={toolResults} onPickTool={pickTool} pescadorResults={pescadorResults} onPickPescador={pickPescador} roomResults={roomResults} onPickRoom={pickRoom}
+        onAddKanban={addKanban} onAddCabinet={cab.add} onAddBrocario={bro.add} onAddPescador={pes.add} onAddRoom={addRoom} toolResults={toolResults} onPickTool={pickTool} pescadorResults={pescadorResults} onPickPescador={pickPescador} roomResults={roomResults} onPickRoom={pickRoom}
         onOpenInventory={() => setInventoryOpen(true)}
         onOpenHall={() => {
           setHallOpen((open) => !open);

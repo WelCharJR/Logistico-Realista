@@ -4,6 +4,7 @@ import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import DetailCard from "../ui/hangar/DetailCard.jsx";
 import TrackCard from "../ui/hangar/TrackCard.jsx";
 import CabinetCard from "../ui/hangar/CabinetCard.jsx";
+import BrocarioCard from "../ui/hangar/BrocarioCard.jsx";
 import PescadorCard from "../ui/hangar/PescadorCard.jsx";
 import RoomCard from "../ui/hangar/RoomCard.jsx";
 import { peekFor } from "../domain/mobile/peek.js";
@@ -62,6 +63,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
         </>
       )}
       {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} viewOnly={viewOnly} onClose={onClose} />}
+      {content.type === "brocario" && h.bro.brocario && <BrocarioCard bro={h.bro} viewOnly={viewOnly} onClose={onClose} />}
       {content.type === "pescador" && h.pes.pescador && <PescadorCard pes={h.pes} viewOnly={viewOnly} onClose={onClose} />}
       {content.type === "room" && h.rooms.room && <RoomCard rooms={h.rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={onClose} />}
       {content.type === "edit" && detail}

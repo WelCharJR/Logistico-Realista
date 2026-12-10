@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { createCabinetLayer } from "./cabinetLayer.js";
+import { createBrocarioLayer } from "./brocarioLayer.js";
+import { createBrocarioControl } from "./brocarioControl.js";
 import { createDrawerControl } from "./drawerControl.js";
 import { createPescadorLayer } from "./pescadorLayer.js";
 import { createPescadorControl } from "./pescadorControl.js";
@@ -18,6 +20,9 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   const { state } = stage;
   const cabinets = createCabinetLayer(stage);
   cabinets.sync(layoutRef.current.cabinets);
+  const brocarios = createBrocarioLayer(stage);
+  brocarios.sync(layoutRef.current.brocarios);
+  const brocario = createBrocarioControl(stage, { focusRef, rig }); // a tampa abre e a câmera chega perto no brocário selecionado
   const pescadores = createPescadorLayer(stage);
   pescadores.sync(layoutRef.current.pescadores);
   const pickup = createPickupLayer(stage);
@@ -38,13 +43,16 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     pescador.sync(refs.openBoxRef.current);
     pescador.highlight(refs.cellRef.current);
   }
+  brocario.sync(refs.selectedIdRef?.current ?? null); // cena refeita com um brocário selecionado
   const skipOf = (kind) => (controls.dragKind === kind ? controls.dragging : state.tapMoving);
   return {
     drawer,
     pescador,
     // o que a entrada e o laço usam: hover/pick das ferramentas e a animação das duas
-    input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt)) },
+    input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt), brocario.update(dt)) },
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
+    syncBrocarios: (list) => brocarios.sync(list, { skip: skipOf("brocario") }),
+    brocario,
     syncPescadores: (list) => pescadores.sync(list, { skip: skipOf("pescador") }),
     // fila de reposição: caixas fora dos armários e a pilha no ponto de recolha
     syncAway,
@@ -58,6 +66,8 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
       drawer.dispose();
       pescador.dispose();
       cabinets.dispose();
+      brocario.dispose();
+      brocarios.dispose();
       pescadores.dispose();
       pickup.dispose();
       rooms.dispose();
@@ -70,6 +80,8 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   awayRef.current = away;
   const openRef = useRef(openDrawer);
   openRef.current = openDrawer;
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
   const selectedToolRef = useRef(selectedToolId);
   selectedToolRef.current = selectedToolId;
   const openBoxRef = useRef(openBox);
@@ -83,6 +95,17 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
     api()?.syncCabinets(layoutRef.current.cabinets);
     api()?.drawer.sync(openRef.current, { refresh: true }); // conteúdo da gaveta aberta mudou
   }, [cabinetsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Brocários: entram, saem e mudam de broca sem recriar a cena; a tampa abre no selecionado.
+  const brocariosKey = JSON.stringify(layout.brocarios || []);
+  useEffect(() => {
+    const f = api();
+    if (!f) return;
+    f.syncBrocarios(layoutRef.current.brocarios);
+    f.brocario.sync(selectedId);
+  }, [brocariosKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    api()?.brocario.sync(selectedId);
+  }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     api()?.drawer.sync(openDrawer, { stay: selectedId }); // fechou com o gaveteiro selecionado: fica nele
     api()?.drawer.highlight(selectedToolRef.current);
@@ -117,5 +140,5 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   useEffect(() => {
     api()?.syncAway(layoutRef.current, awayRef.current);
   }, [awayKey, areasKey, pescadoresKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef };
+  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef, selectedIdRef };
 }

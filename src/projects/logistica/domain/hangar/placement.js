@@ -2,6 +2,7 @@
 // aviso de colisão (em cima de outro kanban, de uma estação ou de um caminho). Sem Three.js.
 import { hasModel, stationObstacle } from "./stationLayout.js";
 import { CABINET } from "../tools/cabinet.js";
+import { BROCARIO } from "../tools/brocario.js";
 import { PESCADOR } from "../pescador/pescador.js";
 import { asOriented, roomObstacles } from "../rooms/roomPlacement.js";
 
@@ -70,6 +71,7 @@ export function segmentRectDistance(a, b, rect) {
 export const HALF = {
   kanban: { halfX: PLACE.rackHalfX, halfZ: PLACE.rackHalfZ },
   cabinet: { halfX: CABINET.w / 2, halfZ: CABINET.d / 2 },
+  brocario: { halfX: BROCARIO.w / 2, halfZ: BROCARIO.d / 2 },
   pescador: { halfX: PESCADOR.w / 2, halfZ: PESCADOR.d / 2 },
 };
 
@@ -77,7 +79,12 @@ export const HALF = {
 export function collisionAt(item, layout, kind = "kanban") {
   const h = HALF[kind];
   const rack = { x: item.x, z: item.z, rotation: item.rotation || 0, halfX: h.halfX - PLACE.gap, halfZ: h.halfZ - PLACE.gap };
-  const others = [...(layout.kanbans || []).map((o) => ["kanban", o]), ...(layout.cabinets || []).map((o) => ["cabinet", o]), ...(layout.pescadores || []).map((o) => ["pescador", o])];
+  const others = [
+    ...(layout.kanbans || []).map((o) => ["kanban", o]),
+    ...(layout.cabinets || []).map((o) => ["cabinet", o]),
+    ...(layout.brocarios || []).map((o) => ["brocario", o]),
+    ...(layout.pescadores || []).map((o) => ["pescador", o]),
+  ];
   for (const [k, other] of others) {
     if (k === kind && other.id === item.id) continue;
     if (rectsOverlap(rack, { x: other.x, z: other.z, rotation: other.rotation || 0, ...HALF[k] })) return { kind: k, id: other.id };

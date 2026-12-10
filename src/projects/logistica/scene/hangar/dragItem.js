@@ -6,12 +6,12 @@ import { fitWalls, placeOnWall } from "../../domain/rooms/block.js";
 // Arrastar um objeto do chão do hangar (estante de kanban, gaveteiro ou armário pescador): encaixe no alinhamento
 // dos outros, aviso de colisão e, ao soltar, volta ao último lugar livre se não couber.
 // O estado fica em controls (dragging = id, dragKind, lastValid, blocked), que o resto da cena lê.
-const LIST = { kanban: "kanbans", cabinet: "cabinets", pescador: "pescadores", room: "rooms" };
-const NAMES = { kanban: "em cima do", cabinet: "em cima do", pescador: "em cima do", room: "dentro da sala", area: "dentro da estação", path: "bloqueando o caminho" };
+const LIST = { kanban: "kanbans", cabinet: "cabinets", brocario: "brocarios", pescador: "pescadores", room: "rooms" };
+const NAMES = { kanban: "em cima do", cabinet: "em cima do", brocario: "em cima do", pescador: "em cima do", room: "dentro da sala", area: "dentro da estação", path: "bloqueando o caminho" };
 
 export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotice }) {
   const { kanbanMeshes, cabinetMeshes, pescadorMeshes, dragFx, lifts, reducedMotion } = stage;
-  const meshOf = () => ({ cabinet: cabinetMeshes, pescador: pescadorMeshes, room: stage.roomMeshes }[controls.dragKind] || kanbanMeshes).get(controls.dragging);
+  const meshOf = () => ({ cabinet: cabinetMeshes, brocario: stage.brocarioMeshes, pescador: pescadorMeshes, room: stage.roomMeshes }[controls.dragKind] || kanbanMeshes).get(controls.dragging);
   // Sala: só desliza ao longo da parede (a metade do hangar sob o mouse escolhe a parede).
   const roomAt = (point) => {
     const current = layoutRef.current;
@@ -49,7 +49,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
         dragFx.show({ x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2 }, 0, controls.blocked, [], { halfX: moved.length / 2, halfZ: moved.depth / 2 });
         return;
       }
-      const others = [...current.kanbans, ...(current.cabinets || []), ...(current.pescadores || [])].filter((k) => k.id !== id);
+      const others = [...current.kanbans, ...(current.cabinets || []), ...(current.brocarios || []), ...(current.pescadores || [])].filter((k) => k.id !== id);
       const p = alignTo(point, others);
       m.position.x = p.x;
       m.position.z = p.z;

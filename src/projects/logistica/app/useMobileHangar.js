@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { overviewFor, useHangarScene } from "../scene/hangar/useHangarScene.js";
 import { useCabinet } from "./useCabinet.js";
+import { useBrocario } from "./useBrocario.js";
 import { useOpenDispatch, usePescador } from "./usePescador.js";
 import { useRooms } from "./useRooms.js";
 import { focusView } from "../domain/mobile/focus.js";
@@ -56,6 +57,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
     focusRef.current(view.x, view.z, view.radius, view.angle);
   };
   const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const bro = useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa tocada no 3D
@@ -106,6 +108,6 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
 
   return {
     canvas, layout, setLayout, factory, selected, setSelected, viewOnly, toggleViewOnly, inspectedKanban, setInspectedKanban,
-    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs, setNotice,
+    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, bro, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs, setNotice,
   };
 }

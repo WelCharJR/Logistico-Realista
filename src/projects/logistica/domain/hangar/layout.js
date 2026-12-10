@@ -2,6 +2,7 @@ import { ROWS, COLS } from "../constants.js";
 import { HALL_DEFAULT, hallBounds, sanitizeHall } from "./hallSize.js";
 import { demoAreas } from "../demo/demoAreas.js";
 import { normalizeCabinet } from "../tools/cabinet.js";
+import { normalizeBrocario } from "../tools/brocario.js";
 import { normalizePescador } from "../pescador/pescador.js";
 import { normalizeRecurring } from "../replenish/recurring.js";
 import { normalizeRoom } from "../rooms/room.js";
@@ -104,6 +105,7 @@ export function normalizeLayout(saved) {
     areas: saved.areas || [],
     paths: saved.paths || [],
     cabinets: (saved.cabinets || []).map(normalizeCabinet),
+    brocarios: (saved.brocarios || []).map(normalizeBrocario),
     pescadores: (saved.pescadores || []).map(normalizePescador),
     rooms: unifyDepths((saved.rooms || []).map(normalizeRoom)), // bloco da parede: uma profundidade por parede
     hall: sanitizeHall(saved.hall),

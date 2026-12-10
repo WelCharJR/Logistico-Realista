@@ -8,7 +8,7 @@ const LIFT = 0.15; // m
 
 export function createTapMovePreview(stage) {
   const { kanbanMeshes, cabinetMeshes, pescadorMeshes, dragFx } = stage;
-  const meshOf = (kind, id) => ({ cabinet: cabinetMeshes, pescador: pescadorMeshes, room: stage.roomMeshes }[kind] || kanbanMeshes).get(id);
+  const meshOf = (kind, id) => ({ cabinet: cabinetMeshes, brocario: stage.brocarioMeshes, pescador: pescadorMeshes, room: stage.roomMeshes }[kind] || kanbanMeshes).get(id);
   const place = (mesh, { x, z, rotation, wall }) => {
     if (wall) {
       // sala: o grupo fica na parede (fundo ou frente, girado), não no centro
@@ -56,7 +56,7 @@ export function createTapMovePreview(stage) {
       last = null;
       stage.state.tapMoving = null;
       dragFx.hide();
-      for (const m of [...kanbanMeshes.values(), ...cabinetMeshes.values(), ...(pescadorMeshes?.values() || []), ...(stage.roomMeshes?.values() || [])]) {
+      for (const m of [...kanbanMeshes.values(), ...cabinetMeshes.values(), ...(stage.brocarioMeshes?.values() || []), ...(pescadorMeshes?.values() || []), ...(stage.roomMeshes?.values() || [])]) {
         if (m.userData.moveBaseY === undefined) continue;
         m.position.y = m.userData.moveBaseY;
         delete m.userData.moveBaseY;

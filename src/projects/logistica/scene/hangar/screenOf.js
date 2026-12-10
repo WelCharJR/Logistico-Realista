@@ -13,7 +13,7 @@ export function createScreenOf(stage, layoutRef) {
     return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
   };
   return (id) => {
-    const mesh = kanbanMeshes.get(id) || cabinetMeshes.get(id) || pescadorMeshes?.get(id) || stage.roomMeshes?.get(id);
+    const mesh = kanbanMeshes.get(id) || cabinetMeshes.get(id) || stage.brocarioMeshes?.get(id) || pescadorMeshes?.get(id) || stage.roomMeshes?.get(id);
     if (mesh) {
       box.setFromObject(mesh);
       v.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);

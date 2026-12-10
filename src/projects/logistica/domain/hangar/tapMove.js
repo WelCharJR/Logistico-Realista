@@ -9,7 +9,7 @@ import { fitWalls, placeOnWall } from "../rooms/block.js";
 // girar e setas. Tudo puro: o estado é um objeto simples e só "Pronto" (commitMove) muda o layout.
 //   state = { phase: "aim" | "adjust", id, kind: "kanban" | "cabinet" | "pescador" | "area", origin, pose, problem }
 
-const LIST = { kanban: "kanbans", cabinet: "cabinets", pescador: "pescadores", room: "rooms", area: "areas" };
+const LIST = { kanban: "kanbans", cabinet: "cabinets", brocario: "brocarios", pescador: "pescadores", room: "rooms", area: "areas" };
 
 // Pose de um objeto do layout: kanban/gaveteiro pela posição; área pelo centro (não gira aqui).
 function poseOf(item, kind, layout) {
@@ -62,7 +62,7 @@ export function placeAt(state, point, layout) {
     return withPose(state, poseOf(moved, "room", layout), layout);
   }
   if (state.kind === "area") return withPose(state, { x: Math.round(point.x * 2) / 2, z: Math.round(point.z * 2) / 2, rotation: 0 }, layout);
-  const others = [...(layout.kanbans || []), ...(layout.cabinets || []), ...(layout.pescadores || [])].filter((o) => o.id !== state.id);
+  const others = [...(layout.kanbans || []), ...(layout.cabinets || []), ...(layout.brocarios || []), ...(layout.pescadores || [])].filter((o) => o.id !== state.id);
   const p = alignTo(point, others);
   return withPose(state, { x: p.x, z: p.z, rotation: rotationOf(state) }, layout);
 }

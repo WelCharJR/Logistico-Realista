@@ -33,7 +33,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
   const floorAt = (e) => (aim(e), raycaster.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null);
   const pickAt = (e) => {
     aim(e);
-    const first = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...pescadorMeshes.values(), ...drawnMeshes], true)[0]?.object;
+    const first = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...(stage.brocarioMeshes?.values() || []), ...pescadorMeshes.values(), ...drawnMeshes], true)[0]?.object;
     const out = {};
     let bin = null;
     let o = first;

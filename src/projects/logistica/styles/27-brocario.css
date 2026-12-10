@@ -1,0 +1,28 @@
+/* Brocário: a grade dos 12 furos (duas fileiras, como no 3D) e o editor da broca. */
+.log-brocario-hint { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.log-brocario-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.log-brocario-hole {
+  display: grid; gap: 1px; place-items: center; min-width: 0; padding: 7px 2px 6px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--muted);
+  font: inherit; cursor: pointer; transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+.log-brocario-hole:disabled { cursor: default; }
+.log-brocario-hole i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
+.log-brocario-hole b { max-width: 100%; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.log-brocario-hole small { font-size: 10.5px; color: var(--faint); }
+.log-brocario-hole.full { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); color: var(--ink); }
+.log-brocario-hole.full i { background: var(--blue); }
+.log-brocario-hole.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+.log-brocario-hole:not(:disabled):hover { border-color: var(--line-strong); }
+.log-brocario-form { display: grid; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--field); }
+.log-brocario-form label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.log-brocario-form input { height: 34px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 15px; }
+.log-brocario-form input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.log-brocario-form-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.log-brocario-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.log-brocario-foot small { flex: 1; color: var(--muted); font-size: 12px; }
+.log-brocario-foot .log-btn { height: 34px; padding: 0 10px; }
+
+@media (max-width: 520px) {
+  .log-brocario-grid { grid-template-columns: repeat(4, 1fr); }
+}

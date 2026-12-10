@@ -15,6 +15,7 @@ const EMPTY = {
   pescadores: "Nenhum armário pescador.",
   rooms: "Nenhuma sala.",
   cabinets: "Nenhum gaveteiro.",
+  brocarios: "Nenhum brocário.",
 };
 
 // Lista do layout em abas (canto inferior direito). Clicar seleciona e leva a câmera até o item.
@@ -39,6 +40,7 @@ export default function ListCard({ layout, selected, onPick, onClose, embedded =
     ["paths", "Caminhos", layout.paths.length],
     ...((layout.pescadores || []).length ? [["pescadores", "Pescadores", layout.pescadores.length]] : []),
     ...((layout.cabinets || []).length ? [["cabinets", "Gaveteiros", layout.cabinets.length]] : []),
+    ...((layout.brocarios || []).length ? [["brocarios", "Brocários", layout.brocarios.length]] : []),
     ...((layout.rooms || []).length ? [["rooms", "Salas", layout.rooms.length]] : []),
   ];
   // abas que não cabem rolam de lado; o esmaecido na borda só aparece quando há mais à direita
@@ -98,6 +100,18 @@ export default function ListCard({ layout, selected, onPick, onClose, embedded =
       pill: "Gaveteiro",
       tone: "mid",
     }));
+  if (tab === "brocarios")
+    rows = (layout.brocarios || []).map((b) => {
+      const bits = (b.bits || []).filter((x) => x.d);
+      const widest = bits.reduce((max, x) => Math.max(max, x.d), 0);
+      return {
+        id: b.id,
+        name: b.name,
+        sub: plural(bits.length, "broca", "brocas") + (widest ? " · até Ø" + String(widest).replace(".", ",") + " mm" : ""),
+        pill: "Brocário",
+        tone: "mid",
+      };
+    });
   if (tab === "rooms")
     rows = (layout.rooms || []).map((r) => ({
       id: r.id,

@@ -1,12 +1,13 @@
 import { emptySlots } from "./layout.js";
 import { addCabinet } from "../tools/cabinetEdits.js";
+import { addBrocario } from "../tools/brocarioEdits.js";
 import { addPescador } from "../pescador/pescadorEdits.js";
 import { newRoom, nextRoomId } from "../rooms/room.js";
 import { isLastEntrance } from "../rooms/entrances.js";
 import { fitWalls, placeOnWall } from "../rooms/block.js";
 
 // Criar e apagar objetos do hangar (celular: "+" e a bolha "Apagar").
-const LISTS = ["kanbans", "cabinets", "pescadores", "rooms", "areas", "paths"];
+const LISTS = ["kanbans", "cabinets", "brocarios", "pescadores", "rooms", "areas", "paths"];
 
 // force: tira mesmo a última entrada (só para desistir de uma recém-criada — o hangar volta como era)
 export function removeItem(layout, id, { force = false } = {}) {
@@ -22,6 +23,7 @@ export function addKanbanAt(layout, { x, z }) {
 }
 
 export const addCabinetAt = (layout, { x, z }) => addCabinet(layout, "", x, z);
+export const addBrocarioAt = (layout, { x, z }) => addBrocario(layout, "", x, z);
 export const addPescadorAt = (layout, { x, z }) => addPescador(layout, "", x, z);
 
 // Sala nova no x pedido da parede (o lugar livre é escolhido por quem chama, com findRoomSpot).

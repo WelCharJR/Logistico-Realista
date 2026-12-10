@@ -8,7 +8,7 @@ export function focusView(layout, id) {
   const deg = (r) => ((r || 0) * Math.PI) / 180;
   const kanban = layout.kanbans.find((k) => k.id === id);
   if (kanban) return { x: kanban.x, z: kanban.z, radius: 11, angle: deg(kanban.rotation) };
-  const cabinet = [...(layout.cabinets || []), ...(layout.pescadores || [])].find((c) => c.id === id);
+  const cabinet = [...(layout.cabinets || []), ...(layout.brocarios || []), ...(layout.pescadores || [])].find((c) => c.id === id);
   if (cabinet) return { x: cabinet.x, z: cabinet.z, radius: 5, angle: deg(cabinet.rotation) };
   // sala: de frente para a fachada (câmera do lado de dentro do hangar), longe o bastante para caber
   const room = (layout.rooms || []).find((r) => r.id === id);
