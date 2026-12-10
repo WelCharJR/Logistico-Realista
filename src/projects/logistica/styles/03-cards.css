@@ -121,8 +121,14 @@
 .log-kpi.tone-gray .log-kpi-icon { background: var(--hover); color: var(--muted); }
 
 .log-list-card { right: var(--gap); bottom: var(--gap); width: 440px; height: 230px; display: flex; flex-direction: column; padding: 8px; }
-.log-tabs { display: flex; gap: 4px; padding: 2px 2px 8px; border-bottom: 1px solid var(--line); }
-.log-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 500; }
+.log-tabs { display: flex; align-items: center; gap: 4px; padding: 2px 2px 8px; border-bottom: 1px solid var(--line); }
+/* abas que não cabem rolam de lado (sem barra), com um esmaecido na borda indicando que há mais */
+.log-tabs-scroll { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.log-tabs-scroll[data-more="right"] { mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent); }
+.log-tabs-scroll[data-more="left"] { mask-image: linear-gradient(90deg, transparent, black 28px); }
+.log-tabs-scroll[data-more="both"] { mask-image: linear-gradient(90deg, transparent, black 28px, black calc(100% - 28px), transparent); }
+.log-tabs-scroll::-webkit-scrollbar { display: none; }
+.log-tabs button { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 10px; white-space: nowrap; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 500; }
 .log-tabs button em { font-family: var(--mono); font-style: normal; font-size: 11px; font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; }
 .log-tabs button.active { background: var(--blue-soft); color: var(--blue); }
 .log-tabs button.active em { color: var(--blue); }

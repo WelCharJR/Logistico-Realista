@@ -124,7 +124,7 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
   const pickFromList = (id) => {
     setSelected(id);
     const kanban = layout.kanbans.find((k) => k.id === id);
-    const furniture = !kanban && [...(layout.pescadores || []), ...(layout.rooms || [])].some((p) => p.id === id) && focusView(layout, id);
+    const furniture = !kanban && [...(layout.pescadores || []), ...(layout.cabinets || []), ...(layout.rooms || [])].some((p) => p.id === id) && focusView(layout, id);
     if (furniture) return focusRef.current(furniture.x, furniture.z, furniture.radius, furniture.angle);
     const shape = layout.areas.find((a) => a.id === id) || layout.paths.find((p) => p.id === id);
     if (kanban) {

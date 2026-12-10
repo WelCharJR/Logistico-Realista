@@ -14,12 +14,14 @@ const EMPTY = {
   paths: "Nenhum caminho desenhado. Use a ferramenta Caminho.",
   pescadores: "Nenhum armário pescador.",
   rooms: "Nenhuma sala.",
+  cabinets: "Nenhum gaveteiro.",
 };
 
 // Lista do layout em abas (canto inferior direito). Clicar seleciona e leva a câmera até o item.
 export default function ListCard({ layout, selected, onPick, onClose }) {
   const [tab, setTab] = useState("kanbans");
   const rowsRef = useRef(null);
+  const tabsRef = useRef(null);
   const [more, setMore] = useState(false); // ainda há linhas abaixo (mostra o degradê)
   const checkMore = () => {
     const el = rowsRef.current;
@@ -35,8 +37,22 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
     ["areas", "Áreas", layout.areas.length],
     ["paths", "Caminhos", layout.paths.length],
     ...((layout.pescadores || []).length ? [["pescadores", "Pescadores", layout.pescadores.length]] : []),
+    ...((layout.cabinets || []).length ? [["cabinets", "Gaveteiros", layout.cabinets.length]] : []),
     ...((layout.rooms || []).length ? [["rooms", "Salas", layout.rooms.length]] : []),
   ];
+  // abas que não cabem rolam de lado; o esmaecido na borda só aparece quando há mais à direita
+  const [moreTabs, setMoreTabs] = useState(""); // "", "right", "left" ou "both"
+  const checkTabs = () => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const right = el.scrollWidth - el.scrollLeft - el.clientWidth > 2, left = el.scrollLeft > 2;
+    setMoreTabs(left && right ? "both" : left ? "left" : right ? "right" : "");
+  };
+  // a aba escolhida fica sempre à vista
+  useEffect(() => {
+    tabsRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    checkTabs();
+  }, [tab, tabs.length]);
   let rows = [];
   if (tab === "kanbans")
     rows = layout.kanbans.map((k) => {
@@ -73,6 +89,14 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
       pill: "Pescador",
       tone: "mid",
     }));
+  if (tab === "cabinets")
+    rows = (layout.cabinets || []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      sub: plural((c.drawers || []).length, "gaveta", "gavetas") + " · " + plural((c.drawers || []).reduce((n, d) => n + (d.tools || []).length, 0), "ferramenta", "ferramentas"),
+      pill: "Gaveteiro",
+      tone: "mid",
+    }));
   if (tab === "rooms")
     rows = (layout.rooms || []).map((r) => ({
       id: r.id,
@@ -92,12 +116,14 @@ export default function ListCard({ layout, selected, onPick, onClose }) {
 
   return (
     <section className="log-card log-list-card">
-      <div className="log-tabs" role="tablist">
-        {tabs.map(([key, label, count]) => (
-          <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>
-            {label} <em>{count}</em>
-          </button>
-        ))}
+      <div className="log-tabs">
+        <div className="log-tabs-scroll" role="tablist" ref={tabsRef} onScroll={checkTabs} onWheel={(e) => tabsRef.current && Math.abs(e.deltaY) > Math.abs(e.deltaX) && (tabsRef.current.scrollLeft += e.deltaY)} data-more={moreTabs || undefined}>
+          {tabs.map(([key, label, count]) => (
+            <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>
+              {label} <em>{count}</em>
+            </button>
+          ))}
+        </div>
         {onClose && (
           <button className="log-close log-tabs-close" onClick={onClose} aria-label="Recolher lista" title="Recolher lista">
             <X size={15} />
