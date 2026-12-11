@@ -49,7 +49,7 @@ function addLabel(group, bit, cols) {
   const size = bit.d ? wireOf(bit.d) || mm(bit.d) : "";
   const text = !bit.d ? "—" : bit.s === "falta" ? "falta " + size : size + " × " + mm(bit.l); // #30 × 152
   const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.08, 0.023),
+    new THREE.PlaneGeometry(0.04, 0.0115), // cabe entre dois furos (4,5 cm)
     new THREE.MeshBasicMaterial({ map: textTexture(text.trim(), { width: 512, height: 144, bg: tone.bg, fg: tone.fg, radius: 14, font: "700 74px Inter, system-ui, sans-serif" }) }),
   );
   plane.rotation.x = -Math.PI / 2;
@@ -67,16 +67,16 @@ function addLid(group, W) {
   const shell = mat(COLOR.case, { roughness: 0.45, metalness: 0.35 });
   const t = BROCARIO.wall;
   const H = BROCARIO.lidH;
-  addBox(lid, W, H, t, 0, H / 2, BROCARIO.d - t / 2, shell, { radius: 0.006 }); // frente
-  addBox(lid, W, H, t, 0, H / 2, t / 2, shell, { radius: 0.006 }); // fundo
-  addBox(lid, t, H, BROCARIO.d, -W / 2 + t / 2, H / 2, BROCARIO.d / 2, shell, { radius: 0.006 }); // esquerda
-  addBox(lid, t, H, BROCARIO.d, W / 2 - t / 2, H / 2, BROCARIO.d / 2, shell, { radius: 0.006 }); // direita
+  addBox(lid, W, H, t, 0, H / 2, BROCARIO.d - t / 2, shell, { radius: 0.0025 }); // frente
+  addBox(lid, W, H, t, 0, H / 2, t / 2, shell, { radius: 0.0025 }); // fundo
+  addBox(lid, t, H, BROCARIO.d, -W / 2 + t / 2, H / 2, BROCARIO.d / 2, shell, { radius: 0.0025 }); // esquerda
+  addBox(lid, t, H, BROCARIO.d, W / 2 - t / 2, H / 2, BROCARIO.d / 2, shell, { radius: 0.0025 }); // direita
   const frame = mat(COLOR.trim, { roughness: 0.5, metalness: 0.4 });
-  const f = 0.028;
-  addBox(lid, W, t, f, 0, H - t / 2, BROCARIO.d - f / 2, frame, { radius: 0.004 }); // moldura da frente
-  addBox(lid, W, t, f, 0, H - t / 2, f / 2, frame, { radius: 0.004 }); // moldura do fundo
-  addBox(lid, f, t, BROCARIO.d, -W / 2 + f / 2, H - t / 2, BROCARIO.d / 2, frame, { radius: 0.004 });
-  addBox(lid, f, t, BROCARIO.d, W / 2 - f / 2, H - t / 2, BROCARIO.d / 2, frame, { radius: 0.004 });
+  const f = 0.012;
+  addBox(lid, W, t, f, 0, H - t / 2, BROCARIO.d - f / 2, frame, { radius: 0.002 }); // moldura da frente
+  addBox(lid, W, t, f, 0, H - t / 2, f / 2, frame, { radius: 0.002 }); // moldura do fundo
+  addBox(lid, f, t, BROCARIO.d, -W / 2 + f / 2, H - t / 2, BROCARIO.d / 2, frame, { radius: 0.002 });
+  addBox(lid, f, t, BROCARIO.d, W / 2 - f / 2, H - t / 2, BROCARIO.d / 2, frame, { radius: 0.002 });
   // vidro: deixa ver as brocas e as etiquetas sem abrir
   const glass = new THREE.Mesh(
     new THREE.BoxGeometry(W - 2 * f, 0.004, BROCARIO.d - 2 * f),
@@ -86,7 +86,7 @@ function addLid(group, W) {
   glass.castShadow = false;
   lid.add(glass);
   // puxador na frente da tampa
-  addBox(lid, 0.16, 0.018, 0.014, 0, H * 0.55, BROCARIO.d + 0.004, mat(COLOR.trim, { roughness: 0.4, metalness: 0.6 }), { radius: 0.005 });
+  addBox(lid, 0.07, 0.009, 0.007, 0, H * 0.55, BROCARIO.d + 0.003, mat(COLOR.trim, { roughness: 0.4, metalness: 0.6 }), { radius: 0.005 });
   lid.userData.glass = glass;
   group.add(lid);
   return lid;
@@ -96,8 +96,8 @@ export function buildBrocario(brocario) {
   const g = new THREE.Group();
   const cols = brocario.cols;
   const W = widthOf(cols);
-  addBox(g, W, BROCARIO.h, BROCARIO.d, 0, BROCARIO.h / 2, 0, mat(COLOR.case, { roughness: 0.45, metalness: 0.35 }), { radius: 0.012 });
-  addBox(g, W - 0.024, 0.012, BROCARIO.d - 0.024, 0, TOP - 0.006, 0, mat(COLOR.insert, { roughness: 0.92 }), { radius: 0.004 }); // forro: um fio acima da borda
+  addBox(g, W, BROCARIO.h, BROCARIO.d, 0, BROCARIO.h / 2, 0, mat(COLOR.case, { roughness: 0.45, metalness: 0.35 }), { radius: 0.005 });
+  addBox(g, W - 0.012, 0.012, BROCARIO.d - 0.012, 0, TOP - 0.006, 0, mat(COLOR.insert, { roughness: 0.92 }), { radius: 0.004 }); // forro: um fio acima da borda
   const bits = new Map();
   const labels = new Map();
   for (const bit of brocario.bits || []) {
@@ -108,10 +108,10 @@ export function buildBrocario(brocario) {
   const lid = addLid(g, W);
   // placa com o código na frente da caixa
   const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.2, 0.05),
+    new THREE.PlaneGeometry(0.08, 0.02),
     new THREE.MeshBasicMaterial({ map: textTexture(brocario.id, { width: 256, height: 64, font: "700 40px Inter, system-ui, sans-serif" }) }),
   );
-  plate.position.set(-W / 2 + 0.13, BROCARIO.h * 0.55, BROCARIO.d / 2 + 0.001);
+  plate.position.set(-W / 2 + 0.055, BROCARIO.h * 0.5, BROCARIO.d / 2 + 0.001);
   g.add(plate);
   g.position.set(brocario.x, 0, brocario.z);
   g.rotation.y = THREE.MathUtils.degToRad(brocario.rotation || 0);

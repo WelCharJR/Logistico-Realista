@@ -72,7 +72,7 @@ test("modelo: 8 colunas = 16 furos e caixa mais larga", () => {
   const g = buildBrocario({ ...emptyBrocario("BRO-01", "B", 0, 0), cols: 8, bits: Array.from({ length: 16 }, (_, i) => ({ id: String(i + 1), d: null, l: null, s: null })) });
   assert.equal(g.userData.labels.size, 16);
   const box = new THREE.Box3().setFromObject(g.userData.lid);
-  assert.ok(box.max.x - box.min.x > BROCARIO.w + 0.2);
+  assert.ok(box.max.x - box.min.x > BROCARIO.w + 0.08);
 });
 
 test("modelo: broca faltando some do furo; quebrada fica curta", () => {

@@ -7,18 +7,19 @@ import { standardLength, typeOf } from "./bitTypes.js";
 // pescador em que ele está em cima (null = no chão; em cima, segue o armário).
 
 export const BROCARIO = {
-  w: 0.74, // largura da caixa
-  d: 0.38, // profundidade
-  h: 0.075, // altura da caixa (a tampa é mais alta que ela)
-  lidH: 0.2, // altura da tampa (cobre as brocas e o vidro fica em cima)
-  wall: 0.012,
+  // medida de um brocário de verdade (12 brocas ≈ 28 × 15 cm), não um móvel
+  w: 0.285, // largura da caixa (6 colunas)
+  d: 0.15, // profundidade
+  h: 0.035, // altura da caixa (a tampa é mais alta que ela)
+  lidH: 0.17, // altura da tampa (cobre as brocas de pé e o vidro fica em cima)
+  wall: 0.006,
   cols: 6,
   rows: 2,
-  padX: 0.05, // folga lateral até o primeiro furo
-  step: 0.128, // distância entre furos da mesma fileira
+  padX: 0.03, // folga lateral até o primeiro furo
+  step: 0.045, // distância entre furos da mesma fileira
   colsOptions: [4, 6, 8, 10],
-  padZ: 0.085, // distância do centro até cada fileira
-  hole: 0.0125, // raio do furo
+  padZ: 0.04, // distância do centro até cada fileira
+  hole: 0.008, // raio máximo do furo
   minD: 1, // diâmetro mínimo da broca (mm)
   maxD: 13,
   minL: 25, // comprimento mínimo (mm): broca de centro
@@ -29,7 +30,8 @@ export const BROCARIO = {
 export const holes = BROCARIO.cols * BROCARIO.rows;
 
 // Vista de perto (câmera): de frente, mirando a altura das etiquetas; a distância cresce com a largura.
-export const BROCARIO_VIEW = { y: 0.16, radiusFor: (cols) => 0.9 + widthOf(cols) * 0.85 };
+// (0,85 m é o mais perto que a câmera chega; a caixa de 12 brocas cabe inteira com a tampa aberta)
+export const BROCARIO_VIEW = { y: 0.07, radiusFor: (cols) => Math.max(0.85, 0.5 + widthOf(cols) * 1.3) };
 
 export const BIT_STATES = { falta: "Faltando", quebrada: "Quebrada" };
 
@@ -72,7 +74,7 @@ export function holeSpot(id, cols = BROCARIO.cols) {
 
 export const labelSpot = (id, cols) => {
   const s = holeSpot(id, cols);
-  return { x: s.x, z: s.z + 0.032 }; // mesmo x do furo, logo à frente dele
+  return { x: s.x, z: s.z + 0.017 }; // mesmo x do furo, logo à frente dele
 };
 
 // Etiqueta curta do furo: "4,8 × 120" (diâmetro × comprimento em mm).

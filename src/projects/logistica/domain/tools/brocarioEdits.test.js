@@ -92,9 +92,9 @@ test("em cima do pescador não é obstáculo no chão; tirar o pescador deixa o 
 });
 
 test("brocário largo (10 colunas) ocupa mais chão", () => {
-  const wide = setCols(one().layout, "BRO-01", 10); // em x = 1, z = 2; largura ~1,25 m
-  assert.equal(collisionAt({ id: "G-9", x: 1.9, z: 2 }, { ...wide, cabinets: [] }, "cabinet")?.id, "BRO-01");
-  assert.equal(collisionAt({ id: "G-9", x: 1.9, z: 2 }, { ...one().layout, cabinets: [] }, "cabinet"), null);
+  const wide = setCols(one().layout, "BRO-01", 10); // em x = 1, z = 2; largura ~0,47 m
+  assert.equal(collisionAt({ id: "G-9", x: 1.6, z: 2 }, { ...wide, cabinets: [] }, "cabinet")?.id, "BRO-01");
+  assert.equal(collisionAt({ id: "G-9", x: 1.6, z: 2 }, { ...one().layout, cabinets: [] }, "cabinet"), null);
 });
 
 // Revisão final: o armário andou depois de receber o brocário; sem ele, o brocário fica onde o
