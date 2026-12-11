@@ -173,6 +173,7 @@ test("busca de broca pela medida e pelas que estão faltando", async () => {
   const { matchBits } = await import("./searchFactory.js");
   const { emptyBrocario } = await import("../tools/brocario.js");
   const b = emptyBrocario("BRO-01", "Linha 2");
+  b.bits[5] = { ...b.bits[5], d: 4.5 }; // furo 6: 4,5 mm (só ela)
   b.bits[2] = { ...b.bits[2], s: "falta" }; // 3 mm
   const list = [b];
   for (const q of ["broca 4,5", "ø4.5", "4,5 mm", "Broca 4.5"]) {
@@ -185,15 +186,25 @@ test("busca de broca pela medida e pelas que estão faltando", async () => {
   assert.deepEqual(matchBits(list, "4,5"), [], "número sozinho é código de material, não broca");
   assert.deepEqual(matchBits(list, "broca faltando").map((r) => r.tool.id), ["3"]);
   const f = { buildings: [{ id: "H-01", name: "H", content: { cabinets: [], brocarios: list } }] };
-  assert.equal(factoryToolMatches(f, "broca 10")[0].tool.code, "Ø10");
+  assert.equal(factoryToolMatches(f, "broca 6")[0].tool.code, "Ø6");
 });
 
 test("busca de broca: 'mm' de outro material não vira broca; vale o número depois de 'broca'", async () => {
   const { matchBits } = await import("./searchFactory.js");
   const { emptyBrocario } = await import("../tools/brocario.js");
   const list = [emptyBrocario("BRO-01", "x")];
+  list[0].bits[5] = { ...list[0].bits[5], d: 4.5 };
+  list[0].bits[1] = { ...list[0].bits[1], d: 3 };
   assert.deepEqual(matchBits(list, "rebite 3 mm"), []);
   assert.equal(matchBits(list, "3 mm").length, 1);
   assert.equal(matchBits(list, "broca 135° 4,5").length, 0);
   assert.equal(matchBits(list, "broca 4,5 135°")[0].tool.id, "6");
+});
+
+test("busca de broca pelo número aeronáutico (#30) e o tipo no nome", async () => {
+  const { matchBits } = await import("./searchFactory.js");
+  const { emptyBrocario } = await import("../tools/brocario.js");
+  const r = matchBits([emptyBrocario("BRO-01", "x")], "#30");
+  assert.deepEqual(r.map((x) => x.tool.id), ["2", "4", "11", "12"]);
+  assert.match(r[0].tool.name, /Extensão 6"/);
 });

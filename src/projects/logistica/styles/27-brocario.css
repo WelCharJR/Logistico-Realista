@@ -38,12 +38,14 @@
 .log-brocario-states button.on.ok { background: var(--green-soft); color: var(--green); }
 .log-brocario-states button.on.falta { background: var(--red-soft); color: var(--red); }
 .log-brocario-states button.on.quebrada { background: var(--warn-soft); color: var(--yellow); }
+.log-brocario-type { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+.log-brocario-type select, .log-brocario-place select { height: 34px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 14px; }
 .log-brocario-place { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
 .log-brocario-place label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: 12px; }
 .log-brocario-place select { height: 34px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 14px; }
 .log-brocario-place select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 @media (max-width: 520px) {
-  .log-brocario-place select, .log-brocario-form input { font-size: 16px; } /* sem zoom do iOS ao tocar */
+  .log-brocario-place select, .log-brocario-type select, .log-brocario-form input { font-size: 16px; } /* sem zoom do iOS ao tocar */
   .log-brocario-grid { grid-template-columns: repeat(4, 1fr); }
 }

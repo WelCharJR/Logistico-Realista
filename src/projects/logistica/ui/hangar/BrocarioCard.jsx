@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { BIT_STATES, BROCARIO, bitText, holeIds, mm } from "../../domain/tools/brocario.js";
+import { BIT_TYPES, standardLength, typeOf, wireOf } from "../../domain/tools/bitTypes.js";
 
 const STATES = [[null, "Ok"], ...Object.entries(BIT_STATES)];
 
@@ -12,6 +13,7 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
   const [hole, setHole] = useState(null);
   const [d, setD] = useState("");
   const [l, setL] = useState("");
+  const [t, setT] = useState("jobber");
   const bits = new Map((b.bits || []).map((bit) => [bit.id, bit]));
   const ids = holeIds(b.cols);
   const filled = (b.bits || []).filter((bit) => bit.d).length;
@@ -21,6 +23,12 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
     setHole(id);
     setD(bit?.d ? String(bit.d) : "");
     setL(bit?.l ? String(bit.l) : "");
+    setT(typeOf(bit?.t));
+  };
+  // trocou o tipo (ou o diâmetro): se o comprimento era o de catálogo, vem o do novo
+  const auto = (nextT, nextD) => {
+    const was = d && String(standardLength(t, Number(d)).l);
+    if (!l || l === was) setL(nextD ? String(standardLength(nextT, Number(nextD)).l) : "");
   };
   // furo achado pela busca ("broca 4,5"): já vem marcado
   useEffect(() => {
@@ -32,7 +40,7 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
   if (hole && !ids.includes(hole)) setHole(null);
   const save = (e) => {
     e.preventDefault();
-    if (bro.setBit(hole, { d: Number(d), l: Number(l) })) setHole(null);
+    if (bro.setBit(hole, { d: Number(d), l: Number(l), t })) setHole(null);
   };
   const current = hole && bits.get(hole);
   return (
@@ -64,32 +72,43 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
               onClick={() => (hole === id ? setHole(null) : pick(id))}
               aria-pressed={hole === id}
               aria-label={`Furo ${id}: ${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
-              title={`Furo ${id}: ${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
+              title={`Furo ${id}: ${bit?.d ? BIT_TYPES[typeOf(bit.t)].label + " · " : ""}${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
             >
               <i aria-hidden="true" />
-              <b>{bit?.d ? "Ø" + mm(bit.d) : "—"}</b>
-              <small>{state ? BIT_STATES[state] : bit?.d ? mm(bit.l) + " mm" : "vazio"}</small>
+              <b>{bit?.d ? wireOf(bit.d) || "Ø" + mm(bit.d) : "—"}</b>
+              <small>{state ? BIT_STATES[state] : bit?.d ? BIT_TYPES[typeOf(bit.t)].label : "vazio"}</small>
             </button>
           );
         })}
       </div>
       {hole && viewOnly && current && (
         <p className="log-brocario-hint">
-          Furo {hole}: {bitText(current.d, current.l)}
+          Furo {hole}: {current.d ? BIT_TYPES[typeOf(current.t)].label + " (" + BIT_TYPES[typeOf(current.t)].norm + ") · " : ""}
+          {bitText(current.d, current.l)}
           {current.s ? " · " + BIT_STATES[current.s] : ""}
         </p>
       )}
       {hole && !viewOnly && (
         <form className="log-brocario-form" onSubmit={save}>
           <b>Furo {hole}</b>
+          <label className="log-brocario-type">
+            Tipo
+            <select value={t} onChange={(e) => (auto(e.target.value, d), setT(e.target.value))}>
+              {Object.entries(BIT_TYPES).map(([key, bt]) => (
+                <option key={key} value={key}>
+                  {bt.label} · {bt.norm}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="log-brocario-sizes">
             <label>
               Diâmetro (mm)
-              <input type="number" inputMode="decimal" min={BROCARIO.minD} max={BROCARIO.maxD} step="0.1" value={d} onChange={(e) => setD(e.target.value)} />
+              <input type="number" inputMode="decimal" min={BROCARIO.minD} max={BROCARIO.maxD} step="0.01" value={d} onChange={(e) => (auto(t, e.target.value), setD(e.target.value))} />
             </label>
             <label>
               Comprimento (mm)
-              <input type="number" inputMode="numeric" min={BROCARIO.minL} max={BROCARIO.maxL} step="1" value={l} onChange={(e) => setL(e.target.value)} placeholder={String(BROCARIO.defaultL)} />
+              <input type="number" inputMode="numeric" min={BROCARIO.minL} max={BROCARIO.maxL} step="1" value={l} onChange={(e) => setL(e.target.value)} placeholder={d ? String(standardLength(t, Number(d)).l) : ""} />
             </label>
           </div>
           {current?.d && (

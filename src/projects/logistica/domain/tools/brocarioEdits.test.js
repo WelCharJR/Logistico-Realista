@@ -30,19 +30,19 @@ test("setBit grava a medida no furo certo e recusa o que não cabe na etiqueta",
   const r = setBit(layout, "BRO-01", "11", { d: 4.8, l: 120 });
   assert.equal(r.error, undefined);
   const bit = r.layout.brocarios[0].bits.find((b) => b.id === "11");
-  assert.deepEqual(bit, { id: "11", d: 4.8, l: 120, s: null });
-  assert.equal(r.layout.brocarios[0].bits.find((b) => b.id === "1").d, 2, "outro furo não muda");
+  assert.deepEqual(bit, { id: "11", d: 4.8, l: 120, s: null, t: "countersink" }); // o tipo do furo continua
+  assert.equal(r.layout.brocarios[0].bits.find((b) => b.id === "1").d, 2.49, "outro furo não muda");
   assert.equal(setBit(layout, "BRO-01", "3", { d: 20, l: 100 }).error, "medida");
   assert.equal(setBit(layout, "BRO-01", "3", { d: 0, l: 100 }).error, "medida");
   assert.equal(setBit(layout, "BRO-01", "99", { d: 4, l: 100 }).error, "furo");
   // comprimento fora da faixa é ajustado, não recusado
-  assert.equal(setBit(layout, "BRO-01", "3", { d: 4, l: 999 }).layout.brocarios[0].bits[2].l, 300);
+  assert.equal(setBit(layout, "BRO-01", "3", { d: 4, l: 999 }).layout.brocarios[0].bits[2].l, 320);
 });
 
 test("clearBit deixa o furo vazio sem apagar a posição", () => {
   const { layout } = one();
   const cleared = clearBit(layout, "BRO-01", "1");
-  assert.deepEqual(cleared.brocarios[0].bits[0], { id: "1", d: null, l: null, s: null });
+  assert.deepEqual(cleared.brocarios[0].bits[0], { id: "1", d: null, l: null, s: null, t: null });
   assert.equal(cleared.brocarios[0].bits.length, 12);
 });
 
@@ -107,4 +107,13 @@ test("tirar o pescador (PC ou celular): o brocário desce onde o armário está 
     const b = out.brocarios[0];
     assert.deepEqual([b.on, b.x, b.z, b.rotation], [null, 20, 21, 90]);
   }
+});
+
+// Tipos de broca: o tipo vai junto; sem comprimento, vem o de catálogo; #30 guarda 3,26 (não 3,3).
+test("setBit com tipo: comprimento de catálogo e diâmetro com centésimos", () => {
+  const { layout } = one();
+  const r = setBit(layout, "BRO-01", "1", { d: 3.26, t: "ext6" }).layout.brocarios[0].bits[0];
+  assert.deepEqual([r.d, r.l, r.t], [3.26, 152, "ext6"]);
+  const j = setBit(clearBit(layout, "BRO-01", "1"), "BRO-01", "1", { d: 4, l: 0 }).layout.brocarios[0].bits[0]; // furo vazio: helicoidal
+  assert.deepEqual([j.l, j.t], [75, "jobber"]);
 });

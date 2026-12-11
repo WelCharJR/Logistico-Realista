@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { INSERT_TOP, buildBrocario } from "./buildBrocario.js";
+import { BIT_SINK, INSERT_TOP, buildBrocario } from "./buildBrocario.js";
+const heightOf = (o) => { const b = new THREE.Box3().setFromObject(o); return b.max.y - b.min.y; };
 import { setBit } from "../../domain/tools/brocarioEdits.js";
 import { BROCARIO, emptyBrocario } from "../../domain/tools/brocario.js";
 
@@ -11,11 +12,11 @@ test("modelo: caixa com tampa (vidro), brocas em pé e uma etiqueta por furo", (
   assert.equal(g.userData.id, "BRO-01");
   assert.ok(g.userData.lid, "tem tampa com dobradiça");
   assert.ok(g.userData.lid.userData.glass?.material.transparent, "a tampa tem vidro");
-  assert.equal(g.userData.bits.size, 10, "10 furos com broca na caixa nova");
+  assert.equal(g.userData.bits.size, 12, "12 furos com broca na caixa nova");
   assert.equal(g.userData.labels.size, 12, "etiqueta em todos os furos, mesmo vazios");
   const bit = g.userData.bits.get("1");
-  assert.ok(bit.geometry.parameters.height <= BROCARIO.lidH, "a broca cabe dentro da tampa");
-  assert.ok(Math.abs(bit.position.y - bit.geometry.parameters.height / 2 - INSERT_TOP) < 1e-6, "a broca sai do forro, para cima");
+  assert.ok(heightOf(bit) - BIT_SINK <= BROCARIO.lidH - 0.02, "a broca cabe dentro da tampa");
+  assert.ok(Math.abs(bit.position.y - (INSERT_TOP - BIT_SINK)) < 1e-6, "a broca sai do forro, para cima");
   const label = g.userData.labels.get("1");
   assert.ok(label.position.y > BROCARIO.h, "a etiqueta fica acima do forro, à vista");
   assert.equal(label.position.x, bit.position.x, "a etiqueta fica no mesmo x da broca");
@@ -28,14 +29,16 @@ test("modelo: broca mais larga é mais grossa e mais alta quando é mais comprid
   const layout = { brocarios: [emptyBrocario("BRO-01", "B", 0, 0)] };
   const thin = buildBrocario(setBit(layout, "BRO-01", "1", { d: 2, l: 60 }).layout.brocarios[0]);
   const thick = buildBrocario(setBit(layout, "BRO-01", "1", { d: 10, l: 150 }).layout.brocarios[0]);
-  const a = thin.userData.bits.get("1").geometry.parameters;
-  const b = thick.userData.bits.get("1").geometry.parameters;
-  assert.ok(b.radiusTop > a.radiusTop);
-  assert.ok(b.height > a.height);
+  const box = (g) => new THREE.Box3().setFromObject(g.userData.bits.get("1"));
+  const [a, b] = [box(thin), box(thick)];
+  assert.ok(b.max.x - b.min.x > (a.max.x - a.min.x) * 3);
+  assert.ok(b.max.y - b.min.y > a.max.y - a.min.y);
 });
 
 test("modelo: furo vazio não tem broca", () => {
-  const g = buildBrocario({ ...emptyBrocario("BRO-01", "B", 0, 0) });
+  const b = emptyBrocario("BRO-01", "B", 0, 0);
+  b.bits[10] = { id: "11", d: null, l: null, s: null, t: null };
+  const g = buildBrocario(b);
   assert.equal(g.userData.bits.has("11"), false);
   assert.ok(g.userData.labels.has("11"));
 });
@@ -78,5 +81,12 @@ test("modelo: broca faltando some do furo; quebrada fica curta", () => {
   b.bits[1] = { ...b.bits[1], l: 200, s: "quebrada" };
   const g = buildBrocario(b);
   assert.equal(g.userData.bits.has("1"), false);
-  assert.ok(g.userData.bits.get("2").geometry.parameters.height < 0.1);
+  assert.ok(heightOf(g.userData.bits.get("2")) < 0.05);
+});
+
+test("modelo: o furo tem o tamanho da broca (um pouco maior), não um disco grande igual para todas", () => {
+  const g = buildBrocario(emptyBrocario("BRO-01", "B", 0, 0));
+  const r = (id) => g.children.find((o) => o.userData.hole === id).geometry.parameters.radiusTop;
+  assert.ok(r("1") < 0.003 && r("1") > 0.00125); // #40 = 2,49 mm
+  assert.ok(r("11") > 0.0047); // escareador: cabeça de 9,5 mm
 });

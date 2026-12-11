@@ -1,3 +1,4 @@
+import { BIT_TYPES, standardLength, typeOf } from "./bitTypes.js";
 // Brocário: caixa de brocas. Duas fileiras de furos; cada broca fica em pé no seu furo e a etiqueta
 // embaixo do furo mostra o diâmetro e o comprimento (mm). A tampa tem dobradiça no fundo e vidro.
 // Estrutura: { id: "BRO-NN", name, x, z, rotation, cols, on, bits: [{ id: "1".."N", d, l, s }] }
@@ -20,8 +21,8 @@ export const BROCARIO = {
   hole: 0.0125, // raio do furo
   minD: 1, // diâmetro mínimo da broca (mm)
   maxD: 13,
-  minL: 40, // comprimento mínimo (mm)
-  maxL: 300,
+  minL: 25, // comprimento mínimo (mm): broca de centro
+  maxL: 320, // extensão aeronáutica de 12" = 305 mm
   defaultL: 100,
 };
 
@@ -38,20 +39,21 @@ export const widthOf = (cols = BROCARIO.cols) => 2 * BROCARIO.padX + (colsOf(col
 
 export const holeIds = (cols = BROCARIO.cols) => Array.from({ length: colsOf(cols) * BROCARIO.rows }, (_, i) => String(i + 1));
 
-// Brocas de uma caixa nova: medidas comuns de aço rápido (os dois últimos furos ficam vazios).
+// Brocas de uma caixa nova: as da rebitagem (#40, #30, #21, #11) nos 10 tipos, com o comprimento
+// de catálogo de cada um ([diâmetro, tipo]).
 const DEFAULT = [
-  [2, 49],
-  [2.5, 57],
-  [3, 61],
-  [3.5, 70],
-  [4, 75],
-  [4.5, 80],
-  [5, 86],
-  [6, 93],
-  [8, 117],
-  [10, 133],
-  null,
-  null,
+  [2.49, "ext6"],
+  [3.26, "ext6"],
+  [2.49, "cobalt"],
+  [3.26, "cobalt"],
+  [4.04, "jobber"],
+  [4.85, "tin"],
+  [6, "stub"],
+  [3.3, "long"],
+  [5, "carbide"],
+  [2.5, "center"],
+  [3.26, "countersink"],
+  [3.26, "ext12"],
 ];
 
 export const mm = (v) => String(v).replace(".", ",");
@@ -83,19 +85,20 @@ const pad = (n) => String(n).padStart(2, "0");
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const num = (v) => (Number.isFinite(v) ? v : 0);
 
-const yesBit = (d, l) => ({ d, l: Number.isFinite(l) && l > 0 ? clamp(l, BROCARIO.minL, BROCARIO.maxL) : BROCARIO.defaultL });
+// Sem comprimento, vem o de catálogo do tipo (DIN 338 para as antigas, sem tipo).
+const yesBit = (d, l, t) => ({ d, l: Number.isFinite(l) && l > 0 ? clamp(l, BROCARIO.minL, BROCARIO.maxL) : standardLength(t, d).l, t: typeOf(t) });
 
 const stateOf = (s) => (s in BIT_STATES ? s : null);
 const bitFrom = (raw) => {
   const d = Number(raw?.d);
-  if (!Number.isFinite(d) || d <= 0) return { d: null, l: null, s: null };
-  return { ...yesBit(clamp(d, BROCARIO.minD, BROCARIO.maxD), Number(raw?.l)), s: stateOf(raw?.s) };
+  if (!Number.isFinite(d) || d <= 0) return { d: null, l: null, s: null, t: null };
+  return { ...yesBit(clamp(d, BROCARIO.minD, BROCARIO.maxD), Number(raw?.l), raw?.t), s: stateOf(raw?.s) };
 };
 
 const defaultBits = () =>
   holeIds().map((id, i) => {
     const made = DEFAULT[i];
-    return made ? { id, ...yesBit(made[0], made[1]), s: null } : { id, d: null, l: null, s: null };
+    return made ? { id, ...yesBit(made[0], null, made[1]), s: null } : { id, d: null, l: null, s: null, t: null };
   });
 
 export const emptyBrocario = (id, name, x = 0, z = 0) => ({
@@ -130,7 +133,7 @@ export function normalizeBrocario(raw) {
     on: typeof raw?.on === "string" && raw.on ? raw.on : null,
     bits: holeIds(cols).map((id) => {
       const found = saved.find((b) => b?.id === id);
-      return { id, ...(found ? bitFrom(found) : { d: null, l: null, s: null }) };
+      return { id, ...(found ? bitFrom(found) : { d: null, l: null, s: null, t: null }) };
     }),
   };
 }
@@ -147,6 +150,7 @@ export function validBrocario(raw) {
     if (!bit || typeof bit.id !== "string" || ids.has(bit.id)) return false;
     ids.add(bit.id);
     if (bit.s != null && !(bit.s in BIT_STATES)) return false;
+    if (bit.t != null && !(bit.t in BIT_TYPES)) return false;
     if (bit.d == null) continue;
     if (!Number.isFinite(bit.d) || bit.d < BROCARIO.minD || bit.d > BROCARIO.maxD) return false;
     if (!Number.isFinite(bit.l) || bit.l < BROCARIO.minL || bit.l > BROCARIO.maxL) return false;

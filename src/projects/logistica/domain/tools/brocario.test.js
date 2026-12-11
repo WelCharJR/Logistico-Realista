@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BROCARIO, bitLabel, bitText, emptyBrocario, holes, holeSpot, holeIds, normalizeBrocario, validBrocario } from "./brocario.js";
 
-test("caixa nova: 12 furos, medidas comuns e dois furos vazios", () => {
+test("caixa nova: 12 furos, todos com broca (as da rebitagem)", () => {
   const b = emptyBrocario("BRO-01", "Brocas linha 3", 2, 3);
   assert.equal(b.bits.length, holes);
-  assert.equal(b.bits.filter((x) => x.d).length, 10);
-  assert.deepEqual(b.bits.slice(-2).map((x) => x.d), [null, null]);
+  assert.equal(b.bits.filter((x) => x.d).length, 12);
+  assert.deepEqual(b.bits.slice(0, 2).map((x) => [x.d, x.l, x.t]), [[2.49, 152, "ext6"], [3.26, 152, "ext6"]]);
   assert.equal(b.x, 2);
   assert.equal(b.rotation, 0);
   assert.ok(validBrocario(b));
@@ -31,9 +31,9 @@ test("etiqueta mostra diâmetro e comprimento", () => {
 test("normalizar completa furos faltantes e limita as medidas", () => {
   const n = normalizeBrocario({ id: "BRO-02", name: "B", x: "3", z: 1, bits: [{ id: "1", d: 4.8, l: 120 }, { id: "2", d: 99, l: 10 }] });
   assert.equal(n.bits.length, holes);
-  assert.deepEqual(n.bits[0], { id: "1", d: 4.8, l: 120, s: null });
-  assert.deepEqual(n.bits[1], { id: "2", d: BROCARIO.maxD, l: BROCARIO.minL, s: null });
-  assert.deepEqual(n.bits[2], { id: "3", d: null, l: null, s: null });
+  assert.deepEqual(n.bits[0], { id: "1", d: 4.8, l: 120, s: null, t: "jobber" });
+  assert.deepEqual(n.bits[1], { id: "2", d: BROCARIO.maxD, l: BROCARIO.minL, s: null, t: "jobber" });
+  assert.deepEqual(n.bits[2], { id: "3", d: null, l: null, s: null, t: null });
   assert.equal(n.x, 0, "texto não vira número");
   assert.equal(n.z, 1);
 });
@@ -86,4 +86,14 @@ test("layout: brocário em cima de armário que não existe mais volta para o ch
   const { normalizeLayout } = await import("../hangar/layout.js");
   const l = normalizeLayout({ kanbans: [], brocarios: [{ ...emptyBrocario("BRO-01", "x"), on: "PE-09" }], pescadores: [] });
   assert.equal(l.brocarios[0].on, null);
+});
+
+test("brocas guardam o tipo; caixa nova vem com 10 tipos diferentes para mostrar", async () => {
+  const { BIT_TYPES } = await import("./bitTypes.js");
+  const b = emptyBrocario("BRO-01", "x");
+  const types = new Set(b.bits.filter((x) => x.d).map((x) => x.t));
+  assert.equal(types.size, Object.keys(BIT_TYPES).length);
+  assert.equal(validBrocario(b), true);
+  assert.equal(normalizeBrocario({ ...b, bits: [{ id: "1", d: 4, l: 75 }] }).bits[0].t, "jobber"); // dado antigo
+  assert.equal(validBrocario({ ...b, bits: b.bits.map((x, i) => (i ? x : { ...x, t: "furadeira" })) }), false);
 });

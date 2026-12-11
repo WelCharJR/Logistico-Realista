@@ -1,4 +1,5 @@
 import { bitLabel, mm } from "../tools/brocario.js";
+import { BIT_TYPES, typeOf, wireMm } from "../tools/bitTypes.js";
 // Busca de material na fábrica inteira: as mesmas regras da busca do hangar (código ou descrição,
 // sem diferenciar maiúsculas; com um código escolhido, só ele), aplicadas a cada prédio.
 
@@ -47,14 +48,15 @@ export function matchTools(cabinets, query, exactCode = null) {
 export function matchBits(brocarios, query) {
   const q = String(query || "").trim().toLocaleLowerCase();
   // o número logo depois de "broca"/"ø", ou a busca inteira "4,5 mm"
-  const sized = q.match(/(?:broca|ø|⌀)\s*(\d+(?:[.,]\d+)?)/) || q.match(/^(\d+(?:[.,]\d+)?)\s*mm$/);
+  const wire = q.match(/#\s*(\d+)/); // broca numerada da rebitagem: "#30"
+  const sized = wire && wireMm("#" + wire[1]) ? [null, String(wireMm("#" + wire[1]))] : q.match(/(?:broca|ø|⌀)\s*(\d+(?:[.,]\d+)?)/) || q.match(/^(\d+(?:[.,]\d+)?)\s*mm$/);
   const state = /falt/.test(q) ? "falta" : /quebr/.test(q) ? "quebrada" : null;
   if (!sized && !(state && /broca/.test(q))) return [];
   const d = sized ? Number(sized[1].replace(",", ".")) : null;
   return (brocarios || []).flatMap((b) =>
     (b.bits || [])
-      .filter((bit) => bit.d && (d == null || Math.abs(bit.d - d) < 0.05) && (!state || bit.s === state))
-      .map((bit) => ({ cabinet: b, drawer: { id: bit.id }, tool: { id: bit.id, bit: true, s: bit.s, code: "Ø" + mm(bit.d), name: "Broca " + bitLabel(bit.d, bit.l) + " mm", out: null } })),
+      .filter((bit) => bit.d && (d == null || Math.abs(bit.d - d) < (wire ? 0.006 : 0.05)) && (!state || bit.s === state))
+      .map((bit) => ({ cabinet: b, drawer: { id: bit.id }, tool: { id: bit.id, bit: true, s: bit.s, code: "Ø" + mm(bit.d), name: BIT_TYPES[typeOf(bit.t)].label + " " + bitLabel(bit.d, bit.l) + " mm", out: null } })),
   );
 }
 

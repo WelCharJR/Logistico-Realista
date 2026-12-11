@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { addBox, mat, textTexture } from "../core/theme.js";
-import { BROCARIO, bitLabel, holeSpot, labelSpot, widthOf } from "../../domain/tools/brocario.js";
+import { BROCARIO, holeSpot, labelSpot, mm, widthOf } from "../../domain/tools/brocario.js";
+import { bitShape, wireOf } from "../../domain/tools/bitTypes.js";
+import { buildBit } from "./buildBit.js";
 
 // Brocário: caixa de brocas com duas fileiras de furos. Cada broca fica em pé no furo, a etiqueta
 // logo à frente mostra "diâmetro × comprimento" e a tampa (dobradiça no fundo, vidro no topo) abre
@@ -14,27 +16,29 @@ const TOP = INSERT_TOP;
 const HOLE = { y: TOP + 0.0008, h: 0.0008 }; // disco escuro do furo, acima do forro
 const LABEL_Y = TOP + 0.0025; // etiqueta acima do furo
 const LID_DEG = 112;
+export const BIT_SINK = 0.008; // a broca entra 8 mm no forro
+const BIT_MAX = BROCARIO.lidH - 0.025 + BIT_SINK; // a mais alta ainda cabe com a tampa fechada
 const PLATE = { falta: { bg: "#fde2e1", fg: "#b42318" }, quebrada: { bg: "#fff1d6", fg: "#9a5b00" } };
 
 function addBit(group, bit, cols) {
   const s = holeSpot(bit.id, cols);
-  // furo escuro no forro
-  const hole = new THREE.Mesh(new THREE.CylinderGeometry(BROCARIO.hole, BROCARIO.hole, HOLE.h, 20), mat(COLOR.hole, { roughness: 1 }));
+  // furo escuro no forro, do tamanho da broca (um pouco maior); vazio, um furo pequeno
+  const size = bit.d ? bitShape(bit) : null;
+  const hr = size ? Math.min(BROCARIO.hole, Math.max(0.0015, (size.body ? size.body / 2 : size.radius) * 1.25)) : 0.002;
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(hr, hr, HOLE.h, 20), mat(COLOR.hole, { roughness: 1 }));
   hole.position.set(s.x, HOLE.y, s.z);
   hole.userData.hole = bit.id;
   hole.raycast = () => {}; // o clique fica na caixa
   group.add(hole);
   if (!bit.d || bit.s === "falta") return null; // faltando: o furo fica vazio
-  // broca em pé: raio pelo diâmetro, altura pelo comprimento (sempre dentro da tampa); quebrada = um toco
-  const r = Math.min(BROCARIO.hole * 0.86, Math.max(0.0016, bit.d / 2000));
-  const full = Math.min(BROCARIO.lidH - 0.025, Math.max(0.05, (bit.l || BROCARIO.defaultL) / 1000));
-  const h = bit.s === "quebrada" ? Math.min(0.04, full * 0.4) : full;
-  const shank = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), mat(COLOR.bit, { roughness: 0.25, metalness: 0.85 }));
-  shank.position.set(s.x, TOP + h / 2, s.z);
-  shank.castShadow = true;
-  shank.userData.holeId = bit.id;
-  group.add(shank);
-  return shank;
+  // broca de verdade (tipo, canaleta, ponta), assentada no furo; quebrada = um toco
+  const shape = bitShape(bit.s === "quebrada" ? { ...bit, l: Math.min(40, bit.l * 0.4) } : bit);
+  const g = buildBit(shape, { maxHeight: BIT_MAX });
+  g.position.set(s.x, TOP - BIT_SINK, s.z);
+  g.rotation.y = (Number(bit.id) * 2.39996) % (Math.PI * 2); // cada uma girada de um jeito, como na vida real
+  g.userData.holeId = bit.id;
+  group.add(g);
+  return g;
 }
 
 // Etiqueta colada no forro, logo à frente do furo e no mesmo x dele ("embaixo" da broca, para quem
@@ -42,7 +46,8 @@ function addBit(group, bit, cols) {
 function addLabel(group, bit, cols) {
   const s = labelSpot(bit.id, cols);
   const tone = PLATE[bit.s] || { bg: COLOR.plate, fg: COLOR.ink };
-  const text = bit.s === "falta" ? "falta " + (bitLabel(bit.d, bit.l).split(" ×")[0] || "") : bitLabel(bit.d, bit.l) || "—";
+  const size = bit.d ? wireOf(bit.d) || mm(bit.d) : "";
+  const text = !bit.d ? "—" : bit.s === "falta" ? "falta " + size : size + " × " + mm(bit.l); // #30 × 152
   const plane = new THREE.Mesh(
     new THREE.PlaneGeometry(0.08, 0.023),
     new THREE.MeshBasicMaterial({ map: textTexture(text.trim(), { width: 512, height: 144, bg: tone.bg, fg: tone.fg, radius: 14, font: "700 74px Inter, system-ui, sans-serif" }) }),
