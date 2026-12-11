@@ -94,7 +94,7 @@ test("seção da broca helicoidal não é redonda", () => {
 
 test("orçamento de triângulos e dispose", () => {
   const worst = tris(buildBit(bitShape({ d: 1, l: 56, t: "long" }), { maxHeight: 0.2 }));
-  assert.ok(worst < 6000, `triângulos ${worst}`);
+  assert.ok(worst < 2500, `triângulos ${worst}`); // 20 furos × várias caixas: leve
   disposeBitCache();
   const again = buildBit(bitShape({ d: 6, l: 93, t: "jobber" }), { maxHeight: 0.2 });
   assert.equal(again.children.length, 2);

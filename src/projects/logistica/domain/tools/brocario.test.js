@@ -95,5 +95,7 @@ test("brocas guardam o tipo; caixa nova vem com 10 tipos diferentes para mostrar
   assert.equal(types.size, Object.keys(BIT_TYPES).length);
   assert.equal(validBrocario(b), true);
   assert.equal(normalizeBrocario({ ...b, bits: [{ id: "1", d: 4, l: 75 }] }).bits[0].t, "jobber"); // dado antigo
-  assert.equal(validBrocario({ ...b, bits: b.bits.map((x, i) => (i ? x : { ...x, t: "furadeira" })) }), false);
+  assert.equal(validBrocario({ ...b, bits: b.bits.map((x, i) => (i ? x : { ...x, t: "furadeira" })) }), true); // backup de versão nova: carrega
+  assert.equal(normalizeBrocario({ ...b, bits: [{ id: "1", d: 4, l: 75, t: "furadeira" }] }).bits[0].t, "jobber");
+  assert.equal(validBrocario({ ...b, bits: b.bits.map((x, i) => (i ? x : { ...x, t: 7 })) }), false);
 });

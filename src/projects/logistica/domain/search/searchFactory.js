@@ -48,8 +48,10 @@ export function matchTools(cabinets, query, exactCode = null) {
 export function matchBits(brocarios, query) {
   const q = String(query || "").trim().toLocaleLowerCase();
   // o número logo depois de "broca"/"ø", ou a busca inteira "4,5 mm"
-  const wire = q.match(/#\s*(\d+)/); // broca numerada da rebitagem: "#30"
-  const sized = wire && wireMm("#" + wire[1]) ? [null, String(wireMm("#" + wire[1]))] : q.match(/(?:broca|ø|⌀)\s*(\d+(?:[.,]\d+)?)/) || q.match(/^(\d+(?:[.,]\d+)?)\s*mm$/);
+  // broca numerada da rebitagem: "#30" sozinho ou "broca #30" ("parafuso #10-32" não é broca)
+  const hit = q.match(/^#\s*(\d+)$/) || q.match(/broca\s*#\s*(\d+)\b/);
+  const wire = hit && wireMm("#" + hit[1]) ? hit : null;
+  const sized = wire ? [null, String(wireMm("#" + wire[1]))] : q.match(/(?:broca|ø|⌀)\s*(\d+(?:[.,]\d+)?)/) || q.match(/^(\d+(?:[.,]\d+)?)\s*mm$/);
   const state = /falt/.test(q) ? "falta" : /quebr/.test(q) ? "quebrada" : null;
   if (!sized && !(state && /broca/.test(q))) return [];
   const d = sized ? Number(sized[1].replace(",", ".")) : null;

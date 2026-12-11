@@ -3,8 +3,8 @@
 // Geometrias e materiais são compartilhados (cache), então 20 brocas iguais custam uma só.
 import * as THREE from "three";
 
-const RADIAL = 24; // segmentos ao redor
-const MAX_HSEG = 100; // teto de anéis na canaleta (mantém a broca < 6k triângulos)
+const RADIAL = 16; // segmentos ao redor
+const MAX_HSEG = 40; // teto de anéis na canaleta (mantém a broca < 2,5k triângulos)
 const TIP_RINGS = 6; // anéis do cone da ponta
 const MIN_SHANK = 0.005;
 

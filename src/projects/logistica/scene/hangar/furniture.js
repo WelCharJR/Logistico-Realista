@@ -1,3 +1,4 @@
+import { disposeBitCache } from "./buildBit.js";
 import { useEffect, useRef } from "react";
 import { createCabinetLayer } from "./cabinetLayer.js";
 import { createBrocarioLayer } from "./brocarioLayer.js";
@@ -68,6 +69,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
       cabinets.dispose();
       brocario.dispose();
       brocarios.dispose();
+      disposeBitCache(); // geometrias das brocas: ficam em cache enquanto a cena existe
       pescadores.dispose();
       pickup.dispose();
       rooms.dispose();

@@ -208,3 +208,12 @@ test("busca de broca pelo número aeronáutico (#30) e o tipo no nome", async ()
   assert.deepEqual(r.map((x) => x.tool.id), ["2", "4", "11", "12"]);
   assert.match(r[0].tool.name, /Extensão 6"/);
 });
+
+test("'#N' de parafuso/rebite não vira broca; só '#30' sozinho ou 'broca #30'", async () => {
+  const { matchBits } = await import("./searchFactory.js");
+  const { emptyBrocario } = await import("../tools/brocario.js");
+  const l = [emptyBrocario("BRO-01", "x")];
+  for (const q of ["parafuso #10-32", "NAS1149F0363P #10", "rebite #40"]) assert.deepEqual(matchBits(l, q), [], q);
+  assert.equal(matchBits(l, "broca #40").length, 2);
+  assert.equal(matchBits(l, "broca 3,3 #5").length, 5); // 3,26 e 3,3 (±0,05) // # que não é broca numerada: tolerância normal
+});

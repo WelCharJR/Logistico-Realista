@@ -1,4 +1,4 @@
-import { BIT_TYPES, standardLength, typeOf } from "./bitTypes.js";
+import { standardLength, typeOf } from "./bitTypes.js";
 // Brocário: caixa de brocas. Duas fileiras de furos; cada broca fica em pé no seu furo e a etiqueta
 // embaixo do furo mostra o diâmetro e o comprimento (mm). A tampa tem dobradiça no fundo e vidro.
 // Estrutura: { id: "BRO-NN", name, x, z, rotation, cols, on, bits: [{ id: "1".."N", d, l, s }] }
@@ -150,7 +150,7 @@ export function validBrocario(raw) {
     if (!bit || typeof bit.id !== "string" || ids.has(bit.id)) return false;
     ids.add(bit.id);
     if (bit.s != null && !(bit.s in BIT_STATES)) return false;
-    if (bit.t != null && !(bit.t in BIT_TYPES)) return false;
+    if (bit.t != null && typeof bit.t !== "string") return false; // tipo que não existe (versão nova) vira helicoidal
     if (bit.d == null) continue;
     if (!Number.isFinite(bit.d) || bit.d < BROCARIO.minD || bit.d > BROCARIO.maxD) return false;
     if (!Number.isFinite(bit.l) || bit.l < BROCARIO.minL || bit.l > BROCARIO.maxL) return false;
