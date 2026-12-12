@@ -5,6 +5,7 @@ import { wireMm } from "../tools/bitTypes.js";
 //   "#30", "broca #30", "#F", "broca #P"      → broca numerada/letrada da rebitagem (fio)
 //   "alargador", "escareador #30", "cobalto 3,26", "broca longa", "extensão 12" → pelo tipo
 //   "broca faltando", "alargador quebrado"    → pela situação
+//   "broca", "brocas", "brocário"             → todas as brocas dos brocários
 // Número solto ("30", "parafuso #10-32") fica para os códigos de material.
 
 const plain = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase().trim();
@@ -43,6 +44,7 @@ export function bitQuery(query) {
   const q = plain(query);
   if (!q) return null;
   const state = /falt/.test(q) ? "falta" : /quebr/.test(q) ? "quebrada" : null;
+  if (/^(brocas?|brocarios?)$/.test(q)) return { types: null, d: null, wire: false, state: null }; // todas
   const typed = typesOf(q);
   if (typed) {
     const rest = typed.rest;

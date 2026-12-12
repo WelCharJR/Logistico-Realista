@@ -52,3 +52,9 @@ test("número da busca com tipo: decimal depois de extensão, ângulo e número 
   assert.equal(bitQuery("alargador 30").d, 3.26); // número do fio sem "#"
   assert.equal(bitQuery("alargador 99").d, null);
 });
+
+test("'broca' sozinha (ou 'brocas', 'brocário') lista todas as brocas dos brocários", () => {
+  const list = [emptyBrocario("BRO-01", "x")];
+  for (const q of ["broca", "Brocas", "brocário", "BROCARIOS"]) assert.equal(matchBits(list, q).length, 12, q);
+  assert.equal(matchBits(list, "broca nova").length, 0); // outra coisa junto: segue as regras de sempre
+});
