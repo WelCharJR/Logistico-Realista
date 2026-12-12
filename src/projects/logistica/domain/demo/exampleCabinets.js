@@ -33,6 +33,8 @@ export function exampleCabinets(now = Date.now()) {
           ...drawer.tools[1], type: "torquimetro", size: "unica", code: "TQ-0002", name: "Torquímetro 10–60 Nm",
           calibratedAt: ago(now, 30), calibrationDays: 180,
         };
+      } else if (cabinet.id === "G-02" && drawer.id === "6") {
+        fill(drawer, 6, "martelete-rebite", "3x", "FER", "Martelete de rebite 3X", { now, codeOffset: 1000 });
       } else {
         fill(drawer, 6, "martelete", "grande", "FER", "Martelete", { now, codeOffset: cabinet.id === "G-02" ? 1000 : 0 });
       }

@@ -6,6 +6,14 @@ const size = (w, d, h) => ({ w, d, h });
 export const TOOL_TYPES = {
   furadeira: { label: "Furadeira", sizes: { compacta: size(0.2, 0.16, 0.055), grande: size(0.26, 0.2, 0.075) }, calibrates: false, calibrationDays: null },
   martelete: { label: "Martelete", sizes: { compacta: size(0.2, 0.15, 0.055), grande: size(0.28, 0.19, 0.08) }, calibrates: false, calibrationDays: null },
+  // martelete pneumático de rebitar, pela classe de rebite (2X, 3X, 4X); deitado de lado na gaveta
+  "martelete-rebite": {
+    label: "Martelete de rebite",
+    sizes: { "2x": size(0.17, 0.14, 0.045), "3x": size(0.2, 0.155, 0.05), "4x": size(0.235, 0.165, 0.055) },
+    defaultSize: "3x",
+    calibrates: false,
+    calibrationDays: null,
+  },
   parafusadeira: { label: "Parafusadeira", sizes: { compacta: size(0.17, 0.15, 0.05), grande: size(0.22, 0.19, 0.07) }, calibrates: false, calibrationDays: null },
   torquimetro: { label: "Torquímetro", sizes: { unica: size(0.42, 0.05, 0.035) }, calibrates: true, calibrationDays: 180 },
   "chave-mandril": { label: "Chave de mandril", sizes: { unica: size(0.11, 0.045, 0.02) }, calibrates: false, calibrationDays: null },
@@ -19,7 +27,7 @@ export const isKnownType = (type) => Object.prototype.hasOwnProperty.call(TOOL_T
 export function defaultSize(type) {
   const sizes = TOOL_TYPES[type]?.sizes;
   if (!sizes) return "unica";
-  return sizes.grande ? "grande" : Object.keys(sizes)[0];
+  return sizes.grande ? "grande" : TOOL_TYPES[type].defaultSize || Object.keys(sizes)[0];
 }
 
 export function toolSize(tool) {

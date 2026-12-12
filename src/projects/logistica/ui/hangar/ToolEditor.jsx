@@ -1,11 +1,11 @@
 import { ClipboardCheck, LogIn, LogOut, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { TOOL_TYPES } from "../../domain/tools/toolTypes.js";
+import { TOOL_TYPES, defaultSize } from "../../domain/tools/toolTypes.js";
 import { toolStatus } from "../../domain/tools/toolStatus.js";
 import { toolBadge } from "./toolBadge.js";
 
 const sizesOf = (type) => Object.keys(TOOL_TYPES[type]?.sizes || {});
-const SIZE_LABEL = { compacta: "Compacta", grande: "Grande", unica: "Única" };
+const SIZE_LABEL = { compacta: "Compacta", grande: "Grande", unica: "Única", "2x": "2X", "3x": "3X", "4x": "4X" };
 
 function TypeFields({ type, size, onType, onSize, disabled }) {
   const sizes = sizesOf(type);
@@ -25,7 +25,7 @@ function TypeFields({ type, size, onType, onSize, disabled }) {
       {sizes.length > 1 && (
         <label>
           Tamanho
-          <select disabled={disabled} value={size || "grande"} onChange={(e) => onSize(e.target.value)}>
+          <select disabled={disabled} value={size || defaultSize(type)} onChange={(e) => onSize(e.target.value)}>
             {sizes.map((s) => (
               <option key={s} value={s}>
                 {SIZE_LABEL[s] || s}

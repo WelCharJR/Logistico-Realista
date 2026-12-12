@@ -217,3 +217,9 @@ test("'#N' de parafuso/rebite não vira broca; só '#30' sozinho ou 'broca #30'"
   assert.equal(matchBits(l, "broca #40").length, 2);
   assert.equal(matchBits(l, "broca 3,3 #5").length, 5); // 3,26 e 3,3 (±0,05) // # que não é broca numerada: tolerância normal
 });
+
+test("ferramenta também é achada pelo nome do tipo", () => {
+  const cabinets = [{ id: "G-01", drawers: [{ id: "1", tools: [{ id: "1-01", code: "FER-0001", name: "CP 3X", type: "martelete-rebite" }, { id: "1-02", code: "FER-0002", name: "", type: "furadeira" }] }] }];
+  assert.deepEqual(matchTools(cabinets, "martelete de rebite").map((m) => m.tool.id), ["1-01"]);
+  assert.deepEqual(matchTools(cabinets, "furadeira").map((m) => m.tool.id), ["1-02"]);
+});

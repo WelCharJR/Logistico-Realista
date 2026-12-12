@@ -61,6 +61,24 @@ function martelete() {
   return group;
 }
 
+// martelete de rebitar: cano com regulador atrás, mola-colmeia e estampo na frente, punho com
+// gatilho e engate de ar na base
+function rivetGun() {
+  const group = new THREE.Group();
+  const body = material(0x3d4347), metal = material(0x9ba1a2, 0.4), rubber = material(0x292e30);
+  addCylinder(group, 0.13, 0.13, 0.6, [-0.03, 0.72, 0], body, 12);
+  addCylinder(group, 0.07, 0.07, 0.06, [-0.36, 0.72, 0], metal, 10);
+  addCylinder(group, 0.1, 0.1, 0.08, [0.31, 0.72, 0], metal, 12);
+  addCylinder(group, 0.115, 0.085, 0.08, [0.39, 0.72, 0], metal, 12);
+  addCylinder(group, 0.09, 0.065, 0.07, [0.465, 0.72, 0], metal, 12);
+  addCylinder(group, 0.03, 0.03, 0.14, [0.57, 0.72, 0], metal, 8);
+  addCylinder(group, 0.05, 0.035, 0.03, [0.655, 0.72, 0], metal, 10);
+  addGrip(group, [-0.14, 0.62, 0], [-0.3, 0.16, 0], 0.1, rubber);
+  addBox(group, [0.05, 0.13, 0.07], [-0.07, 0.52, 0], metal);
+  addGrip(group, [-0.3, 0.16, 0], [-0.33, 0, 0], 0.045, metal);
+  return group;
+}
+
 function torqueWrench() {
   const group = new THREE.Group();
   const steel = material(0xa2a8a8, 0.38), rubber = material(0x343a3d);
@@ -93,6 +111,6 @@ export function buildToolMesh(type) {
     group.userData.natural = null; // genérica: ocupa o recorte todo
     return group;
   }
-  const group = type === "martelete" ? martelete() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : pistol(type);
+  const group = type === "martelete" ? martelete() : type === "martelete-rebite" ? rivetGun() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : pistol(type);
   return normalizeTool(group);
 }

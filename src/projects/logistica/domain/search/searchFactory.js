@@ -1,5 +1,6 @@
 import { bitLabel, mm } from "../tools/brocario.js";
 import { BIT_TYPES, typeOf } from "../tools/bitTypes.js";
+import { TOOL_TYPES } from "../tools/toolTypes.js";
 import { bitQuery } from "./bitQuery.js";
 // Busca de material na fábrica inteira: as mesmas regras da busca do hangar (código ou descrição,
 // sem diferenciar maiúsculas; com um código escolhido, só ele), aplicadas a cada prédio.
@@ -37,7 +38,7 @@ export function matchTools(cabinets, query, exactCode = null) {
   return (cabinets || []).flatMap((cabinet) =>
     (cabinet.drawers || []).flatMap((drawer) =>
       (drawer.tools || [])
-        .filter((tool) => tool.code && (exact ? tool.code.toUpperCase() === exact : (tool.code + " " + (tool.name || "")).toLocaleLowerCase().includes(term)))
+        .filter((tool) => tool.code && (exact ? tool.code.toUpperCase() === exact : [tool.code, tool.name, TOOL_TYPES[tool.type]?.label].join(" ").toLocaleLowerCase().includes(term)))
         .map((tool) => ({ cabinet, drawer, tool })),
     ),
   );
