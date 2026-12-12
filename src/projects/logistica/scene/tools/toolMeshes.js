@@ -72,8 +72,15 @@ function rivetGun() {
   addCylinder(group, 0.1, 0.1, 0.08, [0.31, 0.72, 0], metal, 12);
   addCylinder(group, 0.115, 0.085, 0.08, [0.39, 0.72, 0], metal, 12);
   addCylinder(group, 0.09, 0.065, 0.07, [0.465, 0.72, 0], metal, 12);
-  addCylinder(group, 0.03, 0.03, 0.14, [0.57, 0.72, 0], metal, 8);
-  addCylinder(group, 0.05, 0.035, 0.03, [0.655, 0.72, 0], metal, 10);
+  // estampo universal 1/8" encaixado: o colar preso na mola-colmeia e o corpo (Ø 12,7 × 51 mm, na
+  // escala do cano de Ø 38 mm) para fora, com a concha da cabeça do MS20470 dash 4 na face
+  const set = material(0xb4babb, 0.35);
+  addCylinder(group, 0.048, 0.048, 0.03, [0.515, 0.72, 0], set, 10);
+  addCylinder(group, 0.04, 0.0435, 0.35, [0.705, 0.72, 0], set, 10);
+  const cup = new THREE.Mesh(new THREE.CircleGeometry(0.023, 10), material(0x15181a, 0.9));
+  cup.rotation.y = Math.PI / 2; // virada para a frente (+x)
+  cup.position.set(0.881, 0.72, 0);
+  group.add(cup);
   addGrip(group, [-0.14, 0.62, 0], [-0.3, 0.16, 0], 0.1, rubber);
   addBox(group, [0.05, 0.13, 0.07], [-0.07, 0.52, 0], metal);
   addGrip(group, [-0.3, 0.16, 0], [-0.33, 0, 0], 0.045, metal);
