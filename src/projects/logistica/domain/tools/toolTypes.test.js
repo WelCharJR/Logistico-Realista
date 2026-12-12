@@ -17,6 +17,7 @@ test("tipos conhecidos, tamanho padrão e calibração", () => {
   assert.equal(defaultSize("torquimetro"), "unica");
   assert.equal(defaultSize("martelete-rebite"), "3x");
   assert.deepEqual(toolSize({ type: "martelete-rebite", size: "4x" }), { w: 0.235, d: 0.165, h: 0.055 });
+  assert.deepEqual(toolSize({ type: "caixa-estampos" }), { w: 0.25, d: 0.17, h: 0.05 });
   assert.equal(TOOL_TYPES.torquimetro.calibrationDays, 180);
   assert.equal(TOOL_TYPES.furadeira.calibrates, false);
 });

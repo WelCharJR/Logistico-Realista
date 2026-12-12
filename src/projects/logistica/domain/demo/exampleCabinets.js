@@ -35,6 +35,8 @@ export function exampleCabinets(now = Date.now()) {
         };
       } else if (cabinet.id === "G-02" && drawer.id === "6") {
         fill(drawer, 6, "martelete-rebite", "3x", "FER", "Martelete de rebite 3X", { now, codeOffset: 1000 });
+      } else if (cabinet.id === "G-02" && drawer.id === "7") {
+        fill(drawer, 4, "caixa-estampos", "unica", "EST", "Caixa de estampos .401", { now });
       } else {
         fill(drawer, 6, "martelete", "grande", "FER", "Martelete", { now, codeOffset: cabinet.id === "G-02" ? 1000 : 0 });
       }
