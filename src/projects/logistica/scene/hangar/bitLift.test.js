@@ -67,3 +67,55 @@ test("mouse sai da tela: a broca assenta, mesmo com hover chamado de novo com o 
   assert.equal(g.userData.bits.get("9").userData.liftK, 1);
   lift.dispose();
 });
+
+test("degraus: com 4 fileiras o raio de cima acha o furo de cada fileira", () => {
+  const g = buildBrocario({ ...emptyBrocario("BRO-01", "x"), rows: 4, bits: Array.from({ length: 24 }, (_, i) => ({ id: String(i + 1), d: 4, l: 75, s: null, t: "jobber" })) });
+  g.updateMatrixWorld(true);
+  const lift = createBitLift({ brocarioMeshes: new Map([["BRO-01", g]]), reducedMotion: true });
+  for (const id of ["2", "9", "16", "23"]) {
+    const s = holeSpot(id, 6, 4);
+    lift.hover(new THREE.Raycaster(new THREE.Vector3(s.x + 0.012, 1, s.z + 0.015), new THREE.Vector3(0, -1, 0)));
+    lift.update(1 / 60);
+    assert.equal(g.userData.bits.get(id).userData.liftK, 1, id);
+    lift.hover(new THREE.Raycaster(new THREE.Vector3(5, 1, 5), new THREE.Vector3(0, -1, 0)));
+    lift.update(1 / 60);
+  }
+});
+
+test("oclusão: uma estante na frente tapa a broca; câmera andando com o mouse parado refaz o hover", () => {
+  const g = buildBrocario(emptyBrocario("BRO-01", "x"));
+  g.updateMatrixWorld(true);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.02), new THREE.MeshBasicMaterial());
+  wall.position.set(0, 0.5, 0.5);
+  wall.updateMatrixWorld(true);
+  const el = new EventTarget();
+  el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+  const stage = { brocarioMeshes: new Map([["BRO-01", g]]), kanbanMeshes: new Map(), reducedMotion: true, renderer: { domElement: el }, camera };
+  const lift = createBitLift(stage);
+  const s = holeSpot("2");
+  const side = new THREE.Raycaster(new THREE.Vector3(s.x, 0.06, 1), new THREE.Vector3(0, 0, -1));
+  lift.hover(side);
+  lift.update(1 / 60);
+  assert.equal(g.userData.bits.get("2").userData.liftK, 1);
+  stage.kanbanMeshes.set("K-01", wall);
+  lift.hover(side);
+  lift.update(1 / 60);
+  assert.equal(g.userData.bits.get("2").userData.liftK, 0); // tapada pela estante
+  stage.kanbanMeshes.clear();
+  // mouse no meio da tela, câmera longe; depois ela voa para cima do furo 9 e o mouse nem mexe
+  const move = new Event("pointermove");
+  Object.assign(move, { clientX: 50, clientY: 50 });
+  el.dispatchEvent(move);
+  camera.position.set(5, 5, 5);
+  camera.lookAt(5, 0, 5);
+  camera.updateMatrixWorld(true);
+  lift.hover(new THREE.Raycaster(new THREE.Vector3(5, 1, 5), new THREE.Vector3(0, -1, 0)));
+  const s9 = holeSpot("9");
+  camera.position.set(s9.x, 1, s9.z + 0.0001);
+  camera.lookAt(s9.x, 0, s9.z + 0.0001);
+  camera.updateMatrixWorld(true);
+  lift.update(1 / 60);
+  assert.equal(g.userData.bits.get("9").userData.liftK, 1);
+  lift.dispose();
+});

@@ -15,7 +15,7 @@ export function focusView(layout, id) {
   if (bro) {
     const p = placeOf(bro, layout);
     const y = (p.on ? pescadorHeight(p.on.boxes?.length || 0) : 0) + BROCARIO_VIEW.y;
-    return { x: p.x, z: p.z, radius: BROCARIO_VIEW.radiusFor(bro.cols), angle: deg(p.rotation), y };
+    return { x: p.x, z: p.z, radius: BROCARIO_VIEW.radiusFor(bro.cols, bro.rows), angle: deg(p.rotation), y };
   }
   const cabinet = [...(layout.cabinets || []), ...(layout.pescadores || [])].find((c) => c.id === id);
   if (cabinet) return { x: cabinet.x, z: cabinet.z, radius: 5, angle: deg(cabinet.rotation) };

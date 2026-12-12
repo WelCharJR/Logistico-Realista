@@ -28,9 +28,20 @@ const WITH_BROCA = [
   [/\b(tin|titanio|revestidas?)\b/, ["tin"]],
 ];
 
+// O que pode sobrar numa busca de broca além do tipo: medida ("6 × 100", "1/4"), fio, ângulo,
+// "mm", "pol", "de", "para", situação.
+const EXTRA = /#\s*(\d+|[a-z])\b|\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?\s*(mm|°)?|[ø⌀"×x/]|\b(de|do|da|para|com|ok|h7|mm|graus?|pol(egadas?)?|falt\w*|quebr\w*)\b/g;
+
 function typesOf(q) {
-  for (const [re, types] of ALONE) if (re.test(q)) return { types, rest: q.replace(re, " ") };
-  if (!/\bbrocas?\b/.test(q)) return null;
+  const broca = /\bbrocas?\b/.test(q);
+  for (const [re, types] of ALONE) {
+    if (!re.test(q)) continue;
+    const rest = q.replace(re, " ");
+    // "pastilha metal duro", "alargador pneumático": outra coisa (material ou ferramenta), não broca
+    if (!broca && rest.replace(EXTRA, " ").trim()) return null;
+    return { types, rest };
+  }
+  if (!broca) return null;
   for (const [re, types] of WITH_BROCA) if (re.test(q)) return { types, rest: q.replace(re, " ") };
   return null;
 }
@@ -47,11 +58,12 @@ export function bitQuery(query) {
   if (/^(brocas?|brocarios?)$/.test(q)) return { types: null, d: null, wire: false, state: null }; // todas
   const typed = typesOf(q);
   if (typed) {
-    const rest = typed.rest;
+    const rest = typed.rest.replace(/\bh7\b/g, " "); // tolerância do alargador, não medida
     const w = rest.match(/#\s*(\d+|[a-z])\b/);
     // número que não é ângulo ("escareador 100°"); acima de 13 mm, só se for o número do fio ("alargador 30")
-    const n = !w && rest.match(/(\d+(?:[.,]\d+)?)(?!\s*°|[.,]?\d)/);
-    const v = n ? Number(n[1].replace(",", ".")) : null;
+    const frac = !w && rest.match(/(\d+)\s*\/\s*(\d+)/); // 1/4" = 6,35 mm
+    const n = !w && !frac && rest.match(/(\d+(?:[.,]\d+)?)(?!\s*°|[.,]?\d)/);
+    const v = frac ? Math.round((frac[1] / frac[2]) * 25.4 * 100) / 100 : n ? Number(n[1].replace(",", ".")) : null;
     const wire = w ? wireOfText(w[1]) : v > MAX_D && Number.isInteger(v) ? wireOfText(String(v)) : null;
     if (w && !wire) return null; // "#7" que não é broca da tabela
     return { types: new Set(typed.types), d: wire ?? (v != null && v <= MAX_D ? v : null), wire: Boolean(wire), state };

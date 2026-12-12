@@ -205,7 +205,7 @@ test("busca de broca pelo número aeronáutico (#30) e o tipo no nome", async ()
   const { matchBits } = await import("./searchFactory.js");
   const { emptyBrocario } = await import("../tools/brocario.js");
   const r = matchBits([emptyBrocario("BRO-01", "x")], "#30");
-  assert.deepEqual(r.map((x) => x.tool.id), ["2", "4", "11", "12"]);
+  assert.deepEqual(r.map((x) => x.tool.id), ["2", "4", "8", "11", "12"]); // 8 = longa 3,3 (etiqueta arredondada)
   assert.match(r[0].tool.name, /Extensão 6"/);
 });
 

@@ -3,13 +3,14 @@ import { standardLength, typeOf } from "./bitTypes.js";
 // embaixo do furo mostra o diâmetro e o comprimento (mm). A tampa tem dobradiça no fundo e vidro.
 // Estrutura: { id: "BRO-NN", name, x, z, rotation, cols, on, bits: [{ id: "1".."N", d, l, s }] }
 // d = diâmetro em mm (null = furo vazio); l = comprimento em mm; s = situação (null = ok, "falta",
-// "quebrada"). cols = furos por fileira (4, 6, 8 ou 10; a caixa alarga). on = id do armário
-// pescador em que ele está em cima (null = no chão; em cima, segue o armário).
+// "quebrada"). cols = furos por fileira (4 a 18; a caixa alarga); rows = fileiras (2 a 5; a caixa
+// fica mais funda). A maior (18 × 5) cobre quase o tampo do pescador (0,9 × 0,45 m), como na vida
+// real. on = id do armário pescador em que ele está em cima (null = no chão; em cima, segue o armário).
 
 export const BROCARIO = {
   // medida de um brocário de verdade (12 brocas ≈ 28 × 15 cm), não um móvel
   w: 0.285, // largura da caixa (6 colunas)
-  d: 0.15, // profundidade
+  d: 0.15, // profundidade (2 fileiras; cada fileira a mais soma rowStep)
   h: 0.035, // altura da caixa (a tampa é mais alta que ela)
   lidH: 0.17, // altura da tampa (cobre as brocas de pé e o vidro fica em cima)
   wall: 0.006,
@@ -17,8 +18,10 @@ export const BROCARIO = {
   rows: 2,
   padX: 0.03, // folga lateral até o primeiro furo
   step: 0.045, // distância entre furos da mesma fileira
-  colsOptions: [4, 6, 8, 10],
-  padZ: 0.04, // distância do centro até cada fileira
+  colsOptions: [4, 6, 8, 10, 12, 14, 16, 18],
+  rowsOptions: [2, 3, 4, 5],
+  rowStep: 0.08, // distância entre fileiras (cabe a etiqueta na frente de cada uma)
+  rise: 0.012, // forro em degraus: cada fileira 12 mm acima da da frente (a de trás aparece por cima)
   hole: 0.008, // raio máximo do furo
   minD: 1, // diâmetro mínimo da broca (mm)
   maxD: 13,
@@ -27,19 +30,23 @@ export const BROCARIO = {
   defaultL: 100,
 };
 
-export const holes = BROCARIO.cols * BROCARIO.rows;
-
 // Vista de perto (câmera): de frente, mirando a altura das etiquetas; a distância cresce com a largura.
 // (0,85 m é o mais perto que a câmera chega; a caixa de 12 brocas cabe inteira com a tampa aberta)
-export const BROCARIO_VIEW = { y: 0.07, radiusFor: (cols) => Math.max(0.85, 0.5 + widthOf(cols) * 1.3) };
+export const holes = BROCARIO.cols * BROCARIO.rows;
+
+export const BROCARIO_VIEW = { y: 0.07, radiusFor: (cols, rows) => Math.max(0.85, 0.5 + Math.max(widthOf(cols), depthOf(rows) * 1.6) * 1.3) };
 
 export const BIT_STATES = { falta: "Faltando", quebrada: "Quebrada" };
 
 const colsOf = (cols) => (BROCARIO.colsOptions.includes(Number(cols)) ? Number(cols) : BROCARIO.cols);
-// Largura da caixa: cresce com as colunas (6 colunas = a medida padrão).
+const rowsOf = (rows) => (BROCARIO.rowsOptions.includes(Number(rows)) ? Number(rows) : BROCARIO.rows);
+// Largura da caixa: cresce com as colunas (6 colunas = a medida padrão); a profundidade, com as fileiras.
 export const widthOf = (cols = BROCARIO.cols) => 2 * BROCARIO.padX + (colsOf(cols) - 1) * BROCARIO.step;
+export const depthOf = (rows = BROCARIO.rows) => BROCARIO.d + (rowsOf(rows) - 2) * BROCARIO.rowStep;
+// Meia largura e meia profundidade (para o chão ocupado e o arraste).
+export const sizeOf = (b) => ({ halfX: widthOf(b?.cols) / 2, halfZ: depthOf(b?.rows) / 2 });
 
-export const holeIds = (cols = BROCARIO.cols) => Array.from({ length: colsOf(cols) * BROCARIO.rows }, (_, i) => String(i + 1));
+export const holeIds = (cols = BROCARIO.cols, rows = BROCARIO.rows) => Array.from({ length: colsOf(cols) * rowsOf(rows) }, (_, i) => String(i + 1));
 
 // Brocas de uma caixa nova: as da rebitagem (#40, #30, #21, #11) nos 11 tipos, com o comprimento
 // de catálogo de cada um ([diâmetro, tipo]).
@@ -61,29 +68,34 @@ const DEFAULT = [
 export const mm = (v) => String(v).replace(".", ",");
 
 // Posição do furo no plano da caixa (x para os lados, z para a frente) e a da etiqueta, logo à
-// frente do furo. Fileira 0 = da frente (+z).
-export function holeSpot(id, cols = BROCARIO.cols) {
+// frente do furo. Fileira 0 = da frente (+z); os furos contam da frente para o fundo.
+export function holeSpot(id, cols = BROCARIO.cols, rows = BROCARIO.rows) {
   const c = colsOf(cols);
-  const i = Math.max(0, Math.min(c * BROCARIO.rows - 1, Number(id) - 1 || 0));
+  const r = rowsOf(rows);
+  const i = Math.max(0, Math.min(c * r - 1, Number(id) - 1 || 0));
   const col = i % c;
   const row = Math.floor(i / c);
   const x = -widthOf(c) / 2 + BROCARIO.padX + col * BROCARIO.step;
-  const z = row === 0 ? BROCARIO.padZ : -BROCARIO.padZ;
-  return { x, z, col, row };
+  const z = ((r - 1) / 2 - row) * BROCARIO.rowStep;
+  return { x, y: row * BROCARIO.rise, z, col, row };
 }
 
-export const labelSpot = (id, cols) => {
-  const s = holeSpot(id, cols);
-  return { x: s.x, z: s.z + 0.017 }; // mesmo x do furo, logo à frente dele
+// ahead: distância do furo até o centro da etiqueta (mais longe quando a cabeça da broca é larga).
+export const LABEL_AHEAD = 0.017;
+export const labelSpot = (id, cols, rows, ahead = LABEL_AHEAD) => {
+  const s = holeSpot(id, cols, rows);
+  return { x: s.x, z: s.z + ahead }; // mesmo x do furo, logo à frente dele
 };
 
 // Furo sob um ponto do plano da caixa (x, z locais), contando a etiqueta à frente: a coluna mais
-// perto e a fileira pelo lado (frente = z ≥ 0). Fora da caixa: null.
-export function holeAt(x, z, cols = BROCARIO.cols) {
+// perto e a fileira pela faixa entre os meios das fileiras. Fora da caixa: null.
+export function holeAt(x, z, cols = BROCARIO.cols, rows = BROCARIO.rows) {
   const c = colsOf(cols);
+  const r = rowsOf(rows);
   const col = Math.round((x + widthOf(c) / 2 - BROCARIO.padX) / BROCARIO.step);
-  if (col < 0 || col >= c || Math.abs(z) > BROCARIO.d / 2) return null;
-  return String((z >= 0 ? 0 : c) + col + 1);
+  if (col < 0 || col >= c || Math.abs(z) > depthOf(r) / 2) return null;
+  const row = Math.max(0, Math.min(r - 1, Math.floor((r / 2) - z / BROCARIO.rowStep)));
+  return String(row * c + col + 1);
 }
 
 // Etiqueta curta do furo: "4,8 × 120" (diâmetro × comprimento em mm).
@@ -119,6 +131,7 @@ export const emptyBrocario = (id, name, x = 0, z = 0) => ({
   z,
   rotation: 0,
   cols: BROCARIO.cols,
+  rows: BROCARIO.rows,
   on: null,
   bits: defaultBits(),
 });
@@ -133,6 +146,7 @@ export function nextBrocarioId(list) {
 export function normalizeBrocario(raw) {
   const saved = Array.isArray(raw?.bits) ? raw.bits : [];
   const cols = colsOf(raw?.cols);
+  const rows = rowsOf(raw?.rows);
   return {
     ...raw,
     id: text(raw?.id),
@@ -141,8 +155,9 @@ export function normalizeBrocario(raw) {
     z: num(raw?.z),
     rotation: Number(raw?.rotation) || 0,
     cols,
+    rows,
     on: typeof raw?.on === "string" && raw.on ? raw.on : null,
-    bits: holeIds(cols).map((id) => {
+    bits: holeIds(cols, rows).map((id) => {
       const found = saved.find((b) => b?.id === id);
       return { id, ...(found ? bitFrom(found) : { d: null, l: null, s: null, t: null }) };
     }),
@@ -154,8 +169,9 @@ export function validBrocario(raw) {
   if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string") return false;
   if (!Number.isFinite(raw.x) || !Number.isFinite(raw.z)) return false;
   if (raw.cols != null && !BROCARIO.colsOptions.includes(raw.cols)) return false;
+  if (raw.rows != null && !BROCARIO.rowsOptions.includes(raw.rows)) return false;
   if (raw.on != null && typeof raw.on !== "string") return false;
-  if (!Array.isArray(raw.bits) || raw.bits.length !== colsOf(raw.cols) * BROCARIO.rows) return false;
+  if (!Array.isArray(raw.bits) || raw.bits.length !== colsOf(raw.cols) * rowsOf(raw.rows)) return false;
   const ids = new Set();
   for (const bit of raw.bits) {
     if (!bit || typeof bit.id !== "string" || ids.has(bit.id)) return false;

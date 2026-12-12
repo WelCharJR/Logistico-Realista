@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { askConfirm, askText } from "../ui/common/dialogs.js";
 import * as edits from "../domain/tools/brocarioEdits.js";
-import { holeIds, nextBrocarioId } from "../domain/tools/brocario.js";
+import { filledBits, nextBrocarioId } from "../domain/tools/brocario.js";
 
 const WHY = "Medida fora da faixa: diâmetro de 1 a 13 mm e comprimento de 40 a 300 mm.";
 
@@ -36,12 +36,14 @@ export function useBrocario({ layout, setLayout, viewOnly, selected, setSelected
       setLayout((prev) => edits.mountOn(prev, brocario.id, pescadorId).layout);
       setNotice?.(pescadorId ? "Em cima do armário " + pescadorId + ". Ele acompanha o armário." : "No chão, na frente do armário. Arraste para o lugar certo.");
     },
-    setCols: async (cols) => {
+    // tamanho ({ cols } e/ou { rows }): cada broca fica na mesma fileira e coluna; se alguma ficar
+    // sem furo, pergunta antes
+    setSize: async (size) => {
       if (!brocario || viewOnly) return;
-      const keep = new Set(holeIds(cols));
-      const lost = brocario.bits.filter((b) => b.d && !keep.has(b.id)).length;
-      if (lost && !(await askConfirm({ title: "Diminuir o brocário?", danger: true, body: `${lost} ${lost === 1 ? "broca sai" : "brocas saem"} dos furos que deixam de existir.`, confirm: "Diminuir" }))) return;
-      edit((l, id) => edits.setCols(l, id, cols));
+      const next = edits.setSize(layout, brocario.id, size).brocarios?.find((b) => b.id === brocario.id);
+      const lost = filledBits(brocario).length - filledBits(next).length;
+      if (lost > 0 && !(await askConfirm({ title: "Diminuir o brocário?", danger: true, body: `${lost} ${lost === 1 ? "broca sai" : "brocas saem"} dos furos que deixam de existir.`, confirm: "Diminuir" }))) return;
+      edit((l, id) => edits.setSize(l, id, size));
     },
     setBitState: (holeId, state) => edit((l, id) => edits.setBitState(l, id, holeId, state)),
     rename: (name) => edit((l, id) => edits.renameBrocario(l, id, name)),

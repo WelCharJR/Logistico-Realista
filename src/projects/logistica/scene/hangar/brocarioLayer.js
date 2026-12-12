@@ -5,7 +5,7 @@ import { disposeTree } from "../core/theme.js";
 // Brocários na cena, iguais a layout.brocarios: entrar e sair não refaz os outros. Mudar as brocas
 // refaz só o brocário que mudou (as etiquetas e as brocas vêm do modelo); mover só reposiciona.
 // sync(brocarios, { skip }): skip = id do brocário sendo arrastado (fica com o mouse).
-const bitsKey = (b) => JSON.stringify(b.bits || []);
+const bitsKey = (b) => JSON.stringify([b.cols, b.rows, b.bits || []]);
 
 export function createBrocarioLayer(stage) {
   const { scene } = stage;

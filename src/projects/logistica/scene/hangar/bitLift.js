@@ -1,17 +1,19 @@
 import * as THREE from "three";
-import { holeAt } from "../../domain/tools/brocario.js";
+import { BROCARIO, holeAt } from "../../domain/tools/brocario.js";
 import { INSERT_TOP } from "./buildBrocario.js";
 
 // Broca que "dá uma levantada" no furo: a do furo sob o mouse e a do furo escolhido (cartão ou
 // busca) sobem um pouco, como quem puxa a broca para ler; ao sair, voltam a assentar.
 //   hover(raycaster): o mouse passou pela cena (raio já mirado do mouse);
 //   select(brocarioId, holeId): furo escolhido no cartão (ou o que o mouse está em cima na lista);
-//   update(dt): anima, a cada quadro.
+//   update(dt): anima, a cada quadro; com a câmera andando e o mouse parado, refaz o hover.
+// O que estiver na frente (estante, armário, outro brocário) tapa: a broca de trás não sobe.
 export const LIFT = 0.015; // 15 mm: a mais alta (BIT_MAX) fica 18 mm abaixo do vidro com a tampa fechada
 const SECONDS = 0.18;
 const GRAB = 0.005; // 5 mm em volta do eixo da broca contam como "em cima dela"
 
-export function createBitLift(stage) {
+// canHover(): a entrada aceita hover agora (botão solto); senão a câmera andando não levanta nada.
+export function createBitLift(stage, { canHover = () => true } = {}) {
   let hovered = null; // { id, hole }
   let selected = null;
   const toLocal = new THREE.Matrix4();
@@ -19,11 +21,23 @@ export function createBitLift(stage) {
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -INSERT_TOP);
   const at = new THREE.Vector3();
   const clear = () => (hovered = null);
+  // último ponto do mouse na tela (-1..1) e a câmera de quando o hover foi feito
+  const pointer = new THREE.Vector2();
+  let hasPointer = false;
+  const seen = new THREE.Matrix4();
+  const own = new THREE.Raycaster();
   // Mouse fora da tela: a broca assenta. A entrada ainda chama hover() ao sair (com o raio antigo),
   // então hover fica surdo até o mouse voltar a mexer na tela.
   let out = false;
   const leave = () => ((out = true), clear());
-  const back = () => (out = false);
+  const back = (e) => {
+    out = false;
+    if (e?.buttons) return (hasPointer = false); // arrastando (girar a câmera): sem hover
+    const r = el?.getBoundingClientRect?.();
+    if (!r?.width || !r.height || e?.clientX == null) return;
+    pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    hasPointer = true;
+  };
   const el = stage.renderer?.domElement;
   el?.addEventListener("pointerleave", leave);
   el?.addEventListener("pointermove", back);
@@ -38,6 +52,30 @@ export function createBitLift(stage) {
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const onRay = new THREE.Vector3();
+  // Peças que tapam a vista: estantes (as esmaecidas não), armários, salas e os outros brocários.
+  const blockers = (owner) => [
+    ...[...(stage.kanbanMeshes?.values() || [])].filter((g) => (g.userData.fadeGoal ?? 1) === 1),
+    ...(stage.cabinetMeshes?.values() || []),
+    ...(stage.pescadorMeshes?.values() || []),
+    ...(stage.roomMeshes?.values() || []),
+    ...[...(stage.brocarioMeshes?.values() || [])].filter((g) => g !== owner),
+  ];
+  const shown = (o) => {
+    for (; o; o = o.parent) if (o.visible === false) return false;
+    return true;
+  };
+  const solid = (m) => !(m?.transparent && (m.opacity ?? 1) < 0.6);
+  const hidden = (rc, dist, owner) => {
+    const list = blockers(owner);
+    if (!list.length || !(dist > 0.002)) return false;
+    const far = rc.far;
+    rc.far = dist - 0.002;
+    try {
+      return rc.intersectObjects(list, true).some((h) => shown(h.object) && solid(h.object.material));
+    } finally {
+      rc.far = far;
+    }
+  };
   const bitUnder = (r) => {
     let best = null;
     let far = Infinity;
@@ -47,29 +85,56 @@ export function createBitLift(stage) {
         bit.localToWorld(b.set(0, bit.userData.height || 0, 0));
         if (r.distanceSqToSegment(a, b, onRay) > GRAB * GRAB) continue;
         const along = onRay.distanceTo(r.origin);
-        if (along < far) [far, best] = [along, { id, hole }];
+        if (along < far) [far, best] = [along, { id, hole, g }];
       }
     }
-    return best;
+    return best && { ...best, far };
+  };
+
+  // Forro em degraus: o raio desce e cruza primeiro o degrau mais alto (o de trás); vale o primeiro
+  // degrau em que o ponto cai dentro da própria fileira.
+  const holeOnSteps = (g) => {
+    const rows = g.userData.rows ?? BROCARIO.rows;
+    const cols = g.userData.cols;
+    for (let r = rows - 1; r >= 0; r--) {
+      plane.constant = -(INSERT_TOP + r * BROCARIO.rise);
+      const hole = ray.intersectPlane(plane, at) ? holeAt(at.x, at.z, cols, rows) : null;
+      if (hole && Math.floor((Number(hole) - 1) / cols) === r) return hole;
+    }
+    return null;
+  };
+
+  const doHover = (raycaster) => {
+    if (out) return clear();
+    const onBit = bitUnder(raycaster.ray);
+    if (onBit) return (hovered = hidden(raycaster, onBit.far, onBit.g) ? null : { id: onBit.id, hole: onBit.hole });
+    const meshes = [...(stage.brocarioMeshes?.values() || [])];
+    const hit = meshes.length ? raycaster.intersectObjects(meshes, true)[0] : null;
+    const g = hit ? ownerOf(hit.object) : null;
+    if (!g || hidden(raycaster, hit.distance, g)) return clear();
+    // o furo é o do ponto em que o raio cruza o forro (não o vidro da tampa, mais alto)
+    ray.copy(raycaster.ray).applyMatrix4(toLocal.copy(g.matrixWorld).invert());
+    const hole = holeOnSteps(g);
+    hovered = hole && g.userData.bits?.has(hole) ? { id: g.userData.id, hole } : null;
   };
 
   return {
     hover(raycaster) {
-      if (out) return clear();
-      const onBit = bitUnder(raycaster.ray);
-      if (onBit) return (hovered = onBit);
-      const meshes = [...(stage.brocarioMeshes?.values() || [])];
-      const g = meshes.length ? ownerOf(raycaster.intersectObjects(meshes, true)[0]?.object) : null;
-      if (!g) return clear();
-      // o furo é o do ponto em que o raio cruza o forro (não o vidro da tampa, mais alto)
-      ray.copy(raycaster.ray).applyMatrix4(toLocal.copy(g.matrixWorld).invert());
-      const hole = ray.intersectPlane(plane, at) ? holeAt(at.x, at.z, g.userData.cols) : null;
-      hovered = hole && g.userData.bits?.has(hole) ? { id: g.userData.id, hole } : null;
+      doHover(raycaster);
+      if (stage.camera) seen.copy(stage.camera.matrixWorld);
     },
     select(id, hole) {
       selected = id && hole ? { id, hole } : null;
     },
     update(dt) {
+      // a câmera andou (voo, teclado, zoom) com o mouse parado: o que está sob ele mudou
+      const cam = stage.camera;
+      if (cam && hasPointer && !out && canHover() && !cam.matrixWorld.equals(seen)) {
+        seen.copy(cam.matrixWorld);
+        if (stage.raycaster) own.layers.mask = stage.raycaster.layers.mask;
+        own.setFromCamera(pointer, cam);
+        doHover(own);
+      }
       for (const [id, g] of stage.brocarioMeshes || []) {
         for (const [hole, bit] of g.userData.bits || []) {
           const up = (hovered?.id === id && hovered.hole === hole) || (selected?.id === id && selected.hole === hole);

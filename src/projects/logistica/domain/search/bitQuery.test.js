@@ -58,3 +58,24 @@ test("'broca' sozinha (ou 'brocas', 'brocário') lista todas as brocas dos broc�
   for (const q of ["broca", "Brocas", "brocário", "BROCARIOS"]) assert.equal(matchBits(list, q).length, 12, q);
   assert.equal(matchBits(list, "broca nova").length, 0); // outra coisa junto: segue as regras de sempre
 });
+
+test("busca de fio acha a etiqueta antiga arredondada (#30 gravada como 3,3)", () => {
+  const b = emptyBrocario("BRO-01", "x");
+  const old = [{ ...b, bits: b.bits.map((x) => (x.id === "1" ? { ...x, d: 3.3, t: "jobber" } : { ...x, d: null })) }];
+  assert.equal(matchBits(old, "#30").length, 1);
+  assert.equal(matchBits(old, "#31").length, 0); // 3,048 mm arredonda para 3,0, não 3,3
+  assert.equal(matchBits(old, "broca 3,26").length, 1); // medida digitada: ±0,05
+});
+
+test("tipo sozinho com outra palavra é material, não broca; H7 não é medida", () => {
+  assert.equal(bitQuery("pastilha metal duro"), null);
+  assert.equal(bitQuery("alargador pneumático"), null);
+  assert.deepEqual(types("broca metal duro 6"), ["carbide"]);
+  assert.equal(bitQuery("alargador H7 6 mm").d, 6);
+  assert.equal(bitQuery("escareador 100° #30").d, 3.26);
+});
+
+test("tipo com medida no formato da etiqueta, fração ou 'para' continua sendo broca", () => {
+  for (const q of ["escareador 6 x 100", "cobalto 5 × 86", "alargador 1/4", "escareador 1/4 pol", "alargador para 6", "escareador 6 ok"]) assert.ok(bitQuery(q), q);
+  assert.equal(bitQuery("alargador 1/4").d, 6.35);
+});

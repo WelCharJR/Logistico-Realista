@@ -21,7 +21,7 @@ export function createBrocarioControl(stage, { focusRef = null, rig = null, seco
   const focusOn = (g) => {
     if (!focusRef || !g) return;
     const angle = g.rotation.y;
-    const radius = BROCARIO_VIEW.radiusFor(g.userData.cols);
+    const radius = BROCARIO_VIEW.radiusFor(g.userData.cols, g.userData.rows);
     const shift = (stage.host?.clientWidth || 0) > 900 ? radius * SHIFT : 0;
     const x = g.position.x + Math.cos(angle) * shift;
     const z = g.position.z - Math.sin(angle) * shift;

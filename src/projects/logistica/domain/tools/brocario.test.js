@@ -111,3 +111,28 @@ test("furo sob um ponto da caixa (hover): ida e volta com holeSpot, etiqueta con
   assert.equal(holeAt(1, 0), null);
   assert.equal(holeAt(0, 0.2), null);
 });
+
+test("várias fileiras: furos contam da frente para o fundo e a maior caixa cabe no tampo do pescador", async () => {
+  const { PESCADOR } = await import("../pescador/pescador.js");
+  const { depthOf, widthOf } = await import("./brocario.js");
+  const cols = Math.max(...BROCARIO.colsOptions);
+  const rows = Math.max(...BROCARIO.rowsOptions);
+  assert.ok(widthOf(cols) <= PESCADOR.w && depthOf(rows) <= PESCADOR.d);
+  assert.ok(widthOf(cols) > PESCADOR.w * 0.85 && depthOf(rows) > PESCADOR.d * 0.8); // cobre quase todo
+  assert.equal(depthOf(2), BROCARIO.d); // a caixa de sempre não muda
+  for (const r of BROCARIO.rowsOptions) {
+    const ids = holeIds(6, r);
+    assert.equal(ids.length, 6 * r);
+    assert.ok(holeSpot("1", 6, r).z > holeSpot(ids.at(-1), 6, r).z); // 1 na frente
+    assert.ok(holeSpot(ids.at(-1), 6, r).y > holeSpot("1", 6, r).y); // degrau: a de trás mais alta
+    for (const id of ids) {
+      const s = holeSpot(id, 6, r);
+      assert.equal(holeAt(s.x, s.z, 6, r), id);
+      assert.equal(holeAt(s.x, s.z + 0.017, 6, r), id);
+    }
+  }
+  const big = normalizeBrocario({ ...emptyBrocario("BRO-01", "x"), rows: 4, bits: [] });
+  assert.equal(big.bits.length, 24);
+  assert.equal(validBrocario({ ...emptyBrocario("BRO-01", "x"), rows: 9 }), false);
+  assert.equal(validBrocario({ ...big, x: 0, z: 0 }), true);
+});

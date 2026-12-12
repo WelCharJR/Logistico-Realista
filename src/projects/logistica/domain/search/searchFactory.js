@@ -46,13 +46,24 @@ export function matchTools(cabinets, query, exactCode = null) {
 // Brocas dos brocários pela medida, pelo fio (#30, #F), pelo tipo (alargador, escareador…) ou as
 // que estão faltando / quebradas: regras em bitQuery.js. Mesmo formato de matchTools, com
 // tool.bit = true (cabinet = o brocário, drawer.id = furo).
+// Fio (#30 = 3,264 mm): vale a medida em centésimos (3,26) e, nas brocas de fio (helicoidais e
+// escareador), a arredondada em décimos (3,3), como muita etiqueta antiga foi gravada. Broca de
+// centro e alargador são métricos (2,5 e 3,3 são medidas deles). Medida digitada: ±0,05 mm.
+const METRIC = new Set(["center", "reamer"]);
+const tenths = (v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9;
+function sameSize(bit, d, wire) {
+  if (!wire) return Math.abs(bit.d - d) < 0.05;
+  if (Math.abs(bit.d - d) < 0.006) return true;
+  return !METRIC.has(BIT_TYPES[typeOf(bit.t)].kind) && tenths(bit.d) && Math.abs(bit.d - Math.round(d * 10) / 10) < 1e-9;
+}
+
 export function matchBits(brocarios, query) {
   const want = bitQuery(query);
   if (!want) return [];
   const { types, d, wire, state } = want;
   return (brocarios || []).flatMap((b) =>
     (b.bits || [])
-      .filter((bit) => bit.d && (!types || types.has(typeOf(bit.t))) && (d == null || Math.abs(bit.d - d) < (wire ? 0.006 : 0.05)) && (!state || bit.s === state))
+      .filter((bit) => bit.d && (!types || types.has(typeOf(bit.t))) && (d == null || sameSize(bit, d, wire)) && (!state || bit.s === state))
       .map((bit) => ({ cabinet: b, drawer: { id: bit.id }, tool: { id: bit.id, bit: true, s: bit.s, code: "Ø" + mm(bit.d), name: BIT_TYPES[typeOf(bit.t)].label + " " + bitLabel(bit.d, bit.l) + " mm", out: null } })),
   );
 }

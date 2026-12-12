@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
-import { BIT_STATES, BROCARIO, bitText, holeIds, mm } from "../../domain/tools/brocario.js";
+import { BIT_STATES, BROCARIO, bitText, holeIds, mm, widthOf } from "../../domain/tools/brocario.js";
 import { BIT_TYPES, standardLength, typeOf, wireOf } from "../../domain/tools/bitTypes.js";
 
 const STATES = [[null, "Ok"], ...Object.entries(BIT_STATES)];
@@ -15,7 +15,7 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
   const [l, setL] = useState("");
   const [t, setT] = useState("jobber");
   const bits = new Map((b.bits || []).map((bit) => [bit.id, bit]));
-  const ids = holeIds(b.cols);
+  const ids = holeIds(b.cols, b.rows);
   const filled = (b.bits || []).filter((bit) => bit.d).length;
   const missing = (b.bits || []).filter((bit) => bit.d && bit.s).length;
   const pick = (id) => {
@@ -39,8 +39,13 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
   // a broca do furo aberto fica levantada na cena; fechar o cartão a assenta de novo
   useEffect(() => bro.focusHole?.(hole), [hole]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => (bro.focusHole?.(null), bro.peekHole?.(null)), []); // eslint-disable-line react-hooks/exhaustive-deps
-  // diminuiu o brocário: o furo aberto pode não existir mais
-  if (hole && !ids.includes(hole)) setHole(null);
+  // mudou o tamanho: os números dos furos mudam de lugar (e o aberto pode não existir mais)
+  const size = b.cols + "x" + (b.rows ?? BROCARIO.rows);
+  const [sizeSeen, setSizeSeen] = useState(size);
+  if (sizeSeen !== size) {
+    setSizeSeen(size);
+    setHole(null);
+  }
   const save = (e) => {
     e.preventDefault();
     if (bro.setBit(hole, { d: Number(d), l: Number(l), t })) setHole(null);
@@ -154,11 +159,21 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
             </select>
           </label>
           <label>
-            Furos
-            <select value={b.cols} onChange={(e) => bro.setCols(Number(e.target.value))}>
+            Furos por fileira
+            <select value={b.cols} onChange={(e) => bro.setSize({ cols: Number(e.target.value) })}>
               {BROCARIO.colsOptions.map((c) => (
                 <option key={c} value={c}>
-                  {c * BROCARIO.rows} furos
+                  {c} · {mm(Math.round(widthOf(c) * 100))} cm
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Fileiras
+            <select value={b.rows ?? BROCARIO.rows} onChange={(e) => bro.setSize({ rows: Number(e.target.value) })}>
+              {BROCARIO.rowsOptions.map((r) => (
+                <option key={r} value={r}>
+                  {r} · {r * b.cols} furos
                 </option>
               ))}
             </select>

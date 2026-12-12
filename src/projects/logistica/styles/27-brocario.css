@@ -1,6 +1,6 @@
 /* Brocário: a grade dos 12 furos (duas fileiras, como no 3D) e o editor da broca. */
 .log-brocario-hint { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
-.log-brocario-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); gap: 6px; }
+.log-brocario-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); gap: 6px; max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; }
 .log-brocario-hole {
   display: grid; gap: 1px; place-items: center; min-width: 0; padding: 7px 2px 6px;
   border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--muted);
@@ -40,7 +40,8 @@
 .log-brocario-states button.on.quebrada { background: var(--warn-soft); color: var(--yellow); }
 .log-brocario-type { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
 .log-brocario-type select, .log-brocario-place select { height: 34px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 14px; }
-.log-brocario-place { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 10px; }
+.log-brocario-place { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.log-brocario-place label:first-child { grid-column: 1 / -1; }
 .log-brocario-place label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: 12px; }
 .log-brocario-place select { height: 34px; min-width: 0; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 14px; }
 .log-brocario-place select:focus-visible { outline: none; box-shadow: var(--focus-ring); }

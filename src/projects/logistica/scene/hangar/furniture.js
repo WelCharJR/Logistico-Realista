@@ -25,7 +25,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   const brocarios = createBrocarioLayer(stage);
   brocarios.sync(layoutRef.current.brocarios);
   const brocario = createBrocarioControl(stage, { focusRef, rig }); // a tampa abre e a câmera chega perto no brocário selecionado
-  const lift = createBitLift(stage); // a broca sob o mouse (ou escolhida no cartão) sobe um pouco
+  const lift = createBitLift(stage, { canHover: () => !controls.down }); // a broca sob o mouse (ou escolhida no cartão) sobe um pouco
   lift.select(refs.selectedIdRef?.current, refs.liftedHoleRef?.current);
   const pescadores = createPescadorLayer(stage);
   pescadores.sync(layoutRef.current.pescadores);

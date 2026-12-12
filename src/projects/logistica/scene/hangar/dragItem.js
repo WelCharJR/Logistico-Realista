@@ -1,4 +1,4 @@
-import { widthOf } from "../../domain/tools/brocario.js";
+import { sizeOf } from "../../domain/tools/brocario.js";
 import { HALF, alignTo, collisionAt } from "../../domain/hangar/placement.js";
 import { lift } from "../motion/liftMotion.js";
 import { boundsOf, pickWall, roomProblem, roomRect, slideRoom } from "../../domain/rooms/roomPlacement.js";
@@ -76,7 +76,7 @@ export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotic
       }
       if (!blocked) controls.lastValid = { x: p.x, z: p.z };
       controls.blocked = blocked;
-      dragFx.show(p, rotation, blocked, p.guides, kind === "kanban" ? null : kind === "brocario" ? { ...HALF.brocario, halfX: widthOf(m.userData.cols) / 2 } : HALF[kind]);
+      dragFx.show(p, rotation, blocked, p.guides, kind === "kanban" ? null : kind === "brocario" ? sizeOf(m.userData) : HALF[kind]);
       // começou a arrastar de verdade: a estante sobe (um clique sozinho não levanta nada)
       if (kind === "kanban" && !reducedMotion && lifts.get(id)?.kind !== "up") lifts.set(id, lift("up", m.position.y, performance.now()));
     },

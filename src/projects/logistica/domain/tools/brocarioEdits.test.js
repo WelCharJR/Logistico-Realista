@@ -117,3 +117,17 @@ test("setBit com tipo: comprimento de catálogo e diâmetro com centésimos", ()
   const j = setBit(clearBit(layout, "BRO-01", "1"), "BRO-01", "1", { d: 4, l: 0 }).layout.brocarios[0].bits[0]; // furo vazio: helicoidal
   assert.deepEqual([j.l, j.t], [75, "jobber"]);
 });
+
+test("setSize: mais fileiras guardam cada broca no mesmo lugar (fileira e coluna); fora da lista nada muda", async () => {
+  const { setSize } = await import("./brocarioEdits.js");
+  const { layout } = one();
+  const before = layout.brocarios[0];
+  const deep = setSize(layout, "BRO-01", { rows: 4 }).brocarios[0];
+  assert.equal(deep.rows, 4);
+  assert.equal(deep.bits.length, 24);
+  assert.equal(deep.bits[7].d, before.bits[7].d); // furo 8 (fileira de trás) continua lá
+  const wide = setSize(layout, "BRO-01", { cols: 8 }).brocarios[0];
+  assert.equal(wide.bits[8].d, before.bits[6].d); // fileira de trás, 1ª coluna: era o furo 7, agora o 9
+  assert.equal(wide.bits[6].d, null); // coluna nova da frente vem vazia
+  assert.equal(setSize(layout, "BRO-01", { rows: 7 }), layout);
+});

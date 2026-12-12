@@ -2,7 +2,7 @@
 // aviso de colisão (em cima de outro kanban, de uma estação ou de um caminho). Sem Three.js.
 import { hasModel, stationObstacle } from "./stationLayout.js";
 import { CABINET } from "../tools/cabinet.js";
-import { BROCARIO, widthOf } from "../tools/brocario.js";
+import { BROCARIO, sizeOf } from "../tools/brocario.js";
 import { PESCADOR } from "../pescador/pescador.js";
 import { asOriented, roomObstacles } from "../rooms/roomPlacement.js";
 
@@ -77,7 +77,7 @@ export const HALF = {
 
 // O que o item (kanban, gaveteiro ou pescador, na posição candidata) atrapalha? { kind, id } ou null.
 // Meia-medida deste objeto: o brocário alarga com as colunas de furos.
-const halfOf = (kind, o) => (kind === "brocario" && o?.cols ? { ...HALF.brocario, halfX: widthOf(o.cols) / 2 } : HALF[kind]);
+const halfOf = (kind, o) => (kind === "brocario" && o?.cols ? sizeOf(o) : HALF[kind]);
 
 export function collisionAt(item, layout, kind = "kanban") {
   const h = halfOf(kind, item.cols ? item : (layout[kind === "brocario" ? "brocarios" : ""] || []).find((o) => o.id === item.id));

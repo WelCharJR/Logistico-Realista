@@ -1,7 +1,7 @@
 import { standardLength, typeOf } from "./bitTypes.js";
 // Edições do brocário sobre o layout do hangar (funções puras: layout -> layout novo).
 // setBit devolve { layout } ou { error: "medida" | "furo" } quando a medida ou o furo não valem.
-import { BIT_STATES, BROCARIO, emptyBrocario, holeIds, nextBrocarioId } from "./brocario.js";
+import { BIT_STATES, BROCARIO, depthOf, emptyBrocario, holeIds, nextBrocarioId } from "./brocario.js";
 import { PESCADOR } from "../pescador/pescador.js";
 
 const listOf = (layout) => layout.brocarios || [];
@@ -20,7 +20,8 @@ export const removeBrocario = (layout, id) => ({ ...layout, brocarios: listOf(la
 // Coloca (ou troca) a broca do furo: d e l em mm. O comprimento fora da faixa é ajustado; o
 // diâmetro fora da faixa é recusado (é o que a etiqueta mostra e o que define o furo).
 export function setBit(layout, id, holeId, { d, l, t }) {
-  if (!holeIds(listOf(layout).find((b) => b.id === id)?.cols).includes(holeId)) return { error: "furo", layout };
+  const box = listOf(layout).find((b) => b.id === id);
+  if (!holeIds(box?.cols, box?.rows).includes(holeId)) return { error: "furo", layout };
   const dd = Number(d);
   if (!Number.isFinite(dd) || dd < BROCARIO.minD || dd > BROCARIO.maxD) return { error: "medida", layout };
   const ll = Number(l);
@@ -33,11 +34,24 @@ export function setBit(layout, id, holeId, { d, l, t }) {
 export const clearBit = (layout, id, holeId) =>
   withBrocario(layout, id, (b) => ({ ...b, bits: b.bits.map((bit) => (bit.id === holeId ? { ...bit, d: null, l: null, s: null, t: null } : bit)) }));
 
-// Furos por fileira (4, 6, 8 ou 10): as brocas dos furos que continuam ficam; os novos vêm vazios.
-export function setCols(layout, id, cols) {
-  if (!BROCARIO.colsOptions.includes(cols)) return layout;
-  return withBrocario(layout, id, (b) => ({ ...b, cols, bits: holeIds(cols).map((hid) => b.bits.find((bit) => bit.id === hid) || { id: hid, d: null, l: null, s: null, t: null }) }));
+// Tamanho: furos por fileira (cols) e fileiras (rows). Cada broca fica no mesmo lugar (fileira e
+// coluna) se ele continuar existindo; os furos novos vêm vazios. Sem um dos dois, fica o de agora.
+export function setSize(layout, id, { cols, rows } = {}) {
+  const b = listOf(layout).find((x) => x.id === id);
+  if (!b) return layout;
+  const c = cols ?? b.cols ?? BROCARIO.cols;
+  const r = rows ?? b.rows ?? BROCARIO.rows;
+  if (!BROCARIO.colsOptions.includes(c) || !BROCARIO.rowsOptions.includes(r)) return layout;
+  const oldC = b.cols ?? BROCARIO.cols;
+  const at = (hid) => {
+    const i = Number(hid) - 1;
+    const row = Math.floor(i / c);
+    const col = i % c;
+    return col < oldC ? b.bits.find((bit) => bit.id === String(row * oldC + col + 1)) : null;
+  };
+  return withBrocario(layout, id, (x) => ({ ...x, cols: c, rows: r, bits: holeIds(c, r).map((hid) => ({ ...(at(hid) || { d: null, l: null, s: null, t: null }), id: hid })) }));
 }
+export const setCols = (layout, id, cols) => setSize(layout, id, { cols });
 
 // Situação da broca: "falta", "quebrada" ou null (ok).
 export const setBitState = (layout, id, holeId, s) =>
@@ -52,7 +66,7 @@ export function mountOn(layout, id, pescadorId) {
     const p = (layout.pescadores || []).find((x) => x.id === b.on);
     if (!p) return { layout: withBrocario(layout, id, (x) => ({ ...x, on: null })) };
     const a = ((p.rotation || 0) * Math.PI) / 180;
-    const ahead = PESCADOR.d / 2 + BROCARIO.d / 2 + 0.35; // na frente das portas
+    const ahead = PESCADOR.d / 2 + depthOf(b.rows) / 2 + 0.35; // na frente das portas
     return { layout: withBrocario(layout, id, (x) => ({ ...x, on: null, x: p.x + Math.sin(a) * ahead, z: p.z + Math.cos(a) * ahead, rotation: p.rotation || 0 })) };
   }
   const p = (layout.pescadores || []).find((x) => x.id === pescadorId);

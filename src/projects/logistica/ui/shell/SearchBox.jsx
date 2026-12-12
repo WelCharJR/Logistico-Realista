@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { DoorOpen, Wrench, Clock, Package, PackageCheck, PackageX, CircleHelp, Search, Star, TriangleAlert, X } from "lucide-react";
 import { STATUS, checkedText, countStatus } from "../../domain/stock/stock.js";
 import { spreadByHangar } from "../../domain/search/searchFactory.js";
@@ -118,27 +119,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
           ) : (
             !toolResults.length && !pescadorResults.length && !roomResults.length && <small className="log-empty">Nenhum material encontrado.</small>
           )}
-          {toolResults.length > 0 && <span className="log-eyebrow">Ferramentas</span>}
-          {toolResults.slice(0, 8).map((r) => {
-            const badge = toolBadge(r.tool);
-            return (
-              <button key={r.buildingId + "-" + r.cabinet.id + "-" + r.tool.id} className={"tone-" + badge.tone} onMouseDown={(e) => e.preventDefault()} onClick={() => onPickTool(r)}>
-                <span className="log-result-icon">
-                  <Wrench size={15} />
-                </span>
-                <span>
-                  <span className="log-result-head">
-                    <b>
-                      <span className="log-code">{r.buildingId + " · " + r.cabinet.id}</span>
-                      {r.tool.code || r.tool.id}
-                    </b>
-                    <span className="log-stock-badge">{badge.label}</span>
-                  </span>
-                  <small>{(r.tool.name || r.tool.type) + (r.tool.bit ? " · furo " : " · gaveta ") + r.drawer.id}</small>
-                </span>
-              </button>
-            );
-          })}
+          <ToolResults key={query} results={toolResults} onPick={onPickTool} />
           {pescadorResults.length > 0 && <span className="log-eyebrow">Pescador</span>}
           {pescadorResults.slice(0, 8).map((r) => (
             <button key={r.buildingId + "-" + r.pescador.id + "-" + r.box.id + "-" + r.cell.id} onMouseDown={(e) => e.preventDefault()} onClick={() => onPickPescador(r)}>
@@ -206,5 +187,44 @@ function SearchSummary({ results, groups }) {
       </div>
       {counts.unknown > 0 && <small>Onde está "sem informação", ninguém conferiu há mais de 30 dias: confira antes de ir.</small>}
     </div>
+  );
+}
+
+// Ferramentas achadas (gavetas e furos de brocário): as 8 primeiras e, se houver mais, um botão
+// para ver todas. A contagem fica no título ("Ferramentas · 24").
+const TOOLS_SHOWN = 8;
+function ToolResults({ results, onPick }) {
+  const [all, setAll] = useState(false);
+  if (!results.length) return null;
+  const shown = all ? results : results.slice(0, TOOLS_SHOWN);
+  return (
+    <>
+      <span className="log-eyebrow">Ferramentas{results.length > TOOLS_SHOWN ? " · " + results.length : ""}</span>
+      {shown.map((r) => {
+        const badge = toolBadge(r.tool);
+        return (
+          <button key={r.buildingId + "-" + r.cabinet.id + "-" + r.tool.id} className={"tone-" + badge.tone} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(r)}>
+            <span className="log-result-icon">
+              <Wrench size={15} />
+            </span>
+            <span>
+              <span className="log-result-head">
+                <b>
+                  <span className="log-code">{r.buildingId + " · " + r.cabinet.id}</span>
+                  {r.tool.code || r.tool.id}
+                </b>
+                <span className="log-stock-badge">{badge.label}</span>
+              </span>
+              <small>{(r.tool.name || r.tool.type) + (r.tool.bit ? " · furo " : " · gaveta ") + r.drawer.id}</small>
+            </span>
+          </button>
+        );
+      })}
+      {results.length > TOOLS_SHOWN && (
+        <button type="button" className="log-search-more" onMouseDown={(e) => e.preventDefault()} onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? "Mostrar menos" : "Mostrar todas (" + results.length + ")"}
+        </button>
+      )}
+    </>
   );
 }
