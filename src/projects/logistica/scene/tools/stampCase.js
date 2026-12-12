@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RIVET_SETS, SET_SHANK, stampsOf } from "../../domain/tools/rivetSets.js";
 
 // Maleta de estampos 250 × 50 × 170 mm fechada (unidade: m): fundo e abas de plástico escuro, espuma
-// com as 7 posições (sombra amarela/vermelha + estampo deitado, eixo em z) e tampa com pivô atrás.
+// com as 7 posições (recorte escuro + estampo deitado, eixo em z) e tampa com pivô atrás.
 // O conteúdo de cada posição é refeito por dressStampCase conforme tool.stamps.
 
 const mm = (v) => v / 1000;
@@ -48,8 +48,8 @@ function fillSlot(group, stamp) {
   group.clear();
   if (!stamp.k) return;
   const set = RIVET_SETS[stamp.k];
-  const odd = (Number(stamp.id) - 1) % 2;
-  const shadow = mat(odd ? 0xc8322b : 0xe0b020, 0.9, 0);
+  // recorte na espuma: só um pouco mais escuro que ela (sem cor); vazio, mostra o estampo que falta
+  const shadow = mat(0x070809, 1, 0);
   const wide = set.kind === "plano" ? set.face : set.body;
   const fat = Math.max(SET_SHANK.d, set.body);
   put(group, plane(fat + 6, set.total + 6), shadow, 0, FOAM_TOP + 0.15, Z0 - 3 + (set.total + 6) / 2);
