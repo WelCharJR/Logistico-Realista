@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BIT_TYPES, bitShape, standardLength, typeOf, wireOf } from "./bitTypes.js";
 
-test("são 10 tipos, cada um com nome, norma e acabamento", () => {
-  assert.equal(Object.keys(BIT_TYPES).length, 10);
+test("são 11 tipos, cada um com nome, norma e acabamento", () => {
+  assert.equal(Object.keys(BIT_TYPES).length, 11);
   for (const t of Object.values(BIT_TYPES)) assert.ok(t.label && t.norm && t.finish, JSON.stringify(t));
   assert.equal(typeOf(undefined), "jobber"); // brocas antigas, sem tipo
   assert.equal(typeOf("sei-la"), "jobber");
@@ -20,6 +20,7 @@ test("comprimento padrão pelo tipo e diâmetro, como no catálogo", () => {
   assert.deepEqual(standardLength("ext12", 2.49), { l: 305, flute: 35 }); // #40 × 12"
   assert.equal(standardLength("cobalt", 4).l, 75); // cobalto e TiN seguem a DIN 338
   assert.equal(standardLength("center", 2.5).l, 45);
+  assert.deepEqual(standardLength("reamer", 6), { l: 93, flute: 26 }); // DIN 212 D Ø6
 });
 
 test("número de broca aeronáutica (#40, #30…) quando o diâmetro bate", () => {
@@ -39,6 +40,7 @@ test("forma para o 3D: hélice, ponta e partes reais em metros", () => {
   assert.equal(c.kind, "countersink");
   assert.equal(c.angle, 100); // escareado aeronáutico
   assert.ok(c.body > c.radius * 2);
+  assert.equal(bitShape({ d: 4.8, l: 86, t: "reamer" }).kind, "reamer");
   // comprimento guardado menor que a canaleta da norma: a canaleta cabe na broca
   assert.ok(bitShape({ d: 10, l: 60, t: "long" }).flute <= 0.06 * 0.8);
 });

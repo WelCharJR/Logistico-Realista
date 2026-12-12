@@ -22,6 +22,8 @@ test("altura total = min(comprimento, maxHeight)", () => {
     [{ d: 3.26, l: 305, t: "ext12" }, 0.175],
     [{ d: 4, l: 56, t: "center" }, 0.2],
     [{ d: 4, l: 45, t: "countersink" }, 0.2],
+    [{ d: 6, l: 93, t: "reamer" }, 0.2],
+    [{ d: 4.8, l: 86, t: "reamer" }, 0.05],
   ];
   for (const [bit, maxHeight] of casos) {
     const s = bitShape(bit);
@@ -90,6 +92,51 @@ test("seção da broca helicoidal não é redonda", () => {
   let min = Infinity;
   for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - near) < 1e-9) min = Math.min(min, Math.hypot(p.getX(i), p.getZ(i)));
   assert.ok(min < s.radius * 0.6, `mínimo ${min}`);
+});
+
+test("alargador: 6 canaletas retas, núcleo 0,6 × raio e ponta plana com chanfro", () => {
+  const s = bitShape({ d: 6, l: 93, t: "reamer" });
+  const g = buildBit(s, { maxHeight: 0.2 });
+  const p = meshes(g)[1].geometry.attributes.position;
+  const mid = 0.093 - s.flute / 2;
+  let lands = 0;
+  let min = Infinity;
+  let topR = 0;
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getZ(i));
+    if (Math.abs(p.getY(i) - 0.093) < 1e-6) topR = Math.max(topR, r);
+    if (p.getY(i) > mid || r === 0) continue; // anel de baixo da canaleta (reto: igual em toda a altura), sem o centro da tampa
+    min = Math.min(min, r);
+    if (r > s.radius * 0.999) lands++;
+  }
+  assert.ok(Math.abs(min - s.radius * 0.6) < s.radius * 0.02, `núcleo ${min}`);
+  assert.ok(lands >= 6, `lands ${lands}`);
+  assert.ok(Math.abs(topR - (s.radius - 0.0005)) < 1e-6, `ponta ${topR}`); // chanfro 0,5 × 45°
+  assert.ok(tris(g) < 2500);
+});
+
+test("normais apontam para fora (face da frente visível)", () => {
+  for (const t of ["jobber", "reamer", "center", "countersink"]) {
+    const s = bitShape({ d: 6, l: 93, t });
+    for (const m of meshes(buildBit(s, { maxHeight: 0.2 }))) {
+      const p = m.geometry.attributes.position;
+      const n = m.geometry.attributes.normal;
+      let out = 0;
+      let all = 0;
+      for (let i = 0; i < p.count; i++) {
+        if (Math.hypot(p.getX(i), p.getZ(i)) < s.radius * 0.3) continue;
+        all++;
+        if (n.getX(i) * p.getX(i) + n.getZ(i) * p.getZ(i) > -1e-9) out++; // tampas planas: normal em Y, conta como fora
+      }
+      if (all) assert.ok(out / all > 0.9, `${t}: ${out}/${all}`); // ranhura do escareador: caixa pequena, fora da conta
+    }
+  }
+});
+
+test("alargador curto e grande (quebrado): pescoço não passa do corte", () => {
+  const s = bitShape({ d: 13, l: 25, t: "reamer" });
+  const [body, cut] = meshes(buildBit(s, { maxHeight: 0.01 })).map((m) => box(m));
+  assert.ok(body.max.y <= cut.min.y + 1e-6, `${body.max.y} > ${cut.min.y}`);
 });
 
 test("orçamento de triângulos e dispose", () => {

@@ -4,7 +4,7 @@
 //
 // Fontes (comprimento total / canaleta, mm): DIN 338 (helicoidal "jobber"), DIN 1897 (curta),
 // DIN 340 (longa), NAS 907 tipo J (extensão aeronáutica 6" e 12", canaleta 1-5/8" ou 1-3/8"),
-// DIN 6537 K (metal duro), DIN 333 A (broca de centro).
+// DIN 6537 K (metal duro), DIN 333 A (broca de centro), DIN 212 D (alargador de máquina).
 
 // [diâmetro, total, canaleta]
 const DIN338 = [[1, 34, 12], [2, 49, 24], [3, 61, 33], [4, 75, 43], [5, 86, 52], [6, 93, 57], [8, 117, 75], [10, 133, 87], [13, 151, 101]];
@@ -12,6 +12,7 @@ const DIN1897 = [[1, 26, 6], [2, 38, 12], [3, 46, 16], [4, 55, 22], [5, 62, 26],
 const DIN340 = [[1, 56, 33], [2, 85, 56], [3, 100, 66], [3.3, 106, 69], [4, 119, 78], [5, 132, 87], [6, 139, 91], [8, 165, 109], [10, 184, 121], [13, 205, 134]];
 const DIN6537K = [[1, 50, 9], [3, 62, 20], [6, 66, 28], [8, 79, 41], [10, 89, 47], [13, 102, 55]];
 const DIN333 = [[1, 31.5, 3], [2, 40, 5], [2.5, 45, 6], [3.15, 50, 8], [4, 56, 10], [5, 63, 12]];
+const DIN212 = [[1, 34, 5.5], [2, 49, 11], [3, 61, 15], [4, 75, 19], [5, 86, 23], [6, 93, 26], [8, 117, 33], [10, 133, 38], [12, 151, 44]]; // "flute" = parte de corte
 
 const ext = (inches) => (d) => ({ l: Math.round(inches * 25.4), flute: d < 2.6 ? 35 : 41 }); // 1-3/8" até o #40, 1-5/8" acima
 
@@ -27,6 +28,8 @@ export const BIT_TYPES = {
   carbide: { label: "Metal duro", norm: "DIN 6537 K", finish: "carbide", point: 140, helix: 30, table: DIN6537K },
   center: { label: "Broca de centro", norm: "DIN 333 A", finish: "bright", point: 118, helix: 0, table: DIN333, kind: "center" },
   countersink: { label: "Escareador 100°", norm: "piloto aeronáutico", finish: "bright", point: 100, helix: 0, kind: "countersink", length: () => ({ l: 45, flute: 8 }) },
+  // Alargador de máquina: 6 canaletas retas, chanfro de entrada de 45° (ponta quase plana) e pescoço.
+  reamer: { label: "Alargador H7", norm: "DIN 212 D", finish: "bright", point: 90, helix: 0, table: DIN212, kind: "reamer" },
 };
 
 export const typeOf = (t) => (t in BIT_TYPES ? t : "jobber");
@@ -59,7 +62,7 @@ export const wireMm = (name) => WIRE.find(([n]) => n === String(name).toUpperCas
 export const wireOf = (d) => WIRE.find(([, mm]) => Math.abs(mm - d) < 0.006)?.[0] || null;
 
 // Forma para o 3D, em metros: o que a cena precisa para desenhar a broca.
-// kind: "twist" | "center" | "countersink"; flute: comprimento da canaleta (nunca mais que 80% da
+// kind: "twist" | "center" | "countersink" | "reamer"; flute: comprimento da canaleta (nunca mais que 80% da
 // broca); body: diâmetro do corpo (broca de centro e escareador, maiores que o piloto).
 export function bitShape(bit) {
   const key = typeOf(bit.t);

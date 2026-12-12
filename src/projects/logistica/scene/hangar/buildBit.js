@@ -66,13 +66,13 @@ function fluteGeometry(radius, flute, tipH, helix) {
     for (let i = 0; i < RADIAL; i++) {
       const a = j * RADIAL + i;
       const b = j * RADIAL + ((i + 1) % RADIAL);
-      idx.push(a, a + RADIAL, b, b, a + RADIAL, b + RADIAL);
+      idx.push(a, b, a + RADIAL, b, b + RADIAL, a + RADIAL); // anti-horário visto de fora: normal para fora
     }
   }
   const apex = pos.length / 3;
   pos.push(0, flute + tipH, 0);
   const last = (rings - 1) * RADIAL;
-  for (let i = 0; i < RADIAL; i++) idx.push(last + i, apex, last + ((i + 1) % RADIAL));
+  for (let i = 0; i < RADIAL; i++) idx.push(last + i, last + ((i + 1) % RADIAL), apex);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
@@ -129,9 +129,72 @@ function buildCountersink(s, total) {
   return { geos: [head], slot, yCone, coneH, R, r, tipH: pilot };
 }
 
+// Seção do alargador: 6 lands (raio cheio, ~0,6 mm de largura) e vãos côncavos até o núcleo (0,6 × raio).
+const REAMER_RADIAL = 72; // 12 por canaleta: a land sai como faixa, não como quina
+function reamerRadius(th, R) {
+  const u = ((th * 6) / (Math.PI * 2)) % 1;
+  const land = Math.min(0.35, 0.0006 / ((Math.PI * 2 * R) / 6));
+  if (u < land) return R;
+  return R - R * 0.4 * Math.sin((Math.PI * (u - land)) / (1 - land));
+}
+
+// Parte de corte com canaletas retas de y0 a y1, chanfro de 45° na ponta e tampas em cima e embaixo.
+// Cada faixa tem os próprios anéis, então a quina do chanfro fica viva.
+function reamerFlutes(R, y0, y1, ch) {
+  const N = REAMER_RADIAL;
+  const pos = [];
+  const idx = [];
+  const ring = (y, cap) => {
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * Math.PI * 2;
+      const r = Math.min(reamerRadius(th, R), cap);
+      pos.push(r * Math.cos(th), y, -r * Math.sin(th));
+    }
+  };
+  const band = (ya, ca, yb, cb) => {
+    const a = pos.length / 3;
+    ring(ya, ca);
+    ring(yb, cb);
+    for (let i = 0; i < N; i++) {
+      const j = (i + 1) % N;
+      idx.push(a + i, a + j, a + N + i, a + j, a + N + j, a + N + i);
+    }
+  };
+  const fan = (y, cap, top) => {
+    const a = pos.length / 3;
+    ring(y, cap);
+    const c = a + N;
+    pos.push(0, y, 0);
+    for (let i = 0; i < N; i++) idx.push(...(top ? [a + i, a + ((i + 1) % N), c] : [a + i, c, a + ((i + 1) % N)]));
+  };
+  band(y0, R, y1 - ch, R);
+  band(y1 - ch, R, y1, R - ch);
+  fan(y1, R - ch, true);
+  fan(y0, R, false);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Alargador DIN 212 D: haste com chanfro no pé, pescoço mais fino e a parte de corte em cima.
+function buildReamer(s, total) {
+  const r = s.radius;
+  const rn = r * 0.87;
+  const c = Math.min(0.0005, r * 0.2);
+  const yF = total - Math.min(s.flute, total * 0.8);
+  const yN = yF - Math.min(0.01, yF * 0.3);
+  const ramp = Math.min(r - rn, (yF - yN) * 0.5); // peça curta (quebrada): a rampa do pescoço não passa do corte
+  const body = lathe([[0, 0], [r - c, 0], [r, c], [r, yN], [rn, yN + ramp], [rn, yF], [0, yF]]);
+  return { geos: [body, reamerFlutes(r, yF, total, c)], tipH: c };
+}
+
+const BUILDERS = { center: buildCenter, countersink: buildCountersink, reamer: buildReamer };
+
 function geometryFor(s, total) {
   const key = [s.kind, Math.round(s.radius * 1e5), s.flute, total, s.point, s.helix, s.body ?? 0].join("|");
-  if (!geoCache.has(key)) geoCache.set(key, s.kind === "center" ? buildCenter(s, total) : s.kind === "countersink" ? buildCountersink(s, total) : buildTwist(s, total));
+  if (!geoCache.has(key)) geoCache.set(key, (BUILDERS[s.kind] || buildTwist)(s, total));
   return geoCache.get(key);
 }
 

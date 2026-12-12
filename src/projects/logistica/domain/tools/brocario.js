@@ -41,13 +41,13 @@ export const widthOf = (cols = BROCARIO.cols) => 2 * BROCARIO.padX + (colsOf(col
 
 export const holeIds = (cols = BROCARIO.cols) => Array.from({ length: colsOf(cols) * BROCARIO.rows }, (_, i) => String(i + 1));
 
-// Brocas de uma caixa nova: as da rebitagem (#40, #30, #21, #11) nos 10 tipos, com o comprimento
+// Brocas de uma caixa nova: as da rebitagem (#40, #30, #21, #11) nos 11 tipos, com o comprimento
 // de catálogo de cada um ([diâmetro, tipo]).
 const DEFAULT = [
   [2.49, "ext6"],
   [3.26, "ext6"],
   [2.49, "cobalt"],
-  [3.26, "cobalt"],
+  [3.26, "reamer"],
   [4.04, "jobber"],
   [4.85, "tin"],
   [6, "stub"],

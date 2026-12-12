@@ -88,7 +88,7 @@ test("layout: brocário em cima de armário que não existe mais volta para o ch
   assert.equal(l.brocarios[0].on, null);
 });
 
-test("brocas guardam o tipo; caixa nova vem com 10 tipos diferentes para mostrar", async () => {
+test("brocas guardam o tipo; caixa nova vem com 11 tipos diferentes para mostrar", async () => {
   const { BIT_TYPES } = await import("./bitTypes.js");
   const b = emptyBrocario("BRO-01", "x");
   const types = new Set(b.bits.filter((x) => x.d).map((x) => x.t));
