@@ -6,6 +6,7 @@ import { COLORS, textTexture } from "../core/theme.js";
 import { buildFoam } from "./foam.js";
 import { fitScale } from "../tools/toolFit.js";
 import { toolSilhouette } from "../tools/toolSilhouette.js";
+import { dressStampCase, stepLid } from "../tools/stampCase.js";
 
 // Gaveta aberta (vista B): a gaveta desliza para fora, ganha bandeja, espuma recortada e os modelos
 // das ferramentas (pedidos só agora, a models.get); a que está fora deixa o recorte vazio com o selo
@@ -183,6 +184,11 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
         });
         holder.userData.toolModel = true;
         holder.userData.baseY = holder.position.y;
+        if (t.type === "caixa-estampos") {
+          const lid = dressStampCase(model, t); // estampos conforme a caixa; a tampa abre com mouse ou seleção
+          holder.userData.lid = lid;
+          if (t.id === highlighted) stepLid(lid, true, 1);
+        }
         content.add(holder);
       });
     });
@@ -258,6 +264,7 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
           if (!o.userData.toolModel) continue;
           const target = o.userData.baseY + (o.userData.toolId === lifted ? DRAWER.lift : 0);
           o.position.y += (target - o.position.y) * k;
+          if (o.userData.lid) stepLid(o.userData.lid, o.userData.toolId === lifted || o.userData.toolId === highlighted, k);
         }
       }
       if (!motion) return;

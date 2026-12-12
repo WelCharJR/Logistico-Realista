@@ -223,3 +223,10 @@ test("ferramenta também é achada pelo nome do tipo", () => {
   assert.deepEqual(matchTools(cabinets, "martelete de rebite").map((m) => m.tool.id), ["1-01"]);
   assert.deepEqual(matchTools(cabinets, "furadeira").map((m) => m.tool.id), ["1-02"]);
 });
+
+test("caixa de estampos é achada pelo estampo e pelo rebite que ele bate", () => {
+  const cabinets = [{ id: "G-01", drawers: [{ id: "7", tools: [{ id: "7-01", code: "EST-0001", name: "", type: "caixa-estampos", stamps: [{ id: "1", k: "u4", s: "falta" }] }, { id: "7-02", code: "EST-0002", name: "", type: "caixa-estampos", stamps: [{ id: "1", k: "plano", s: null }] }] }] }];
+  assert.deepEqual(matchTools(cabinets, "ms20470 dash 4").map((m) => m.tool.id), ["7-01"]);
+  assert.deepEqual(matchTools(cabinets, "ms20426").map((m) => m.tool.id), ["7-02"]);
+  assert.deepEqual(matchTools(cabinets, "faltando").map((m) => m.tool.id), ["7-01"]);
+});

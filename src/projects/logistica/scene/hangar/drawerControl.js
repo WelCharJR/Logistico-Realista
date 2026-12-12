@@ -22,7 +22,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
   // câmera de perto dos gaveteiros (gaveta aberta ou de frente para um): zoom e giro usam os limites de perto
   const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(mem.before));
   let shape = null; // o que a gaveta aberta mostra em 3D: ferramentas, tipo, tamanho e quem está fora
-  const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out]));
+  const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out, t.stamps ?? null]));
 
   function sync(open, { refresh = false, stay = null } = {}) {
     const next = open ? open.cabinetId + "/" + open.drawerId : null;

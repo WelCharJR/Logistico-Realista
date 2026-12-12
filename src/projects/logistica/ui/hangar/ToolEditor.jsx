@@ -3,6 +3,7 @@ import { useState } from "react";
 import { TOOL_TYPES, defaultSize } from "../../domain/tools/toolTypes.js";
 import { toolStatus } from "../../domain/tools/toolStatus.js";
 import { toolBadge } from "./toolBadge.js";
+import StampCaseFields from "./StampCaseFields.jsx";
 
 const sizesOf = (type) => Object.keys(TOOL_TYPES[type]?.sizes || {});
 const SIZE_LABEL = { compacta: "Compacta", grande: "Grande", unica: "Única", "2x": "2X", "3x": "3X", "4x": "4X" };
@@ -60,6 +61,7 @@ export default function ToolEditor({ tool, viewOnly, cab, now }) {
         <input disabled={viewOnly} value={tool.name} onChange={(e) => cab.updateTool({ name: e.target.value })} placeholder='Ex.: Furadeira pneumática 1/4"' />
       </label>
       <TypeFields type={tool.type} size={tool.size} disabled={viewOnly} onType={(type) => cab.updateTool({ type })} onSize={(size) => cab.updateTool({ size })} />
+      {tool.type === "caixa-estampos" && <StampCaseFields tool={tool} viewOnly={viewOnly} onChange={(stamps) => cab.updateTool({ stamps })} />}
       {!viewOnly &&
         (tool.out ? (
           <button className="log-btn" onClick={cab.checkIn}>

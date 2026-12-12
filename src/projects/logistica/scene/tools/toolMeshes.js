@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { normalizeTool } from "./toolFit.js";
+import { buildStampCase } from "./stampCase.js";
 
 const material = (color, roughness = 0.72) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.12 });
 
@@ -104,38 +105,6 @@ function chuckKey() {
   return group;
 }
 
-// maleta de estampos 250 × 49 × 170 mm (unidade: m): base escura, espuma escura e, em cada recorte,
-// uma "sombra" amarela/vermelha com o estampo deitado (eixo em z, hastes alinhadas no fundo)
-function rivetSetCase() {
-  const group = new THREE.Group();
-  const mm = (v) => v / 1000;
-  const shell = material(0x23282b), foam = material(0x15181a, 0.95);
-  const steel = material(0x9ba1a2, 0.4), shaft = material(0x80878a, 0.4);
-  const shadows = [material(0xe0b020, 0.9), material(0xc8322b, 0.9)];
-  addBox(group, [mm(250), mm(28), mm(170)], [0, mm(14), 0], shell);
-  addBox(group, [mm(244), mm(16), mm(164)], [0, mm(36), 0], foam);
-  const axisZ = (mesh) => mesh.rotation.set(Math.PI / 2, 0, 0); // addCylinder gira em z; aqui o eixo vai em z
-  // [comprimento total, raio da ponta, plano?]; haste de 38 mm em todos
-  const stamps = [[89, 4], [89, 4.5], [89, 5], [89, 5.5], [140, 4.5], [64, 0, true], [76, 0, true]];
-  const z0 = -78, tip = 44.6; // início das hastes e topo da sombra (mm)
-  stamps.forEach(([total, tipR, flush], i) => {
-    // todos no mesmo eixo, meio afundados na espuma; a sombra segue o contorno (no plano, o disco
-    // tem a sua, mais larga)
-    const x = mm((i - 3) * 33), y = mm(tip + 4);
-    const len = total - 38, shadow = shadows[i % 2];
-    addBox(group, [mm(18.7), mm(0.6), mm(total + 6)], [x, mm(tip - 0.3), mm(z0 - 3 + (total + 6) / 2)], shadow);
-    if (flush) addBox(group, [mm(31.4), mm(0.6), mm(14)], [x, mm(tip - 0.2), mm(z0 + total - 4)], shadow);
-    axisZ(addCylinder(group, mm(5.1), mm(5.1), mm(38), [x, y, mm(z0 + 19)], shaft, 6));
-    if (flush) {
-      axisZ(addCylinder(group, mm(6.35), mm(6.35), mm(len - 8), [x, y, mm(z0 + 38 + (len - 8) / 2)], steel, 8));
-      axisZ(addCylinder(group, mm(12.7), mm(12.7), mm(8), [x, y, mm(z0 + total - 4)], steel, 8)); // face em disco
-    } else {
-      axisZ(addCylinder(group, mm(tipR), mm(6.35), mm(len), [x, y, mm(z0 + 38 + len / 2)], steel, 8)); // afina na ponta
-    }
-  });
-  return group;
-}
-
 export function buildToolMesh(type) {
   if (!isKnownType(type)) {
     const group = new THREE.Group();
@@ -143,6 +112,6 @@ export function buildToolMesh(type) {
     group.userData.natural = null; // genérica: ocupa o recorte todo
     return group;
   }
-  const group = type === "caixa-estampos" ? rivetSetCase() : type === "martelete" ? martelete() : type === "martelete-rebite" ? rivetGun() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : pistol(type);
+  const group = type === "caixa-estampos" ? buildStampCase() : type === "martelete" ? martelete() : type === "martelete-rebite" ? rivetGun() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : pistol(type);
   return normalizeTool(group);
 }

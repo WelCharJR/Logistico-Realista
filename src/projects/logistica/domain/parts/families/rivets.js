@@ -20,7 +20,7 @@ const MATERIAL = {
 const LABELS = { diameter: "Diâmetro", length: "Comprimento", head: "Diâmetro da cabeça", headHeight: "Altura da cabeça" };
 
 // [diâmetro da cabeça, altura da cabeça] por dash de diâmetro.
-const HEADS = {
+export const HEADS = {
   MS20470: { 2: [0.131, 0.037], 3: [0.196, 0.05], 4: [0.262, 0.064], 5: [0.328, 0.077], 8: [0.525, 0.117] },
   MS20426: { 2: [0.118, 0.022], 3: [0.183, 0.036], 4: [0.229, 0.042], 5: [0.29, 0.055], 6: [0.357, 0.07], 8: [0.48, 0.095] },
   NAS1097: { 4: [0.192, 0.033], 5: [0.24325, 0.0372] },

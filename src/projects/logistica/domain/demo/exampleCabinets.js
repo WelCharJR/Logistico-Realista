@@ -1,4 +1,5 @@
 import { emptyCabinet } from "../tools/cabinet.js";
+import { stampsOf } from "../tools/rivetSets.js";
 
 const DAY = 864e5;
 const ago = (now, days) => new Date(now - days * DAY).toISOString();
@@ -37,6 +38,8 @@ export function exampleCabinets(now = Date.now()) {
         fill(drawer, 6, "martelete-rebite", "3x", "FER", "Martelete de rebite 3X", { now, codeOffset: 1000 });
       } else if (cabinet.id === "G-02" && drawer.id === "7") {
         fill(drawer, 4, "caixa-estampos", "unica", "EST", "Caixa de estampos .401", { now });
+        // uma caixa incompleta: o recorte vazio na espuma mostra o estampo que falta
+        drawer.tools[1].stamps = stampsOf({}).map((x) => (x.id === "3" ? { ...x, s: "falta" } : x.id === "5" ? { ...x, s: "quebrado" } : x));
       } else {
         fill(drawer, 6, "martelete", "grande", "FER", "Martelete", { now, codeOffset: cabinet.id === "G-02" ? 1000 : 0 });
       }

@@ -25,3 +25,7 @@
 @media (max-width: 720px) {
   .log-cabinet-card { position: relative; inset: auto; width: auto; max-height: none; margin: var(--gap); }
 }
+
+/* Caixa de estampos: as posições da espuma (mesma grade dos furos do brocário) */
+.log-stamp-case { display: grid; gap: 6px; }
+.log-stamp-case > small, .log-stamp-case .log-brocario-form small { color: var(--muted); font-size: 12px; }

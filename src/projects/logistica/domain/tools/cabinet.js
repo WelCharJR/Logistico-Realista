@@ -1,6 +1,8 @@
 // Gaveteiro de ferramentas: medidas, criação, normalização e validação (dados crus de backup).
 // Estrutura: { id: "G-NN", name, x, z, rotation, drawers: [{ id: "1".."7", depth, tools: [tool] }] }
 // tool: { id: "<gaveta>-NN", type, size?, code, name, out: null|{ who, since }, calibratedAt, calibrationDays }
+// (caixa de estampos: + stamps, um estampo por posição; ver rivetSets.js)
+import { stampsOf } from "./rivetSets.js";
 
 export const CABINET = {
   w: 1.1,
@@ -48,6 +50,7 @@ function normalizeTool(t) {
     out: t.out && typeof t.out.who === "string" && t.out.who ? { who: t.out.who, since: text(t.out.since) } : null,
     calibratedAt: typeof t.calibratedAt === "string" ? t.calibratedAt : null,
     calibrationDays: Number(t.calibrationDays) > 0 ? Number(t.calibrationDays) : null,
+    ...(t.type === "caixa-estampos" ? { stamps: stampsOf(t) } : {}),
   };
 }
 
