@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BROCARIO, bitLabel, bitText, emptyBrocario, holes, holeSpot, holeIds, normalizeBrocario, validBrocario } from "./brocario.js";
+import { BROCARIO, bitLabel, bitText, emptyBrocario, holes, holeAt, holeSpot, holeIds, normalizeBrocario, validBrocario } from "./brocario.js";
 
 test("caixa nova: 12 furos, todos com broca (as da rebitagem)", () => {
   const b = emptyBrocario("BRO-01", "Brocas linha 3", 2, 3);
@@ -98,4 +98,16 @@ test("brocas guardam o tipo; caixa nova vem com 11 tipos diferentes para mostrar
   assert.equal(validBrocario({ ...b, bits: b.bits.map((x, i) => (i ? x : { ...x, t: "furadeira" })) }), true); // backup de versão nova: carrega
   assert.equal(normalizeBrocario({ ...b, bits: [{ id: "1", d: 4, l: 75, t: "furadeira" }] }).bits[0].t, "jobber");
   assert.equal(validBrocario({ ...b, bits: b.bits.map((x, i) => (i ? x : { ...x, t: 7 })) }), false);
+});
+
+test("furo sob um ponto da caixa (hover): ida e volta com holeSpot, etiqueta conta, fora = null", () => {
+  for (const cols of BROCARIO.colsOptions) {
+    for (const id of holeIds(cols)) {
+      const s = holeSpot(id, cols);
+      assert.equal(holeAt(s.x, s.z, cols), id);
+      assert.equal(holeAt(s.x + 0.01, s.z + 0.017, cols), id); // na etiqueta, um pouco ao lado
+    }
+  }
+  assert.equal(holeAt(1, 0), null);
+  assert.equal(holeAt(0, 0.2), null);
 });

@@ -228,6 +228,7 @@ export function buildBit(shape, { maxHeight }) {
   const total = Math.max(Math.min(shape.length, maxHeight), shape.kind === "twist" ? minTotal : 0.01);
   const group = new THREE.Group();
   group.userData.bit = true;
+  group.userData.height = total; // altura desenhada (o hover do brocário usa o eixo da broca)
   const entry = geometryFor(shape, total);
   const mat = material(shape.finish);
   for (const g of entry.geos) addMesh(group, g, mat);

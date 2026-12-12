@@ -11,9 +11,15 @@ export function useBrocario({ layout, setLayout, viewOnly, selected, setSelected
   const brocario = (layout.brocarios || []).find((b) => b.id === selected) || null;
   const edit = (fn) => !viewOnly && brocario && setLayout((prev) => fn(prev, brocario.id));
   const [hint, setHint] = useState(null); // furo marcado pela busca ({ id, holeId })
+  const [open, setOpen] = useState(null); // furo aberto no cartão
+  const [peek, setPeek] = useState(null); // furo sob o mouse na grade do cartão
 
   return {
     brocario,
+    // a broca deste furo fica levantada na cena: a da grade sob o mouse, senão a do furo aberto
+    liftHole: brocario ? (peek ?? open) : null,
+    focusHole: setOpen,
+    peekHole: setPeek,
     hint: hint && brocario && hint.id === brocario.id ? hint.holeId : null,
     clearHint: () => setHint(null), // o cartão já marcou o furo
     // busca de broca: seleciona o brocário e marca o furo no cartão

@@ -37,6 +37,7 @@ export function useHangarScene({
   selectedToolId = null,
   openBox = null, // { pescadorId, boxId } da caixa aberta do armário pescador
   selectedCellId = null,
+  liftedHole = null, // furo escolhido no cartão do brocário (a broca dele fica levantada)
   away = undefined, // Map("PE-01:3" → status): caixas de pescador fora do lugar (fila de reposição)
   showStructure,
   showGrid,
@@ -87,7 +88,7 @@ export function useHangarScene({
     sceneApiRef.current?.placeKanbans(layout.kanbans);
   }, [kanbanPositions]); // eslint-disable-line react-hooks/exhaustive-deps
   // Gaveteiros e armários pescador (camadas, gaveta/caixa aberta): furniture.js
-  const furnitureRefs = useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, away });
+  const furnitureRefs = useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole, away });
   // Área selecionada: linhas de abastecimento dos kanbans que têm os materiais dela.
   useEffect(() => {
     sceneApiRef.current?.showSupply(selectedId);

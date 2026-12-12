@@ -36,6 +36,9 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
     pick(bro.hint);
     bro.clearHint?.();
   }, [bro.hint]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a broca do furo aberto fica levantada na cena; fechar o cartão a assenta de novo
+  useEffect(() => bro.focusHole?.(hole), [hole]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => (bro.focusHole?.(null), bro.peekHole?.(null)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // diminuiu o brocário: o furo aberto pode não existir mais
   if (hole && !ids.includes(hole)) setHole(null);
   const save = (e) => {
@@ -70,6 +73,8 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
               type="button"
               className={"log-brocario-hole" + (bit?.d ? " full" : "") + (state ? " " + state : "") + (hole === id ? " on" : "")}
               onClick={() => (hole === id ? setHole(null) : pick(id))}
+              onPointerEnter={() => bit?.d && bro.peekHole?.(id)}
+              onPointerLeave={() => bro.peekHole?.(null)}
               aria-pressed={hole === id}
               aria-label={`Furo ${id}: ${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
               title={`Furo ${id}: ${bit?.d ? BIT_TYPES[typeOf(bit.t)].label + " · " : ""}${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}

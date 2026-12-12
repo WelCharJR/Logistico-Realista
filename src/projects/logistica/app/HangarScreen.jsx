@@ -122,7 +122,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const cartRef = useRef(null);
   cartRef.current = cartState(rep, store.activeId, Date.now()); // carrinho no 3D (muda a cada minuto)
   useHangarScene({
-    canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId, away: rep?.available ? rep.outFor(store.activeId) : undefined,
+    canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: rep?.available ? rep.outFor(store.activeId) : undefined,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
       marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef, cartRef,

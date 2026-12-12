@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { createCabinetLayer } from "./cabinetLayer.js";
 import { createBrocarioLayer } from "./brocarioLayer.js";
 import { createBrocarioControl } from "./brocarioControl.js";
+import { createBitLift } from "./bitLift.js";
 import { createDrawerControl } from "./drawerControl.js";
 import { createPescadorLayer } from "./pescadorLayer.js";
 import { createPescadorControl } from "./pescadorControl.js";
@@ -24,6 +25,8 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   const brocarios = createBrocarioLayer(stage);
   brocarios.sync(layoutRef.current.brocarios);
   const brocario = createBrocarioControl(stage, { focusRef, rig }); // a tampa abre e a câmera chega perto no brocário selecionado
+  const lift = createBitLift(stage); // a broca sob o mouse (ou escolhida no cartão) sobe um pouco
+  lift.select(refs.selectedIdRef?.current, refs.liftedHoleRef?.current);
   const pescadores = createPescadorLayer(stage);
   pescadores.sync(layoutRef.current.pescadores);
   const pickup = createPickupLayer(stage);
@@ -50,7 +53,13 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     drawer,
     pescador,
     // o que a entrada e o laço usam: hover/pick das ferramentas e a animação das duas
-    input: { ...drawer, update: (dt) => (drawer.update(dt), pescador.update(dt), brocarios.follow(skipOf("brocario")), brocario.update(dt)) },
+    // (hover: a entrada chama a cada movimento do mouse, com o raio já mirado)
+    input: {
+      ...drawer,
+      hover: (tool) => (drawer.hover(tool), lift.hover(stage.raycaster)),
+      update: (dt) => (drawer.update(dt), pescador.update(dt), brocarios.follow(skipOf("brocario")), brocario.update(dt), lift.update(dt)),
+    },
+    lift,
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
     syncBrocarios: (list) => brocarios.sync(list, { skip: skipOf("brocario") }),
     brocario,
@@ -68,6 +77,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
       pescador.dispose();
       cabinets.dispose();
       brocario.dispose();
+      lift.dispose();
       brocarios.dispose();
       disposeBitCache(); // geometrias das brocas: ficam em cache enquanto a cena existe
       pescadores.dispose();
@@ -77,9 +87,15 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   };
 }
 
-export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, away = NO_AWAY }) {
+export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole = null, away = NO_AWAY }) {
   const awayRef = useRef(away);
   awayRef.current = away;
+  const liftedHoleRef = useRef(liftedHole);
+  liftedHoleRef.current = liftedHole;
+  // Furo escolhido no cartão do brocário: a broca dele fica levantada.
+  useEffect(() => {
+    api()?.lift.select(selectedId, liftedHole);
+  }, [selectedId, liftedHole]); // eslint-disable-line react-hooks/exhaustive-deps
   const openRef = useRef(openDrawer);
   openRef.current = openDrawer;
   const selectedIdRef = useRef(selectedId);
@@ -143,5 +159,5 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   useEffect(() => {
     api()?.syncAway(layoutRef.current, awayRef.current);
   }, [awayKey, areasKey, pescadoresKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef, selectedIdRef };
+  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef, selectedIdRef, liftedHoleRef };
 }

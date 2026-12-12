@@ -77,6 +77,15 @@ export const labelSpot = (id, cols) => {
   return { x: s.x, z: s.z + 0.017 }; // mesmo x do furo, logo à frente dele
 };
 
+// Furo sob um ponto do plano da caixa (x, z locais), contando a etiqueta à frente: a coluna mais
+// perto e a fileira pelo lado (frente = z ≥ 0). Fora da caixa: null.
+export function holeAt(x, z, cols = BROCARIO.cols) {
+  const c = colsOf(cols);
+  const col = Math.round((x + widthOf(c) / 2 - BROCARIO.padX) / BROCARIO.step);
+  if (col < 0 || col >= c || Math.abs(z) > BROCARIO.d / 2) return null;
+  return String((z >= 0 ? 0 : c) + col + 1);
+}
+
 // Etiqueta curta do furo: "4,8 × 120" (diâmetro × comprimento em mm).
 export const bitLabel = (d, l) => (d ? mm(d) + " × " + mm(l) : "");
 // Texto da etiqueta para a lista e o cartão.

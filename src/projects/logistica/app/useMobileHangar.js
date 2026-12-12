@@ -96,7 +96,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
   cartRef.current = cartState(rep, store.activeId, Date.now()); // carrinho no 3D (muda a cada minuto)
   useHangarScene({
     canvas, layout, kanbanPositions, selectedId: selected, showStructure: prefs.showStructure, showGrid: prefs.showGrid, factory: null, activeId: store.activeId,
-    active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId, away: rep?.available ? rep.outFor(store.activeId) : undefined, touch: true,
+    active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: rep?.available ? rep.outFor(store.activeId) : undefined, touch: true,
     refs: {
       toolRef: drawing.toolRef, draftRef: drawing.draftRef, pathTypeRef: drawing.pathTypeRef, snapRef: drawing.snapRef, layerRefs: prefs.layerRefs,
       clearPreviewRef: drawing.clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef, marksRef, openSlotRef, navRef: nav.navRef, selectedRef,

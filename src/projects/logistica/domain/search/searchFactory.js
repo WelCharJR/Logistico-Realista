@@ -1,5 +1,6 @@
 import { bitLabel, mm } from "../tools/brocario.js";
-import { BIT_TYPES, typeOf, wireMm } from "../tools/bitTypes.js";
+import { BIT_TYPES, typeOf } from "../tools/bitTypes.js";
+import { bitQuery } from "./bitQuery.js";
 // Busca de material na fábrica inteira: as mesmas regras da busca do hangar (código ou descrição,
 // sem diferenciar maiúsculas; com um código escolhido, só ele), aplicadas a cada prédio.
 
@@ -42,22 +43,16 @@ export function matchTools(cabinets, query, exactCode = null) {
   );
 }
 
-// Brocas dos brocários pela medida ("broca 4,5", "ø4.5", "4,5 mm") ou as que estão faltando /
-// quebradas. Número sozinho fica para os códigos de material. Mesmo formato de matchTools, com
+// Brocas dos brocários pela medida, pelo fio (#30, #F), pelo tipo (alargador, escareador…) ou as
+// que estão faltando / quebradas: regras em bitQuery.js. Mesmo formato de matchTools, com
 // tool.bit = true (cabinet = o brocário, drawer.id = furo).
 export function matchBits(brocarios, query) {
-  const q = String(query || "").trim().toLocaleLowerCase();
-  // o número logo depois de "broca"/"ø", ou a busca inteira "4,5 mm"
-  // broca numerada da rebitagem: "#30" sozinho ou "broca #30" ("parafuso #10-32" não é broca)
-  const hit = q.match(/^#\s*(\d+)$/) || q.match(/broca\s*#\s*(\d+)\b/);
-  const wire = hit && wireMm("#" + hit[1]) ? hit : null;
-  const sized = wire ? [null, String(wireMm("#" + wire[1]))] : q.match(/(?:broca|ø|⌀)\s*(\d+(?:[.,]\d+)?)/) || q.match(/^(\d+(?:[.,]\d+)?)\s*mm$/);
-  const state = /falt/.test(q) ? "falta" : /quebr/.test(q) ? "quebrada" : null;
-  if (!sized && !(state && /broca/.test(q))) return [];
-  const d = sized ? Number(sized[1].replace(",", ".")) : null;
+  const want = bitQuery(query);
+  if (!want) return [];
+  const { types, d, wire, state } = want;
   return (brocarios || []).flatMap((b) =>
     (b.bits || [])
-      .filter((bit) => bit.d && (d == null || Math.abs(bit.d - d) < (wire ? 0.006 : 0.05)) && (!state || bit.s === state))
+      .filter((bit) => bit.d && (!types || types.has(typeOf(bit.t))) && (d == null || Math.abs(bit.d - d) < (wire ? 0.006 : 0.05)) && (!state || bit.s === state))
       .map((bit) => ({ cabinet: b, drawer: { id: bit.id }, tool: { id: bit.id, bit: true, s: bit.s, code: "Ø" + mm(bit.d), name: BIT_TYPES[typeOf(bit.t)].label + " " + bitLabel(bit.d, bit.l) + " mm", out: null } })),
   );
 }
