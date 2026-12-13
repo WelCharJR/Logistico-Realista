@@ -11,16 +11,6 @@ export const MOTION = {
   openLift: 0.05,
   openTilt: 0.16,
   openMs: 260, // abaixo de 300 ms: abre num clique repetido
-  cooldownMs: 600,
-  burstCount: 6,
-  poolSize: 30,
-  life: 1.4,
-  fade: 0.35,
-  gravity: 9.8,
-  restitution: 0.4,
-  bounceDamping: 0.6,
-  restSpeed: 0.8,
-  floorY: 0.04,
   maxDt: 0.05,
 };
 
@@ -70,43 +60,4 @@ export function retarget(tween, to, now, duration) {
   tween.to = to;
   tween.start = now;
   tween.duration = duration;
-}
-
-// Peças de um disparo: porcas e parafusos alternados, com velocidades sorteadas por rand() em [0,1).
-export function spawnBurst(rand, count) {
-  const r = (min, max) => min + (max - min) * rand();
-  return Array.from({ length: count }, (_, i) => ({
-    kind: i % 2 === 0 ? "nut" : "bolt",
-    x: 0, y: 0, z: 0,
-    vx: r(-0.9, 0.9), vy: r(2, 3.2), vz: r(0.9, 1.7),
-    rx: 0, ry: 0, rz: 0,
-    sx: r(-10, 10), sy: r(-10, 10), sz: r(-10, 10),
-    age: 0,
-    life: MOTION.life,
-  }));
-}
-
-// Um passo de física: gravidade, movimento, giro e um quique no chão que acaba parando.
-export function stepPiece(p, dt, floorY) {
-  p.age += dt;
-  p.vy -= MOTION.gravity * dt;
-  p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-  p.rx += p.sx * dt; p.ry += p.sy * dt; p.rz += p.sz * dt;
-  if (p.y <= floorY && p.vy < 0) {
-    p.y = floorY;
-    p.vy = -p.vy * MOTION.restitution;
-    p.vx *= MOTION.bounceDamping;
-    p.vz *= MOTION.bounceDamping;
-    if (p.vy < MOTION.restSpeed) {
-      p.vy = 0; p.vx = 0; p.vz = 0;
-      p.sx = 0; p.sy = 0; p.sz = 0;
-    }
-  }
-}
-
-export function pieceOpacity(p) {
-  const fadeStart = p.life - MOTION.fade;
-  if (p.age <= fadeStart) return 1;
-  if (p.age >= p.life) return 0;
-  return (p.life - p.age) / MOTION.fade;
 }

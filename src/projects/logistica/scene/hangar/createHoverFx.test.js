@@ -19,11 +19,9 @@ function setup(options = {}) {
     return bin;
   };
   const fx = createHoverFx(scene, { isFilled: () => true, rand, ...options });
-  const visible = () => scene.children.filter((o) => o.userData.fx && o.visible).length;
-  const fxObjects = () => scene.children.filter((o) => o.userData.fx).length;
   // avança o relógio em passos de 20 ms, como o laço de render faria
   const run = (from, to) => { for (let t = from; t <= to; t += 20) fx.update(t); };
-  return { scene, fx, makeBin, visible, fxObjects, run };
+  return { scene, fx, makeBin, run };
 }
 
 test("hover: puxa a caixa, devolve ao sair e troca de caixa sem salto", () => {
@@ -60,99 +58,13 @@ test("hover: puxa a caixa, devolve ao sair e troca de caixa sem salto", () => {
   }
 });
 
-test("peças: só em caixa ocupada, 6 por disparo, pausa por caixa e pool limitado", () => {
-  // passar o mouse não solta nada (o hover acontece centenas de vezes)
-  {
-    const { fx, makeBin, visible } = setup();
-    fx.hover(makeBin(), 0);
-    assert.equal(visible(), 0);
-  }
-  // abrir uma caixa ocupada solta 6 peças (3 porcas e 3 parafusos), sem repetir na mesma caixa aberta
-  {
-    const { fx, makeBin, visible } = setup();
-    const bin = makeBin();
-    fx.open(bin, 0);
-    assert.equal(visible(), 6);
-    fx.open(bin, 10);
-    assert.equal(visible(), 6);
-  }
-  // caixa vazia não puxa no hover e não solta nada ao abrir
-  {
-    const { fx, makeBin, visible } = setup({ isFilled: () => false });
-    const bin = makeBin();
-    fx.hover(bin, 0); fx.update(0); fx.update(200);
-    assert.equal(bin.position.z, BASE);
-    fx.open(bin, 300);
-    assert.equal(visible(), 0);
-  }
-  // pausa de 600 ms por caixa entre disparos
-  {
-    const { fx, makeBin, visible } = setup();
-    const bin = makeBin();
-    fx.open(bin, 0);
-    fx.open(null, 100);
-    fx.open(bin, 200);
-    assert.equal(visible(), 6);
-    fx.open(null, 300);
-    fx.open(bin, 700);
-    assert.equal(visible(), 12);
-  }
-  // pool de 30 peças: o sexto disparo simultâneo é ignorado
-  {
-    const { fx, makeBin, visible, fxObjects } = setup();
-    const bins = Array.from({ length: 6 }, (_, i) => makeBin(`A-${i + 1}`, i));
-    bins.forEach((bin, i) => fx.open(bin, i * 10));
-    assert.equal(visible(), 30);
-    assert.equal(fxObjects(), 30);
-  }
-  // peças voltam ao pool depois da vida e podem ser reutilizadas
-  {
-    const { fx, makeBin, visible, fxObjects, run } = setup();
-    const bin = makeBin();
-    fx.open(bin, 0);
-    run(0, 1600);
-    assert.equal(visible(), 0);
-    fx.open(null, 1700);
-    fx.open(bin, 2000);
-    assert.equal(visible(), 6);
-    assert.equal(fxObjects(), 30);
-  }
-});
-
-test("peças: nascem acima da caixa, caem e somem com fade", () => {
-  // peças somem com fade no fim da vida
-  {
-    const { scene, fx, makeBin, run } = setup();
-    const bin = makeBin();
-    fx.open(bin, 0);
-    run(0, 1300);
-    const opacities = [];
-    scene.children.filter((o) => o.userData.fx && o.visible).forEach((o) =>
-      o.traverse((c) => { if (c.isMesh) opacities.push(c.material.opacity); }));
-    assert.ok(opacities.length > 0);
-    assert.ok(opacities.every((v) => v > 0 && v < 1), `opacidades: ${opacities}`);
-  }
-  // peças nascem acima da caixa e caem com a gravidade
-  {
-    const { scene, fx, makeBin, run } = setup();
-    const bin = makeBin();
-    fx.open(bin, 0);
-    const first = scene.children.find((o) => o.userData.fx && o.visible);
-    fx.update(0);
-    assert.ok(first.position.y > 1.1, `y inicial ${first.position.y}`);
-    run(20, 1000);
-    assert.ok(first.position.y < 0.5, `y depois de cair ${first.position.y}`);
-  }
-});
-
 test("movimento reduzido e tela de toque", () => {
-  // reducedMotion: puxada menor e nenhuma peça
+  // reducedMotion: puxada menor
   {
-    const { fx, makeBin, visible } = setup({ reducedMotion: true });
+    const { fx, makeBin } = setup({ reducedMotion: true });
     const bin = makeBin();
     fx.hover(bin, 0); fx.update(0); fx.update(180);
     near(bin.position.z, BASE + MOTION.reducedPullDistance);
-    assert.equal(visible(), 0);
   }
   // enabled:false não cria objetos nem mexe na caixa
   {
@@ -172,7 +84,7 @@ test("movimento reduzido e tela de toque", () => {
     assert.equal(bin.position.z, BASE);
     fx.open(bin, 200); run(200, 600);
     near(bin.position.z, BASE + MOTION.openDistance);
-    assert.equal(scene.children.length, before + 1); // só a caixa, nenhuma peça
+    assert.equal(scene.children.length, before + 1); // só a caixa: abrir não solta peças na cena
   }
 });
 
@@ -226,14 +138,13 @@ test("abrir caixa: sai, sobe e inclina; uma aberta por vez; hover não recolhe; 
 });
 
 test("dispose e hover(null) devolvem tudo ao lugar", () => {
-  // dispose remove os objetos e devolve a caixa à posição original
+  // dispose devolve a caixa à posição original
   {
-    const { fx, makeBin, fxObjects } = setup();
+    const { fx, makeBin } = setup();
     const bin = makeBin();
     fx.hover(bin, 0); fx.update(0); fx.update(100);
     assert.notEqual(bin.position.z, BASE);
     fx.dispose();
-    assert.equal(fxObjects(), 0);
     assert.equal(bin.position.z, BASE);
   }
   // hover(null) sem nada em andamento não quebra
