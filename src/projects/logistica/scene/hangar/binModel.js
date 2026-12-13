@@ -205,6 +205,9 @@ export function contentsGeometry(kind) {
   });
 }
 
+// Uma peça só, do mesmo jeito das do monte (as peças soltas da caixa puxada: loosePieces.js).
+export const pieceGeometry = (kind) => shared("piece:" + kind, () => prep((PIECES[kind] || PIECES.nuts).build(), new THREE.Color(METAL[kind] || METAL.nuts)));
+
 export const contentsMaterial = (() => {
   let material = null;
   return () => {

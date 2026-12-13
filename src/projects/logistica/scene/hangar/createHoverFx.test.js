@@ -291,3 +291,29 @@ test("conteúdo com inércia: no limite de cada tipo de peça nada passa da caix
       for (let i = 0; i < p.length; i += 3) assert.ok(Math.abs(p[i + 2] + lean * (p[i + 1] - INSIDE.floor - PILE_PIVOT)) <= BIN.depth / 2, kind);
   }
 });
+
+test("peças soltas: aparecem em cima do monte da caixa puxada, mexem com o tranco e somem quando ela volta e assenta", async () => {
+  const { contentsGeometry, INSIDE, BIN } = await import("./binModel.js");
+  let seed = 3; // sorteio fixo (o mesmo de sempre), mas variado entre as peças
+  const { fx, makeBin, run } = setup({ rand: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
+  const bin = makeBin();
+  const contents = new THREE.Mesh(contentsGeometry("nuts"));
+  contents.userData = { full: true, kind: "nuts" };
+  bin.userData.contents = contents;
+  bin.add(contents);
+  fx.hover(bin, 0);
+  const loose = bin.getObjectByName("soltas");
+  assert.equal(loose.children.length, 7);
+  const before = loose.children.map((m) => m.position.z);
+  run(0, 400);
+  assert.ok(loose.children.some((m, i) => Math.abs(m.position.z - before[i]) > 0.01), "o tranco mexeu as peças");
+  for (const m of loose.children) assert.ok(Math.abs(m.position.z) <= BIN.depth / 2 && m.position.y >= INSIDE.floor, "dentro da caixa");
+  fx.hover(null, 400);
+  run(400, 8000);
+  assert.equal(bin.getObjectByName("soltas"), undefined);
+  // caixa vazia (sem monte): sem peças soltas
+  const empty = makeBin("A-2", 1);
+  empty.userData.contents = Object.assign(new THREE.Mesh(contentsGeometry("nuts")), { userData: { full: false } });
+  fx.hover(empty, 9000);
+  assert.equal(empty.getObjectByName("soltas"), undefined);
+});

@@ -24,6 +24,7 @@ export function stepSlosh(s, z, tilt, dt, limits = SLOSH) {
   const accel = (v - s.v) / dt;
   s.z = z;
   s.v = v;
+  s.a = accel; // as peças soltas (looseMotion) usam o mesmo tranco
   const target = Math.min(limits.front, tilt * SLOSH.slide);
   const force = -SLOSH.stiffness * (s.lean - target) - SLOSH.damping * s.speed - SLOSH.inertia * accel;
   s.speed += force * dt;

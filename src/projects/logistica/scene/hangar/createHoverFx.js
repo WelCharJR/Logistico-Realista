@@ -10,6 +10,7 @@ import {
 } from "../motion/hoverMotion.js";
 import { createSlosh, sloshAtRest, stepSlosh } from "../motion/sloshMotion.js";
 import { INSIDE, PILE_PIVOT, leanLimits } from "./binModel.js";
+import { addLoose, looseSettled, removeLoose, stepLooseAll } from "./loosePieces.js";
 
 // Inclina o monte de peças da caixa (lean: topo vai para a frente por altura), a partir de um pouco
 // acima do fundo (PILE_PIVOT): as peças de baixo quase não saem do lugar. lean 0 devolve a matriz normal.
@@ -28,7 +29,8 @@ function leanContents(bin, lean) {
 const limitsOf = (bin) => (bin.userData.contents?.geometry?.attributes?.position ? leanLimits(bin.userData.contents.geometry) : undefined);
 
 // Efeito de hover das caixas: a caixa sob o mouse desliza para frente e solta porcas e parafusos; o
-// monte de peças dentro dela tem inércia (sloshMotion.js): fica para trás, balança e assenta.
+// monte de peças dentro dela tem inércia (sloshMotion.js): fica para trás, balança e assenta; e
+// algumas peças soltas em cima dele deslizam, batem nas paredes e quicam (loosePieces.js).
 //   hover(bin | null, now)  -> define qual caixa está sob o mouse (now em ms, como o rAF)
 //   open(bin | null, now)   -> abre uma caixa (clique): sai mais, sobe e inclina; null fecha
 //   opened()                -> caixa aberta agora (ou null)
@@ -53,6 +55,7 @@ export function createHoverFx(
     let state = bins.get(bin);
     if (!state) {
       state = { tween: createTween(0), openTween: createTween(0), base: bin.position.z, baseY: bin.position.y, baseRx: bin.rotation.x, slosh: createSlosh() };
+      state.loose = reducedMotion ? null : addLoose(bin, rand);
       bins.set(bin, state);
     }
     return state;
@@ -161,11 +164,13 @@ export function createHoverFx(
         // o monte acompanha com atraso (a frente da caixa é +z local, nas duas faces da estante)
         const limits = limitsOf(bin);
         if (!reducedMotion) leanContents(bin, stepSlosh(state.slosh, (bin.position.z - state.base) * direction, o * openTilt, dt, limits));
-        if (state.tween.to === 0 && v === 0 && state.openTween.to === 0 && o === 0 && (reducedMotion || sloshAtRest(state.slosh, 0, limits))) {
+        if (state.loose) stepLooseAll(state.loose, { az: state.slosh.a ?? 0, tilt: o * openTilt }, dt, rand);
+        if (state.tween.to === 0 && v === 0 && state.openTween.to === 0 && o === 0 && (reducedMotion || (sloshAtRest(state.slosh, 0, limits) && (!state.loose || looseSettled(state.loose))))) {
           bin.position.z = state.base;
           bin.position.y = state.baseY;
           bin.rotation.x = state.baseRx;
           leanContents(bin, 0);
+          removeLoose(state.loose);
           bins.delete(bin);
         }
       }
@@ -187,6 +192,7 @@ export function createHoverFx(
         bin.position.y = state.baseY;
         bin.rotation.x = state.baseRx;
         leanContents(bin, 0);
+        removeLoose(state.loose);
       }
       bins.clear();
       current = null;
