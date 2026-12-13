@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { buildCabinet, paintCabinet } from "./buildCabinet.js";
+import { buildCabinet, dressCabinet, paintCabinet } from "./buildCabinet.js";
+import { loadCabinetModels } from "./cabinetModels.js";
 import { disposeTree } from "../core/theme.js";
 
 // Gaveteiros na cena, iguais a layout.cabinets: entram e saem sem refazer a cena; mover e girar
@@ -13,6 +14,11 @@ export function createCabinetLayer(stage) {
     disposeTree(g);
     cabinetMeshes.delete(id);
   };
+  // gaveteiro do Blender: quando chegar, veste os que já estão na cena (os novos já nascem vestidos)
+  let alive = true;
+  loadCabinetModels().then(() => {
+    if (alive) cabinetMeshes.forEach((g) => dressCabinet(g));
+  });
   return {
     sync(cabinets = [], { skip = null, now = Date.now() } = {}) {
       const ids = new Set(cabinets.map((c) => c.id));
@@ -31,6 +37,7 @@ export function createCabinetLayer(stage) {
       }
     },
     dispose() {
+      alive = false;
       [...cabinetMeshes.keys()].forEach(remove);
     },
   };

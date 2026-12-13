@@ -28,3 +28,30 @@ test("selo: ponto vermelho quando alguma ferramenta está fora ou vencida", () =
   paintCabinet(g, c, NOW);
   assert.equal(g.userData.alert.visible, true);
 });
+
+test("gaveteiro do Blender: troca só a casca e as frentes; as gavetas continuam grupos próprios", async () => {
+  const { loadCabinetModels, resetCabinetModels } = await import("./cabinetModels.js");
+  const { dressCabinet } = await import("./buildCabinet.js");
+  resetCabinetModels();
+  const c = emptyCabinet("G-01", "Linha 3");
+  const before = buildCabinet(c); // sem os modelos: desenho em código
+  const part = (name) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshStandardMaterial());
+    m.name = name;
+    return new THREE.Group().add(m);
+  };
+  await loadCabinetModels({ load: (url) => Promise.resolve(part(url.split("/").pop())) });
+  dressCabinet(before);
+  const after = buildCabinet(c);
+  for (const g of [before, after]) {
+    assert.ok(g.getObjectByName("casca").getObjectByName("corpo.glb"));
+    const [rasa, funda] = [g.userData.drawers[0], g.userData.drawers[6]];
+    assert.ok(rasa.getObjectByName("frente").getObjectByName("gaveta-rasa.glb"));
+    assert.ok(funda.getObjectByName("frente").getObjectByName("gaveta-funda.glb"));
+    assert.equal(rasa.parent, g);
+    assert.equal(g.userData.drawers.length, 7);
+  }
+  dressCabinet(after);
+  assert.equal(after.getObjectByName("casca").children.length, 1, "vestir de novo não duplica");
+  resetCabinetModels();
+});
