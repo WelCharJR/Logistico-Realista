@@ -7,6 +7,7 @@ const WHY = {
   cheia: "Não cabe: gaveta cheia.",
   prateleira: "A caixa de estampos vai na prateleira do quadro.",
   grossa: "Grande demais para pendurar: use a prateleira.",
+  ocupado: "Não cabe aí: encosta em outra ferramenta.",
 };
 
 // Gaveteiro selecionado, gaveta aberta e ferramenta destacada, e as edições (adicionar, editar,
@@ -42,6 +43,15 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     const board = (layout.cabinets || []).find((c) => c.id === cabinetId)?.model === "quadro";
     open(cabinetId, drawerId, board ? tool : null);
   };
+  // quadro: ferramenta arrastada para outro lugar (a cena já confere se cabe: ok)
+  const onPlaceToolRef = useRef(null);
+  onPlaceToolRef.current = (placed) => {
+    if (!placed || viewOnly) return;
+    if (!placed.ok) return setNotice(WHY.ocupado);
+    const { cabinetId, toolId, at } = placed;
+    const r = tryEdit((l) => edits.placeTool(l, cabinetId, toolId, at));
+    if (r) setToolId(toolId);
+  };
   // Esc fecha a gaveta
   useEffect(() => {
     if (!openDrawer) return;
@@ -67,6 +77,7 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     toolId,
     setToolId,
     onOpenDrawerRef,
+    onPlaceToolRef,
     openTool: ({ cabinetId, drawerId, toolId: t }) => open(cabinetId, drawerId, t),
     openDrawerById: (drawerId) => cabinet && open(cabinet.id, drawerId, null),
     closeDrawer: close,

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { BOARD } from "../../domain/tools/cabinet.js";
-import { boardSpots } from "../../domain/tools/drawerLayout.js";
+import { areaSize, boardSpots, fitsAt } from "../../domain/tools/drawerLayout.js";
 import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
 import { stepLid } from "../tools/stampCase.js";
@@ -10,7 +10,9 @@ import { FACE, SHELF } from "./buildBoard.js";
 // Quadro de ferramentas "aberto" (a área escolhida, como a gaveta aberta do gaveteiro): as ferramentas
 // já estão à vista (boardTools.js), aqui só entram os selos (código da escolhida, "Falta" nas que
 // estão fora, código sob o mouse) e a ferramenta sob o mouse se afasta um pouco do quadro.
-// Mesma interface da vista de gaveta: open, close, highlight, hover, setData, pick, update.
+// Mesma interface da vista de gaveta: open, close, highlight, hover, setData, pick, update; e o
+// arrasto da ferramenta pela área: grab(raio) (true se pegou uma), dragTo(raio), release() devolve
+// { cabinetId, drawerId, toolId, at, ok } (ou null se nem saiu do lugar).
 
 const TILT = THREE.MathUtils.degToRad(BOARD.tilt);
 
@@ -63,6 +65,16 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
   };
   const setFlag = (v) => stage.state && (stage.state.drawerOpen = v);
   const pivots = () => current?.area.getObjectByName("conteudo")?.children.filter((o) => o.userData.toolModel) ?? [];
+  // arrasto: o raio no plano da área (na face z = 0, na prateleira y = 0), em coordenadas da área
+  let drag = null;
+  const localRay = new THREE.Ray();
+  const onArea = (raycaster) => {
+    const face = current.data.depth === "quadro";
+    localRay.copy(raycaster.ray).applyMatrix4(current.area.matrixWorld.clone().invert());
+    const plane = new THREE.Plane(face ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), 0);
+    return localRay.intersectPlane(plane, new THREE.Vector3());
+  };
+  const putBack = (d) => d.parts.forEach((p, i) => p.position.copy(d.starts[i]));
 
   return {
     open(group, cabinet, drawerId) {
@@ -76,6 +88,7 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
       paint(null);
     },
     close() {
+      if (drag) putBack(drag), (drag = null);
       clearHover();
       pivots().forEach((p) => p.position.copy(p.userData.base));
       marks.forEach(drop);
@@ -103,6 +116,43 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
       if (!current) return;
       const data = cabinet.drawers.find((d) => d.id === current.data.id);
       if (data) Object.assign(current, { cabinet, data, spots: boardSpots(data).spots }), paint(highlighted);
+    },
+    grab(raycaster) {
+      if (!current) return false;
+      const toolId = this.pick(raycaster);
+      const s = toolId && spotOf(toolId);
+      const at = s && onArea(raycaster);
+      if (!at) return false;
+      const parts = current.area.getObjectByName("conteudo").children.filter((o) => o.userData.toolId === toolId);
+      drag = { toolId, s, at, parts, starts: parts.map((p) => p.position.clone()), spot: { x: s.x, z: s.z } };
+      return true;
+    },
+    dragTo(raycaster) {
+      const p = drag && current && onArea(raycaster);
+      if (!p) return;
+      const face = current.data.depth === "quadro";
+      const { w, d } = areaSize(current.data.depth);
+      const lim = (v, half) => Math.max(-half, Math.min(half, v));
+      const { s } = drag;
+      // z da área: na face cresce para baixo (o y da face cresce para cima)
+      const x = lim(s.x + p.x - drag.at.x, w / 2 - 0.03 - s.w / 2);
+      const z = lim(s.z + (face ? drag.at.y - p.y : p.z - drag.at.z), d / 2 - 0.03 - s.d / 2);
+      drag.spot = { x, z };
+      const move = face ? new THREE.Vector3(x - s.x, s.z - z, 0) : new THREE.Vector3(x - s.x, 0, z - s.z);
+      drag.parts.forEach((part, i) => {
+        part.position.copy(drag.starts[i]).add(move);
+        if (part.userData.base) part.userData.base.copy(part.position).setComponent(face ? 2 : 1, drag.starts[i].getComponent(face ? 2 : 1));
+      });
+      if (!drag.moved) (drag.moved = true), clearHover(), marks.forEach(drop), (marks = []);
+    },
+    release() {
+      const d = drag;
+      drag = null;
+      if (!d || !current) return null;
+      const moved = Math.hypot(d.spot.x - d.s.x, d.spot.z - d.s.z) >= 0.005;
+      const ok = moved && fitsAt(current.data, d.toolId, d.spot);
+      if (!ok) d.parts.forEach((p, i) => p.userData.base && p.userData.base.copy(d.starts[i])), putBack(d), paint(highlighted);
+      return moved ? { cabinetId: current.cabinet.id, drawerId: current.data.id, toolId: d.toolId, at: d.spot, ok } : null;
     },
     pick(raycaster) {
       if (!current) return null;

@@ -81,3 +81,34 @@ test("quadro aberto: escolhe pelo raio, marca a escolhida e afasta a ferramenta 
   assert.equal(stage.state.drawerOpen, false);
   assert.equal(pivot.position.z, pivot.userData.base.z);
 });
+
+test("quadro aberto: arrastar leva a ferramenta (com sombra e ganchos) junto com o mouse e devolve o lugar novo", async () => {
+  resetBoardModels();
+  loadBoardModels({ load: () => Promise.reject(new Error("404")) });
+  const layout = board();
+  const cab = layout.cabinets[0];
+  const g = buildBoard(cab);
+  await fillBoard(g, cab, models);
+  const view = createBoardView({ state: {} }, { reducedMotion: true });
+  view.open(g, cab, "quadro");
+  g.updateMatrixWorld(true);
+  const id = cab.drawers[0].tools[0].id;
+  const parts = g.userData.drawers[0].getObjectByName("conteudo").children.filter((o) => o.userData.toolId === id);
+  const pivot = parts.find((o) => o.userData.toolModel);
+  const from = new THREE.Box3().setFromObject(pivot).getCenter(new THREE.Vector3());
+  const ray = (p) => new THREE.Raycaster(p.clone().add(new THREE.Vector3(0, 0, 2)), new THREE.Vector3(0, 0, -1));
+  const starts = parts.map((p) => p.position.clone());
+  assert.equal(view.grab(ray(from)), true);
+  view.dragTo(ray(from.clone().add(new THREE.Vector3(0.1, -0.3, 0)))); // 10 cm para a direita, ~30 cm para baixo
+  parts.forEach((p, i) => assert.ok(p.position.x - starts[i].x > 0.09 && starts[i].y - p.position.y > 0.25));
+  const r = view.release();
+  assert.equal(r.toolId, id);
+  assert.equal(r.ok, true);
+  const { boardSpots } = await import("../../domain/tools/drawerLayout.js");
+  const was = boardSpots(cab.drawers[0]).spots.find((s) => s.toolId === id);
+  assert.ok(r.at.z - was.z > 0.25 && r.at.x - was.x > 0.09); // mais para baixo e para a direita no quadro
+  // soltar sem mexer: nada
+  g.updateMatrixWorld(true);
+  assert.equal(view.grab(ray(from.clone().add(new THREE.Vector3(0.1, -0.3, 0)))), true);
+  assert.equal(view.release(), null);
+});

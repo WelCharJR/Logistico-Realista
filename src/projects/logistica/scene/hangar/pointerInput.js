@@ -21,18 +21,13 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   let clickStart = null;
   const pointer = new THREE.Vector2();
   const activePointers = new Map();
-  let pinchDistance = 0;
-  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
-    hit = new THREE.Vector3();
+  let pinchDistance = 0, orbitSamples = []; // orbitSamples: últimos movimentos do giro (para o embalo ao soltar)
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   const updatePointer = (e) => {
     const rect = renderer.domElement.getBoundingClientRect();
-    pointer.set(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      -((e.clientY - rect.top) / rect.height) * 2 + 1,
-    );
+    pointer.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
-  let orbitSamples = []; // últimos movimentos do giro (para o embalo ao soltar)
   const doubleTap = createDoubleTap();
   let lastPointerType = "mouse";
   const onDown = (e) => {
@@ -95,6 +90,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       controls.down = false;
       return;
     }
+    controls.toolDrag = state.drawerOpen && !viewOnlyRef.current && Boolean(drawer?.grab?.(raycaster)); // quadro: a ferramenta vai junto com o mouse
     let hits = raycaster.intersectObjects([...pickableRacks(), ...furniture(), ...drawnMeshes], true);
     // clicou onde a caixa puxada estava (ela saiu de baixo do mouse): o clique vale para ela
     let first = hits[0]?.object;
@@ -215,6 +211,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       }
       return;
     }
+    if (controls.toolDrag) return void (updatePointer(e), raycaster.setFromCamera(pointer, camera), drawer.dragTo(raycaster));
     if (controls.dragging) {
       updatePointer(e);
       raycaster.setFromCamera(pointer, camera);
@@ -250,7 +247,10 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
         setNotice("Área movida.");
       }
     }
-    if (controls.dragging) {
+    if (controls.toolDrag) {
+      controls.toolDrag = false;
+      deps.onPlaceToolRef?.current?.(drawer.release()); // largou a ferramenta do quadro (null: nem saiu do lugar)
+    } else if (controls.dragging) {
       drag.drop();
     } else if (orbitSamples.length && !reducedMotion) {
       // soltou girando: continua com a velocidade do gesto e desacelera

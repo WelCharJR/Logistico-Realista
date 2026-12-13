@@ -63,3 +63,33 @@ test("quadro: backup com quadro é válido", () => {
   const restored = readBackup(backup);
   assert.ok(restored);
 });
+
+test("quadro: arrastar guarda o lugar; as outras não pulam e as novas vão para um lugar livre", async () => {
+  const { placeTool } = await import("./cabinetEdits.js");
+  const { boardSpots, fitsAt } = await import("./drawerLayout.js");
+  let { layout } = addCabinet(empty, "", 0, 0, "quadro");
+  for (const code of ["A", "B", "C"]) layout = addTool(layout, "Q-01", "quadro", { type: "martelo-borracha", code }).layout;
+  const before = boardSpots(layout.cabinets[0].drawers[0]).spots;
+  const [a, b] = layout.cabinets[0].drawers[0].tools;
+  // em cima de outra: recusado
+  const onB = before.find((s) => s.toolId === b.id);
+  assert.deepEqual(placeTool(layout, "Q-01", a.id, { x: onB.x, z: onB.z }), { error: "ocupado" });
+  // fora do quadro: recusado
+  assert.deepEqual(placeTool(layout, "Q-01", a.id, { x: 0, z: 0.9 }), { error: "ocupado" });
+  // lá embaixo, livre
+  layout = placeTool(layout, "Q-01", a.id, { x: 0.2, z: 0.5 }).layout;
+  const area = layout.cabinets[0].drawers[0];
+  const after = boardSpots(area).spots;
+  assert.deepEqual([after.find((s) => s.toolId === a.id).x, after.find((s) => s.toolId === a.id).z], [0.2, 0.5]);
+  for (const s of before.filter((s) => s.toolId !== a.id)) {
+    const now = after.find((x) => x.toolId === s.toolId);
+    assert.ok(Math.abs(now.x - s.x) < 0.006 && Math.abs(now.z - s.z) < 0.006, "as outras ficam");
+  }
+  assert.ok(area.tools.every((t) => t.at)); // todas guardaram o lugar
+  assert.deepEqual(normalizeCabinet(layout.cabinets[0]).drawers[0].tools[0].at, { x: 0.2, z: 0.5 }); // e sobrevivem ao salvar
+  // nova ferramenta: primeiro lugar livre, sem encostar
+  layout = addTool(layout, "Q-01", "quadro", { type: "alicate-hilok", code: "D" }).layout;
+  const spots = boardSpots(layout.cabinets[0].drawers[0]).spots;
+  assert.equal(spots.length, 4);
+  for (const s of spots) assert.ok(fitsAt(layout.cabinets[0].drawers[0], s.toolId, s));
+});

@@ -65,8 +65,9 @@ const text = (v) => (typeof v === "string" ? v : "");
 const num = (v) => (Number.isFinite(v) ? v : 0);
 
 function normalizeTool(t) {
+  const { at, ...rest } = t;
   return {
-    ...t,
+    ...rest,
     type: text(t.type),
     code: text(t.code),
     name: text(t.name),
@@ -74,6 +75,7 @@ function normalizeTool(t) {
     calibratedAt: typeof t.calibratedAt === "string" ? t.calibratedAt : null,
     calibrationDays: Number(t.calibrationDays) > 0 ? Number(t.calibrationDays) : null,
     ...(t.type === "caixa-estampos" ? { stamps: stampsOf(t) } : {}),
+    ...(Number.isFinite(at?.x) && Number.isFinite(at?.z) ? { at: { x: at.x, z: at.z } } : {}), // lugar escolhido no quadro
   };
 }
 

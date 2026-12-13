@@ -1,16 +1,16 @@
 // Edições do gaveteiro sobre o layout do hangar (funções puras: layout -> layout novo).
 // As que podem ser recusadas devolvem { layout } ou { error: "alta" | "cheia" } (motivo de canAdd).
 import { emptyCabinet, nextCabinetId, nextToolId } from "./cabinet.js";
-import { canAdd, packDrawer } from "./drawerLayout.js";
+import { boardSpots, canAdd, fitsAt } from "./drawerLayout.js";
 import { TOOL_TYPES, defaultSize, toolSize } from "./toolTypes.js";
 
 // A distribuição segue a ordem das ferramentas: tirar ou trocar uma pode empurrar outra para fora.
 // Devolve as ferramentas numa ordem em que todas cabem (a atual, ou das mais fundas para as mais
 // rasas) ou null se nenhuma servir.
 function arrange(drawer, tools) {
-  if (!packDrawer({ ...drawer, tools }).overflow.length) return tools;
+  if (!boardSpots({ ...drawer, tools }).overflow.length) return tools;
   const sorted = [...tools].sort((a, b) => toolSize(b).d - toolSize(a).d || toolSize(b).w - toolSize(a).w);
-  return packDrawer({ ...drawer, tools: sorted }).overflow.length ? null : sorted;
+  return boardSpots({ ...drawer, tools: sorted }).overflow.length ? null : sorted;
 }
 
 const cabinetsOf = (layout) => layout.cabinets || [];
@@ -91,3 +91,16 @@ export function checkOut(layout, cabinetId, toolId, who, now = Date.now()) {
 export const checkIn = (layout, cabinetId, toolId) => withTool(layout, cabinetId, toolId, (t) => ({ ...t, out: null }));
 export const calibrate = (layout, cabinetId, toolId, now = Date.now()) =>
   withTool(layout, cabinetId, toolId, (t) => ({ ...t, calibratedAt: new Date(now).toISOString(), calibrationDays: t.calibrationDays ?? TOOL_TYPES[t.type]?.calibrationDays ?? 180 }));
+
+// Quadro: arrastou a ferramenta para at = { x, z }. Recusa ({ error: "ocupado" }) se encostar noutra
+// ou sair da área; senão todas da área guardam o lugar de agora (as outras não pulam) e ela o novo.
+export function placeTool(layout, cabinetId, toolId, at) {
+  const found = findTool(layout, cabinetId, toolId);
+  if (!found) return { layout };
+  const r = (v) => Math.round(v * 200) / 200; // meio centímetro
+  const target = { x: r(at.x), z: r(at.z) };
+  if (!fitsAt(found.drawer, toolId, target)) return { error: "ocupado" };
+  const spots = new Map(boardSpots(found.drawer).spots.map((s) => [s.toolId, { x: r(s.x), z: r(s.z) }]));
+  const tools = found.drawer.tools.map((t) => (t.id === toolId ? { ...t, at: target } : spots.has(t.id) ? { ...t, at: spots.get(t.id) } : t));
+  return { layout: withDrawers(layout, cabinetId, (d) => (d.id === found.drawer.id ? { ...d, tools } : d)) };
+}

@@ -92,6 +92,10 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     highlight: (id) => view.highlight(id),
     hover: (id) => view.hover(id),
     pick: (raycaster) => view.pick(raycaster),
+    // quadro de ferramentas: arrastar a ferramenta para outro lugar (a gaveta não tem)
+    grab: (raycaster) => view.grab?.(raycaster) ?? false,
+    dragTo: (raycaster) => view.dragTo?.(raycaster),
+    release: () => view.release?.() ?? null,
     update: (dt) => (drawerView.update(dt), boardView.update(dt)),
     dispose: () => {
       clearTimeout(restore);

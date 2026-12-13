@@ -12,7 +12,7 @@ import { sharedToolModels } from "../tools/toolModels.js";
 // sync(cabinets, { skip, now }): skip = id do gaveteiro sendo arrastado (fica com o mouse).
 // Quadros de ferramentas (model "quadro") também ficam aqui: as ferramentas deles estão sempre à
 // vista, refeitas quando muda o que aparece (quais, tipo, tamanho, quem está fora).
-const boardShape = (c) => JSON.stringify(c.drawers.map((d) => d.tools.map((t) => [t.id, t.type, t.size, !!t.out, t.stamps ?? null])));
+const boardShape = (c) => JSON.stringify(c.drawers.map((d) => d.tools.map((t) => [t.id, t.type, t.size, !!t.out, t.stamps ?? null, t.at ?? null])));
 
 export function createCabinetLayer(stage, { models = sharedToolModels() } = {}) {
   const { scene, cabinetMeshes } = stage;
