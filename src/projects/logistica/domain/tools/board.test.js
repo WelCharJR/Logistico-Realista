@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BOARD, areaName, isBoard, normalizeCabinet, validCabinet } from "./cabinet.js";
+import { addCabinet, addTool, updateTool } from "./cabinetEdits.js";
+import { canAdd, packDrawer } from "./drawerLayout.js";
+import { halfOf, collisionAt } from "../hangar/placement.js";
+import { readBackup } from "../factory/backup.js";
+
+const empty = { kanbans: [], cabinets: [], areas: [], paths: [] };
+
+test("quadro: nasce com id Q-NN, o quadro e a prateleira, e não mistura a numeração com os gaveteiros", () => {
+  let r = addCabinet(empty, "", 0, 0);
+  r = addCabinet(r.layout, "", 3, 0, "quadro");
+  assert.equal(r.id, "Q-01");
+  const q = r.layout.cabinets.find((c) => c.id === "Q-01");
+  assert.ok(isBoard(q));
+  assert.equal(q.name, "Novo quadro");
+  assert.deepEqual(q.drawers.map((d) => [d.id, d.depth]), [["quadro", "quadro"], ["prateleira", "prateleira"]]);
+  assert.ok(validCabinet(q));
+  assert.equal(areaName("prateleira"), "Prateleira");
+  assert.equal(areaName("3"), "Gaveta 3");
+});
+
+test("quadro: normalizar mantém o modelo e as duas áreas (e as ferramentas delas)", () => {
+  const raw = { id: "Q-01", name: "Q", x: 1, z: 2, model: "quadro", drawers: [{ id: "quadro", tools: [{ id: "quadro-01", type: "torquimetro" }] }] };
+  const n = normalizeCabinet(raw);
+  assert.equal(n.model, "quadro");
+  assert.equal(n.drawers.length, 2);
+  assert.equal(n.drawers[0].tools[0].type, "torquimetro");
+  assert.equal(normalizeCabinet({ ...raw, model: undefined }).drawers.length, 7); // sem modelo: gaveteiro
+});
+
+test("quadro: a caixa de estampos só vai na prateleira; pendura as ferramentas novas de mão", () => {
+  let { layout } = addCabinet(empty, "", 0, 0, "quadro");
+  assert.deepEqual(addTool(layout, "Q-01", "quadro", { type: "caixa-estampos" }), { error: "prateleira" });
+  const shelf = addTool(layout, "Q-01", "prateleira", { type: "caixa-estampos" });
+  assert.ok(shelf.layout);
+  for (const type of ["martelo-borracha", "tesoura-chapa", "alicate-hilok", "torquimetro", "furadeira"]) {
+    const r = addTool(layout, "Q-01", "quadro", { type, code: type });
+    assert.ok(r.layout, type);
+    layout = r.layout;
+  }
+  const face = layout.cabinets[0].drawers[0];
+  const { spots, overflow } = packDrawer(face);
+  assert.equal(overflow.length, 0);
+  // tudo dentro do painel (com margem)
+  for (const s of spots) assert.ok(Math.abs(s.x) + s.w / 2 <= BOARD.area.quadro.w / 2 && Math.abs(s.z) + s.d / 2 <= BOARD.area.quadro.d / 2);
+  // trocar uma pendurada para caixa de estampos é recusado
+  assert.deepEqual(updateTool(layout, "Q-01", face.tools[0].id, { type: "caixa-estampos" }), { error: "prateleira" });
+  assert.deepEqual(canAdd(face, { type: "furadeira", size: "grande" }).ok, true);
+});
+
+test("quadro: ocupa a medida dele no chão (colisão e arraste)", () => {
+  const { layout } = addCabinet(empty, "", 0, 0, "quadro");
+  assert.deepEqual(halfOf("cabinet", layout.cabinets[0]), BOARD.half);
+  assert.deepEqual(collisionAt({ id: "G-09", x: 1.0, z: 0 }, layout, "cabinet"), { kind: "cabinet", id: "Q-01" }); // gaveteiro de 1,1 m entrando 25 cm no pé do quadro
+  assert.equal(collisionAt({ id: "G-09", x: 1.3, z: 0 }, layout, "cabinet"), null); // afastado o bastante: livre
+});
+
+test("quadro: backup com quadro é válido", () => {
+  const { layout } = addCabinet(empty, "", 0, 0, "quadro");
+  const backup = { format: "logistica-fabrica", version: 2, factory: { version: 2, site: {}, buildings: [{ id: "H1", type: "hangar", content: { ...layout, kanbans: [] } }] } };
+  const restored = readBackup(backup);
+  assert.ok(restored);
+});

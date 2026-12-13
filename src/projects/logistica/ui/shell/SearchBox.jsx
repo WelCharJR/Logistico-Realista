@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { areaName } from "../../domain/tools/cabinet.js";
 import { DoorOpen, Wrench, Clock, Package, PackageCheck, PackageX, CircleHelp, Search, Star, TriangleAlert, X } from "lucide-react";
 import { STATUS, checkedText, countStatus } from "../../domain/stock/stock.js";
 import { spreadByHangar } from "../../domain/search/searchFactory.js";
@@ -215,7 +216,7 @@ function ToolResults({ results, onPick }) {
                 </b>
                 <span className="log-stock-badge">{badge.label}</span>
               </span>
-              <small>{(r.tool.name || r.tool.type) + (r.tool.bit ? " · furo " : " · gaveta ") + r.drawer.id}</small>
+              <small>{(r.tool.name || r.tool.type) + (r.tool.bit ? " · furo " + r.drawer.id : " · " + areaName(r.drawer.id).toLowerCase())}</small>
             </span>
           </button>
         );

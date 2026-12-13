@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { HALF } from "../../domain/hangar/placement.js";
+import { halfOf } from "../../domain/hangar/placement.js";
 import { sizeOf } from "../../domain/tools/brocario.js";
 
 // Prévia do "mover por toque" (celular): o móvel vai para a pose escolhida com a pegada verde ou
@@ -42,7 +42,7 @@ export function createTapMovePreview(stage) {
         if (mesh.userData.moveBaseY === undefined) mesh.userData.moveBaseY = state.kind === "brocario" ? 0 : mesh.position.y; // o brocário movido vai para o chão
         mesh.position.y = mesh.userData.moveBaseY + LIFT;
       }
-      const size = state.kind === "kanban" ? null : state.kind === "room" ? (mesh ? { halfX: mesh.userData.halfX, halfZ: mesh.userData.halfZ } : null) : state.kind === "brocario" && mesh ? sizeOf(mesh.userData) : HALF[state.kind];
+      const size = state.kind === "kanban" ? null : state.kind === "room" ? (mesh ? { halfX: mesh.userData.halfX, halfZ: mesh.userData.halfZ } : null) : state.kind === "brocario" && mesh ? sizeOf(mesh.userData) : halfOf(state.kind, mesh?.userData);
       dragFx.show(state.pose, state.pose.rotation, state.problem, [], size);
     },
     // restore: { id, kind, x, z, rotation } (cancelMove ou a pose gravada)

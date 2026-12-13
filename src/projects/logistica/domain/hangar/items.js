@@ -25,6 +25,7 @@ export function addKanbanAt(layout, { x, z }) {
 }
 
 export const addCabinetAt = (layout, { x, z }) => addCabinet(layout, "", x, z);
+export const addBoardAt = (layout, { x, z }) => addCabinet(layout, "", x, z, "quadro");
 export const addBrocarioAt = (layout, { x, z }) => addBrocario(layout, "", x, z);
 export const addPescadorAt = (layout, { x, z }) => addPescador(layout, "", x, z);
 

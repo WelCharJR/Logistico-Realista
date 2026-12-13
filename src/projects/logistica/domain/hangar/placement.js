@@ -1,7 +1,7 @@
 // Arrastar kanban: guias de alinhamento (encaixa no centro de outro kanban quando chega perto) e
 // aviso de colisão (em cima de outro kanban, de uma estação ou de um caminho). Sem Three.js.
 import { hasModel, stationObstacle } from "./stationLayout.js";
-import { CABINET } from "../tools/cabinet.js";
+import { BOARD, CABINET, isBoard } from "../tools/cabinet.js";
 import { BROCARIO, sizeOf } from "../tools/brocario.js";
 import { PESCADOR } from "../pescador/pescador.js";
 import { asOriented, roomObstacles } from "../rooms/roomPlacement.js";
@@ -77,10 +77,12 @@ export const HALF = {
 
 // O que o item (kanban, gaveteiro ou pescador, na posição candidata) atrapalha? { kind, id } ou null.
 // Meia-medida deste objeto: o brocário alarga com as colunas de furos.
-const halfOf = (kind, o) => (kind === "brocario" && o?.cols ? sizeOf(o) : HALF[kind]);
+// O quadro de ferramentas é um "cabinet" com outro tamanho (o é o dado ou o userData da malha).
+export const halfOf = (kind, o) => (kind === "brocario" && o?.cols ? sizeOf(o) : kind === "cabinet" && isBoard(o) ? BOARD.half : HALF[kind]);
 
 export function collisionAt(item, layout, kind = "kanban") {
-  const h = halfOf(kind, item.cols ? item : (layout[kind === "brocario" ? "brocarios" : ""] || []).find((o) => o.id === item.id));
+  const list = { brocario: layout.brocarios, cabinet: layout.cabinets }[kind] || [];
+  const h = halfOf(kind, item.cols || item.model ? item : list.find((o) => o.id === item.id));
   const rack = { x: item.x, z: item.z, rotation: item.rotation || 0, halfX: h.halfX - PLACE.gap, halfZ: h.halfZ - PLACE.gap };
   const others = [
     ...(layout.kanbans || []).map((o) => ["kanban", o]),

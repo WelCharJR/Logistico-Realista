@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { areaName } from "../domain/tools/cabinet.js";
 import { COLS, ROWS } from "../domain/constants.js";
 import { factoryMatches, factoryPescadorMatches, factoryRoomMatches, factoryToolMatches } from "../domain/search/searchFactory.js";
 import { focusView } from "../domain/mobile/focus.js";
@@ -86,7 +87,7 @@ export function useMaterialSearch({ factory, activeId = null, onOtherHangar, act
     if (query.trim()) setSearchMemory((m) => ({ ...m, recent: pushRecent(m.recent, tool.bit ? query.trim() : tool.code || query) }));
     if (buildingId !== activeId || !activeId) return onOtherHangar?.(pick);
     (tool.bit ? bitHere : onToolHere)?.(pick);
-    setNotice((tool.code || tool.id) + " · " + cabinet.id + (tool.bit ? " · furo " : " · gaveta ") + drawer.id);
+    setNotice((tool.code || tool.id) + " · " + cabinet.id + (tool.bit ? " · furo " + drawer.id : " · " + areaName(drawer.id).toLowerCase()));
   };
   const pickPescador = ({ buildingId, pescador, box, cell }) => {
     document.activeElement?.blur?.();

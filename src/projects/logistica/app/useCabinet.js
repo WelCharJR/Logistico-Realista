@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import * as edits from "../domain/tools/cabinetEdits.js";
 import { askConfirm, askText } from "../ui/common/dialogs.js";
 
-const WHY = { alta: "Não cabe: ferramenta alta demais para gaveta rasa.", cheia: "Não cabe: gaveta cheia." };
+const WHY = {
+  alta: "Não cabe: ferramenta alta demais para gaveta rasa.",
+  cheia: "Não cabe: gaveta cheia.",
+  prateleira: "A caixa de estampos vai na prateleira do quadro.",
+  grossa: "Grande demais para pendurar: use a prateleira.",
+};
 
 // Gaveteiro selecionado, gaveta aberta e ferramenta destacada, e as edições (adicionar, editar,
 // saída/devolução, calibração). selected é o id selecionado na tela (kanban, área ou gaveteiro).
@@ -33,7 +38,9 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
   const onOpenDrawerRef = useRef(null);
   onOpenDrawerRef.current = (cabinetId, drawerId, tool) => {
     if (openDrawer?.cabinetId === cabinetId && openDrawer.drawerId === drawerId) return tool && setToolId(tool);
-    open(cabinetId, drawerId, null);
+    // no quadro as ferramentas já estão à vista: o clique abre a área com a ferramenta escolhida
+    const board = (layout.cabinets || []).find((c) => c.id === cabinetId)?.model === "quadro";
+    open(cabinetId, drawerId, board ? tool : null);
   };
   // Esc fecha a gaveta
   useEffect(() => {
@@ -63,19 +70,21 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     openTool: ({ cabinetId, drawerId, toolId: t }) => open(cabinetId, drawerId, t),
     openDrawerById: (drawerId) => cabinet && open(cabinet.id, drawerId, null),
     closeDrawer: close,
-    add: async () => {
+    // model "quadro": quadro de ferramentas
+    add: async (model = null) => {
       if (viewOnly) return;
-      const name = await askText({ title: "Novo gaveteiro", label: "Nome (vazio usa o nome genérico)", confirm: "Adicionar" });
+      const board = model === "quadro";
+      const name = await askText({ title: board ? "Novo quadro de ferramentas" : "Novo gaveteiro", label: "Nome (vazio usa o nome genérico)", confirm: "Adicionar" });
       if (name === null) return;
-      const r = edits.addCabinet(layout, name);
+      const r = edits.addCabinet(layout, name, 0, 0, model);
       setLayout(() => r.layout);
       setSelected(r.id);
-      setNotice("Gaveteiro adicionado. Arraste-o para o local desejado.");
+      setNotice((board ? "Quadro adicionado" : "Gaveteiro adicionado") + ". Arraste-o para o local desejado.");
     },
     rename: (name) => cabinet && edit((l) => edits.renameCabinet(l, cabinet.id, name)),
     rotate: (delta) => cabinet && edit((l) => edits.rotateCabinet(l, cabinet.id, delta)),
     remove: async () => {
-      if (!cabinet || viewOnly || !(await askConfirm({ title: `Remover o gaveteiro ${cabinet.id}?`, body: "Todas as ferramentas dele saem junto.", confirm: "Remover", danger: true }))) return;
+      if (!cabinet || viewOnly || !(await askConfirm({ title: `Remover ${cabinet.model === "quadro" ? "o quadro" : "o gaveteiro"} ${cabinet.id}?`, body: "Todas as ferramentas dele saem junto.", confirm: "Remover", danger: true }))) return;
       close();
       setSelected(null);
       edit((l) => edits.removeCabinet(l, cabinet.id));

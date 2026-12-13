@@ -2,6 +2,9 @@
 // Estrutura: { id: "G-NN", name, x, z, rotation, drawers: [{ id: "1".."7", depth, tools: [tool] }] }
 // tool: { id: "<gaveta>-NN", type, size?, code, name, out: null|{ who, since }, calibratedAt, calibrationDays }
 // (caixa de estampos: + stamps, um estampo por posição; ver rivetSets.js)
+// Quadro de ferramentas (model: "quadro", id "Q-NN"): o mesmo dado, com duas áreas no lugar das
+// gavetas: "quadro" (ferramentas penduradas em ganchos, na frente da sombra) e "prateleira" (a bandeja
+// de baixo, para as grandes e a caixa de estampos).
 import { stampsOf } from "./rivetSets.js";
 
 export const CABINET = {
@@ -13,22 +16,41 @@ export const CABINET = {
   drawers: ["rasa", "rasa", "rasa", "rasa", "rasa", "funda", "funda"],
 };
 
+// Quadro de pé, levemente inclinado para trás. Medidas de cada área (onde as ferramentas se arrumam):
+// w = largura, d = altura no quadro (ou fundo na prateleira), h = o quanto a ferramenta pode ter de
+// espessura (afastada do quadro) ou de altura (na prateleira). half = meia-medida no chão (o pé é
+// um pouco mais fundo que o quadro).
+export const BOARD = {
+  half: { halfX: 0.7, halfZ: 0.42 },
+  tilt: 12, // graus
+  area: { quadro: { w: 1.2, d: 1.0, h: 0.09 }, prateleira: { w: 1.2, d: 0.27, h: 0.2 } },
+  areas: ["quadro", "prateleira"],
+};
+// só cabem na prateleira (não penduram em gancho)
+export const SHELF_ONLY = new Set(["caixa-estampos"]);
+
+export const isBoard = (c) => c?.model === "quadro";
+// nome da área para a tela: "Gaveta 3", ou "Quadro" / "Prateleira" no quadro de ferramentas
+export const areaName = (drawerId) => ({ quadro: "Quadro", prateleira: "Prateleira" })[drawerId] ?? "Gaveta " + drawerId;
+const areasOf = (model) => (model === "quadro" ? BOARD.areas.map((id) => ({ id, depth: id })) : CABINET.drawers.map((depth, i) => ({ id: String(i + 1), depth })));
+
 const pad = (n) => String(n).padStart(2, "0");
 
-export const emptyCabinet = (id, name, x = 0, z = 0) => ({
+export const emptyCabinet = (id, name, x = 0, z = 0, model = null) => ({
   id,
   name,
   x,
   z,
   rotation: 0,
-  drawers: CABINET.drawers.map((depth, i) => ({ id: String(i + 1), depth, tools: [] })),
+  ...(model === "quadro" ? { model } : {}),
+  drawers: areasOf(model).map((a) => ({ ...a, tools: [] })),
 });
 
-export function nextCabinetId(cabinets) {
+export function nextCabinetId(cabinets, prefix = "G-") {
   const used = new Set((cabinets || []).map((c) => c.id));
   let n = 1;
-  while (used.has("G-" + pad(n))) n++;
-  return "G-" + pad(n);
+  while (used.has(prefix + pad(n))) n++;
+  return prefix + pad(n);
 }
 
 export function nextToolId(drawer) {
@@ -63,8 +85,8 @@ export function normalizeCabinet(raw) {
     x: num(raw?.x),
     z: num(raw?.z),
     rotation: Number(raw?.rotation) || 0,
-    drawers: CABINET.drawers.map((depth, i) => {
-      const id = String(i + 1);
+    ...(isBoard(raw) ? { model: "quadro" } : {}),
+    drawers: areasOf(raw?.model).map(({ id, depth }) => {
       const d = saved.find((s) => s?.id === id);
       const tools = Array.isArray(d?.tools) ? d.tools.filter((t) => t && typeof t.id === "string" && t.id) : [];
       return { id, depth, tools: tools.map(normalizeTool) };
@@ -75,7 +97,7 @@ export function normalizeCabinet(raw) {
 export function validCabinet(raw) {
   if (!raw || typeof raw.id !== "string" || typeof raw.name !== "string") return false;
   if (!Number.isFinite(raw.x) || !Number.isFinite(raw.z)) return false;
-  if (!Array.isArray(raw.drawers) || raw.drawers.length !== CABINET.drawers.length) return false;
+  if (!Array.isArray(raw.drawers) || raw.drawers.length !== areasOf(raw.model).length) return false;
   const ids = new Set();
   for (const d of raw.drawers) {
     if (!d || !Array.isArray(d.tools)) return false;

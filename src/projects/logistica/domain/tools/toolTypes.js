@@ -21,6 +21,10 @@ export const TOOL_TYPES = {
   parafusadeira: { label: "Parafusadeira", sizes: { compacta: size(0.17, 0.15, 0.05), grande: size(0.22, 0.19, 0.07) }, calibrates: false, calibrationDays: null },
   torquimetro: { label: "Torquímetro", sizes: { unica: size(0.42, 0.05, 0.035) }, calibrates: true, calibrationDays: 180 },
   "chave-mandril": { label: "Chave de mandril", sizes: { unica: size(0.11, 0.045, 0.02) }, calibrates: false, calibrationDays: null },
+  "martelo-borracha": { label: "Martelo de borracha", sizes: { unica: size(0.3, 0.1, 0.055) }, calibrates: false, calibrationDays: null },
+  "tesoura-chapa": { label: "Tesoura de chapa", sizes: { unica: size(0.25, 0.085, 0.03) }, calibrates: false, calibrationDays: null },
+  // alicate de tirar colar de Hi-Lok
+  "alicate-hilok": { label: "Alicate de Hi-Lok", sizes: { unica: size(0.22, 0.07, 0.03) }, calibrates: false, calibrationDays: null },
 };
 
 // Tipo que esta versão não conhece (backup de uma versão futura): caixa genérica.

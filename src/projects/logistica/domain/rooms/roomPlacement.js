@@ -2,7 +2,7 @@
 // { minX, maxX, minZ, maxZ } no chão do hangar.
 import { ROOM } from "./room.js";
 import { entranceZones, hallBounds, minHallFor } from "../hangar/hallSize.js";
-import { HALF, rectsOverlap } from "../hangar/placement.js";
+import { halfOf, rectsOverlap } from "../hangar/placement.js";
 import { hasModel, stationObstacle } from "../hangar/stationLayout.js";
 import { overlap, roomRect } from "./rect.js";
 import { upperAccess } from "./corridor.js";
@@ -54,7 +54,7 @@ export function roomFootprints(layout, b = boundsOf(layout)) {
 function groundBlock(rect, layout) {
   const box = asOriented(rect);
   const lists = [["kanban", layout.kanbans], ["cabinet", layout.cabinets], ["pescador", layout.pescadores]];
-  for (const [kind, list] of lists) for (const o of list || []) if (rectsOverlap(box, { x: o.x, z: o.z, rotation: o.rotation || 0, ...HALF[kind] })) return { kind, id: o.id };
+  for (const [kind, list] of lists) for (const o of list || []) if (rectsOverlap(box, { x: o.x, z: o.z, rotation: o.rotation || 0, ...halfOf(kind, o) })) return { kind, id: o.id };
   for (const area of layout.areas || []) {
     if (!hasModel(area.type)) continue;
     const ob = stationObstacle(area);

@@ -121,6 +121,22 @@ function chuckKey() {
   return group;
 }
 
+// martelo de borracha: cabo comprido e a cabeça atravessada
+function mallet() {
+  const group = new THREE.Group();
+  addCylinder(group, 0.045, 0.05, 0.74, [-0.12, 0.5, 0], material(0x8a6a45), 10);
+  addBox(group, [0.18, 0.17, 0.32], [0.34, 0.5, 0], material(0x1f2226, 0.9));
+  return group;
+}
+
+// tesoura de chapa e alicate de Hi-Lok: dois cabos abrindo para trás e o bico na frente
+function plier(grip, jaw) {
+  const group = new THREE.Group();
+  for (const side of [-1, 1]) addGrip(group, [0.12, 0.5, side * 0.03], [-0.5, 0.5, side * 0.13], 0.035, material(grip));
+  addBox(group, [jaw, 0.07, 0.11], [0.12 + jaw / 2, 0.5, 0], material(0x9ba1a2, 0.4));
+  return group;
+}
+
 export function buildToolMesh(type) {
   if (!isKnownType(type)) {
     const group = new THREE.Group();
@@ -128,6 +144,6 @@ export function buildToolMesh(type) {
     group.userData.natural = null; // genérica: ocupa o recorte todo
     return group;
   }
-  const group = type === "caixa-estampos" ? buildStampCase() : type === "martelete" ? martelete() : type === "martelete-rebite" ? rivetGun() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : pistol(type);
+  const group = type === "caixa-estampos" ? buildStampCase() : type === "martelete" ? martelete() : type === "martelete-rebite" ? rivetGun() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : type === "martelo-borracha" ? mallet() : type === "tesoura-chapa" ? plier(0xc4302b, 0.32) : type === "alicate-hilok" ? plier(0xe07a1f, 0.24) : pistol(type);
   return normalizeTool(group);
 }

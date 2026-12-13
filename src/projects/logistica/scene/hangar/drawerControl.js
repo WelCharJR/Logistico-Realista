@@ -1,18 +1,17 @@
 import * as THREE from "three";
 import { createDrawerView, drawerFocus, DRAWER } from "./drawerView.js";
-import { createToolModels } from "../tools/toolModels.js";
-
-// Modelos das ferramentas: um conjunto só para o app (carregados na primeira gaveta aberta e
-// reaproveitados nas próximas e nos outros hangares).
-let shared = null;
-const toolModels = () => (shared ??= createToolModels());
+import { sharedToolModels as toolModels } from "../tools/toolModels.js";
+import { boardFocus, createBoardView } from "./boardView.js";
 
 // Liga a gaveta aberta (estado do app: { cabinetId, drawerId } ou null) à cena e à câmera:
 // abrir leva a câmera até a gaveta; fechar com o gaveteiro ainda selecionado (sync(null, { stay }))
 // deixa a câmera de frente para ele; fechar de vez volta para a vista de antes, depois de
 // restoreDelay ms (outra gaveta aberta logo em seguida cancela a volta: a câmera não sobe e desce).
 export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = toolModels(), restoreDelay = 250 }) {
-  const view = createDrawerView(stage, { models, reducedMotion: stage.reducedMotion });
+  const drawerView = createDrawerView(stage, { models, reducedMotion: stage.reducedMotion });
+  // quadro de ferramentas: a "gaveta" é uma área do quadro (as ferramentas já estão à vista)
+  const boardView = createBoardView(stage, { reducedMotion: stage.reducedMotion });
+  let view = drawerView;
   // vista da câmera antes da primeira gaveta, dividida com a caixa do pescador (pescadorControl):
   // ir de uma para a outra não devolve a câmera no meio
   const mem = (stage.closeUpMem ??= { before: null });
@@ -29,6 +28,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     if (!next) {
       const wasOpen = key;
       if (key) view.close();
+      view = drawerView;
       key = null;
       shape = null;
       if (!mem.before) return;
@@ -39,7 +39,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
         const moved = stay !== cabinetId;
         cabinetId = stay;
         if (wasOpen || moved) {
-          const v = drawerFocus(cabinet, { x: cabinet.x, y: 0.5, z: cabinet.z }, 0);
+          const v = drawerFocus(cabinet, { x: cabinet.x, y: cabinet.model === "quadro" ? 1.0 : 0.5, z: cabinet.z }, 0);
           focusRef.current(v.x, v.z, 3, v.angle, v.y);
         }
         return;
@@ -70,8 +70,15 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     setCloseUp();
     key = next;
     cabinetId = open.cabinetId;
+    const board = group.userData.model === "quadro";
+    if ((board ? boardView : drawerView) !== view) view.close();
+    view = board ? boardView : drawerView;
     view.open(group, cabinet, open.drawerId, { instant: !moveCamera });
     if (!moveCamera) return;
+    if (board) {
+      const v = drawerFocus(cabinet, boardFocus(group), stage.host.clientWidth > 900 ? 0.45 : 0);
+      return focusRef.current(v.x, v.z, 2.3, v.angle, v.y);
+    }
     const drawer = group.userData.drawers.find((d) => d.userData.drawerId === open.drawerId);
     const point = group.localToWorld(new THREE.Vector3(0, drawer.position.y, drawer.userData.closedZ + DRAWER.slide + DRAWER.interiorZ));
     const v = drawerFocus(cabinet, point, stage.host.clientWidth > 900 ? 0.45 : 0); // estreita: cartão embaixo
@@ -80,13 +87,14 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
 
   return {
     sync,
-    highlight: view.highlight,
-    hover: view.hover,
-    pick: view.pick,
-    update: view.update,
+    highlight: (id) => view.highlight(id),
+    hover: (id) => view.hover(id),
+    pick: (raycaster) => view.pick(raycaster),
+    update: (dt) => (drawerView.update(dt), boardView.update(dt)),
     dispose: () => {
       clearTimeout(restore);
-      view.dispose();
+      boardView.close();
+      drawerView.dispose();
     },
   };
 }

@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { addCabinet, addTool, checkOut } from "../../domain/tools/cabinetEdits.js";
+import { buildBoard, loadBoardModels, resetBoardModels } from "./buildBoard.js";
+import { fillBoard } from "./boardTools.js";
+import { createBoardView } from "./boardView.js";
+import { normalizeTool } from "../tools/toolFit.js";
+
+// modelo de ferramenta de teste: uma barra (já normalizada como sai de toolModels)
+const models = { get: () => Promise.resolve(normalizeTool(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.06), new THREE.MeshStandardMaterial()))) };
+
+function board() {
+  let { layout } = addCabinet({ cabinets: [] }, "", 0, 0, "quadro");
+  for (const code of ["T1", "T2"]) layout = addTool(layout, "Q-01", "quadro", { type: "torquimetro", code }).layout;
+  layout = addTool(layout, "Q-01", "prateleira", { type: "caixa-estampos", code: "CX" }).layout;
+  return layout;
+}
+
+test("quadro na cena: duas áreas clicáveis (drawerId), sombra, ganchos e a ferramenta pendurada em cada lugar", async () => {
+  resetBoardModels();
+  loadBoardModels({ load: () => Promise.reject(new Error("404")) }); // sem os arquivos: o desenho em código
+  const layout = board();
+  const g = buildBoard(layout.cabinets[0]);
+  assert.equal(g.userData.model, "quadro");
+  assert.deepEqual(g.userData.drawers.map((a) => a.userData.drawerId), ["quadro", "prateleira"]);
+  assert.ok(await fillBoard(g, layout.cabinets[0], models));
+  const face = g.userData.drawers[0].getObjectByName("conteudo");
+  const forTool = (id) => face.children.filter((o) => o.userData.toolId === id);
+  const parts = forTool(layout.cabinets[0].drawers[0].tools[0].id);
+  assert.equal(parts.filter((o) => o.userData.toolModel).length, 1); // a ferramenta
+  assert.ok(parts.filter((o) => !o.userData.toolModel).length >= 3); // sombra + 2 ganchos (ou 3)
+  // a ferramenta fica na frente do quadro (z > 0), deitada contra ele
+  const pivot = parts.find((o) => o.userData.toolModel);
+  assert.ok(pivot.position.z > 0);
+  const box = new THREE.Box3().setFromObject(pivot);
+  assert.ok(box.min.z >= 0);
+  // na prateleira a caixa de estampos fica deitada
+  const shelf = g.userData.drawers[1].getObjectByName("conteudo");
+  assert.ok(shelf.children.some((o) => o.userData.toolModel));
+});
+
+test("quadro na cena: a ferramenta fora deixa só a sombra e os ganchos; refazer troca o conteúdo", async () => {
+  resetBoardModels();
+  loadBoardModels({ load: () => Promise.reject(new Error("404")) }); // sem os arquivos: o desenho em código
+  let layout = board();
+  const g = buildBoard(layout.cabinets[0]);
+  await fillBoard(g, layout.cabinets[0], models);
+  const id = layout.cabinets[0].drawers[0].tools[0].id;
+  layout = checkOut(layout, "Q-01", id, "Wel");
+  await fillBoard(g, layout.cabinets[0], models);
+  const face = g.userData.drawers[0];
+  assert.equal(face.children.filter((o) => o.name === "conteudo").length, 1);
+  const parts = face.getObjectByName("conteudo").children.filter((o) => o.userData.toolId === id);
+  assert.equal(parts.some((o) => o.userData.toolModel), false);
+  assert.ok(parts.length >= 3);
+});
+
+test("quadro aberto: escolhe pelo raio, marca a escolhida e afasta a ferramenta sob o mouse do quadro", async () => {
+  resetBoardModels();
+  loadBoardModels({ load: () => Promise.reject(new Error("404")) }); // sem os arquivos: o desenho em código
+  const layout = board();
+  const cab = layout.cabinets[0];
+  const g = buildBoard(cab);
+  await fillBoard(g, cab, models);
+  const stage = { state: {} };
+  const view = createBoardView(stage, { reducedMotion: true });
+  view.open(g, cab, "quadro");
+  assert.equal(stage.state.drawerOpen, true);
+  const id = cab.drawers[0].tools[0].id;
+  const pivot = g.userData.drawers[0].getObjectByName("conteudo").children.find((o) => o.userData.toolModel && o.userData.toolId === id);
+  g.updateMatrixWorld(true);
+  const target = new THREE.Box3().setFromObject(pivot).getCenter(new THREE.Vector3());
+  const ray = new THREE.Raycaster(target.clone().add(new THREE.Vector3(0, 0, 2)), new THREE.Vector3(0, 0, -1));
+  assert.equal(view.pick(ray), id);
+  view.highlight(id);
+  view.hover(id);
+  view.update(0.016);
+  assert.ok(pivot.position.z > pivot.userData.base.z);
+  view.close();
+  assert.equal(stage.state.drawerOpen, false);
+  assert.equal(pivot.position.z, pivot.userData.base.z);
+});

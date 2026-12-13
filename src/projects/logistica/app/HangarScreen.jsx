@@ -199,7 +199,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
         onToggleStructure={() => toggleLayer("structure", setShowStructure, showStructure)}
         dayMode={dayMode}
         onCycleDayMode={() => setDayMode((m) => DAY_MODES[(DAY_MODES.indexOf(m) + 1) % DAY_MODES.length])}
-        onAddKanban={addKanban} onAddCabinet={cab.add} onAddBrocario={bro.add} onAddPescador={pes.add} onAddRoom={addRoom} toolResults={toolResults} onPickTool={pickTool} pescadorResults={pescadorResults} onPickPescador={pickPescador} roomResults={roomResults} onPickRoom={pickRoom}
+        onAddKanban={addKanban} onAddCabinet={() => cab.add()} onAddBoard={() => cab.add("quadro")} onAddBrocario={bro.add} onAddPescador={pes.add} onAddRoom={addRoom} toolResults={toolResults} onPickTool={pickTool} pescadorResults={pescadorResults} onPickPescador={pickPescador} roomResults={roomResults} onPickRoom={pickRoom}
         onOpenInventory={() => setInventoryOpen(true)}
         onOpenHall={() => {
           setHallOpen((open) => !open);

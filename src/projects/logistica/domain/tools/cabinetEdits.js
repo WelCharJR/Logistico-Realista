@@ -29,9 +29,11 @@ export function findTool(layout, cabinetId, toolId) {
   return null;
 }
 
-export function addCabinet(layout, name, x = 0, z = 0) {
-  const id = nextCabinetId(cabinetsOf(layout));
-  const cabinet = emptyCabinet(id, String(name || "").trim() || "Novo gaveteiro", x, z);
+// model "quadro": quadro de ferramentas (id Q-NN)
+export function addCabinet(layout, name, x = 0, z = 0, model = null) {
+  const board = model === "quadro";
+  const id = nextCabinetId(cabinetsOf(layout), board ? "Q-" : "G-");
+  const cabinet = emptyCabinet(id, String(name || "").trim() || (board ? "Novo quadro" : "Novo gaveteiro"), x, z, model);
   return { id, layout: { ...layout, cabinets: [...cabinetsOf(layout), cabinet] } };
 }
 

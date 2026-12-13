@@ -92,3 +92,8 @@ export function createToolModels({ base = defaultBase(), loadGltf = defaultLoad,
     },
   };
 }
+
+// Um conjunto só para o app (carregados na primeira vez e reaproveitados nas gavetas, nos quadros e
+// nos outros hangares).
+let shared = null;
+export const sharedToolModels = () => (shared ??= createToolModels());

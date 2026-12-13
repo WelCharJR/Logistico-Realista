@@ -96,8 +96,8 @@ export default function ListCard({ layout, selected, onPick, onClose, embedded =
     rows = (layout.cabinets || []).map((c) => ({
       id: c.id,
       name: c.name,
-      sub: plural((c.drawers || []).length, "gaveta", "gavetas") + " · " + plural((c.drawers || []).reduce((n, d) => n + (d.tools || []).length, 0), "ferramenta", "ferramentas"),
-      pill: "Gaveteiro",
+      sub: (c.model === "quadro" ? "quadro e prateleira" : plural((c.drawers || []).length, "gaveta", "gavetas")) + " · " + plural((c.drawers || []).reduce((n, d) => n + (d.tools || []).length, 0), "ferramenta", "ferramentas"),
+      pill: c.model === "quadro" ? "Quadro" : "Gaveteiro",
       tone: "mid",
     }));
   if (tab === "brocarios")

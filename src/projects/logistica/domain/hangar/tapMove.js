@@ -1,5 +1,5 @@
 import { placeOf, sizeOf } from "../tools/brocario.js";
-import { HALF, alignTo, collisionAt, corners } from "./placement.js";
+import { alignTo, collisionAt, corners, halfOf } from "./placement.js";
 import { hallBounds } from "./hallSize.js";
 import { removeItem } from "./items.js";
 import { clampCenter, moveArea, orientedRect } from "./stationLayout.js";
@@ -52,7 +52,7 @@ export function placeProblem(item, kind, layout) {
     const c = clampCenter(item.x, item.z, r.length, r.width, r.angle, b);
     return Math.abs(c.x - item.x) > 1e-6 || Math.abs(c.z - item.z) > 1e-6 ? { kind: "wall" } : null;
   }
-  const out = corners({ x: item.x, z: item.z, rotation: item.rotation || 0, ...(kind === "brocario" ? sizeOf(layout.brocarios?.find((o) => o.id === item.id)) : HALF[kind]) }).some((c) => c.x < b.minX || c.x > b.maxX || c.z < b.minZ || c.z > b.maxZ);
+  const out = corners({ x: item.x, z: item.z, rotation: item.rotation || 0, ...(kind === "brocario" ? sizeOf(layout.brocarios?.find((o) => o.id === item.id)) : halfOf(kind, layout.cabinets?.find((o) => o.id === item.id))) }).some((c) => c.x < b.minX || c.x > b.maxX || c.z < b.minZ || c.z > b.maxZ);
   if (out) return { kind: "wall" };
   return collisionAt(item, layout, kind);
 }

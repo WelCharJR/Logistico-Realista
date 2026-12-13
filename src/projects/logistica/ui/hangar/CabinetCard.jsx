@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight, Plus, RotateCcw, RotateCw, Trash2, Wrench, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TOOL_TYPES } from "../../domain/tools/toolTypes.js";
+import { areaName, isBoard } from "../../domain/tools/cabinet.js";
 import { drawerSummary, toolBadge } from "./toolBadge.js";
 import ToolEditor, { NewToolForm } from "./ToolEditor.jsx";
 
-const DEPTH = { rasa: "rasa", funda: "funda" };
+const DEPTH = { rasa: "rasa", funda: "funda", quadro: "nos ganchos", prateleira: "embaixo" };
 
 // Cartão do gaveteiro (vista B): lista de gavetas; com uma gaveta aberta, a lista das ferramentas
 // dela (código, nome, estado) e o editor da ferramenta escolhida. cab = o que useCabinet devolve.
@@ -15,20 +16,21 @@ export default function CabinetCard({ cab, viewOnly, onClose }) {
   const drawer = openDrawer && cabinet.drawers.find((d) => d.id === openDrawer.drawerId);
   const tool = drawer?.tools.find((t) => t.id === toolId);
   useEffect(() => setAdding(false), [drawer?.id]); // outra gaveta: fecha o formulário de nova ferramenta
+  const board = isBoard(cabinet); // quadro de ferramentas: áreas "Quadro" e "Prateleira" no lugar das gavetas
   return (
     <aside className="log-card log-detail-card log-cabinet-card">
       <header>
         <div>
           <span className="log-eyebrow">
-            Gaveteiro <span className="log-code">{cabinet.id}</span>
+            {board ? "Quadro de ferramentas" : "Gaveteiro"} <span className="log-code">{cabinet.id}</span>
           </span>
           {viewOnly ? (
             <h3>{cabinet.name}</h3>
           ) : (
-            <input className="log-title-input" maxLength={80} value={cabinet.name} onChange={(e) => cab.rename(e.target.value)} aria-label="Nome do gaveteiro" />
+            <input className="log-title-input" maxLength={80} value={cabinet.name} onChange={(e) => cab.rename(e.target.value)} aria-label={board ? "Nome do quadro" : "Nome do gaveteiro"} />
           )}
         </div>
-        <button className="log-close" onClick={onClose} aria-label="Fechar gaveteiro">
+        <button className="log-close" onClick={onClose} aria-label={board ? "Fechar quadro" : "Fechar gaveteiro"}>
           <X size={16} />
         </button>
       </header>
@@ -40,7 +42,7 @@ export default function CabinetCard({ cab, viewOnly, onClose }) {
               return (
                 <li key={d.id}>
                   <button onClick={() => cab.openDrawerById(d.id)}>
-                    <b>Gaveta {d.id}</b>
+                    <b>{areaName(d.id)}</b>
                     <small>
                       {DEPTH[d.depth]} · {drawerSummary(d, now)}
                     </small>
@@ -68,11 +70,11 @@ export default function CabinetCard({ cab, viewOnly, onClose }) {
       ) : (
         <>
           <div className="log-drawer-head">
-            <button className="log-btn" onClick={cab.closeDrawer} title="Fechar a gaveta (Esc)">
-              <ChevronLeft size={15} /> Gavetas
+            <button className="log-btn" onClick={cab.closeDrawer} title={board ? "Voltar (Esc)" : "Fechar a gaveta (Esc)"}>
+              <ChevronLeft size={15} /> {board ? "Quadro" : "Gavetas"}
             </button>
             <span>
-              <b>Gaveta {drawer.id}</b> <small>{DEPTH[drawer.depth]} · {drawerSummary(drawer, now)}</small>
+              <b>{areaName(drawer.id)}</b> <small>{DEPTH[drawer.depth]} · {drawerSummary(drawer, now)}</small>
             </span>
           </div>
           <ul className="log-tool-list">
@@ -92,7 +94,7 @@ export default function CabinetCard({ cab, viewOnly, onClose }) {
                 </li>
               );
             })}
-            {!drawer.tools.length && <small className="log-empty">Gaveta vazia.</small>}
+            {!drawer.tools.length && <small className="log-empty">{board ? "Nada aqui ainda." : "Gaveta vazia."}</small>}
           </ul>
           {tool && <ToolEditor key={tool.id} tool={tool} viewOnly={viewOnly} cab={cab} now={now} />}
           {!viewOnly &&
