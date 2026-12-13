@@ -10,6 +10,7 @@ import { createDoubleTap } from "../doubleTap.js";
 // touchRef.current = { mode: "camera" | "move" | "draw" | "preset", movingId?, onTap(hit),
 //   onDragItem(point), onDragEnd() }. Em "move", o dedo que cai no móvel em movimento arrasta ele;
 // fora dele, desliza a câmera. hit = { id, kind, slotId?, drawerId?, toolId? } | { floor: { x, z } }.
+// Quadro de ferramentas aberto: o dedo que cai numa ferramenta arrasta ela (deps.onPlaceToolRef).
 export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
   const { camera, renderer, cabinetMeshes, pescadorMeshes, drawnMeshes, maxRadius, raycaster, state } = stage;
   const { controls } = rig;
@@ -66,11 +67,13 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
       const t = touch();
       const dragItem = t.mode === "move" && !!t.movingId && pickAt(e)?.id === t.movingId;
       if (dragItem) t.onDragStart?.(floorAt(e)); // onde o dedo pegou (o móvel não pula para o dedo)
-      start = { x: e.clientX, y: e.clientY, t: e.timeStamp, lastX: e.clientX, lastY: e.clientY, multi: false, dragItem, maxDist: 0 };
+      const toolDrag = !dragItem && t.mode === "camera" && state.drawerOpen && !deps.viewOnlyRef?.current && (aim(e), Boolean(drawer?.grab?.(raycaster)));
+      start = { x: e.clientX, y: e.clientY, t: e.timeStamp, lastX: e.clientX, lastY: e.clientY, multi: false, dragItem, toolDrag, maxDist: 0 };
       return;
     }
     // segundo dedo: vira pinça/giro; o arrasto do móvel para onde está (sem soltar nele)
-    if (start) Object.assign(start, { multi: true, dragItem: false });
+    if (start?.toolDrag) drawer.cancel?.(); // pinça no meio do arrasto: a ferramenta volta
+    if (start) Object.assign(start, { multi: true, dragItem: false, toolDrag: false });
     pair = pairNow();
   };
   const onMove = (e) => {
@@ -92,7 +95,10 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     }
     if (!start) return;
     start.maxDist = Math.max(start.maxDist || 0, Math.hypot(e.clientX - start.x, e.clientY - start.y));
-    if (start.dragItem) {
+    if (start.toolDrag) {
+      aim(e);
+      drawer.dragTo(raycaster);
+    } else if (start.dragItem) {
       const p = floorAt(e);
       if (p) touch().onDragItem?.(p);
     } else if (start.multi || classifyTouch({ dx: e.clientX - start.x, dy: e.clientY - start.y, ms: 0, maxDist: start.maxDist }) === "drag") {
@@ -117,6 +123,8 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     pair = null;
     if (!s) return;
     if (s.dragItem) return void touch().onDragEnd?.();
+    const placed = s.toolDrag && drawer.release(); // largou a ferramenta do quadro (sem mexer: segue como toque)
+    if (placed) return void deps.onPlaceToolRef?.current?.(placed);
     if (s.multi || classifyTouch({ dx: e.clientX - s.x, dy: e.clientY - s.y, ms: e.timeStamp - s.t, maxDist: s.maxDist }) !== "tap") return;
     // rota: "escolher minha posição" — o toque no chão vira a localização
     if (deps.navRef?.current?.picking) {

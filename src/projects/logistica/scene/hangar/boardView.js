@@ -12,7 +12,7 @@ import { FACE, SHELF } from "./buildBoard.js";
 // estão fora, código sob o mouse) e a ferramenta sob o mouse se afasta um pouco do quadro.
 // Mesma interface da vista de gaveta: open, close, highlight, hover, setData, pick, update; e o
 // arrasto da ferramenta pela área: grab(raio) (true se pegou uma), dragTo(raio), release() devolve
-// { cabinetId, drawerId, toolId, at, ok } (ou null se nem saiu do lugar).
+// { cabinetId, drawerId, toolId, at, ok } (ou null se nem saiu do lugar); cancel() devolve ao lugar.
 
 const TILT = THREE.MathUtils.degToRad(BOARD.tilt);
 
@@ -153,6 +153,9 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
       const ok = moved && fitsAt(current.data, d.toolId, d.spot);
       if (!ok) d.parts.forEach((p, i) => p.userData.base && p.userData.base.copy(d.starts[i])), putBack(d), paint(highlighted);
       return moved ? { cabinetId: current.cabinet.id, drawerId: current.data.id, toolId: d.toolId, at: d.spot, ok } : null;
+    },
+    cancel() {
+      if (drag) drag.parts.forEach((p, i) => p.userData.base && p.userData.base.copy(drag.starts[i])), putBack(drag), (drag = null), paint(highlighted);
     },
     pick(raycaster) {
       if (!current) return null;

@@ -101,7 +101,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
       toolRef: drawing.toolRef, draftRef: drawing.draftRef, pathTypeRef: drawing.pathTypeRef, snapRef: drawing.snapRef, layerRefs: prefs.layerRefs,
       clearPreviewRef: drawing.clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef, marksRef, openSlotRef, navRef: nav.navRef, selectedRef,
       presetRef: drawing.presetRef, dayModeRef: prefs.dayModeRef, timelapseRef: drawing.timelapseRef, xrayRef: search.xrayRef, overlayRef,
-      arriveRef, onOpenDrawerRef, cartRef, ...refs,
+      arriveRef, onOpenDrawerRef, onPlaceToolRef: cab.onPlaceToolRef, cartRef, ...refs,
     },
     setters: { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft: drawing.setDraft, setCursorWorld: drawing.setCursorWorld, setCursorScreen: drawing.setCursorScreen },
   });

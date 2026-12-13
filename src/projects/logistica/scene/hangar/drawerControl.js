@@ -96,6 +96,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     grab: (raycaster) => view.grab?.(raycaster) ?? false,
     dragTo: (raycaster) => view.dragTo?.(raycaster),
     release: () => view.release?.() ?? null,
+    cancel: () => view.cancel?.(),
     update: (dt) => (drawerView.update(dt), boardView.update(dt)),
     dispose: () => {
       clearTimeout(restore);
