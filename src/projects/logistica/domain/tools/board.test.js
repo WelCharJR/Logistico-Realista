@@ -93,3 +93,17 @@ test("quadro: arrastar guarda o lugar; as outras não pulam e as novas vão para
   assert.equal(spots.length, 4);
   for (const s of spots) assert.ok(fitsAt(layout.cabinets[0].drawers[0], s.toolId, s));
 });
+
+test("quadro: 'Ir até' mira no meio do painel (não no chão) e a folha do celular fala em quadro", async () => {
+  const { focusView } = await import("../mobile/focus.js");
+  const { peekFor } = await import("../mobile/peek.js");
+  const { BOARD_VIEW } = await import("./cabinet.js");
+  let { layout } = addCabinet({ ...empty, kanbans: [], areas: [] }, "", 4, 2, "quadro");
+  layout = { ...layout, cabinets: layout.cabinets.map((c) => ({ ...c, rotation: 90 })) };
+  const v = focusView(layout, "Q-01");
+  assert.equal(v.y, BOARD_VIEW.y);
+  assert.equal(v.radius, BOARD_VIEW.radius);
+  assert.ok(Math.abs(v.x - (4 + BOARD_VIEW.z)) < 1e-9 && Math.abs(v.z - 2) < 1e-9); // girado 90°: o meio do painel fica para -x
+  layout = addTool(layout, "Q-01", "quadro", { type: "torquimetro" }).layout;
+  assert.equal(peekFor({ layout, selected: "Q-01" }).subtitle, "Quadro · 1 ferramenta");
+});

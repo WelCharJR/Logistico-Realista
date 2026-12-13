@@ -2,10 +2,12 @@ import { orientedRect } from "../hangar/stationLayout.js";
 import { boundsOf, roomRect } from "../rooms/roomPlacement.js";
 import { BROCARIO_VIEW, placeOf } from "../tools/brocario.js";
 import { pescadorHeight } from "../pescador/pescador.js";
+import { BOARD_VIEW, isBoard } from "../tools/cabinet.js";
 
 // Vista aproximada de um objeto (celular: "Ir até" e o duplo toque) — a mesma do duplo clique do
-// PC: kanban de perto (11 m), gaveteiro e pescador bem de perto (5 m, para gavetas e caixas), estação inteira.
-// { x, z, radius, angle } para focusRef, ou null (caminho, desconhecido).
+// PC: kanban de perto (11 m), gaveteiro e pescador bem de perto (5 m, para gavetas e caixas), quadro de
+// ferramentas de frente e mirando no meio dele (é alto: mirar no chão cortava o quadro), estação inteira.
+// { x, z, radius, angle, y? } para focusRef, ou null (caminho, desconhecido).
 export function focusView(layout, id) {
   const deg = (r) => ((r || 0) * Math.PI) / 180;
   const kanban = layout.kanbans.find((k) => k.id === id);
@@ -16,6 +18,11 @@ export function focusView(layout, id) {
     const p = placeOf(bro, layout);
     const y = (p.on ? pescadorHeight(p.on.boxes?.length || 0) : 0) + BROCARIO_VIEW.y;
     return { x: p.x, z: p.z, radius: BROCARIO_VIEW.radiusFor(bro.cols, bro.rows), angle: deg(p.rotation), y };
+  }
+  const board = (layout.cabinets || []).find((c) => c.id === id && isBoard(c));
+  if (board) {
+    const a = deg(board.rotation);
+    return { x: board.x + Math.sin(a) * BOARD_VIEW.z, z: board.z + Math.cos(a) * BOARD_VIEW.z, radius: BOARD_VIEW.radius, angle: a, y: BOARD_VIEW.y };
   }
   const cabinet = [...(layout.cabinets || []), ...(layout.pescadores || [])].find((c) => c.id === id);
   if (cabinet) return { x: cabinet.x, z: cabinet.z, radius: 5, angle: deg(cabinet.rotation) };

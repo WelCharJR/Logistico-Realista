@@ -7,6 +7,7 @@ export function peekFor({ layout, selected }) {
   const kanban = layout.kanbans.find((k) => k.id === selected);
   if (kanban) return { title: kanban.name || kanban.id, subtitle: count((kanban.slots || []).filter((s) => s.code || s.name).length, "caixa", "caixas") };
   const cabinet = (layout.cabinets || []).find((c) => c.id === selected);
+  if (cabinet?.model === "quadro") return { title: cabinet.name || cabinet.id, subtitle: "Quadro · " + count(cabinet.drawers.reduce((n, d) => n + (d.tools || []).length, 0), "ferramenta", "ferramentas") };
   if (cabinet) return { title: cabinet.name || cabinet.id, subtitle: count((cabinet.drawers || []).length, "gaveta", "gavetas") };
   const brocario = (layout.brocarios || []).find((b) => b.id === selected);
   if (brocario) return { title: brocario.name || brocario.id, subtitle: count((brocario.bits || []).filter((b) => b.d).length, "broca", "brocas") };

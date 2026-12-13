@@ -31,6 +31,8 @@ export const BOARD = {
 export const SHELF_ONLY = new Set(["caixa-estampos"]);
 
 export const isBoard = (c) => c?.model === "quadro";
+// vista de frente para o quadro inteiro: mira no meio do painel (y, e z para trás do pé, local)
+export const BOARD_VIEW = { y: 0.85, z: -0.15, radius: 2.9 };
 // nome da área para a tela: "Gaveta 3", ou "Quadro" / "Prateleira" no quadro de ferramentas
 export const areaName = (drawerId) => ({ quadro: "Quadro", prateleira: "Prateleira" })[drawerId] ?? "Gaveta " + drawerId;
 const areasOf = (model) => (model === "quadro" ? BOARD.areas.map((id) => ({ id, depth: id })) : CABINET.drawers.map((depth, i) => ({ id: String(i + 1), depth })));

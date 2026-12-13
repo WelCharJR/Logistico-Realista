@@ -7,6 +7,7 @@ import { clampRadius } from "./zoomLimits.js";
 import { createWheelHandler, freeLook, mouseMode } from "./mouseLook.js";
 import { hallBounds } from "../../domain/hangar/hallSize.js";
 import { createDoubleTap } from "../doubleTap.js";
+import { focusView } from "../../domain/mobile/focus.js";
 
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
@@ -264,14 +265,14 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     if (state.drawerOpen || state.boxOpen) return; // gaveta/caixa aberta: o clique é nela, a câmera fica nela
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects([...pickableRacks(), ...furniture()], true)[0]?.object;
-    let rack = hit;
+    let rack = raycaster.intersectObjects([...pickableRacks(), ...furniture()], true)[0]?.object;
     while (rack && !rack.userData.id) rack = rack.parent;
     const cabinet = [...(layoutRef.current.cabinets || []), ...(layoutRef.current.brocarios || []), ...(layoutRef.current.pescadores || [])].find((item) => item.id === rack?.userData.id);
     if (cabinet) {
       setSelected(cabinet.id);
-      (cabinet.bits ? stage.refocusBrocario?.() : focusRef.current(cabinet.x, cabinet.z, 5, THREE.MathUtils.degToRad(cabinet.rotation || 0))); // brocário: o controle dele chega bem perto
-      const what = cabinet.bits ? "broca" : cabinet.boxes ? "caixa" : "gaveta";
+      const v = !cabinet.bits && focusView(layoutRef.current, cabinet.id); // brocário: o controle dele chega bem perto
+      (v ? focusRef.current(v.x, v.z, v.radius, v.angle, v.y) : stage.refocusBrocario?.());
+      const what = cabinet.bits ? "broca" : cabinet.boxes ? "caixa" : cabinet.model === "quadro" ? "ferramenta" : "gaveta";
       return setNotice(cabinet.name + (fromTap ? " · toque numa " : " · clique numa ") + what + " para abrir");
     }
     const kanban = layoutRef.current.kanbans.find((item) => item.id === rack?.userData.id);
@@ -281,13 +282,12 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     focusRef.current(kanban.x, kanban.z, 11, THREE.MathUtils.degToRad(kanban.rotation || 0));
     setNotice(kanban.name + (fromTap ? " · toque numa caixa para ver o conteúdo" : " · passe o cursor sobre uma caixa para ver o conteúdo"));
   };
-  const onContextMenu = (e) => e.preventDefault();
   const floorUnder = (e) => (updatePointer(e), raycaster.setFromCamera(pointer, camera), raycaster.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null);
   const onWheel = createWheelHandler({ controls, rig, state, maxRadius, floorUnder, bounds: () => hallBounds(layoutRef.current.hall) });
   const onLeave = () => { drawer?.hover(null); ghost.visible = false; state.hoveredSlot = null; updateLabel(null); renderer.domElement.style.cursor = "grab"; hoverFx.hover(null, performance.now()); };
   const listeners = [
     ["dblclick", onDoubleClick],
-    ["contextmenu", onContextMenu],
+    ["contextmenu", (e) => e.preventDefault()],
     ["wheel", onWheel],
     ["pointerdown", onDown],
     ["pointermove", onMove],

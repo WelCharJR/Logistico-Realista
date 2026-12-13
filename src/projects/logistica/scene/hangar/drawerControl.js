@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { createDrawerView, drawerFocus, DRAWER } from "./drawerView.js";
 import { sharedToolModels as toolModels } from "../tools/toolModels.js";
 import { boardFocus, createBoardView } from "./boardView.js";
+import { focusView } from "../../domain/mobile/focus.js";
+import { BOARD_VIEW } from "../../domain/tools/cabinet.js";
 
 // Liga a gaveta aberta (estado do app: { cabinetId, drawerId } ou null) à cena e à câmera:
 // abrir leva a câmera até a gaveta; fechar com o gaveteiro ainda selecionado (sync(null, { stay }))
@@ -39,8 +41,8 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
         const moved = stay !== cabinetId;
         cabinetId = stay;
         if (wasOpen || moved) {
-          const v = drawerFocus(cabinet, { x: cabinet.x, y: cabinet.model === "quadro" ? 1.0 : 0.5, z: cabinet.z }, 0);
-          focusRef.current(v.x, v.z, 3, v.angle, v.y);
+          const v = cabinet.model === "quadro" ? focusView(layoutRef.current, cabinet.id) : { ...drawerFocus(cabinet, { x: cabinet.x, y: 0.5, z: cabinet.z }, 0), radius: 3 };
+          focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
         }
         return;
       }
@@ -79,7 +81,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
       const f = boardFocus(group, open.drawerId);
       const facing = f.back ? { ...cabinet, rotation: (cabinet.rotation || 0) + 180 } : cabinet; // prateleira: por trás
       const v = drawerFocus(facing, f, stage.host.clientWidth > 900 ? 0.45 : 0);
-      return focusRef.current(v.x, v.z, f.back ? 1.6 : 2.8, v.angle, v.y);
+      return focusRef.current(v.x, v.z, f.back ? 1.6 : BOARD_VIEW.radius, v.angle, v.y);
     }
     const drawer = group.userData.drawers.find((d) => d.userData.drawerId === open.drawerId);
     const point = group.localToWorld(new THREE.Vector3(0, drawer.position.y, drawer.userData.closedZ + DRAWER.slide + DRAWER.interiorZ));

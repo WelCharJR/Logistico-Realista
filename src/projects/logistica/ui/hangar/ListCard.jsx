@@ -14,7 +14,7 @@ const EMPTY = {
   paths: "Nenhum caminho desenhado. Use a ferramenta Caminho.",
   pescadores: "Nenhum armário pescador.",
   rooms: "Nenhuma sala.",
-  cabinets: "Nenhum gaveteiro.",
+  cabinets: "Nenhum gaveteiro ou quadro.",
   brocarios: "Nenhum brocário.",
 };
 
@@ -39,7 +39,7 @@ export default function ListCard({ layout, selected, onPick, onClose, embedded =
     ["areas", "Áreas", layout.areas.length],
     ["paths", "Caminhos", layout.paths.length],
     ...((layout.pescadores || []).length ? [["pescadores", "Pescadores", layout.pescadores.length]] : []),
-    ...((layout.cabinets || []).length ? [["cabinets", "Gaveteiros", layout.cabinets.length]] : []),
+    ...((layout.cabinets || []).length ? [["cabinets", layout.cabinets.some((c) => c.model === "quadro") ? "Ferramentas" : "Gaveteiros", layout.cabinets.length]] : []),
     ...((layout.brocarios || []).length ? [["brocarios", "Brocários", layout.brocarios.length]] : []),
     ...((layout.rooms || []).length ? [["rooms", "Salas", layout.rooms.length]] : []),
   ];

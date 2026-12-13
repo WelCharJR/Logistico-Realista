@@ -18,7 +18,7 @@ export default function AddMenu({ onAddCabinet, onAddBoard, onAddBrocario, onAdd
   if (!items.length) return null;
   return (
     <div className="log-pop-anchor" ref={ref}>
-      <button className={"log-btn ghost" + (open ? " on" : "")} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" title="Adicionar gaveteiro, pescador, sala ou entrada">
+      <button className={"log-btn ghost" + (open ? " on" : "")} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" title="Adicionar gaveteiro, quadro, pescador, sala ou entrada">
         <Plus size={16} /> <span>Adicionar</span> <ChevronDown size={14} className="log-chev" />
       </button>
       {open && (

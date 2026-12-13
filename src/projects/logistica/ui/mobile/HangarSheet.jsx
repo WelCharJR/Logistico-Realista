@@ -15,7 +15,7 @@ export default function HangarSheet({ layout, activeId, nav, selected, onPickIte
   const here = nav.hangars.find((h) => h.id === activeId);
   const label = syncLabel(nav.sync ?? {});
   const dot = label && <span className={"log-sync-dot is-" + label.tone} aria-hidden="true" />;
-  const summary = [count(layout.kanbans.length, "kanban", "kanbans"), count((layout.rooms || []).length, "sala", "salas"), count((layout.cabinets || []).length, "gaveteiro", "gaveteiros"), count((layout.brocarios || []).length, "brocário", "brocários"), count((layout.pescadores || []).length, "pescador", "pescadores")].filter(Boolean).join(" · ") || "Hangar vazio";
+  const summary = [count(layout.kanbans.length, "kanban", "kanbans"), count((layout.rooms || []).length, "sala", "salas"), count((layout.cabinets || []).filter((c) => c.model !== "quadro").length, "gaveteiro", "gaveteiros"), count((layout.cabinets || []).filter((c) => c.model === "quadro").length, "quadro", "quadros"), count((layout.brocarios || []).length, "brocário", "brocários"), count((layout.pescadores || []).length, "pescador", "pescadores")].filter(Boolean).join(" · ") || "Hangar vazio";
   const toSnap = (s) => {
     setSnap(s === "closed" ? "low" : s); // a folha do hangar não fecha: volta ao resumo
     if (s === "low" || s === "closed") setPicking(false);

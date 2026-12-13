@@ -8,6 +8,7 @@ const WHY = {
   prateleira: "A caixa de estampos vai na prateleira do quadro.",
   grossa: "Grande demais para pendurar: use a prateleira.",
   ocupado: "Não cabe aí: encosta em outra ferramenta.",
+  quadroCheio: "Não cabe: não há espaço livre no quadro.",
 };
 
 // Gaveteiro selecionado, gaveta aberta e ferramenta destacada, e as edições (adicionar, editar,
@@ -65,7 +66,7 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
   const tryEdit = (run) => {
     if (viewOnly) return false;
     const r = run(layout);
-    if (r.error) return setNotice(WHY[r.error]), false;
+    if (r.error) return setNotice(WHY[r.error === "cheia" && cabinet?.model === "quadro" ? "quadroCheio" : r.error]), false;
     setLayout(() => r.layout);
     return r;
   };
