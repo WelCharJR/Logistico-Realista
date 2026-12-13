@@ -1,7 +1,7 @@
 import { countTriangles } from "../models/loadModel.js";
 import { buildToolMesh } from "./toolMeshes.js";
 import { normalizeTool } from "./toolFit.js";
-import { loadStampModels } from "./stampModels.js";
+import { loadStampModels, stampModel } from "./stampModels.js";
 
 const MAX_TRIANGLES = 4000;
 
@@ -28,7 +28,21 @@ function disposeObject(object) {
   materials.forEach((item) => item.dispose());
 }
 
-export function createToolModels({ base = "/recursos/ferramentas/", loadGltf = defaultLoad, warn = console.warn } = {}) {
+// modelos do Blender versionados no repositório (public/models/ferramentas/<tipo>.glb), em metros
+const defaultBase = () => (import.meta.env?.BASE_URL ?? "/") + "models/ferramentas/";
+
+// martelete de rebite do Blender: vem sem estampo e com um nó "ponta" na boca da mola-colmeia;
+// o estampo universal 1/8" entra ali, com o colar (38 mm da haste) na boca e a face para +x
+function fitSet(model) {
+  const tip = model.getObjectByName("ponta");
+  const set = stampModel("u4");
+  if (!tip || !set) return;
+  set.rotation.y = Math.PI / 2;
+  set.position.x = -0.038;
+  tip.add(set);
+}
+
+export function createToolModels({ base = defaultBase(), loadGltf = defaultLoad, warn = console.warn } = {}) {
   const templates = new Map();
   let warned = false;
   let disposed = false;
@@ -46,6 +60,7 @@ export function createToolModels({ base = "/recursos/ferramentas/", loadGltf = d
           warning(`Modelo de ferramenta ausente ou acima de ${MAX_TRIANGLES} triângulos: ${type}; usando o desenho em código.`);
           return buildToolMesh(type);
         }
+        if (type === "martelete-rebite") fitSet(model);
         return normalizeTool(model) ?? buildToolMesh(type);
       })
       .catch(() => {

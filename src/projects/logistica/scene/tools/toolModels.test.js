@@ -46,3 +46,22 @@ test("cópias marcam geometria e material como compartilhados", async () => {
   disposeTree(copy);
   assert.equal(disposed, 0);
 });
+
+test("martelete de rebite do Blender recebe o estampo 1/8\" no nó ponta", async () => {
+  const { loadStampModels, resetStampModels } = await import("./stampModels.js");
+  resetStampModels();
+  const set = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.089), new THREE.MeshStandardMaterial());
+  set.name = "estampo-u4";
+  await loadStampModels({ load: (url) => (url.endsWith("/u4.glb") ? Promise.resolve(new THREE.Group().add(set)) : Promise.reject(new Error("404"))) });
+  const gun = new THREE.Group();
+  gun.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.05), new THREE.MeshStandardMaterial()));
+  const tip = new THREE.Object3D();
+  tip.name = "ponta";
+  tip.position.set(0.1, 0.05, 0);
+  gun.add(tip);
+  const models = createToolModels({ base: "/r/", loadGltf: async () => gun, warn: () => {} });
+  const result = await models.get("martelete-rebite");
+  assert.ok(result.getObjectByName("ponta").getObjectByName("estampo-u4"), "estampo preso na ponta");
+  models.dispose();
+  resetStampModels();
+});
