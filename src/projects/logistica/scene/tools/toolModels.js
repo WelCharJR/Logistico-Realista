@@ -1,6 +1,7 @@
 import { countTriangles } from "../models/loadModel.js";
 import { buildToolMesh } from "./toolMeshes.js";
 import { normalizeTool } from "./toolFit.js";
+import { loadStampModels } from "./stampModels.js";
 
 const MAX_TRIANGLES = 4000;
 
@@ -36,7 +37,8 @@ export function createToolModels({ base = "/recursos/ferramentas/", loadGltf = d
   };
   const getTemplate = (type) => {
     if (templates.has(type)) return templates.get(type);
-    const pending = Promise.resolve()
+    // o martelete de rebite usa o estampo do Blender na ponta: espera ele antes do desenho em código
+    const pending = (type === "martelete-rebite" ? loadStampModels().catch(() => {}) : Promise.resolve())
       .then(() => loadGltf(`${base}${encodeURIComponent(type)}.glb`))
       .then((loaded) => {
         const model = loaded?.scene ?? loaded;

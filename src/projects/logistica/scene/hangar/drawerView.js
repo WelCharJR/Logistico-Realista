@@ -7,6 +7,7 @@ import { buildFoam } from "./foam.js";
 import { fitScale } from "../tools/toolFit.js";
 import { toolSilhouette } from "../tools/toolSilhouette.js";
 import { dressStampCase, stepLid } from "../tools/stampCase.js";
+import { loadStampModels } from "../tools/stampModels.js";
 
 // Gaveta aberta (vista B): a gaveta desliza para fora, ganha bandeja, espuma recortada e os modelos
 // das ferramentas (pedidos só agora, a models.get); a que está fora deixa o recorte vazio com o selo
@@ -161,7 +162,9 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
     // modelos de todas as ferramentas da gaveta, sob demanda: o contorno de cada uma recorta a
     // espuma (também das que estão fora: o recorte vazio mostra qual falta); as presentes entram nele
     const items = spots.map((s) => ({ s, t: drawerData.tools.find((x) => x.id === s.toolId) })).filter((x) => x.t);
-    Promise.all(items.map(({ t }) => models.get(t.type).catch(() => null))).then((loaded) => {
+    // caixa de estampos: espera também os estampos do Blender (se faltarem, ficam os de código)
+    const stamps = items.some(({ t }) => t.type === "caixa-estampos") ? loadStampModels() : null;
+    Promise.all([...items.map(({ t }) => models.get(t.type).catch(() => null)), stamps]).then((loaded) => {
       if (!current || current.gen !== myGen) return;
       const outlines = new Map(items.map(({ s, t }, k) => [s.toolId, loaded[k] ? outlineFor(t, s, loaded[k]) : null]));
       const foam = buildFoam({ w, d, thickness, spots, cutDepth: (s) => s.h * DRAWER.cut, outlines });
@@ -178,17 +181,17 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
         holder.add(model);
         holder.scale.set(...fitScale(model.userData.natural, s)); // deitada e sem deformar
         holder.position.set(s.x, bottomY + f.userData.floorY, DRAWER.interiorZ + s.z);
+        if (t.type === "caixa-estampos") {
+          const lid = dressStampCase(model, t); // estampos conforme a caixa; a tampa abre com mouse ou seleção
+          holder.userData.lid = lid;
+          if (t.id === highlighted) stepLid(lid, true, 1);
+        }
         holder.traverse((o) => {
           if (o.isMesh) o.castShadow = true;
           o.userData.toolId = t.id;
         });
         holder.userData.toolModel = true;
         holder.userData.baseY = holder.position.y;
-        if (t.type === "caixa-estampos") {
-          const lid = dressStampCase(model, t); // estampos conforme a caixa; a tampa abre com mouse ou seleção
-          holder.userData.lid = lid;
-          if (t.id === highlighted) stepLid(lid, true, 1);
-        }
         content.add(holder);
       });
     });

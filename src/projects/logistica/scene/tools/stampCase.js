@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RIVET_SETS, SET_SHANK, stampsOf } from "../../domain/tools/rivetSets.js";
+import { stampModel } from "./stampModels.js";
 
 // Maleta de estampos 250 × 50 × 170 mm fechada (unidade: m): fundo e abas de plástico escuro, espuma
 // com as 7 posições (recorte escuro + estampo deitado, eixo em z) e tampa com pivô atrás.
@@ -56,6 +57,14 @@ function fillSlot(group, stamp) {
   if (set.kind === "plano") put(group, plane(wide + 6, 14), shadow, 0, FOAM_TOP + 0.25, Z0 + set.total - 4);
   if (stamp.s === "falta") return;
   const broken = stamp.s === "quebrado";
+  const real = stampModel(stamp.k); // modelo do Blender, se já carregou
+  if (real) {
+    // quebrado: o mesmo estampo, todo enferrujado
+    if (broken) real.traverse((o) => { if (o.isMesh) o.material = mat(0x8a4a22, 0.9, 0.3); });
+    real.position.set(0, mm(AXIS_Y), mm(Z0));
+    group.add(real);
+    return;
+  }
   const steel = broken ? mat(0xb8662e, 0.85, 0.3) : mat(0x9ba1a2, 0.4, 0.12);
   const shaft = broken ? steel : mat(0x80878a, 0.4, 0.12);
   const cut = broken ? 10 : 0; // ponta quebrada: mais curta

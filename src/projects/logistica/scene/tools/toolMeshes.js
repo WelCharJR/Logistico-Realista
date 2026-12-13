@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { normalizeTool } from "./toolFit.js";
 import { buildStampCase } from "./stampCase.js";
+import { stampModel } from "./stampModels.js";
 
 const material = (color, roughness = 0.72) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.12 });
 
@@ -74,13 +75,21 @@ function rivetGun() {
   addCylinder(group, 0.09, 0.065, 0.07, [0.465, 0.72, 0], metal, 12);
   // estampo universal 1/8" encaixado: o colar preso na mola-colmeia e o corpo (Ø 12,7 × 51 mm, na
   // escala do cano de Ø 38 mm) para fora, com a concha da cabeça do MS20470 dash 4 na face
-  const set = material(0xb4babb, 0.35);
-  addCylinder(group, 0.048, 0.048, 0.03, [0.515, 0.72, 0], set, 10);
-  addCylinder(group, 0.04, 0.0435, 0.35, [0.705, 0.72, 0], set, 10);
-  const cup = new THREE.Mesh(new THREE.CircleGeometry(0.023, 10), material(0x15181a, 0.9));
-  cup.rotation.y = Math.PI / 2; // virada para a frente (+x)
-  cup.position.set(0.881, 0.72, 0);
-  group.add(cup);
+  const real = stampModel("u4"); // o do Blender (89 mm), se já carregou: haste escondida no cano
+  if (real) {
+    real.scale.setScalar(6.84); // escala do cano: Ø 0,26 aqui = Ø 38 mm de verdade
+    real.rotation.y = Math.PI / 2; // eixo +z do estampo para +x
+    real.position.set(0.881 - 0.089 * 6.84, 0.72, 0);
+    group.add(real);
+  } else {
+    const set = material(0xb4babb, 0.35);
+    addCylinder(group, 0.048, 0.048, 0.03, [0.515, 0.72, 0], set, 10);
+    addCylinder(group, 0.04, 0.0435, 0.35, [0.705, 0.72, 0], set, 10);
+    const cup = new THREE.Mesh(new THREE.CircleGeometry(0.023, 10), material(0x15181a, 0.9));
+    cup.rotation.y = Math.PI / 2; // virada para a frente (+x)
+    cup.position.set(0.881, 0.72, 0);
+    group.add(cup);
+  }
   addGrip(group, [-0.14, 0.62, 0], [-0.3, 0.16, 0], 0.1, rubber);
   addBox(group, [0.05, 0.13, 0.07], [-0.07, 0.52, 0], metal);
   addGrip(group, [-0.3, 0.16, 0], [-0.33, 0, 0], 0.045, metal);
