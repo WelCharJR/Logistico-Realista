@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { COLORS, addBox, disposeTree, mat } from "../core/theme.js";
 import { HALL_DEFAULT, hallBounds } from "../../domain/hangar/hallSize.js";
+import { dressProp } from "./propModels.js";
 
 // Objetos decorativos (não clicáveis): empilhadeiras, paletes, carregador e árvores.
 // Ficam num grupo próprio, fora do raycast, para não interferir na edição do layout.
@@ -21,9 +22,13 @@ function wheel(parent, x, y, z, radius, width) {
   parent.add(hub);
 }
 
-// Empilhadeira. Origem no chão, no centro.
+// Empilhadeira. Origem no chão, no centro. O desenho em código (subgrupo "codigo") vira o modelo do
+// Blender quando ele carrega; o palete fica.
 export function buildForklift({ load = false } = {}) {
+  const lift = new THREE.Group();
   const f = new THREE.Group();
+  f.name = "codigo";
+  lift.add(f);
   const yellow = mat(COLORS.yellow, { roughness: 0.4, metalness: 0.1 });
   const dark = mat("#2e3440", { roughness: 0.5, metalness: 0.4 });
   const seat = mat("#1f2530", { roughness: 0.8 });
@@ -39,7 +44,7 @@ export function buildForklift({ load = false } = {}) {
   [-0.25, 0.25].forEach((x) => addBox(f, 0.1, 0.05, 1.1, x, 0.18, 1.45, mat("#5a6272", { metalness: 0.6, roughness: 0.4 }), { radius: 0.015 }));
   // Luz giratória
   const beacon = addBox(f, 0.14, 0.12, 0.14, 0, 2.34, -0.5, mat("#ffb020", { emissive: "#ff9a00", emissiveIntensity: 0.9 }), { radius: 0.05, cast: false });
-  f.userData.beacon = beacon;
+  lift.userData.beacon = beacon;
   wheel(f, -0.55, 0.3, 0.45, 0.3, 0.22);
   wheel(f, 0.55, 0.3, 0.45, 0.3, 0.22);
   wheel(f, -0.5, 0.24, -0.8, 0.24, 0.2);
@@ -47,9 +52,12 @@ export function buildForklift({ load = false } = {}) {
   if (load) {
     const pallet = buildPallet({ layers: 2, cols: 2, rows: 2 });
     pallet.position.set(0, 0.22, 1.5);
-    f.add(pallet);
+    lift.add(pallet);
   }
-  return f;
+  dressProp(lift, "empilhadeira", (model) => {
+    lift.userData.beacon = model.getObjectByName("beacon") ?? new THREE.Object3D();
+  });
+  return lift;
 }
 
 // Palete de madeira com caixas de papelão (ou carga envolta em filme azul).
@@ -83,12 +91,16 @@ export function buildPallet({ cols = 2, rows = 2, layers = 2, wrapped = false, s
 }
 
 function buildCharger() {
+  const charger = new THREE.Group();
   const c = new THREE.Group();
+  c.name = "codigo";
+  charger.add(c);
   addBox(c, 0.7, 1.6, 0.45, 0, 0.8, 0, mat("#f4f6fa", { roughness: 0.4 }), { radius: 0.1 });
   addBox(c, 0.5, 0.35, 0.04, 0, 1.2, 0.23, mat("#1d2433", { roughness: 0.2 }), { radius: 0.04, cast: false });
   addBox(c, 0.5, 0.06, 0.05, 0, 1.45, 0.23, mat(COLORS.green, { emissive: COLORS.green, emissiveIntensity: 0.8 }), { radius: 0.02, cast: false });
   addBox(c, 0.8, 0.1, 0.55, 0, 0.05, 0, mat(COLORS.blue), { radius: 0.03 });
-  return c;
+  dressProp(charger, "carregador");
+  return charger;
 }
 
 function buildTree(scale = 1) {
