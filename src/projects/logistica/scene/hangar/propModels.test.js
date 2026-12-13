@@ -55,3 +55,46 @@ test("adereços: a porta montada antes do modelo chegar é trocada na chegada, n
   assert.ok(new THREE.Vector3(0, 0, 1).applyQuaternion(model.quaternion).z < -0.99); // olha para −z
   resetPropModels();
 });
+
+const kit = () => {
+  const root = new THREE.Group();
+  for (const name of ["tronco", "capacete", "braco", "coxa", "canela", "rebitadeira", "caixa"]) {
+    const material = new THREE.MeshStandardMaterial({ color: "#ffffff" });
+    material.name = name === "tronco" ? "colete" : name === "capacete" ? "capacete" : "outro";
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), material);
+    mesh.name = name;
+    mesh.position.set(1, 2, 3); // a peça entra na junta, não onde estava no arquivo
+    root.add(mesh);
+  }
+  return root;
+};
+
+test("operador: o da estação troca as malhas pelas peças do Blender, com a cor do colete e os mesmos pivôs", async () => {
+  resetPropModels();
+  await loadPropModels({ load: (url) => (url.endsWith("operador.glb") ? Promise.resolve(kit()) : Promise.reject(new Error("404"))) });
+  const { buildWorker, applyPose, workerPose } = await import("./buildWorkers.js");
+  const worker = buildWorker(1);
+  const w = worker.userData.worker;
+  assert.equal(w.armR.children.filter((c) => c.name === "braco").length, 1);
+  assert.ok(w.armR.getObjectByName("rebitadeira"));
+  assert.ok(w.armR.children.includes(w.spark));
+  assert.equal(worker.children.filter((c) => c.name === "coxa").length, 2);
+  const vest = w.body.getObjectByName("tronco").material;
+  assert.equal("#" + vest.color.getHexString(), "#2f55e4"); // segundo colete (azul)
+  assert.deepEqual(w.body.getObjectByName("tronco").position.toArray(), [0, 0, 0]);
+  applyPose(worker, workerPose("work", 1, 1));
+  resetPropModels();
+});
+
+test("operador: o do carrinho troca a caixa carregada e a pose continua mostrando/escondendo ela", async () => {
+  resetPropModels();
+  await loadPropModels({ load: (url) => (url.endsWith("operador.glb") ? Promise.resolve(kit()) : Promise.reject(new Error("404"))) });
+  const { buildCart } = await import("./buildCart.js");
+  const cart = buildCart();
+  const held = cart.person.userData.parts.held;
+  assert.equal(held.name, "caixa");
+  assert.equal(held.visible, false);
+  cart.setPhase("fill", 0.5);
+  assert.equal(cart.person.userData.parts.held.visible, true);
+  resetPropModels();
+});

@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { COLORS, addBox, mat } from "../core/theme.js";
+import { dressProp } from "./propModels.js";
+import { dressCartPerson } from "./operatorModel.js";
 
 // Carrinho de reabastecimento: rebocador elétrico + reboque com caixas + operador.
 // Origem no chão, centro do conjunto; frente = +z local (group.rotation.y = atan2(dx, dz)).
@@ -8,8 +10,18 @@ const STAND = { x: 0.85, y: 0, z: -0.9 }; // em pé ao lado do reboque (lado +x)
 const smooth = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-function buildTugger() {
+// desenho em código num subgrupo "codigo", trocado pelo modelo do Blender quando ele carrega
+function dressed(name, draw) {
+  const holder = new THREE.Group();
   const g = new THREE.Group();
+  g.name = "codigo";
+  holder.add(g);
+  draw(g);
+  dressProp(holder, name);
+  return holder;
+}
+
+function drawTugger(g) {
   const body = mat(COLORS.blue, { roughness: 0.45, metalness: 0.1 });
   const dark = mat("#2e3440", { roughness: 0.5, metalness: 0.4 });
   const seat = mat("#1f2530", { roughness: 0.8 });
@@ -23,11 +35,9 @@ function buildTugger() {
   wheel.rotation.x = -0.5;
   addBox(g, 0.1, 0.08, 0.1, 0, 1.3, 0.5, mat(COLORS.yellow, { roughness: 0.3, emissive: COLORS.yellow, emissiveIntensity: 0.5 }), { radius: 0.03, cast: false }); // luz de aviso
   for (const x of [-0.42, 0.42]) for (const z of [0.7, 1.5]) addBox(g, 0.14, 0.3, 0.3, x, 0.15, z, dark, { radius: 0.06 });
-  return g;
 }
 
-function buildTrailer() {
-  const g = new THREE.Group();
+function drawTrailer(g) {
   const deck = mat(COLORS.steel, { roughness: 0.5, metalness: 0.2 });
   const dark = mat("#2e3440", { roughness: 0.5, metalness: 0.4 });
   const tray = mat("#3c4a45", { roughness: 0.7 });
@@ -41,7 +51,6 @@ function buildTrailer() {
       addBox(g, 0.42, 0.04, 0.72, x, 0.6, z, lid, { radius: 0.02 });
     }
   }
-  return g;
 }
 
 function buildPerson() {
@@ -82,6 +91,7 @@ function buildPerson() {
   const held = addBox(p, 0.32, 0.2, 0.3, 0, 1.0, 0.4, mat(COLORS.cardboard, { roughness: 0.85 }), { radius: 0.03 });
   held.visible = false;
   p.userData.parts = { ...parts, held };
+  dressCartPerson(p, { vest: "#f28a1c", helmet: COLORS.yellow });
   return p;
 }
 
@@ -89,10 +99,10 @@ export function buildCart() {
   const group = new THREE.Group();
   group.userData.cart = true;
   group.userData.decor = true;
-  group.add(buildTugger(), buildTrailer());
+  group.add(dressed("rebocador", drawTugger), dressed("reboque", drawTrailer));
   const person = buildPerson();
   group.add(person);
-  const { arms, thighs, shins, held } = person.userData.parts;
+  const { arms, thighs, shins } = person.userData.parts; // a caixa (held) muda quando o modelo chega
 
   // Pose das pernas e braços: sit = 1 sentado, 0 em pé; reach = braços à frente (caixa).
   const pose = (sit, reach, bob = 0) => {
@@ -101,7 +111,7 @@ export function buildCart() {
       shins[i].rotation.x = 1.5 * sit;
       arms[i].rotation.x = lerp(0, -0.9, sit) - reach * 1.35 + bob;
     }
-    held.visible = reach > 0.99;
+    person.userData.parts.held.visible = reach > 0.99;
   };
 
   function setPhase(phase, f = 0) {

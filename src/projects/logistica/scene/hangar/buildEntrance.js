@@ -3,6 +3,7 @@ import { ROOM } from "../../domain/rooms/room.js";
 import { STAIR_RUN } from "../../domain/rooms/roomPlacement.js";
 import { addBox, mat } from "../core/theme.js";
 import { drawPersonDoor } from "./personDoor.js";
+import { dressProp } from "./propModels.js";
 import { plate } from "./blockKit.js";
 
 // Entrada de pessoas, dentro do bloco da parede: porta na parede de fora (vista também de fora),
@@ -50,16 +51,22 @@ export function buildEntrance(room, bounds, { rooms = [] } = {}) {
     const t = new THREE.Group();
     t.name = "turnstile";
     const x = free0 + ((L / 2 - free0) * (i + 0.5)) / n;
-    addBox(t, 0.22, 1, 0.22, x, 0.5, D - 0.5, m.steel, { radius: 0.04 });
+    // desenho em código no subgrupo "codigo" (no pé do poste), trocado pela catraca do Blender
+    const code = new THREE.Group();
+    code.name = "codigo";
+    code.position.set(x, 0, D - 0.5);
+    t.add(code);
+    addBox(code, 0.22, 1, 0.22, 0, 0.5, 0, m.steel, { radius: 0.04 });
     // três braços girando em volta do poste (o pivô é o próprio poste)
     for (let k = 0; k < 3; k++) {
       const pivot = new THREE.Group();
-      pivot.position.set(x, 0.95, D - 0.5);
+      pivot.position.set(0, 0.95, 0);
       pivot.rotation.y = (k * Math.PI * 2) / 3;
       addBox(pivot, 0.5, 0.04, 0.04, 0.25, 0, 0, m.arm, { radius: 0.01, cast: false });
-      t.add(pivot);
+      code.add(pivot);
     }
     g.add(t);
+    dressProp(t, "catraca");
   }
   // faixa de pedestres saindo da catraca para o hangar
   for (let i = 0; i < 4; i++) addBox(g, L - 0.6, 0.02, 0.34, 0, 0.012, D + 0.4 + i * 0.7, m.white, { radius: 0.01, cast: false });

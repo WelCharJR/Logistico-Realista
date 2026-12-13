@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mat } from "../core/theme.js";
 import { stationSpots } from "./buildStation.js";
+import { dressWorker } from "./operatorModel.js";
 
 // Operadores nas estações: bonequinhos simples (capacete, colete, rebitadeira) nos lugares de
 // trabalho da estação. O que eles fazem mostra a situação só de olhar:
@@ -102,6 +103,8 @@ export function buildWorker(seed = 0) {
   spark.castShadow = false;
   spark.visible = false;
   worker.userData.worker = { body, armL, armR, spark, seed, mode: "stand" };
+  const color = (m) => "#" + m.color.getHexString();
+  dressWorker(worker, { vest: color(p.vests[seed % p.vests.length]), helmet: color(p.helmets[seed % p.helmets.length]) });
   return worker;
 }
 
