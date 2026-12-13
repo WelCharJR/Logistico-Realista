@@ -218,3 +218,21 @@ export const contentsMaterial = (() => {
 
 // Peças ficam numa camada própria: aparecem na câmera, mas o clique/hover não testa milhares de faces.
 export const CONTENTS_LAYER = 1;
+
+// Monte inclinado pela inércia (createHoverFx/sloshMotion): z += lean * (y - fundo - PILE_PIVOT).
+// leanLimits(geometria) = o quanto ele pode inclinar para trás e para a frente sem nenhuma peça
+// passar da face de fora da caixa (parafuso deitado junto da parede quase não deixa ir para a frente).
+export const PILE_PIVOT = 0.03;
+export function leanLimits(geometry) {
+  if (geometry.userData.leanLimits) return geometry.userData.leanLimits;
+  const p = geometry.attributes.position.array;
+  const edge = BIN.depth / 2 - 0.001;
+  const fits = (lean) => {
+    for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 2] + lean * (p[i + 1] - INSIDE.floor - PILE_PIVOT)) > edge) return false;
+    return true;
+  };
+  const limits = { back: 0, front: 0 };
+  while (limits.back > -0.3 && fits(limits.back - 0.01)) limits.back -= 0.01;
+  while (limits.front < 0.4 && fits(limits.front + 0.01)) limits.front += 0.01;
+  return (geometry.userData.leanLimits = limits);
+}

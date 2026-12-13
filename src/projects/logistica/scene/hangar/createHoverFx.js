@@ -8,8 +8,27 @@ import {
   stepPiece,
   pieceOpacity,
 } from "../motion/hoverMotion.js";
+import { createSlosh, sloshAtRest, stepSlosh } from "../motion/sloshMotion.js";
+import { INSIDE, PILE_PIVOT, leanLimits } from "./binModel.js";
 
-// Efeito de hover das caixas: a caixa sob o mouse desliza para frente e solta porcas e parafusos.
+// Inclina o monte de peças da caixa (lean: topo vai para a frente por altura), a partir de um pouco
+// acima do fundo (PILE_PIVOT): as peças de baixo quase não saem do lugar. lean 0 devolve a matriz normal.
+const shear = new THREE.Matrix4();
+function leanContents(bin, lean) {
+  const contents = bin.userData.contents;
+  if (!contents) return;
+  if (!lean) return (contents.matrixAutoUpdate = true), contents.updateMatrix();
+  contents.matrixAutoUpdate = false;
+  contents.updateMatrix(); // altura do monte (quantidade) muda por fora: parte da matriz normal
+  shear.set(1, 0, 0, 0, 0, 1, 0, 0, 0, lean, 1, -lean * (INSIDE.floor + PILE_PIVOT), 0, 0, 0, 1);
+  contents.matrix.premultiply(shear);
+  contents.matrixWorldNeedsUpdate = true;
+}
+// quanto o monte desta caixa pode inclinar sem peça furar a caixa (sem monte: o padrão)
+const limitsOf = (bin) => (bin.userData.contents?.geometry?.attributes?.position ? leanLimits(bin.userData.contents.geometry) : undefined);
+
+// Efeito de hover das caixas: a caixa sob o mouse desliza para frente e solta porcas e parafusos; o
+// monte de peças dentro dela tem inércia (sloshMotion.js): fica para trás, balança e assenta.
 //   hover(bin | null, now)  -> define qual caixa está sob o mouse (now em ms, como o rAF)
 //   open(bin | null, now)   -> abre uma caixa (clique): sai mais, sobe e inclina; null fecha
 //   opened()                -> caixa aberta agora (ou null)
@@ -33,7 +52,7 @@ export function createHoverFx(
   const stateOf = (bin) => {
     let state = bins.get(bin);
     if (!state) {
-      state = { tween: createTween(0), openTween: createTween(0), base: bin.position.z, baseY: bin.position.y, baseRx: bin.rotation.x };
+      state = { tween: createTween(0), openTween: createTween(0), base: bin.position.z, baseY: bin.position.y, baseRx: bin.rotation.x, slosh: createSlosh() };
       bins.set(bin, state);
     }
     return state;
@@ -128,6 +147,8 @@ export function createHoverFx(
     opened: () => openBin,
 
     update(now) {
+      const dt = last === null ? 0 : Math.min(MOTION.maxDt, Math.max(0, (now - last) / 1000));
+      last = now;
       for (const [bin, state] of bins) {
         const v = valueAt(state.tween, now);
         const o = valueAt(state.openTween, now);
@@ -137,15 +158,17 @@ export function createHoverFx(
         bin.position.y = state.baseY + o * MOTION.openLift;
         // Caixas do verso estão giradas 180°: o sinal mantém a frente de cada uma inclinando para baixo.
         bin.rotation.x = state.baseRx + o * openTilt * direction;
-        if (state.tween.to === 0 && v === 0 && state.openTween.to === 0 && o === 0) {
+        // o monte acompanha com atraso (a frente da caixa é +z local, nas duas faces da estante)
+        const limits = limitsOf(bin);
+        if (!reducedMotion) leanContents(bin, stepSlosh(state.slosh, (bin.position.z - state.base) * direction, o * openTilt, dt, limits));
+        if (state.tween.to === 0 && v === 0 && state.openTween.to === 0 && o === 0 && (reducedMotion || sloshAtRest(state.slosh, 0, limits))) {
           bin.position.z = state.base;
           bin.position.y = state.baseY;
           bin.rotation.x = state.baseRx;
+          leanContents(bin, 0);
           bins.delete(bin);
         }
       }
-      const dt = last === null ? 0 : Math.min(MOTION.maxDt, Math.max(0, (now - last) / 1000));
-      last = now;
       for (const slot of slots) {
         if (!slot.p) continue;
         stepPiece(slot.p, dt, MOTION.floorY);
@@ -163,6 +186,7 @@ export function createHoverFx(
         bin.position.z = state.base;
         bin.position.y = state.baseY;
         bin.rotation.x = state.baseRx;
+        leanContents(bin, 0);
       }
       bins.clear();
       current = null;

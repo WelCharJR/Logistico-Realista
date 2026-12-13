@@ -252,3 +252,42 @@ test("dispose e hover(null) devolvem tudo ao lugar", () => {
     assert.equal(bin.rotation.x, 0);
   }
 });
+
+test("conteúdo com inércia: puxar a caixa inclina o monte para trás, depois ele assenta e volta ao normal", () => {
+  const { fx, makeBin, run } = setup();
+  const bin = makeBin();
+  const contents = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.5));
+  bin.userData.contents = contents;
+  bin.add(contents);
+  fx.hover(bin, 0);
+  run(0, 100);
+  assert.equal(contents.matrixAutoUpdate, false);
+  assert.ok(contents.matrix.elements[6] < -0.01, "topo do monte para trás (z por y): " + contents.matrix.elements[6]);
+  fx.hover(null, 120);
+  run(120, 4000);
+  assert.equal(contents.matrixAutoUpdate, true);
+  near(contents.matrix.elements[6], 0);
+  near(bin.position.z, BASE);
+});
+
+test("conteúdo com inércia: desligado com movimento reduzido", () => {
+  const { fx, makeBin, run } = setup({ reducedMotion: true });
+  const bin = makeBin();
+  const contents = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.5));
+  bin.userData.contents = contents;
+  fx.hover(bin, 0);
+  run(0, 100);
+  assert.equal(contents.matrixAutoUpdate, true);
+});
+
+test("conteúdo com inércia: no limite de cada tipo de peça nada passa da caixa, e todos balançam de verdade", async () => {
+  const { BIN, CONTENT_KINDS, INSIDE, PILE_PIVOT, contentsGeometry, leanLimits } = await import("./binModel.js");
+  for (const kind of CONTENT_KINDS) {
+    const g = contentsGeometry(kind);
+    const { back, front } = leanLimits(g);
+    assert.ok(back <= -0.1 && front >= 0.05, `${kind}: ${back} .. ${front}`);
+    const p = g.attributes.position.array;
+    for (const lean of [back, front])
+      for (let i = 0; i < p.length; i += 3) assert.ok(Math.abs(p[i + 2] + lean * (p[i + 1] - INSIDE.floor - PILE_PIVOT)) <= BIN.depth / 2, kind);
+  }
+});
