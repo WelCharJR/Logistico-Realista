@@ -76,8 +76,10 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     view.open(group, cabinet, open.drawerId, { instant: !moveCamera });
     if (!moveCamera) return;
     if (board) {
-      const v = drawerFocus(cabinet, boardFocus(group), stage.host.clientWidth > 900 ? 0.45 : 0);
-      return focusRef.current(v.x, v.z, 2.3, v.angle, v.y);
+      const f = boardFocus(group, open.drawerId);
+      const facing = f.back ? { ...cabinet, rotation: (cabinet.rotation || 0) + 180 } : cabinet; // prateleira: por trás
+      const v = drawerFocus(facing, f, stage.host.clientWidth > 900 ? 0.45 : 0);
+      return focusRef.current(v.x, v.z, f.back ? 1.6 : 2.8, v.angle, v.y);
     }
     const drawer = group.userData.drawers.find((d) => d.userData.drawerId === open.drawerId);
     const point = group.localToWorld(new THREE.Vector3(0, drawer.position.y, drawer.userData.closedZ + DRAWER.slide + DRAWER.interiorZ));

@@ -2,17 +2,18 @@ import * as THREE from "three";
 import { addBox, disposeTree, mat, textTexture } from "../core/theme.js";
 import { BOARD } from "../../domain/tools/cabinet.js";
 
-// Quadro de ferramentas de pé (sombra + ganchos): painel branco inclinado BOARD.tilt para trás, faixa
-// azul em cima com o código, bandeja embaixo e dois pés. A frente fica para +z local.
+// Quadro de ferramentas de pé (sombra + ganchos): painel branco inclinado BOARD.tilt para trás, de
+// perto do chão até a faixa azul com o código; no pé o painel dobra para trás e vira uma prateleira
+// reta (embaixo da parte inclinada). Dois pés. A frente fica para +z local.
 // Duas áreas (como as gavetas do gaveteiro, userData.drawerId):
 //   "quadro": no plano da face do painel. Origem no pé do painel (meio), x para a direita, y subindo
 //     pelo painel (0…BOARD.area.quadro.d), z saindo do painel;
-//   "prateleira": no fundo da bandeja (meio), x para a direita, z para a frente, y para cima.
+//   "prateleira": no meio da prateleira, em cima dela, x para a direita, z para a frente, y para cima.
 // As ferramentas, as sombras e os ganchos entram nelas (boardTools.js). O desenho do quadro fica num
 // grupo "casca", trocado pelo modelo do Blender (public/models/quadro/quadro.glb) quando ele chega.
 
-export const FACE = { y0: 0.62, header: 0.09 }; // pé do painel (y) e a faixa de cima (ao longo do painel)
-export const SHELF = { back: { y: 0.5, z: 0.02 }, front: { y: 0.53, z: 0.3 } };
+export const FACE = { y0: 0.15, header: 0.09 }; // pé do painel (y, a dobra) e a faixa de cima (ao longo do painel)
+export const SHELF = { y: 0.15, z: -0.19, depth: 0.36 }; // tampo da prateleira, meio da área e quanto ela vai para trás
 const TILT = THREE.MathUtils.degToRad(BOARD.tilt);
 const COLOR = { face: "#f4f5f2", header: "#2f6fed", stand: "#3a4250", shelf: "#d9dde3", mat: "#2a2d33", alert: "#e5484d" };
 
@@ -58,22 +59,14 @@ function drawShell(shell) {
   addBox(face, w + 0.04, FACE.header, 0.025, 0, d + FACE.header / 2 + 0.01, -0.012, mat(COLOR.header, { roughness: 0.45 }), { radius: 0.006 });
   const stand = mat(COLOR.stand, { roughness: 0.5, metalness: 0.3 });
   for (const s of [-1, 1]) {
-    addBox(face, 0.05, d + 0.35, 0.05, s * 0.64, d / 2 - 0.1, -0.05, stand, { radius: 0.01 });
-    addBox(shell, 0.07, 0.05, 0.82, s * 0.64, 0.025, 0.02, stand, { radius: 0.01 });
+    addBox(face, 0.05, d + 0.12, 0.05, s * 0.64, (d + 0.12) / 2 - FACE.y0, -0.05, stand, { radius: 0.01 });
+    addBox(shell, 0.07, 0.05, 0.78, s * 0.66, 0.025, -0.1, stand, { radius: 0.01 });
   }
-  const tray = new THREE.Group();
-  placeShelf(tray);
-  shell.add(tray);
-  addBox(tray, w, 0.02, 0.3, 0, -0.01, 0, mat(COLOR.mat, { roughness: 0.9 }), { radius: 0.004 });
-  addBox(tray, w, 0.06, 0.02, 0, 0.02, 0.15, mat(COLOR.shelf, { roughness: 0.5 }), { radius: 0.004 });
-  addBox(shell, w, FACE.y0 - SHELF.back.y, 0.02, 0, (FACE.y0 + SHELF.back.y) / 2, 0, mat(COLOR.shelf, { roughness: 0.5 }), { radius: 0.004 });
-}
-
-// a área "prateleira" e a bandeja de código: no meio do fundo, inclinada (mais baixa junto ao quadro)
-function placeShelf(o) {
-  const { back, front } = SHELF;
-  o.position.set(0, (back.y + front.y) / 2, (back.z + front.z) / 2);
-  o.rotation.x = -Math.atan2(front.y - back.y, front.z - back.z);
+  // a dobra: o painel continua para trás, reto, e termina numa borda
+  const white = mat(COLOR.face, { roughness: 0.35 });
+  addBox(shell, w + 0.04, 0.02, SHELF.depth, 0, SHELF.y - 0.01, -SHELF.depth / 2, white, { radius: 0.006 });
+  addBox(shell, w - 0.06, 0.003, SHELF.depth - 0.05, 0, SHELF.y + 0.0015, -SHELF.depth / 2, mat(COLOR.mat, { roughness: 0.9 }), { radius: 0.001 });
+  addBox(shell, w + 0.04, 0.05, 0.02, 0, SHELF.y + 0.015, -SHELF.depth - 0.01, white, { radius: 0.006 });
 }
 
 export function buildBoard(cabinet) {
@@ -87,7 +80,7 @@ export function buildBoard(cabinet) {
   face.rotation.x = -TILT;
   face.userData = { drawerId: "quadro", depth: "quadro" };
   const shelf = new THREE.Group();
-  placeShelf(shelf);
+  shelf.position.set(0, SHELF.y + 0.003, SHELF.z);
   shelf.userData = { drawerId: "prateleira", depth: "prateleira" };
   g.add(face, shelf);
   const { d } = BOARD.area.quadro;

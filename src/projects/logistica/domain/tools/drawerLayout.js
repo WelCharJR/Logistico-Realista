@@ -57,7 +57,7 @@ export function canAdd(drawer, tool) {
 
 // Quadro de ferramentas: as fileiras de packDrawer espalhadas pela altura do painel (o mesmo espaço
 // entre elas, até BOARD_GAP) e cada fileira centrada na largura; na prateleira fica como na gaveta.
-const BOARD_GAP = 0.14;
+const BOARD_GAP = 0.3;
 export function boardSpots(area) {
   const { spots, overflow } = packDrawer(area);
   if (area?.depth !== "quadro" || !spots.length) return { spots, overflow };

@@ -5,6 +5,7 @@ import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
 import { stepLid } from "../tools/stampCase.js";
 import { HANG } from "./boardTools.js";
+import { FACE, SHELF } from "./buildBoard.js";
 
 // Quadro de ferramentas "aberto" (a área escolhida, como a gaveta aberta do gaveteiro): as ferramentas
 // já estão à vista (boardTools.js), aqui só entram os selos (código da escolhida, "Falta" nas que
@@ -22,10 +23,13 @@ function label(text, bg) {
   return sprite;
 }
 
-// ponto de vista: de frente para a face do quadro, um pouco acima do meio
-export function boardFocus(group) {
-  const center = group.localToWorld(new THREE.Vector3(0, 0.62 + Math.cos(TILT) * 0.45, -Math.sin(TILT) * 0.45));
-  return { x: center.x, y: center.y, z: center.z };
+// ponto de vista: de frente para o meio da face do quadro; na prateleira (embaixo da parte
+// inclinada) a câmera olha por trás (back = true)
+export function boardFocus(group, drawerId = "quadro") {
+  const v = BOARD.area.quadro.d / 2;
+  const local = drawerId === "prateleira" ? new THREE.Vector3(0, SHELF.y, SHELF.z) : new THREE.Vector3(0, FACE.y0 + Math.cos(TILT) * v, -Math.sin(TILT) * v);
+  const p = group.localToWorld(local);
+  return { x: p.x, y: p.y, z: p.z, back: drawerId === "prateleira" };
 }
 
 export function createBoardView(stage, { reducedMotion = false } = {}) {

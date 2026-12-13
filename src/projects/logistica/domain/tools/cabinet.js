@@ -16,14 +16,15 @@ export const CABINET = {
   drawers: ["rasa", "rasa", "rasa", "rasa", "rasa", "funda", "funda"],
 };
 
-// Quadro de pé, levemente inclinado para trás. Medidas de cada área (onde as ferramentas se arrumam):
+// Quadro de pé, levemente inclinado para trás, descendo até perto do chão; no pé o painel dobra para
+// trás e vira uma prateleira reta. Medidas de cada área (onde as ferramentas se arrumam):
 // w = largura, d = altura no quadro (ou fundo na prateleira), h = o quanto a ferramenta pode ter de
-// espessura (afastada do quadro) ou de altura (na prateleira). half = meia-medida no chão (o pé é
-// um pouco mais fundo que o quadro).
+// espessura (afastada do quadro) ou de altura (na prateleira). half = meia-medida no chão (os pés vão
+// de 0,5 m atrás a 0,3 m na frente do pé do painel).
 export const BOARD = {
-  half: { halfX: 0.7, halfZ: 0.42 },
+  half: { halfX: 0.7, halfZ: 0.5 },
   tilt: 12, // graus
-  area: { quadro: { w: 1.2, d: 1.0, h: 0.09 }, prateleira: { w: 1.2, d: 0.27, h: 0.2 } },
+  area: { quadro: { w: 1.2, d: 1.4, h: 0.09 }, prateleira: { w: 1.2, d: 0.27, h: 0.2 } },
   areas: ["quadro", "prateleira"],
 };
 // só cabem na prateleira (não penduram em gancho)
