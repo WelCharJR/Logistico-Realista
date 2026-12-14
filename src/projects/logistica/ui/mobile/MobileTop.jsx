@@ -23,7 +23,7 @@ export default function MobileTop({ search, viewOnly, onToggle }) {
         recent={search.searchMemory.recent}
         favs={search.searchMemory.favs}
         onToggleFav={search.toggleFav}
-        placeholder="Buscar produto…"
+        placeholder="Material, ferramenta, sala…"
       />
       <div className="log-m-top-actions">
         <ReplenishButton compact />

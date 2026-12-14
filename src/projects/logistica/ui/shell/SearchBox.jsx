@@ -20,13 +20,13 @@ function stockDetail({ stock, unit }) {
 // Busca de material da barra de cima: campo, favoritos, buscas recentes e resultados
 // ("H-02 · K-01" + código; onPickResult(kanban, slot, buildingId)).
 // disabled: o campo fica desligado com o placeholder dado.
-export default function SearchBox({ query, onQuery, searchResults, searchGroups = [], onPickResult, toolResults = [], onPickTool = () => {}, pescadorResults = [], onPickPescador = () => {}, roomResults = [], onPickRoom = () => {}, recent = [], favs = [], onToggleFav = () => {}, disabled = false, placeholder = "Buscar material por código ou descrição…" }) {
+export default function SearchBox({ query, onQuery, searchResults, searchGroups = [], onPickResult, toolResults = [], onPickTool = () => {}, pescadorResults = [], onPickPescador = () => {}, roomResults = [], onPickRoom = () => {}, recent = [], favs = [], onToggleFav = () => {}, disabled = false, placeholder = "Buscar material, ferramenta ou sala…" }) {
   const fav = favs.includes(query.trim().toUpperCase());
   if (disabled)
     return (
       <div className="log-search log-search-off">
         <Search size={16} aria-hidden="true" />
-        <input id="log-search-input" value="" disabled placeholder={placeholder} aria-label="Localizar material" readOnly />
+        <input id="log-search-input" value="" disabled placeholder={placeholder} aria-label="Buscar material, ferramenta ou sala" readOnly />
       </div>
     );
   return (
@@ -45,7 +45,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
           else if (e.key === "Enter" && roomResults[0]) onPickRoom(roomResults[0]);
         }}
         placeholder={placeholder}
-        aria-label="Localizar material"
+        aria-label="Buscar material, ferramenta ou sala"
         autoComplete="off"
       />
       {query.trim().length > 1 && (
