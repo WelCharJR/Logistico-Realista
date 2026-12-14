@@ -119,3 +119,21 @@ test("oclusão: uma estante na frente tapa a broca; câmera andando com o mouse 
   assert.equal(g.userData.bits.get("9").userData.liftK, 1);
   lift.dispose();
 });
+
+test("furo escolhido: marca azul (anel e pino) no furo, até com ele vazio; some ao soltar", () => {
+  const { g, lift } = setup();
+  const mark = () => g.children.find((c) => c.userData.pin);
+  lift.select("BRO-01", "4");
+  run(lift, 0.5);
+  const s = holeSpot("4");
+  assert.ok(mark().visible);
+  assert.ok(Math.abs(mark().position.x - s.x) < 1e-9 && Math.abs(mark().position.z - s.z) < 1e-9);
+  const bit = g.userData.bits.get("4");
+  assert.ok(mark().position.y + mark().userData.pin.position.y > bit.position.y + bit.userData.height); // pino acima da ponta
+  g.userData.bits.delete("12"); // furo vazio: só o anel e o pino, sem broca
+  lift.select("BRO-01", "12");
+  lift.update(1 / 60);
+  assert.ok(Math.abs(mark().position.x - holeSpot("12").x) < 1e-9);
+  lift.select(null, null);
+  assert.equal(mark().visible, false);
+});

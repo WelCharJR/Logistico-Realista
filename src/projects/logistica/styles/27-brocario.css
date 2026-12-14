@@ -9,9 +9,14 @@
 .log-brocario-chip.falta { border-color: color-mix(in srgb, var(--red) 45%, var(--line)); background: var(--red-soft); color: var(--red); }
 .log-brocario-chip.quebrada { border-color: color-mix(in srgb, var(--yellow) 45%, var(--line)); background: var(--warn-soft); color: var(--yellow); }
 
-/* grade: sem rolagem lateral, a coluna encolhe (minmax(0, 1fr)); min-height: com rolagem própria a grade
-   encolheria a zero no card baixo da folha do celular (fica ao menos 2 fileiras) */
-.log-brocario-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: 4px; min-height: 100px; max-height: 44vh; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+/* grade: a caixa vista de frente, com as mesmas colunas dela. Caixa larga (até 18 por fileira) não
+   cabe no card: rola para os lados, cada furo com largura de dedo (46 px). min-height: com rolagem
+   própria a grade encolheria no card baixo da folha do celular; assim mostra todas as fileiras
+   (até 5), para a da frente não ficar escondida embaixo.
+   O padding deixa o anel do furo escolhido aparecer inteiro na borda. */
+.log-brocario-grid { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(46px, 1fr)); gap: 4px; padding: 3px; min-height: min(calc(var(--rows, 2) * 52px + 6px), 44vh); max-height: 44vh; overflow: auto; overscroll-behavior: contain; }
+/* a borda de baixo da grade é a frente da caixa, onde ficam as etiquetas */
+.log-brocario-front { margin: 2px 3px 10px; padding-top: 4px; border-top: 3px solid color-mix(in srgb, var(--blue) 45%, var(--line)); color: var(--muted); font-size: 11.5px; font-weight: 600; text-align: center; }
 .log-brocario-hole {
   position: relative; display: grid; place-items: center; min-width: 0; min-height: 48px; padding: 0 2px;
   border: 1px dashed var(--line-strong); border-radius: 10px; background: transparent; color: var(--faint);
@@ -34,6 +39,7 @@
 .log-brocario-detail-head > div { display: grid; gap: 1px; min-width: 0; }
 .log-brocario-detail-head b { color: var(--ink); font-size: 14px; }
 .log-brocario-detail-head span { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.log-brocario-detail-head .log-brocario-where { color: var(--blue); font-weight: 600; }
 .log-brocario-x {
   display: grid; flex: none; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
   transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);

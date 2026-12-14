@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BROCARIO, bitLabel, bitText, emptyBrocario, holes, holeAt, holeSpot, holeIds, normalizeBrocario, validBrocario } from "./brocario.js";
+import { BROCARIO, bitLabel, bitText, emptyBrocario, holes, holeAt, holeSpot, holeIds, normalizeBrocario, holePlace, validBrocario } from "./brocario.js";
 
 test("caixa nova: 12 furos, todos com broca (as da rebitagem)", () => {
   const b = emptyBrocario("BRO-01", "Brocas linha 3", 2, 3);
@@ -135,4 +135,12 @@ test("várias fileiras: furos contam da frente para o fundo e a maior caixa cabe
   assert.equal(big.bits.length, 24);
   assert.equal(validBrocario({ ...emptyBrocario("BRO-01", "x"), rows: 9 }), false);
   assert.equal(validBrocario({ ...big, x: 0, z: 0 }), true);
+});
+
+test("onde fica o furo, olhando a caixa de frente", () => {
+  assert.equal(holePlace("1", 18, 4), "fileira da frente, 1º da esquerda");
+  assert.equal(holePlace("23", 18, 4), "2ª fileira, 5º da esquerda");
+  assert.equal(holePlace("54", 18, 4), "3ª fileira, 18º da esquerda");
+  assert.equal(holePlace("72", 18, 4), "fileira do fundo, 18º da esquerda");
+  assert.equal(holePlace("7"), "fileira do fundo, 1º da esquerda"); // caixa padrão: 6 × 2
 });

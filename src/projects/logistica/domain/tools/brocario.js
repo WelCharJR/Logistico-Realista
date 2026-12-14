@@ -80,6 +80,13 @@ export function holeSpot(id, cols = BROCARIO.cols, rows = BROCARIO.rows) {
   return { x, y: row * BROCARIO.rise, z, col, row };
 }
 
+// Onde fica o furo, para quem olha a caixa de frente: "fileira da frente, 5º da esquerda".
+const rowName = (row, rows) => (row === 0 ? "fileira da frente" : row === rows - 1 ? "fileira do fundo" : row + 1 + "ª fileira");
+export const holePlace = (id, cols = BROCARIO.cols, rows = BROCARIO.rows) => {
+  const s = holeSpot(id, cols, rows);
+  return rowName(s.row, rowsOf(rows)) + ", " + (s.col + 1) + "º da esquerda";
+};
+
 // ahead: distância do furo até o centro da etiqueta (mais longe quando a cabeça da broca é larga).
 export const LABEL_AHEAD = 0.017;
 export const labelSpot = (id, cols, rows, ahead = LABEL_AHEAD) => {

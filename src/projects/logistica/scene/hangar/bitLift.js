@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { BROCARIO, holeAt } from "../../domain/tools/brocario.js";
+import { BROCARIO, holeAt, holeSpot } from "../../domain/tools/brocario.js";
 import { INSERT_TOP } from "./buildBrocario.js";
 
 // Broca que "dá uma levantada" no furo: a do furo sob o mouse e a do furo escolhido (cartão ou
@@ -11,11 +11,46 @@ import { INSERT_TOP } from "./buildBrocario.js";
 export const LIFT = 0.015; // 15 mm: a mais alta (BIT_MAX) fica 18 mm abaixo do vidro com a tampa fechada
 const SECONDS = 0.18;
 const GRAB = 0.005; // 5 mm em volta do eixo da broca contam como "em cima dela"
+// Marca do furo escolhido: anel em volta do furo e um pino apontando para ele, logo acima da ponta
+// da broca (ou do forro, com o furo vazio). Visível de longe, na vista do celular.
+const MARK = { inner: 0.012, outer: 0.019, pin: 0.014, pinH: 0.03, gap: 0.012, color: "#1d7bf2" };
+
+function createMark() {
+  const look = () => new THREE.MeshBasicMaterial({ color: MARK.color, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
+  const mark = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(MARK.inner, MARK.outer, 40), look());
+  ring.rotation.x = -Math.PI / 2;
+  const pin = new THREE.Mesh(new THREE.ConeGeometry(MARK.pin / 2, MARK.pinH, 20), look());
+  pin.rotation.x = Math.PI; // ponta para baixo
+  for (const m of [ring, pin]) {
+    m.renderOrder = 3;
+    m.raycast = () => {};
+    mark.add(m);
+  }
+  mark.userData.pin = pin;
+  mark.visible = false;
+  return mark;
+}
 
 // canHover(): a entrada aceita hover agora (botão solto); senão a câmera andando não levanta nada.
 export function createBitLift(stage, { canHover = () => true } = {}) {
   let hovered = null; // { id, hole }
   let selected = null;
+  const mark = createMark();
+  // põe a marca no furo escolhido (a caixa pode ter sido refeita: a marca muda de grupo junto);
+  // o pino acompanha a broca, que sobe um pouco ao ser escolhida
+  const placeMark = () => {
+    const g = selected && stage.brocarioMeshes?.get(selected.id);
+    if (!g) return (mark.visible = false);
+    if (mark.parent !== g) g.add(mark);
+    const s = holeSpot(selected.hole, g.userData.cols, g.userData.rows ?? BROCARIO.rows);
+    const base = INSERT_TOP + s.y + 0.0022;
+    mark.position.set(s.x, base, s.z);
+    const bit = g.userData.bits?.get(selected.hole);
+    const tip = bit ? bit.position.y + (bit.userData.height || 0) - base : 0;
+    mark.userData.pin.position.y = tip + MARK.gap + MARK.pinH / 2;
+    mark.visible = true;
+  };
   const toLocal = new THREE.Matrix4();
   const ray = new THREE.Ray();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -INSERT_TOP);
@@ -125,8 +160,10 @@ export function createBitLift(stage, { canHover = () => true } = {}) {
     },
     select(id, hole) {
       selected = id && hole ? { id, hole } : null;
+      placeMark();
     },
     update(dt) {
+      if (selected) placeMark();
       // a câmera andou (voo, teclado, zoom) com o mouse parado: o que está sob ele mudou
       const cam = stage.camera;
       if (cam && hasPointer && !out && canHover() && !cam.matrixWorld.equals(seen)) {
@@ -152,6 +189,8 @@ export function createBitLift(stage, { canHover = () => true } = {}) {
       el?.removeEventListener("pointerleave", leave);
       el?.removeEventListener("pointermove", back);
       hovered = selected = null;
+      mark.removeFromParent();
+      for (const m of mark.children) (m.geometry.dispose(), m.material.dispose());
     },
   };
 }

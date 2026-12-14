@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
-import { BIT_STATES, BROCARIO, bitText, holeIds, mm, widthOf } from "../../domain/tools/brocario.js";
+import { BIT_STATES, BROCARIO, bitText, holeIds, holePlace, mm, widthOf } from "../../domain/tools/brocario.js";
 import { BIT_TYPES, standardLength, typeOf, wireOf } from "../../domain/tools/bitTypes.js";
 
 const STATES = [[null, "Ok"], ...Object.entries(BIT_STATES)];
 const sizeLabel = (d) => wireOf(d) || "Ø" + mm(d);
 
-// Cartão do brocário: resumo, a grade de furos (só a medida em cada um), o detalhe compacto do furo
+// Cartão do brocário: resumo, a grade de furos (só a medida em cada um) desenhada como a caixa vista
+// de frente (as mesmas colunas, a fileira do fundo em cima e a da frente embaixo), o detalhe compacto do furo
 // escolhido (situação para todos; tipo, medidas e "tirar broca" só ao editar) e os ajustes da caixa
 // (onde fica, tamanho, giro, remover) recolhidos no fim.
 export default function BrocarioCard({ bro, viewOnly, onClose }) {
@@ -16,7 +17,11 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
   const [l, setL] = useState("");
   const [t, setT] = useState("jobber");
   const bits = new Map((b.bits || []).map((bit) => [bit.id, bit]));
-  const ids = holeIds(b.cols, b.rows);
+  const rows = b.rows ?? BROCARIO.rows;
+  const ids = holeIds(b.cols, rows);
+  // a grade na ordem da caixa vista de frente: fileira do fundo primeiro, a da frente por último
+  const shown = Array.from({ length: rows }, (_, i) => ids.slice((rows - 1 - i) * b.cols, (rows - i) * b.cols)).flat();
+  const gridRef = useRef(null);
   const filled = (b.bits || []).filter((bit) => bit.d).length;
   const missing = (b.bits || []).filter((bit) => bit.d && bit.s === "falta").length;
   const broken = (b.bits || []).filter((bit) => bit.d && bit.s === "quebrada").length;
@@ -40,6 +45,10 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
   }, [bro.hint]); // eslint-disable-line react-hooks/exhaustive-deps
   // a broca do furo aberto fica levantada na cena; fechar o cartão a assenta de novo
   useEffect(() => bro.focusHole?.(hole), [hole]); // eslint-disable-line react-hooks/exhaustive-deps
+  // caixa larga (18 por fileira) rola para os lados: o furo aberto (pela busca, inclusive) fica à vista
+  useEffect(() => {
+    gridRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [hole]);
   useEffect(() => () => (bro.focusHole?.(null), bro.peekHole?.(null)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // mudou o tamanho: os números dos furos mudam de lugar (e o aberto pode não existir mais)
   const size = b.cols + "x" + (b.rows ?? BROCARIO.rows);
@@ -82,8 +91,8 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
         {broken > 0 && <span className="log-brocario-chip quebrada">{broken} {broken === 1 ? "quebrada" : "quebradas"}</span>}
       </div>
 
-      <div className="log-brocario-grid" style={{ "--cols": Math.min(b.cols, 6) }} role="group" aria-label="Furos do brocário">
-        {ids.map((id) => {
+      <div ref={gridRef} className="log-brocario-grid" style={{ "--cols": b.cols, "--rows": rows }} role="group" aria-label="Furos do brocário, vistos de frente">
+        {shown.map((id) => {
           const bit = bits.get(id);
           const state = bit?.d && bit.s;
           return (
@@ -95,14 +104,17 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
               onPointerEnter={() => bit?.d && bro.peekHole?.(id)}
               onPointerLeave={() => bro.peekHole?.(null)}
               aria-pressed={hole === id}
-              aria-label={`Furo ${id}: ${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
-              title={`Furo ${id}: ${bit?.d ? BIT_TYPES[typeOf(bit.t)].label + " · " : ""}${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
+              aria-label={`Furo ${id}, ${holePlace(id, b.cols, rows)}: ${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
+              title={`Furo ${id} · ${holePlace(id, b.cols, rows)}: ${bit?.d ? BIT_TYPES[typeOf(bit.t)].label + " · " : ""}${bitText(bit?.d, bit?.l)}${state ? " · " + BIT_STATES[state] : ""}`}
             >
               {bit?.d ? sizeLabel(bit.d) : "—"}
             </button>
           );
         })}
       </div>
+      <p className="log-brocario-front" aria-hidden="true">
+        Frente da caixa (lado das etiquetas)
+      </p>
 
       {hole && (
         <section className="log-brocario-detail" aria-label={`Furo ${hole}`}>
@@ -112,6 +124,7 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
                 Furo {hole}
                 {!cur && " · vazio"}
               </b>
+              <span className="log-brocario-where">{holePlace(hole, b.cols, rows)}</span>
               {cur && (
                 <>
                   <span>
