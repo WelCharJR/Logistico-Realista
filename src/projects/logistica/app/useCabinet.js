@@ -17,6 +17,7 @@ const WHY = {
 export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice }) {
   const [openDrawer, setOpenDrawer] = useState(null); // { cabinetId, drawerId }
   const [toolId, setToolId] = useState(null);
+  const [stampSlot, setStampSlot] = useState(null); // posição escolhida no cartão da caixa de estampos (marcada na cena)
   const cabinet = (layout.cabinets || []).find((c) => c.id === selected) || null;
 
   // selecionou outra coisa (ou o gaveteiro sumiu): fecha a gaveta
@@ -77,6 +78,8 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     openDrawer,
     toolId,
     setToolId,
+    stampSlot,
+    setStampSlot,
     onOpenDrawerRef,
     onPlaceToolRef,
     openTool: ({ cabinetId, drawerId, toolId: t }) => open(cabinetId, drawerId, t),

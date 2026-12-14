@@ -3,7 +3,7 @@ import { BOARD } from "../../domain/tools/cabinet.js";
 import { areaSize, boardSpots, fitsAt } from "../../domain/tools/drawerLayout.js";
 import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
-import { stepLid } from "../tools/stampCase.js";
+import { markStampSlot, stepLid } from "../tools/stampCase.js";
 import { createSwing, nudgeSwing, stepSwing } from "../motion/swingMotion.js";
 import { HANG } from "./boardTools.js";
 import { FACE, SHELF } from "./buildBoard.js";
@@ -63,7 +63,7 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
       if (!s) continue;
       if (t.out) addMark(label("Falta", "#e5484d"), s, 0);
       else if (!isKnownType(t.type) && t.id !== id) addMark(label(t.code || t.id, "#5d6778"), s, 0);
-      if (t.id === id && !t.out) addMark(label(t.code || t.id, COLORS.blue), s, 0);
+      if (t.id === id && !t.out) addMark(label(t.code || t.id, COLORS.blue), s, 0).userData.codeTag = true; // some com uma posição da caixa de estampos escolhida
     }
   };
   const setFlag = (v) => stage.state && (stage.state.drawerOpen = v);
@@ -181,6 +181,7 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
     },
     update(dt) {
       if (!current) return;
+      for (const m of marks) if (m.userData.codeTag) m.visible = !stage.stampSlot;
       const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 25);
       const face = current.data.depth === "quadro";
       for (const p of pivots()) {
@@ -199,7 +200,9 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
           p.position.x = target.x + L * Math.sin(a);
           p.position.y = target.y + L * (1 - Math.cos(a));
         }
-        if (p.userData.lid) stepLid(p.userData.lid, p.userData.toolId === liftId || p.userData.toolId === highlighted, k);
+        if (!p.userData.lid) continue;
+        stepLid(p.userData.lid, p.userData.toolId === liftId || p.userData.toolId === highlighted, k);
+        markStampSlot(p, p.userData.toolId === highlighted ? stage.stampSlot : null); // posição escolhida no cartão
       }
     },
   };

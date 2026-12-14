@@ -27,6 +27,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   const brocario = createBrocarioControl(stage, { focusRef, rig }); // a tampa abre e a câmera chega perto no brocário selecionado
   const lift = createBitLift(stage, { canHover: () => !controls.down }); // a broca sob o mouse (ou escolhida no cartão) sobe um pouco
   lift.select(refs.selectedIdRef?.current, refs.liftedHoleRef?.current);
+  stage.stampSlot = refs.stampSlotRef?.current ?? null; // a gaveta e o quadro marcam essa posição da caixa de estampos
   const pescadores = createPescadorLayer(stage);
   pescadores.sync(layoutRef.current.pescadores);
   const pickup = createPickupLayer(stage);
@@ -60,6 +61,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
       update: (dt) => (drawer.update(dt), pescador.update(dt), brocarios.follow(skipOf("brocario")), brocario.update(dt), lift.update(dt)),
     },
     lift,
+    setStampSlot: (slot) => (stage.stampSlot = slot),
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
     syncBrocarios: (list) => brocarios.sync(list, { skip: skipOf("brocario") }),
     brocario,
@@ -87,11 +89,16 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   };
 }
 
-export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole = null, away = NO_AWAY }) {
+export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole = null, stampSlot = null, away = NO_AWAY }) {
   const awayRef = useRef(away);
   awayRef.current = away;
   const liftedHoleRef = useRef(liftedHole);
   liftedHoleRef.current = liftedHole;
+  const stampSlotRef = useRef(stampSlot);
+  stampSlotRef.current = stampSlot;
+  useEffect(() => {
+    api()?.setStampSlot(stampSlot);
+  }, [stampSlot]); // eslint-disable-line react-hooks/exhaustive-deps
   // Furo escolhido no cartão do brocário: a broca dele fica levantada.
   useEffect(() => {
     api()?.lift.select(selectedId, liftedHole);
@@ -159,5 +166,5 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   useEffect(() => {
     api()?.syncAway(layoutRef.current, awayRef.current);
   }, [awayKey, areasKey, pescadoresKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef, selectedIdRef, liftedHoleRef };
+  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef, selectedIdRef, liftedHoleRef, stampSlotRef };
 }

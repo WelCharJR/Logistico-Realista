@@ -120,6 +120,40 @@ export function dressStampCase(model, tool) {
   return model.getObjectByName("lid");
 }
 
+// Marca da posição escolhida no cartão: moldura azul em volta do recorte na espuma e um pino
+// apontando para o estampo (vazia: para o lugar dele). Fica dentro do grupo da posição, então segue
+// a caixa na gaveta ou no quadro, com a escala dela. slotId null tira a marca.
+const MARK = { color: 0x1d7bf2, w: 30, l: 95, frame: 4, pin: 26, pinH: 40, pinY: 72 }; // pino grande: na gaveta a caixa inteira tem poucos cm na tela
+function buildMark() {
+  const look = new THREE.MeshBasicMaterial({ color: MARK.color, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
+  look.userData.shared = true;
+  const mark = new THREE.Group();
+  mark.name = "stamp-mark";
+  const z = Z0 - 3 + MARK.l / 2;
+  const { w, l, frame } = MARK;
+  for (const [fw, fl, x, dz] of [[w, frame, 0, -l / 2], [w, frame, 0, l / 2], [frame, l, -w / 2, 0], [frame, l, w / 2, 0]]) {
+    put(mark, plane(fw, fl), look, x, FOAM_TOP + 0.6, z + dz);
+  }
+  const pin = put(mark, geo("pin", () => new THREE.ConeGeometry(mm(MARK.pin / 2), mm(MARK.pinH), 20)), look, 0, MARK.pinY, z);
+  pin.rotation.x = Math.PI; // ponta para baixo
+  mark.traverse((o) => {
+    o.raycast = () => {};
+    o.renderOrder = 3;
+  });
+  return mark;
+}
+
+export function markStampSlot(root, slotId) {
+  const was = root.userData.stampMark;
+  if ((was?.parent?.userData.slot ?? null) === (slotId ?? null)) return;
+  was?.removeFromParent();
+  const slot = slotId ? root.getObjectByName("slot-" + slotId) : null;
+  if (!slot) return (root.userData.stampMark = null);
+  const mark = was || buildMark();
+  slot.add(mark);
+  root.userData.stampMark = mark;
+}
+
 // aproxima a tampa do alvo (aberta ou fechada) com fator k (0..1)
 export function stepLid(lid, open, k) {
   lid.rotation.x += ((open ? LID_OPEN : 0) - lid.rotation.x) * k;

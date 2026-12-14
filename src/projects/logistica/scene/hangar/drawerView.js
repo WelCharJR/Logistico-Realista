@@ -6,7 +6,7 @@ import { COLORS, textTexture } from "../core/theme.js";
 import { buildFoam } from "./foam.js";
 import { fitScale } from "../tools/toolFit.js";
 import { toolSilhouette } from "../tools/toolSilhouette.js";
-import { dressStampCase, stepLid } from "../tools/stampCase.js";
+import { dressStampCase, markStampSlot, stepLid } from "../tools/stampCase.js";
 import { loadStampModels } from "../tools/stampModels.js";
 
 // Gaveta aberta (vista B): a gaveta desliza para fora, ganha bandeja, espuma recortada e os modelos
@@ -91,7 +91,11 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
         const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => new THREE.Vector3(s.x + (a * (s.w + 0.02)) / 2, y, foam.group.position.z + s.z + (b * (s.d + 0.02)) / 2));
         const ring = addMark(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: COLORS.blue })));
         ring.raycast = () => {};
-        if (!t.out) addMark(label(t.code || t.id, COLORS.blue)).position.set(s.x, top, foam.group.position.z + s.z);
+        if (!t.out) {
+          const tag = addMark(label(t.code || t.id, COLORS.blue));
+          tag.position.set(s.x, top, foam.group.position.z + s.z);
+          tag.userData.codeTag = true; // some com uma posição da caixa de estampos escolhida (taparia a marca)
+        }
       }
     }
   };
@@ -267,9 +271,12 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
           if (!o.userData.toolModel) continue;
           const target = o.userData.baseY + (o.userData.toolId === lifted ? DRAWER.lift : 0);
           o.position.y += (target - o.position.y) * k;
-          if (o.userData.lid) stepLid(o.userData.lid, o.userData.toolId === lifted || o.userData.toolId === highlighted, k);
+          if (!o.userData.lid) continue;
+          stepLid(o.userData.lid, o.userData.toolId === lifted || o.userData.toolId === highlighted, k);
+          markStampSlot(o, o.userData.toolId === highlighted ? stage.stampSlot : null); // posição escolhida no cartão
         }
       }
+      for (const m of marks) if (m.userData.codeTag) m.visible = !stage.stampSlot;
       if (!motion) return;
       motion.t = Math.min(1, motion.t + dt / DRAWER.seconds);
       motion.drawer.position.z = motion.from + (motion.to - motion.from) * ease(motion.t);

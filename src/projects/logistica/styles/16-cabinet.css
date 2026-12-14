@@ -29,3 +29,9 @@
 /* Caixa de estampos: as posições da espuma (mesma grade dos furos do brocário) */
 .log-stamp-case { display: grid; gap: 6px; }
 .log-stamp-case > small, .log-stamp-case .log-brocario-form small { color: var(--muted); font-size: 12px; }
+/* estampos: as 7 posições numa fileira só, como na caixa; o estampo deitado vira um quadradinho
+   alto e estreito com o tipo em cima e a medida embaixo */
+.log-brocario-grid.log-stamp-grid { grid-template-columns: repeat(var(--cols, 7), minmax(32px, 1fr)); gap: 3px; }
+.log-stamp-grid .log-brocario-hole { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 64px; padding: 0 1px; font-size: 12px; letter-spacing: -0.2px; }
+.log-stamp-grid .log-brocario-hole small { font-size: 11.5px; font-weight: 600; opacity: 0.85; }
+.log-stamp-case .log-brocario-where { color: var(--blue); font-size: 12.5px; font-weight: 600; }
