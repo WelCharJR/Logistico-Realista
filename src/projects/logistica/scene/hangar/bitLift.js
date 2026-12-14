@@ -12,8 +12,9 @@ export const LIFT = 0.015; // 15 mm: a mais alta (BIT_MAX) fica 18 mm abaixo do 
 const SECONDS = 0.18;
 const GRAB = 0.005; // 5 mm em volta do eixo da broca contam como "em cima dela"
 // Marca do furo escolhido: anel em volta do furo e um pino apontando para ele, logo acima da ponta
-// da broca (ou do forro, com o furo vazio). Visível de longe, na vista do celular.
+// da broca (ou do forro, com o furo vazio), balançando devagar. Visível de longe, na vista do celular.
 const MARK = { inner: 0.012, outer: 0.019, pin: 0.014, pinH: 0.03, gap: 0.012, color: "#1d7bf2" };
+const BOB = { m: 0.006, s: 1.1 }; // o pino sobe e desce 6 mm, uma volta a cada 1,1 s (como o dos estampos)
 
 function createMark() {
   const look = () => new THREE.MeshBasicMaterial({ color: MARK.color, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
@@ -39,6 +40,7 @@ export function createBitLift(stage, { canHover = () => true } = {}) {
   const mark = createMark();
   // põe a marca no furo escolhido (a caixa pode ter sido refeita: a marca muda de grupo junto);
   // o pino acompanha a broca, que sobe um pouco ao ser escolhida
+  let bobT = 0; // relógio do balanço do pino
   const placeMark = () => {
     const g = selected && stage.brocarioMeshes?.get(selected.id);
     if (!g) return (mark.visible = false);
@@ -48,7 +50,8 @@ export function createBitLift(stage, { canHover = () => true } = {}) {
     mark.position.set(s.x, base, s.z);
     const bit = g.userData.bits?.get(selected.hole);
     const tip = bit ? bit.position.y + (bit.userData.height || 0) - base : 0;
-    mark.userData.pin.position.y = tip + MARK.gap + MARK.pinH / 2;
+    const bob = stage.reducedMotion ? 0 : BOB.m * (0.5 + 0.5 * Math.sin((bobT / BOB.s) * Math.PI * 2));
+    mark.userData.pin.position.y = tip + MARK.gap + MARK.pinH / 2 + bob;
     mark.visible = true;
   };
   const toLocal = new THREE.Matrix4();
@@ -163,6 +166,7 @@ export function createBitLift(stage, { canHover = () => true } = {}) {
       placeMark();
     },
     update(dt) {
+      bobT += dt;
       if (selected) placeMark();
       // a câmera andou (voo, teclado, zoom) com o mouse parado: o que está sob ele mudou
       const cam = stage.camera;
