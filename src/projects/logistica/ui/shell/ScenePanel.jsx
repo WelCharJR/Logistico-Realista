@@ -1,4 +1,4 @@
-import { Check, Home, Magnet, Minus, MousePointer2, Plus, Redo2, Spline, Square, Undo2, X } from "lucide-react";
+import { Check, Home, Magnet, MousePointer2, Redo2, Spline, Square, Undo2, X } from "lucide-react";
 
 // Área da cena: canvas 3D, barra de ferramentas de desenho, controles de câmera e cursor.
 export default function ScenePanel({
@@ -15,7 +15,6 @@ export default function ScenePanel({
   onToggleSnap,
   onFinish,
   onCancel,
-  onZoom,
   onResetView,
   showKeyHelp = false,
   onUndo = () => {},
@@ -28,38 +27,37 @@ export default function ScenePanel({
     <section className="log-stage">
       <div className="log-canvas" ref={canvasRef} />
 
-      <nav className="log-rail log-tools" aria-label="Ferramentas">
-        <button className={tool === "select" ? "active" : ""} onClick={() => onChooseTool("select")} title="Selecionar e arrastar">
-          <MousePointer2 size={18} />
-          <span>Selecionar</span>
-        </button>
-        {!viewOnly && (
-          <>
-            <button className={tool === "area" ? "active" : ""} onClick={() => onChooseTool("area")} title="Desenhar área">
-              <Square size={18} />
-              <span>Área</span>
-            </button>
-            <button className={tool === "path" ? "active" : ""} onClick={() => onChooseTool("path")} title="Desenhar caminho">
-              <Spline size={18} />
-              <span>Caminho</span>
-            </button>
-            <i className="log-rail-sep" />
-            <button className={snapToGrid ? "active soft" : ""} onClick={onToggleSnap} aria-pressed={snapToGrid} title={snapToGrid ? "Malha de 1 m ligada" : "Malha de 1 m desligada"}>
-              <Magnet size={18} />
-              <span>Malha 1 m</span>
-            </button>
-            <i className="log-rail-sep" />
-            <button onClick={onUndo} disabled={!canUndo} aria-label="Desfazer" title="Desfazer (Ctrl+Z)">
-              <Undo2 size={18} />
-              <span>Desfazer · Ctrl+Z</span>
-            </button>
-            <button onClick={onRedo} disabled={!canRedo} aria-label="Refazer" title="Refazer (Ctrl+Y)">
-              <Redo2 size={18} />
-              <span>Refazer · Ctrl+Y</span>
-            </button>
-          </>
-        )}
-      </nav>
+      {/* consulta: sem a barra (só sobraria o Selecionar); as ferramentas aparecem ao Editar */}
+      {!viewOnly && (
+        <nav className="log-rail log-tools" aria-label="Ferramentas">
+          <button className={tool === "select" ? "active" : ""} onClick={() => onChooseTool("select")} title="Selecionar e arrastar">
+            <MousePointer2 size={18} />
+            <span>Selecionar</span>
+          </button>
+          <button className={tool === "area" ? "active" : ""} onClick={() => onChooseTool("area")} title="Desenhar área">
+            <Square size={18} />
+            <span>Área</span>
+          </button>
+          <button className={tool === "path" ? "active" : ""} onClick={() => onChooseTool("path")} title="Desenhar caminho">
+            <Spline size={18} />
+            <span>Caminho</span>
+          </button>
+          <i className="log-rail-sep" />
+          <button className={snapToGrid ? "active soft" : ""} onClick={onToggleSnap} aria-pressed={snapToGrid} title={snapToGrid ? "Malha de 1 m ligada" : "Malha de 1 m desligada"}>
+            <Magnet size={18} />
+            <span>Malha 1 m</span>
+          </button>
+          <i className="log-rail-sep" />
+          <button onClick={onUndo} disabled={!canUndo} aria-label="Desfazer" title="Desfazer (Ctrl+Z)">
+            <Undo2 size={18} />
+            <span>Desfazer · Ctrl+Z</span>
+          </button>
+          <button onClick={onRedo} disabled={!canRedo} aria-label="Refazer" title="Refazer (Ctrl+Y)">
+            <Redo2 size={18} />
+            <span>Refazer · Ctrl+Y</span>
+          </button>
+        </nav>
+      )}
 
       {/* área: os pontos e o Concluir ficam no cartão da ferramenta de área (AreaPresetCard) */}
       {drawing && tool !== "area" && (
@@ -94,14 +92,8 @@ export default function ScenePanel({
         </div>
       )}
 
+      {/* aproximar e afastar ficam com a roda do mouse e a pinça; aqui só volta à vista do hangar */}
       <nav className="log-rail log-view-rail" aria-label="Câmera">
-        <button onClick={() => onZoom(-8)} aria-label="Aproximar" title="Aproximar">
-          <Plus size={18} />
-        </button>
-        <button onClick={() => onZoom(8)} aria-label="Afastar" title="Afastar">
-          <Minus size={18} />
-        </button>
-        <i className="log-rail-sep" />
         <button onClick={onResetView} aria-label="Enquadrar o hangar" title="Enquadrar o hangar">
           <Home size={18} />
         </button>

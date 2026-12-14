@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Eye, Grid3x3, Layers, Moon, Navigation, Package, Plus, Ruler, SlidersHorizontal, Sun, SunMoon, TriangleAlert, } from "lucide-react";
+import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Grid3x3, Layers, Moon, Navigation, Package, Pencil, Plus, Ruler, Save, SlidersHorizontal, Sun, SunMoon, TriangleAlert, } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
 import ReplenishButton from "../replenish/ReplenishButton.jsx";
 import CloudStatus from "./CloudStatus.jsx";
@@ -81,7 +81,7 @@ export default function TopBar({
     { icon: Grid3x3, label: "Grade", on: showGrid, run: onToggleGrid },
     { icon: Layers, label: "Estrutura do galpão", on: showStructure, run: onToggleStructure },
     { icon: DayIcon, label: (DAY[dayMode] || DAY.day).label, hint: "clique para trocar", on: dayMode !== "day", run: onCycleDayMode },
-    { icon: Eye, label: "Modo visualização", hint: "sem edição", on: viewOnly, run: onToggleViewOnly },
+    ...(theme ? [{ icon: Moon, label: "Tema escuro", on: theme.theme === "dark", run: theme.toggle }] : []),
     ...(viewOnly ? [] : [{ icon: Ruler, label: "Tamanho do hangar", on: hallOpen, run: () => (setViewOpen(false), onOpenHall()) }]),
   ];
   const themeBtn = theme && (
@@ -143,8 +143,8 @@ export default function TopBar({
       {cloud?.status ? (
         <CloudStatus sync={cloud.sync} />
       ) : (
-        <div className="log-site" title="Salvo neste navegador">
-          <small>Salvo · {time}</small>
+        <div className="log-site log-saved" title={"Salvo neste navegador · " + time} role="status" aria-label={"Salvo neste navegador às " + time}>
+          <Save size={15} aria-hidden="true" />
         </div>
       )}
 
@@ -159,7 +159,7 @@ export default function TopBar({
       ) : (
         <div className="log-actions">
           <div className="log-pop-anchor" ref={viewRef}>
-            <button className={"log-btn ghost log-view-btn" + (viewOpen ? " on" : "") + (viewOnly ? " view" : "")} onClick={() => setViewOpen((o) => !o)} aria-expanded={viewOpen} title="Opções de visualização">
+            <button className={"log-btn ghost log-view-btn" + (viewOpen ? " on" : "")} onClick={() => setViewOpen((o) => !o)} aria-expanded={viewOpen} title="Opções de visualização">
               <SlidersHorizontal size={16} /> <span>Visualização</span> <ChevronDown size={14} className="log-chev" />
             </button>
             {viewOpen && (
@@ -187,13 +187,18 @@ export default function TopBar({
             <Package size={16} /> <span>Materiais</span>
           </button>
           <ReplenishButton />
+          {/* consulta é o padrão; quem edita liga aqui e o aparelho lembra (sem login de editor não aparece) */}
+          {!cloud?.readOnly && (
+            <button className={"log-btn ghost log-edit-btn" + (viewOnly ? "" : " on")} onClick={onToggleViewOnly} aria-pressed={!viewOnly} title={viewOnly ? "Editar o hangar" : "Sair do modo editar"}>
+              <Pencil size={16} /> <span>Editar</span>
+            </button>
+          )}
           {!viewOnly && (
             <button className="log-btn primary" onClick={onAddKanban}>
               <Plus size={16} /> <span>Kanban</span>
             </button>
           )}
           {!viewOnly && <AddMenu onAddCabinet={onAddCabinet} onAddBoard={onAddBoard} onAddBrocario={onAddBrocario} onAddPescador={onAddPescador} onAddRoom={onAddRoom} />}
-          {themeBtn}
           {cloud?.account}
         </div>
       )}

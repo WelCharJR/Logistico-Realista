@@ -12,6 +12,7 @@ import KanbanModal from "../ui/hangar/KanbanModal.jsx";
 import Leaving from "../ui/common/Leaving.jsx";
 import KpiCards from "../ui/shell/KpiCards.jsx";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
+import { rememberEdit, storedEdit } from "./editMode.js";
 import { useCabinet } from "./useCabinet.js";
 import { useBrocario } from "./useBrocario.js";
 import { useOpenDispatch, usePescador } from "./usePescador.js";
@@ -37,8 +38,8 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const canvas = useRef(null);
   const { layout, setLayout, stepHistory, canUndo, canRedo, factory, replaceFactory } = store;
   const [selected, setSelected] = useState(null);
-  const [viewOnly, setViewOnly] = useState(false);
-  const viewOnlyRef = useRef(false);
+  const [viewOnly, setViewOnly] = useState(() => !storedEdit());
+  const viewOnlyRef = useRef(viewOnly);
   const zoomRef = useRef(() => {});
   const openKanbanRef = useRef(null); // a busca abre a janela do kanban (ações vêm depois dela)
   const focusRef = useRef(() => {});
@@ -137,6 +138,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
     const next = !viewOnly;
     viewOnlyRef.current = next;
     setViewOnly(next);
+    if (!cloud?.readOnly) rememberEdit(!next); // a nuvem forçando a consulta não muda a escolha
     if (next) {
       toolRef.current = "select";
       setTool("select");
@@ -228,7 +230,6 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
         onToggleSnap={toggleSnap}
         onFinish={finishDrawing}
         onCancel={cancelDrawing}
-        onZoom={(amount) => zoomRef.current(amount)}
         onResetView={() => resetView()}
         showKeyHelp={!viewOnly && !!selected && tool === "select"}
         onUndo={() => stepHistory(-1)}
