@@ -112,3 +112,50 @@ test("quadro aberto: arrastar leva a ferramenta (com sombra e ganchos) junto com
   assert.equal(view.grab(ray(from.clone().add(new THREE.Vector3(0.1, -0.3, 0)))), true);
   assert.equal(view.release(), null);
 });
+
+test("quadro aberto: a ferramenta arrastada balança presa pelo alto, assenta, e volta reta ao fechar", async () => {
+  resetBoardModels();
+  loadBoardModels({ load: () => Promise.reject(new Error("404")) });
+  const cab = board().cabinets[0];
+  const g = buildBoard(cab);
+  await fillBoard(g, cab, models);
+  const view = createBoardView({ state: {} });
+  view.open(g, cab, "quadro");
+  g.updateMatrixWorld(true);
+  const id = cab.drawers[0].tools[0].id;
+  const pivot = g.userData.drawers[0].getObjectByName("conteudo").children.find((o) => o.userData.toolModel && o.userData.toolId === id);
+  const from = new THREE.Box3().setFromObject(pivot).getCenter(new THREE.Vector3());
+  const ray = (p) => new THREE.Raycaster(p.clone().add(new THREE.Vector3(0, 0, 2)), new THREE.Vector3(0, 0, -1));
+  view.update(0.016);
+  assert.equal(pivot.rotation.z, 0); // parada: reta
+  assert.equal(view.grab(ray(from)), true);
+  let min = 0;
+  for (let i = 1; i <= 15; i++) {
+    view.dragTo(ray(from.clone().add(new THREE.Vector3(0.01 * i, 0, 0)))); // 15 cm para a direita
+    view.update(0.016);
+    min = Math.min(min, pivot.rotation.z);
+  }
+  assert.ok(min < -0.03, `ficou para trás: ${min}`);
+  assert.ok(Math.abs(pivot.position.x - pivot.userData.base.x) > 0.001); // gira em volta do ponto de cima
+  view.cancel();
+  for (let i = 0; i < 400; i++) view.update(0.016);
+  assert.ok(Math.abs(pivot.rotation.z) < 0.003);
+  view.close();
+  assert.equal(pivot.rotation.z, 0);
+  assert.ok(pivot.position.equals(pivot.userData.base));
+});
+
+test("quadro aberto: com movimento reduzido nada balança", async () => {
+  resetBoardModels();
+  loadBoardModels({ load: () => Promise.reject(new Error("404")) });
+  const cab = board().cabinets[0];
+  const g = buildBoard(cab);
+  await fillBoard(g, cab, models);
+  const view = createBoardView({ state: {} }, { reducedMotion: true });
+  view.open(g, cab, "quadro");
+  const id = cab.drawers[0].tools[0].id;
+  view.hover(id);
+  for (let i = 0; i < 30; i++) view.update(0.016);
+  const pivots = g.userData.drawers[0].getObjectByName("conteudo").children.filter((o) => o.userData.toolModel);
+  assert.ok(pivots.every((p) => p.rotation.z === 0));
+});

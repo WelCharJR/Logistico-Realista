@@ -4,6 +4,7 @@ import { areaSize, boardSpots, fitsAt } from "../../domain/tools/drawerLayout.js
 import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
 import { stepLid } from "../tools/stampCase.js";
+import { createSwing, nudgeSwing, stepSwing } from "../motion/swingMotion.js";
 import { HANG } from "./boardTools.js";
 import { FACE, SHELF } from "./buildBoard.js";
 
@@ -13,6 +14,8 @@ import { FACE, SHELF } from "./buildBoard.js";
 // Mesma interface da vista de gaveta: open, close, highlight, hover, setData, pick, update; e o
 // arrasto da ferramenta pela área: grab(raio) (true se pegou uma), dragTo(raio), release() devolve
 // { cabinetId, drawerId, toolId, at, ok } (ou null se nem saiu do lugar); cancel() devolve ao lugar.
+// Na face, cada ferramenta balança como pêndulo presa pelo alto (swingMotion): no arrasto ela fica
+// para trás e balança ao parar, e o mouse passando dá um empurrãozinho.
 
 const TILT = THREE.MathUtils.degToRad(BOARD.tilt);
 
@@ -74,6 +77,10 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
     const plane = new THREE.Plane(face ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0), 0);
     return localRay.intersectPlane(plane, new THREE.Vector3());
   };
+  // balanço: por ferramenta (não no pivô, que é refeito quando o lugar novo é salvo)
+  const swings = new Map();
+  const hangOf = (id) => (spotOf(id)?.d ?? 0.2) * 0.4; // do ponto de cima até o meio
+  const still = (p) => (p.position.copy(p.userData.base), (p.rotation.z = 0));
   const putBack = (d) => d.parts.forEach((p, i) => p.position.copy(d.starts[i]));
 
   return {
@@ -82,7 +89,8 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
       const data = cabinet.drawers.find((d) => d.id === drawerId);
       if (!area || !data) return;
       clearHover();
-      pivots().forEach((p) => p.position.copy(p.userData.base)); // a área de antes
+      pivots().forEach(still); // a área de antes
+      swings.clear();
       current = { group, area, cabinet, data, spots: boardSpots(data).spots };
       setFlag(true);
       paint(null);
@@ -90,7 +98,8 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
     close() {
       if (drag) putBack(drag), (drag = null);
       clearHover();
-      pivots().forEach((p) => p.position.copy(p.userData.base));
+      pivots().forEach(still);
+      swings.clear();
       marks.forEach(drop);
       marks = [];
       current = null;
@@ -100,6 +109,10 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
     isOpen: () => Boolean(current),
     highlight: (id) => (id && hoverTag?.userData.toolId === id && clearHover(), paint(id)),
     hover(id) {
+      if (current && id && id !== liftId && !reducedMotion && current.data.depth === "quadro") {
+        if (!swings.has(id)) swings.set(id, createSwing());
+        nudgeSwing(swings.get(id));
+      }
       liftId = current ? id : null;
       if (!current || id === highlighted) id = null;
       if ((hoverTag?.userData.toolId ?? null) === id) return;
@@ -124,7 +137,7 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
       const at = s && onArea(raycaster);
       if (!at) return false;
       const parts = current.area.getObjectByName("conteudo").children.filter((o) => o.userData.toolId === toolId);
-      drag = { toolId, s, at, parts, starts: parts.map((p) => p.position.clone()), spot: { x: s.x, z: s.z } };
+      drag = { toolId, s, at, parts, starts: parts.map((p) => (p.userData.base ?? p.position).clone()), spot: { x: s.x, z: s.z } };
       return true;
     },
     dragTo(raycaster) {
@@ -175,6 +188,17 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
         const target = p.userData.base;
         if (face) p.position.z += (target.z + up - p.position.z) * k;
         else p.position.y += (target.y + up - p.position.y) * k;
+        if (face && !reducedMotion) {
+          const id = p.userData.toolId;
+          if (!swings.has(id)) swings.set(id, createSwing());
+          const L = hangOf(id);
+          const a = stepSwing(swings.get(id), target.x, L, dt);
+          // gira em volta do ponto de cima: no plano do quadro (z da área), depois do deitar em x
+          p.rotation.order = "ZXY";
+          p.rotation.z = a;
+          p.position.x = target.x + L * Math.sin(a);
+          p.position.y = target.y + L * (1 - Math.cos(a));
+        }
         if (p.userData.lid) stepLid(p.userData.lid, p.userData.toolId === liftId || p.userData.toolId === highlighted, k);
       }
     },
