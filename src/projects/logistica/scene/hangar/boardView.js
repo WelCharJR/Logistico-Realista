@@ -202,7 +202,7 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
         }
         if (!p.userData.lid) continue;
         stepLid(p.userData.lid, p.userData.toolId === liftId || p.userData.toolId === highlighted, k);
-        markStampSlot(p, p.userData.toolId === highlighted ? stage.stampSlot : null); // posição escolhida no cartão
+        markStampSlot(p, p.userData.toolId === highlighted ? stage.stampSlot : null, dt, reducedMotion); // posição escolhida no cartão: marca e estampo puxado
       }
     },
   };

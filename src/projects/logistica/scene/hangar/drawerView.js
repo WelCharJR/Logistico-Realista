@@ -273,7 +273,7 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
           o.position.y += (target - o.position.y) * k;
           if (!o.userData.lid) continue;
           stepLid(o.userData.lid, o.userData.toolId === lifted || o.userData.toolId === highlighted, k);
-          markStampSlot(o, o.userData.toolId === highlighted ? stage.stampSlot : null); // posição escolhida no cartão
+          markStampSlot(o, o.userData.toolId === highlighted ? stage.stampSlot : null, dt, reducedMotion); // posição escolhida no cartão: marca e estampo puxado
         }
       }
       for (const m of marks) if (m.userData.codeTag) m.visible = !stage.stampSlot;

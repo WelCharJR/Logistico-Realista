@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { buildStampCase, dressStampCase, markStampSlot, stepLid } from "./stampCase.js";
+import { STAMP_LIFT, buildStampCase, dressStampCase, markStampSlot, stepLid } from "./stampCase.js";
 
 test("caixa de estampos: falta deixa só a sombra e posição vazia fica sem nada", () => {
   const model = buildStampCase();
@@ -40,4 +40,18 @@ test("posição escolhida no cartão: a marca fica nela (da esquerda para a dire
   assert.equal(model.getObjectByName("stamp-mark").parent.name, "slot-4");
   markStampSlot(root, null);
   assert.equal(model.getObjectByName("stamp-mark"), undefined);
+});
+
+test("posição escolhida: o estampo dela sobe da espuma e volta a deitar ao trocar", () => {
+  const model = buildStampCase();
+  const root = new THREE.Group().add(model);
+  const y = (n) => model.getObjectByName("slot-" + n).getObjectByName("stamp").position.y;
+  for (let i = 0; i < 30; i++) markStampSlot(root, "2", 1 / 60);
+  assert.ok(Math.abs(y(2) - STAMP_LIFT / 1000) < 1e-9);
+  assert.equal(y(1), 0);
+  for (let i = 0; i < 30; i++) markStampSlot(root, "5", 1 / 60);
+  assert.equal(y(2), 0);
+  assert.ok(y(5) > 0);
+  markStampSlot(root, null, 0, true); // movimento reduzido: deita de uma vez
+  assert.equal(y(5), 0);
 });

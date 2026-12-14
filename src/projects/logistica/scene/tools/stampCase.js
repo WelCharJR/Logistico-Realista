@@ -56,33 +56,37 @@ function fillSlot(group, stamp) {
   put(group, plane(fat + 6, set.total + 6), shadow, 0, FOAM_TOP + 0.15, Z0 - 3 + (set.total + 6) / 2);
   if (set.kind === "plano") put(group, plane(wide + 6, 14), shadow, 0, FOAM_TOP + 0.25, Z0 + set.total - 4);
   if (stamp.s === "falta") return;
+  // o estampo num grupo próprio: é ele que sobe da espuma quando a posição é escolhida no cartão
+  const lift = new THREE.Group();
+  lift.name = "stamp";
+  group.add(lift);
   const broken = stamp.s === "quebrado";
   const real = stampModel(stamp.k); // modelo do Blender, se já carregou
   if (real) {
     // quebrado: o mesmo estampo, todo enferrujado
     if (broken) real.traverse((o) => { if (o.isMesh) o.material = mat(0x8a4a22, 0.9, 0.3); });
     real.position.set(0, mm(AXIS_Y), mm(Z0));
-    group.add(real);
+    lift.add(real);
     return;
   }
   const steel = broken ? mat(0xb8662e, 0.85, 0.3) : mat(0x9ba1a2, 0.4, 0.12);
   const shaft = broken ? steel : mat(0x80878a, 0.4, 0.12);
   const cut = broken ? 10 : 0; // ponta quebrada: mais curta
   const len = set.total - SET_SHANK.l - cut;
-  put(group, cyl(SET_SHANK.d / 2, SET_SHANK.d / 2, SET_SHANK.l, 6), shaft, 0, AXIS_Y, Z0 + SET_SHANK.l / 2);
+  put(lift, cyl(SET_SHANK.d / 2, SET_SHANK.d / 2, SET_SHANK.l, 6), shaft, 0, AXIS_Y, Z0 + SET_SHANK.l / 2);
   const bodyZ = Z0 + SET_SHANK.l + len / 2;
   if (set.kind === "plano") {
     const neck = len - 8;
-    put(group, cyl(6.35, 6.35, neck, 6), steel, 0, AXIS_Y, Z0 + SET_SHANK.l + neck / 2);
-    if (!broken) put(group, cyl(set.face / 2, set.face / 2, 8, 8), steel, 0, AXIS_Y, Z0 + SET_SHANK.l + neck + 4);
+    put(lift, cyl(6.35, 6.35, neck, 6), steel, 0, AXIS_Y, Z0 + SET_SHANK.l + neck / 2);
+    if (!broken) put(lift, cyl(set.face / 2, set.face / 2, 8, 8), steel, 0, AXIS_Y, Z0 + SET_SHANK.l + neck + 4);
     return;
   }
   const tipR = set.body / 2 - 0.6; // corpo reto com a ponta só chanfrada; a concha fica na face
-  put(group, cyl(tipR, set.body / 2, len, 6), steel, 0, AXIS_Y, bodyZ);
+  put(lift, cyl(tipR, set.body / 2, len, 6), steel, 0, AXIS_Y, bodyZ);
   if (broken) return;
   // concha: disco escuro do tamanho da cabeça do rebite, virado para +z
   const disc = geo(`d${set.cup}`, () => new THREE.CircleGeometry(mm(set.cup / 2), 8));
-  put(group, disc, mat(0x101315, 0.9, 0), 0, AXIS_Y, Z0 + SET_SHANK.l + len + 0.1);
+  put(lift, disc, mat(0x101315, 0.9, 0), 0, AXIS_Y, Z0 + SET_SHANK.l + len + 0.1);
 }
 
 export function buildStampCase() {
@@ -121,9 +125,13 @@ export function dressStampCase(model, tool) {
 }
 
 // Marca da posição escolhida no cartão: moldura azul em volta do recorte na espuma e um pino
-// apontando para o estampo (vazia: para o lugar dele). Fica dentro do grupo da posição, então segue
-// a caixa na gaveta ou no quadro, com a escala dela. slotId null tira a marca.
+// apontando para o estampo (vazia: para o lugar dele), que balança devagar. O estampo dessa posição
+// sobe da espuma, como quem o puxa para ver; ao trocar de posição, o de antes volta a deitar.
+// Fica dentro do grupo da posição, então segue a caixa na gaveta ou no quadro, com a escala dela.
 const MARK = { color: 0x1d7bf2, w: 30, l: 95, frame: 4, pin: 26, pinH: 40, pinY: 72 }; // pino grande: na gaveta a caixa inteira tem poucos cm na tela
+export const STAMP_LIFT = 22; // mm que o estampo escolhido sobe (sai inteiro da espuma)
+const RISE_S = 0.25; // segundos para subir ou descer
+const BOB = { mm: 6, s: 1.1 }; // o pino sobe e desce 6 mm, uma volta a cada 1,1 s
 function buildMark() {
   const look = new THREE.MeshBasicMaterial({ color: MARK.color, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide });
   look.userData.shared = true;
@@ -136,6 +144,7 @@ function buildMark() {
   }
   const pin = put(mark, geo("pin", () => new THREE.ConeGeometry(mm(MARK.pin / 2), mm(MARK.pinH), 20)), look, 0, MARK.pinY, z);
   pin.rotation.x = Math.PI; // ponta para baixo
+  mark.userData.pin = pin;
   mark.traverse((o) => {
     o.raycast = () => {};
     o.renderOrder = 3;
@@ -143,15 +152,33 @@ function buildMark() {
   return mark;
 }
 
-export function markStampSlot(root, slotId) {
+// Chamada a cada quadro pelo laço da gaveta e do quadro (dt em segundos; still = movimento reduzido:
+// sobe de uma vez e o pino fica parado). slotId null tira a marca e deita o estampo de novo.
+export function markStampSlot(root, slotId, dt = 0, still = false) {
   const was = root.userData.stampMark;
-  if ((was?.parent?.userData.slot ?? null) === (slotId ?? null)) return;
-  was?.removeFromParent();
-  const slot = slotId ? root.getObjectByName("slot-" + slotId) : null;
-  if (!slot) return (root.userData.stampMark = null);
-  const mark = was || buildMark();
-  slot.add(mark);
-  root.userData.stampMark = mark;
+  if ((was?.parent?.userData.slot ?? null) !== (slotId ?? null)) {
+    was?.removeFromParent();
+    const slot = slotId ? root.getObjectByName("slot-" + slotId) : null;
+    root.userData.stampMark = slot ? was || buildMark() : null;
+    slot?.add(root.userData.stampMark);
+  }
+  const slots = (root.userData.stampSlots ??= []);
+  if (!slots.length) root.traverse((o) => o.userData.slot && o.name.startsWith("slot-") && slots.push(o));
+  let up = 0;
+  for (const slot of slots) {
+    const lift = slot.getObjectByName("stamp");
+    if (!lift) continue;
+    const to = slot.userData.slot === slotId ? 1 : 0;
+    const k = still ? to : to > (lift.userData.k ?? 0) ? Math.min(1, (lift.userData.k ?? 0) + dt / RISE_S) : Math.max(0, (lift.userData.k ?? 0) - dt / RISE_S);
+    lift.userData.k = k;
+    lift.position.y = mm(STAMP_LIFT) * (1 - Math.pow(1 - k, 3)); // sai rápido e assenta devagar
+    if (to) up = lift.position.y;
+  }
+  const mark = root.userData.stampMark;
+  if (!mark) return;
+  mark.userData.t = (mark.userData.t ?? 0) + dt;
+  const bob = still ? 0 : mm(BOB.mm) * (0.5 + 0.5 * Math.sin((mark.userData.t / BOB.s) * Math.PI * 2));
+  mark.userData.pin.position.y = mm(MARK.pinY) + up + bob; // acompanha o estampo que subiu
 }
 
 // aproxima a tampa do alvo (aberta ou fechada) com fator k (0..1)
