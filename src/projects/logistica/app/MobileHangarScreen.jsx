@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useMobileHangar } from "./useMobileHangar.js";
 import MobileTop from "../ui/mobile/MobileTop.jsx";
 import KanbanModal from "../ui/hangar/KanbanModal.jsx";
+import Leaving from "../ui/common/Leaving.jsx";
 import ActionBubbles from "../ui/mobile/ActionBubbles.jsx";
 import MobileContent from "./MobileContent.jsx";
 import { useMobileSelection } from "./useMobileSelection.js";
@@ -119,7 +120,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
       {nav && !sel.content && !mdraw.draw && !move.state && !inspected && (
         <HangarSheet layout={h.layout} activeId={store.activeId} nav={nav} selected={h.selected} onPickItem={h.search.pickFromList} onHeight={setInset} />
       )}
-      {inspected && (
+      <Leaving value={inspected}>{(inspected) => (
         <KanbanModal
           inspected={inspected}
           viewOnly={h.viewOnly}
@@ -129,7 +130,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
           onSelectSlot={h.setSelectedSlotId}
           onUpdateSlot={h.actions.updateSlot}
         />
-      )}
+      )}</Leaving>
     </div>
   );
 }

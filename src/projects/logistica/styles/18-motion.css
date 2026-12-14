@@ -35,7 +35,20 @@
   transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, fill 200ms ease, box-shadow 200ms ease !important;
 }
 
+/* painéis saindo pelo mesmo caminho por onde entraram (ui/common/Leaving.jsx põe data-leaving) */
+.log-leaving { display: contents; }
+.log-leaving[data-leaving] * { pointer-events: none; }
+.log-leaving[data-leaving] .kanban-backdrop,
+.log-leaving[data-leaving] .log-drawer-backdrop { animation: log-fade-out 180ms var(--ease-out) forwards; }
+.log-leaving[data-leaving] .kanban-modal { animation: log-pop-out 180ms var(--ease-out) forwards; }
+.log-leaving[data-leaving] .log-drawer { animation: log-slide-out 180ms var(--ease-out) forwards; }
+@keyframes log-fade-out { to { opacity: 0; } }
+@keyframes log-pop-out { to { transform: translateY(10px) scale(0.98); opacity: 0; } }
+@keyframes log-slide-out { to { transform: translateX(24px); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .log-leaving[data-leaving] .kanban-modal, .log-leaving[data-leaving] .log-drawer { animation-name: log-fade-out; }
+  .kanban-bin.search-hit::after { animation: none; }
   .log-card { transition: opacity 160ms ease; }
   @starting-style { .log-card { transform: none; filter: none; } }
   .log-kpis-panel .log-kpi { animation: log-fade-in 160ms ease both; }

@@ -9,6 +9,7 @@ import HallSizeCard from "../ui/hangar/HallSizeCard.jsx";
 import TopBar from "../ui/shell/TopBar.jsx";
 import ScenePanel from "../ui/shell/ScenePanel.jsx";
 import KanbanModal from "../ui/hangar/KanbanModal.jsx";
+import Leaving from "../ui/common/Leaving.jsx";
 import KpiCards from "../ui/shell/KpiCards.jsx";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { useCabinet } from "./useCabinet.js";
@@ -258,7 +259,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
         />
       )}
       {hallOpen && !viewOnly && <HallSizeCard layout={layout} onApply={applyHall} onClose={() => setHallOpen(false)} />}
-      {inventoryOpen && (
+      <Leaving value={inventoryOpen}>{() => (
         <InventoryDrawer
           layout={layout}
           factory={factory}
@@ -278,8 +279,8 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
             openKanban(id, slotId);
           }}
         />
-      )}
-      {inspected && (
+      )}</Leaving>
+      <Leaving value={inspected}>{(inspected) => (
         <KanbanModal
           inspected={inspected}
           viewOnly={viewOnly}
@@ -289,7 +290,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
           onSelectSlot={setSelectedSlotId}
           onUpdateSlot={updateSlot}
         />
-      )}
+      )}</Leaving>
       {devToggle}
     </div>
   );

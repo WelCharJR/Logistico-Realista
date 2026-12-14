@@ -11,14 +11,17 @@
 .kanban-inspect-body { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; padding: 18px; }
 .kanban-rack { min-width: 0; overflow: auto; padding: 14px; border-radius: 14px; background: var(--hover); border: 1px solid var(--line); }
 .kanban-columns { display: grid; grid-template-columns: repeat(10, minmax(56px, 1fr)); gap: 7px; min-width: 650px; perspective: 900px; }
-.kanban-bin { min-width: 0; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 7px 6px; background: var(--bin); color: var(--on-bin); border: 1px solid var(--bin); border-radius: 8px; box-shadow: var(--shadow); text-align: left; transform: translateY(0) rotateX(0); transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms ease; }
+.kanban-bin { min-width: 0; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 7px 6px; background: var(--bin); color: var(--on-bin); border: 1px solid var(--bin); border-radius: 8px; box-shadow: var(--shadow); text-align: left; transform: translateY(0) rotateX(0); transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease; }
 .kanban-bin b { font-family: var(--mono); font-size: 10px; font-weight: 500; color: var(--on-bin); background: color-mix(in srgb, var(--on-bin) 18%, transparent); border-radius: 4px; padding: 1px 5px; }
 .kanban-bin span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 10.5px; font-weight: 500; }
 .kanban-bin small { font-size: 9.5px; opacity: 0.85; }
 .kanban-bin.empty { background: var(--panel-solid); border-color: var(--line-strong); color: var(--faint); box-shadow: none; }
 .kanban-bin.empty b { background: var(--hover); color: var(--muted); }
 .kanban-bin.selected { outline: 3px solid var(--yellow); outline-offset: 1px; }
-.kanban-bin.search-hit { outline: 3px solid var(--yellow); outline-offset: 1px; }
+.kanban-bin.search-hit { position: relative; outline: 3px solid var(--yellow); outline-offset: 1px; }
+/* caixa achada pela busca: um anel amarelo abre e some uma vez (o contorno fica), para o olho achar */
+.kanban-bin.search-hit::after { content: ""; position: absolute; inset: -4px; border: 3px solid var(--yellow); border-radius: 10px; pointer-events: none; opacity: 0; animation: log-hit 1.1s var(--ease-out); }
+@keyframes log-hit { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.3); } }
 @media (hover: hover) and (pointer: fine) { .kanban-bin:hover { transform: translateY(-3px) rotateX(3deg) scale(1.03); box-shadow: var(--shadow); } }
 .kanban-bin.stock-low { box-shadow: inset 0 -4px 0 var(--signal-yellow), 0 1px 2px color-mix(in srgb, var(--bin) 12%, transparent); }
 .kanban-bin.stock-out { background: color-mix(in srgb, var(--bin) 55%, var(--panel-solid)); box-shadow: inset 0 -4px 0 var(--red); }
