@@ -45,7 +45,8 @@ export function useBrocario({ layout, setLayout, viewOnly, selected, setSelected
       if (lost > 0 && !(await askConfirm({ title: "Diminuir o brocário?", danger: true, body: `${lost} ${lost === 1 ? "broca sai" : "brocas saem"} dos furos que deixam de existir.`, confirm: "Diminuir" }))) return;
       edit((l, id) => edits.setSize(l, id, size));
     },
-    setBitState: (holeId, state) => edit((l, id) => edits.setBitState(l, id, holeId, state)),
+    // faltando/quebrada: qualquer um marca, mesmo em consulta (quem vê na bancada nem sempre edita)
+    setBitState: (holeId, state) => brocario && setLayout((prev) => edits.setBitState(prev, brocario.id, holeId, state)),
     rename: (name) => edit((l, id) => edits.renameBrocario(l, id, name)),
     rotate: (delta) => edit((l, id) => edits.rotateBrocario(l, id, delta)),
     remove: () => {
