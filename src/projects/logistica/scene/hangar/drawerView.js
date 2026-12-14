@@ -262,6 +262,12 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
       return null;
     },
     openId: () => openKey,
+    // onde a ferramenta está no mundo, com a gaveta já parada (null enquanto desliza ou o modelo não chegou)
+    toolPoint(toolId) {
+      if (!current || motion) return null;
+      const o = current.content.children.find((c) => c.userData.toolModel && c.userData.toolId === toolId);
+      return o ? o.getWorldPosition(new THREE.Vector3()) : null;
+    },
     update(dt) {
       // ferramenta sob o mouse sobe um pouco; as outras voltam (aproximação suave, ~0,15 s)
       if (current) {

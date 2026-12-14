@@ -170,6 +170,11 @@ export function createBoardView(stage, { reducedMotion = false } = {}) {
     cancel() {
       if (drag) drag.parts.forEach((p, i) => p.userData.base && p.userData.base.copy(drag.starts[i])), putBack(drag), (drag = null), paint(highlighted);
     },
+    // onde a ferramenta está no mundo (null se o modelo ainda não chegou)
+    toolPoint(toolId) {
+      const p = pivots().find((o) => o.userData.toolId === toolId);
+      return p ? p.getWorldPosition(new THREE.Vector3()) : null;
+    },
     pick(raycaster) {
       if (!current) return null;
       for (const hit of raycaster.intersectObject(current.area, true)) {

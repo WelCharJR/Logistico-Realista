@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { createDrawerControl } from "./drawerControl.js";
 import { buildCabinet } from "./buildCabinet.js";
 import { emptyCabinet } from "../../domain/tools/cabinet.js";
+import { buildStampCase } from "../tools/stampCase.js";
 
 const settle = () => new Promise((r) => setTimeout(r, 30));
 const tool = (id, extra = {}) => ({ id, type: "chave-mandril", size: "unica", code: "FER-" + id, name: "Chave", out: null, ...extra });
@@ -17,7 +18,7 @@ function setup() {
   const layoutRef = { current: { cabinets: [cabinet] } };
   const stage = { scene, host: { clientWidth: 1400 }, cabinetMeshes: new Map([["G-01", group]]), reducedMotion: true, state: {} };
   const geo = new THREE.BoxGeometry(1, 1, 1);
-  const models = { get: async () => new THREE.Mesh(geo, new THREE.MeshBasicMaterial()) };
+  const models = { get: async (type) => (type === "caixa-estampos" ? buildStampCase() : new THREE.Mesh(geo, new THREE.MeshBasicMaterial())) };
   const flights = [];
   const control = createDrawerControl(stage, { focusRef: { current: (x, z, radius, angle, y = 0) => flights.push({ x, z, radius, angle, y }) }, rig: { view: () => ({ x: 0, z: 0, radius: 30, angle: 0.6 }) }, layoutRef, models, restoreDelay: 40 });
   const placed = () => {
@@ -105,4 +106,24 @@ test("câmera de perto (gaveta aberta ou de frente para o gaveteiro) até voltar
   control.sync(null);
   await new Promise((r) => setTimeout(r, 60));
   assert.equal(stage.state.closeUp, false);
+});
+
+test("caixa de estampos escolhida: a câmera chega perto dela e volta para a gaveta ao escolher outra", async () => {
+  const { cabinet, control, flights } = setup();
+  cabinet.drawers[0].tools.push(tool("1-04", { type: "caixa-estampos" }));
+  control.sync({ cabinetId: "G-01", drawerId: "1" });
+  const drawerFlight = flights.at(-1);
+  control.highlight("1-04");
+  for (let i = 0; i < 40 && flights.length === 1; i++) {
+    await settle();
+    control.update(1 / 60);
+  }
+  const near = flights.at(-1);
+  assert.equal(flights.length, 2, "voou até a caixa uma vez");
+  assert.ok(near.radius < drawerFlight.radius, "mais perto que a vista da gaveta");
+  assert.equal(near.angle, drawerFlight.angle, "de frente, como a gaveta");
+  control.update(1 / 60);
+  assert.equal(flights.length, 2, "não voa de novo a cada quadro");
+  control.highlight("1-01");
+  assert.deepEqual(flights.at(-1), drawerFlight, "outra ferramenta: volta a ver a gaveta inteira");
 });

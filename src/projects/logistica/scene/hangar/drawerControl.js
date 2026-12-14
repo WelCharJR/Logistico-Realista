@@ -5,6 +5,10 @@ import { boardFocus, createBoardView } from "./boardView.js";
 import { focusView } from "../../domain/mobile/focus.js";
 import { BOARD_VIEW } from "../../domain/tools/cabinet.js";
 
+// Perto da caixa de estampos (25 cm): a distância mínima da câmera de perto, mirando um pouco acima
+// da espuma, para ver qual estampo o pino aponta.
+const STAMP_VIEW = { radius: 0.85, y: 0.03 };
+
 // Liga a gaveta aberta (estado do app: { cabinetId, drawerId } ou null) à cena e à câmera:
 // abrir leva a câmera até a gaveta; fechar com o gaveteiro ainda selecionado (sync(null, { stay }))
 // deixa a câmera de frente para ele; fechar de vez volta para a vista de antes, depois de
@@ -23,6 +27,33 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
   // câmera de perto dos gaveteiros (gaveta aberta ou de frente para um): zoom e giro usam os limites de perto
   const setCloseUp = () => stage.state && (stage.state.closeUp = Boolean(mem.before));
   let shape = null; // o que a gaveta aberta mostra em 3D: ferramentas, tipo, tamanho e quem está fora
+  // caixa de estampos escolhida: a câmera chega perto dela (vista da gaveta guardada para voltar)
+  let drawerLook = null; // { x, z, radius, angle, y } da gaveta ou da área aberta
+  let near = null; // id da caixa de estampos com a câmera perto (ou à espera do modelo)
+  let nearDone = false;
+  const look = (v) => ((drawerLook = v), focusRef.current(v.x, v.z, v.radius, v.angle, v.y));
+  const toolOf = (id) => {
+    const cab = (layoutRef.current.cabinets || []).find((c) => c.id === cabinetId);
+    return cab?.drawers.flatMap((d) => d.tools).find((t) => t.id === id);
+  };
+  const highlight = (id) => {
+    view.highlight(id);
+    const stamps = id && key && toolOf(id)?.type === "caixa-estampos" ? id : null;
+    if (stamps === near) return;
+    if (!stamps && near && nearDone && drawerLook) focusRef.current(drawerLook.x, drawerLook.z, drawerLook.radius, drawerLook.angle, drawerLook.y); // saiu da caixa: volta a ver a gaveta
+    near = stamps;
+    nearDone = false;
+  };
+  // a cada quadro: com o modelo da caixa no lugar (gaveta parada), voa até ela
+  const flyNear = () => {
+    if (!near || nearDone || !drawerLook) return;
+    const p = view.toolPoint?.(near);
+    if (!p) return;
+    nearDone = true;
+    const shift = stage.host.clientWidth > 900 ? STAMP_VIEW.radius * 0.17 : 0; // tela larga: a caixa à esquerda do cartão
+    const a = drawerLook.angle;
+    focusRef.current(p.x + Math.cos(a) * shift, p.z - Math.sin(a) * shift, STAMP_VIEW.radius, a, p.y + STAMP_VIEW.y);
+  };
   const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out, t.stamps ?? null]));
 
   function sync(open, { refresh = false, stay = null } = {}) {
@@ -32,6 +63,8 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
       if (key) view.close();
       view = drawerView;
       key = null;
+      near = null; // fechou a gaveta: a câmera segue a regra de sempre
+      drawerLook = null;
       shape = null;
       if (!mem.before) return;
       // um gaveteiro continua selecionado (o mesmo, ou outro clicado agora): de frente para ele,
@@ -81,17 +114,17 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
       const f = boardFocus(group, open.drawerId);
       const facing = f.back ? { ...cabinet, rotation: (cabinet.rotation || 0) + 180 } : cabinet; // prateleira: por trás
       const v = drawerFocus(facing, f, stage.host.clientWidth > 900 ? 0.45 : 0);
-      return focusRef.current(v.x, v.z, f.back ? 1.6 : BOARD_VIEW.radius, v.angle, v.y);
+      return look({ ...v, radius: f.back ? 1.6 : BOARD_VIEW.radius });
     }
     const drawer = group.userData.drawers.find((d) => d.userData.drawerId === open.drawerId);
     const point = group.localToWorld(new THREE.Vector3(0, drawer.position.y, drawer.userData.closedZ + DRAWER.slide + DRAWER.interiorZ));
     const v = drawerFocus(cabinet, point, stage.host.clientWidth > 900 ? 0.45 : 0); // estreita: cartão embaixo
-    focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
+    look(v);
   }
 
   return {
     sync,
-    highlight: (id) => view.highlight(id),
+    highlight,
     hover: (id) => view.hover(id),
     pick: (raycaster) => view.pick(raycaster),
     // quadro de ferramentas: arrastar a ferramenta para outro lugar (a gaveta não tem)
@@ -99,7 +132,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     dragTo: (raycaster) => view.dragTo?.(raycaster),
     release: () => view.release?.() ?? null,
     cancel: () => view.cancel?.(),
-    update: (dt) => (drawerView.update(dt), boardView.update(dt)),
+    update: (dt) => (drawerView.update(dt), boardView.update(dt), flyNear()),
     dispose: () => {
       clearTimeout(restore);
       boardView.close();
