@@ -1,0 +1,24 @@
+/* Tela de entrada, tela de espera e diálogos da conta. */
+.log-entry { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow-y: auto; padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); background: var(--bg); }
+.log-entry-card { width: min(380px, 100%); display: grid; gap: 14px; padding: 28px 24px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel-solid); box-shadow: var(--shadow-lg); }
+.log-entry-card.is-wait { justify-items: center; text-align: center; }
+.log-entry-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.log-entry-brand h1 { margin: 0; font-size: 20px; letter-spacing: var(--display-track); color: var(--ink); }
+.log-entry-card h2 { margin: 0; font-size: 17px; color: var(--ink); }
+.log-entry-icon { color: var(--blue); }
+.log-entry-form { display: grid; gap: 12px; }
+.log-entry-form .log-btn { height: 44px; margin-top: 4px; font-size: 15px; }
+.log-entry-field { display: grid; gap: 5px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.log-entry-field input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
+.log-entry-field input:focus-visible { outline: none; border-color: var(--blue); box-shadow: var(--focus-ring); }
+.log-entry-pw { position: relative; display: block; }
+.log-entry-pw input { padding-right: 46px; }
+.log-entry-pw .log-icon-btn { position: absolute; top: 3px; right: 3px; }
+.log-entry-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.log-entry-msg { margin: 0; font-size: 13px; line-height: 1.4; }
+.log-entry-msg.is-err { color: var(--red); }
+.log-entry-msg.is-ok { color: var(--green); }
+.log-entry-alt { display: grid; gap: 6px; justify-items: center; padding-top: 6px; border-top: 1px solid var(--line); }
+.log-entry-link { min-height: 36px; padding: 4px 8px; border: 0; background: none; color: var(--blue); font: inherit; font-size: 14px; cursor: pointer; }
+.log-entry-link.is-quiet { color: var(--muted); font-size: 13px; }
+@media (hover: hover) and (pointer: fine) { .log-entry-link:hover { text-decoration: underline; } }

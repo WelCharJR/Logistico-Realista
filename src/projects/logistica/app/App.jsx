@@ -10,6 +10,8 @@ import { useAuth } from "./cloud/useAuth.js";
 import { editState, canEdit, cloudOpen } from "./cloud/editState.js";
 import { devToolsAllowed } from "./cloud/devAccess.js";
 import AccountButton from "../ui/shell/AccountButton.jsx";
+import EntryScreen from "../ui/account/EntryScreen.jsx";
+import WaitingScreen from "../ui/account/WaitingScreen.jsx";
 import { useCloudFactory } from "./cloud/useCloudFactory.js";
 import { usePwa } from "./pwa/usePwa.js";
 import UpdateBanner from "../ui/common/UpdateBanner.jsx";
@@ -141,6 +143,10 @@ export default function Logistica() {
     if (pick.buildingId === store.activeId) setPickTick((n) => n + 1);
     else store.openHangar(pick.buildingId);
   };
+  // nuvem ligada: ninguém vê a fábrica sem uma conta aprovada (PC e celular)
+  if (onCloud && !auth.ready) return null;
+  if (onCloud && editing === "viewer") return <EntryScreen auth={auth} />;
+  if (onCloud && !cloudOpen(editing)) return <WaitingScreen auth={{ ...auth, signOut }} state={editing} />;
   if (mobile)
     return (
       <PartCheckRoot
