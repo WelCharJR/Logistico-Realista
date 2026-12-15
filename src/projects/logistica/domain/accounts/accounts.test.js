@@ -56,3 +56,15 @@ test("textos de papel e situação", () => {
   assert.deepEqual(ROLE_TEXT, { admin: "Administrador", editor: "Editor", leitor: "Leitor" });
   assert.deepEqual(STATUS_TEXT, { pendente: "Aguardando aprovação", aprovado: "Aprovado", recusado: "Sem acesso" });
 });
+
+test("há quanto tempo", async () => {
+  const { timeAgo } = await import("./accounts.js");
+  const now = new Date("2026-12-15T12:00:00Z");
+  const ago = (ms) => new Date(now.getTime() - ms).toISOString();
+  assert.equal(timeAgo(ago(20_000), now), "agora");
+  assert.equal(timeAgo(ago(90_000), now), "há 1 min");
+  assert.equal(timeAgo(ago(3 * 3600_000), now), "há 3 h");
+  assert.equal(timeAgo(ago(26 * 3600_000), now), "há 1 dia");
+  assert.equal(timeAgo(ago(2 * 86400_000), now), "há 2 dias");
+  assert.equal(timeAgo(null, now), "");
+});

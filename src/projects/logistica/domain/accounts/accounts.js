@@ -41,3 +41,15 @@ export function authErrorText(error) {
   const msg = error?.message || "";
   return ERRORS.find(([re]) => re.test(msg))?.[1] ?? "Não deu certo. Tente de novo.";
 }
+
+// "agora", "há 5 min", "há 3 h", "há 2 dias" (pedido de acesso, último acesso)
+export function timeAgo(when, now = new Date()) {
+  if (!when) return "";
+  const min = Math.floor((now.getTime() - new Date(when).getTime()) / 60_000);
+  if (min < 1) return "agora";
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "há 1 dia" : `há ${d} dias`;
+}

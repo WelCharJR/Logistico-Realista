@@ -1,29 +1,23 @@
 import { useCallback, useState } from "react";
-import { LogIn, LogOut, UserRound } from "lucide-react";
+import { LogOut, UserRound, Users } from "lucide-react";
 import { useDismiss } from "../common/useDismiss.js";
+import { ROLE_TEXT, accountLabel } from "../../domain/accounts/accounts.js";
+import MyAccountDialog from "../account/MyAccountDialog.jsx";
+import AccountsPanel from "../account/AccountsPanel.jsx";
 
-const STATE_TEXT = {
-  editor: "Pode editar a fábrica.",
-  "not-editor": "Seu e-mail não tem permissão para editar.",
-  checking: "Conferindo permissão…",
-};
-
-// Entrar (link mágico no e-mail) e sair. auth = useAuth(); state = editState(...).
-export default function AccountButton({ auth, state }) {
+// Menu da conta na barra de cima (PC e celular): nome e papel, Minha conta, Contas (só administrador,
+// com o número de pedidos esperando) e Sair. auth = useAuth() (signOut já envia o que falta);
+// state = editState(...); accounts = createAccountsApi (painel); pending = pedidos esperando.
+export default function AccountButton({ auth, state, accounts, pending = 0 }) {
   const [open, setOpen] = useState(false);
-  const [address, setAddress] = useState("");
-  const [msg, setMsg] = useState(null); // { tone, text }
-  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState(null); // "me" | "accounts"
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss(open, close);
-  const signedIn = Boolean(auth.session);
-  const send = async (e) => {
-    e.preventDefault();
-    if (!address.trim() || busy) return;
-    setBusy(true);
-    const r = await auth.signIn(address);
-    setBusy(false);
-    setMsg(r.ok ? { tone: "ok", text: "Enviamos um link para seu e-mail. Abra-o neste computador para entrar." } : { tone: "err", text: r.error });
+  const name = accountLabel(auth.profile, auth.email);
+  const admin = state === "admin";
+  const show = (v) => {
+    setOpen(false);
+    setView(v);
   };
   return (
     <div className="log-pop-anchor" ref={ref}>
@@ -31,34 +25,34 @@ export default function AccountButton({ auth, state }) {
         className={"log-btn ghost log-account-btn" + (open ? " on" : "")}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        title={signedIn ? auth.email : "Entrar para editar"}
+        aria-label={admin && pending ? `${name}: ${pending} pedido(s) de acesso` : name}
       >
-        {signedIn ? <UserRound size={16} /> : <LogIn size={16} />}
-        <span>{signedIn ? auth.email.split("@")[0] : "Entrar"}</span>
+        <UserRound size={16} />
+        <span>{name}</span>
+        {admin && pending > 0 && <em className="log-account-badge">{pending}</em>}
       </button>
       {open && (
-        <div className="log-pop log-account-pop" role="dialog" aria-label="Conta">
-          {signedIn ? (
-            <>
-              <b>{auth.email}</b>
-              <p className={state === "not-editor" ? "log-account-warn" : undefined}>{STATE_TEXT[state] || ""}</p>
-              <button className="log-btn ghost" onClick={() => auth.signOut().then(close)}>
-                <LogOut size={15} /> Sair
-              </button>
-            </>
-          ) : (
-            <form onSubmit={send}>
-              <b>Entrar para editar</b>
-              <p>Sem entrar, a fábrica fica só para ver. Enviamos um link de acesso para o seu e-mail (sem senha).</p>
-              <input type="email" required autoFocus placeholder="seu@email.com" value={address} onChange={(e) => setAddress(e.target.value)} aria-label="E-mail" />
-              <button className="log-btn primary" type="submit" disabled={busy}>
-                {busy ? "Enviando…" : "Enviar link"}
-              </button>
-              {msg && <p className={msg.tone === "err" ? "log-account-warn" : "log-account-ok"}>{msg.text}</p>}
-            </form>
+        <div className="log-pop log-account-pop" role="menu" aria-label="Conta">
+          <div className="log-account-who">
+            <b>{name}</b>
+            <small>{ROLE_TEXT[auth.profile?.role] || ""}</small>
+          </div>
+          <button className="log-btn ghost" role="menuitem" onClick={() => show("me")}>
+            <UserRound size={15} /> Minha conta
+          </button>
+          {admin && (
+            <button className="log-btn ghost" role="menuitem" onClick={() => show("accounts")}>
+              <Users size={15} /> Contas
+              {pending > 0 && <em className="log-account-badge">{pending}</em>}
+            </button>
           )}
+          <button className="log-btn ghost" role="menuitem" onClick={() => auth.signOut().then(close)}>
+            <LogOut size={15} /> Sair
+          </button>
         </div>
       )}
+      <MyAccountDialog open={view === "me"} onClose={() => setView(null)} auth={auth} />
+      {admin && accounts && <AccountsPanel open={view === "accounts"} onClose={() => setView(null)} api={accounts} meId={auth.session?.user?.id} />}
     </div>
   );
 }

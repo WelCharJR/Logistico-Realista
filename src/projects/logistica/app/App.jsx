@@ -7,7 +7,9 @@ import { useHangarTransition } from "./useHangarTransition.js";
 import { gaviaoPeixotoFactory } from "../domain/demo/gaviaoPeixoto.js";
 import { getClient } from "./cloud/supabaseApi.js";
 import { useAuth } from "./cloud/useAuth.js";
-import { editState, canEdit, cloudOpen } from "./cloud/editState.js";
+import { editState, canEdit, cloudOpen, isAdmin } from "./cloud/editState.js";
+import { createAccountsApi } from "./cloud/accountsApi.js";
+import { usePendingCount } from "./cloud/usePendingCount.js";
 import { devToolsAllowed } from "./cloud/devAccess.js";
 import AccountButton from "../ui/shell/AccountButton.jsx";
 import EntryScreen from "../ui/account/EntryScreen.jsx";
@@ -52,6 +54,8 @@ export default function Logistica() {
     profile: auth.profile,
   });
   const onCloud = Boolean(client) && !devData;
+  const [accounts] = useState(() => client && createAccountsApi(client)); // painel Contas (administrador)
+  const pendingCount = usePendingCount(accounts, onCloud && isAdmin(editing));
   const store = useLayoutStore({
     devData,
     setNotice,
@@ -83,7 +87,7 @@ export default function Logistica() {
         status,
         sync: { status, pending, conflict },
         readOnly: !canEdit(editing),
-        account: <AccountButton auth={{ ...auth, signOut }} state={editing} />,
+        account: <AccountButton auth={{ ...auth, signOut }} state={editing} accounts={accounts} pending={pendingCount} />,
         confirmShared,
       }
     : null;

@@ -22,3 +22,36 @@
 .log-entry-link { min-height: 36px; padding: 4px 8px; border: 0; background: none; color: var(--blue); font: inherit; font-size: 14px; cursor: pointer; }
 .log-entry-link.is-quiet { color: var(--muted); font-size: 13px; }
 @media (hover: hover) and (pointer: fine) { .log-entry-link:hover { text-decoration: underline; } }
+/* menu da conta */
+.log-account-who { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.log-account-who small { color: var(--muted); font-size: 12px; }
+.log-account-pop .log-btn { justify-content: flex-start; }
+.log-account-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: var(--on-accent); font-size: 11px; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; }
+.log-account-pop .log-account-badge { margin-left: auto; }
+/* Minha conta e Contas */
+.log-acc-dialog { display: grid; align-content: start; gap: 14px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.log-acc-dialog.is-wide { width: min(640px, calc(100vw - 32px)); }
+.log-acc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.log-acc-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+.log-acc-facts dt { color: var(--muted); }
+.log-acc-facts dd { margin: 0; overflow-wrap: anywhere; }
+.log-acc-scroll { display: grid; gap: 18px; }
+.log-acc-section { display: grid; gap: 8px; }
+.log-acc-section h3 { margin: 0; font-size: 13px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.log-acc-section h3 small { margin-left: 4px; color: var(--blue); }
+.log-acc-section ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.log-acc-row { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.log-acc-id { display: grid; gap: 2px; min-width: 0; }
+.log-acc-id b { overflow-wrap: anywhere; }
+.log-acc-id small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.log-acc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.log-acc-actions .log-entry-field { flex: 1 1 200px; }
+.log-acc-role select { height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 13px; }
+.log-btn.ghost.is-danger { color: var(--red); }
+.log-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 520px) {
+  .log-acc-dialog { inset: 0; top: 0; left: 0; width: 100vw; max-height: 100dvh; border-radius: 0; transform: none; }
+  .log-acc-dialog.is-wide { width: 100vw; }
+  .log-acc-dialog[data-starting-style], .log-acc-dialog[data-ending-style] { transform: translateY(12px); }
+  .log-acc-actions .log-btn { flex: 1 1 auto; }
+}
