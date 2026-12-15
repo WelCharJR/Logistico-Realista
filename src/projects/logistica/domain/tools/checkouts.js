@@ -1,0 +1,113 @@
+// Retiradas de ferramentas (controle contra FOD). Duas fontes viram um estado só: as linhas da
+// tabela tool_checkouts (nuvem) e o campo `out` antigo das ferramentas (app local ou marcação antiga).
+// Sem React, para testar no Node.
+import { areaOfItem, areaTitle } from "../hangar/areaMembers.js";
+import { toolStatus } from "./toolStatus.js";
+
+export const OVERDUE_HOURS = 12;
+const HOUR = 3600e3;
+const EDITORS = new Set(["local", "editor", "admin"]);
+
+export const toolKey = (buildingId, cabinetId, toolId) => `${buildingId}|${cabinetId}|${toolId}`;
+const labelOf = (tool) => [tool.code, tool.name].filter(Boolean).join(" ") || tool.id;
+
+export function fromRow(r) {
+  return {
+    id: r.id,
+    key: toolKey(r.building_id, r.cabinet_id, r.tool_id),
+    buildingId: r.building_id,
+    cabinetId: r.cabinet_id,
+    toolId: r.tool_id,
+    toolLabel: r.tool_label || r.tool_id,
+    areaId: r.area_id || null,
+    areaName: r.area_name || "",
+    takenBy: r.taken_by || null,
+    takenByName: r.taken_by_name || "",
+    takenAt: r.taken_at,
+    returnedAt: r.returned_at || null,
+    returnedByName: r.returned_by_name || "",
+    legacy: false,
+  };
+}
+
+const toolsOf = (layout) => (layout?.cabinets || []).flatMap((cabinet) => (cabinet.drawers || []).flatMap((drawer) => (drawer.tools || []).map((tool) => ({ cabinet, tool }))));
+
+// Ferramentas marcadas com o `out` antigo ("Quem pegou?" digitado): área = a do gaveteiro.
+export function legacyCheckouts(layout, buildingId) {
+  return toolsOf(layout)
+    .filter(({ tool }) => tool.out)
+    .map(({ cabinet, tool }) => {
+      const area = areaOfItem(layout, cabinet.id);
+      const key = toolKey(buildingId, cabinet.id, tool.id);
+      return { id: "antigo:" + key, key, buildingId, cabinetId: cabinet.id, toolId: tool.id, toolLabel: labelOf(tool), areaId: area?.id || null, areaName: area ? areaTitle(area) : "", takenBy: null, takenByName: tool.out.who, takenAt: tool.out.since, returnedAt: null, returnedByName: "", legacy: true };
+    });
+}
+
+// Map chave -> retirada aberta, do prédio: as da nuvem e, onde não há nenhuma, as antigas.
+export function openCheckouts(layout, buildingId, rows = []) {
+  const open = new Map();
+  for (const r of rows) if (r.building_id === buildingId && !r.returned_at) open.set(toolKey(r.building_id, r.cabinet_id, r.tool_id), fromRow(r));
+  for (const c of legacyCheckouts(layout, buildingId)) if (!open.has(c.key)) open.set(c.key, c);
+  return open;
+}
+
+export function outInfo(c, now = Date.now()) {
+  const since = Date.parse(c.takenAt);
+  const ms = Number.isFinite(since) ? Math.max(0, now - since) : 0;
+  return { who: c.takenByName, areaName: c.areaName, hours: Math.floor(ms / HOUR), overdue: ms > OVERDUE_HOURS * HOUR, legacy: c.legacy };
+}
+
+export function takeProblem(tool, open, key, now = Date.now()) {
+  const c = open.get(key);
+  if (c) return `Já retirada por ${c.takenByName || "outra pessoa"}.`;
+  if (toolStatus(tool, now).calibration?.status === "expired") return "Calibração vencida — não retire.";
+  return null;
+}
+
+// Quem retirou devolve a própria; editor e administrador devolvem qualquer uma (e as antigas).
+export const canGiveBack = (c, { role, uid }) => EDITORS.has(role) || (!c.legacy && !!uid && c.takenBy === uid);
+
+export function removalProblem(layout, buildingId, open, { cabinetId, toolId = null }) {
+  const prefix = toolKey(buildingId, cabinetId, "");
+  const out = toolId ? open.has(toolKey(buildingId, cabinetId, toolId)) : [...open.keys()].some((k) => k.startsWith(prefix));
+  return out ? "Devolva as ferramentas antes de remover." : null;
+}
+
+// Conferência: todas as áreas do hangar (vazias também), depois áreas que já não existem e "Sem área".
+export function fodByArea(layout, buildingId, open, now = Date.now()) {
+  const found = new Map(toolsOf(layout).map(({ cabinet, tool }) => [toolKey(buildingId, cabinet.id, tool.id), { cabinet, tool }]));
+  const groups = new Map((layout?.areas || []).map((a) => [a.id, { areaId: a.id, name: areaTitle(a), type: a.type, removedArea: false, items: [] }]));
+  const extra = new Map();
+  for (const c of open.values()) {
+    let g = c.areaId ? groups.get(c.areaId) || extra.get(c.areaId) : extra.get(null);
+    if (!g) {
+      g = c.areaId ? { areaId: c.areaId, name: c.areaName || c.areaId, type: null, removedArea: true, items: [] } : { areaId: null, name: "Sem área", type: null, removedArea: false, items: [] };
+      extra.set(c.areaId, g);
+    }
+    const hit = found.get(c.key);
+    const info = outInfo(c, now);
+    g.items.push({ checkout: c, cabinet: hit?.cabinet || null, tool: hit?.tool || null, removed: !hit, hours: info.hours, overdue: info.overdue });
+  }
+  const tail = [...extra.values()].sort((a, b) => (a.areaId === null) - (b.areaId === null));
+  return [...groups.values(), ...tail].map((g) => ({ ...g, items: g.items.sort((a, b) => b.hours - a.hours), overdue: g.items.filter((i) => i.overdue).length }));
+}
+
+export const fodSummary = (groups) => ({ out: groups.reduce((n, g) => n + g.items.length, 0), overdue: groups.reduce((n, g) => n + g.overdue, 0) });
+
+// Só para a cena: a ferramenta fora ganha `out` (a gaveta mostra "Falta"); o layout salvo não muda.
+export function withCheckouts(layout, buildingId, open) {
+  if (!open?.size) return layout;
+  return {
+    ...layout,
+    cabinets: (layout.cabinets || []).map((cabinet) => ({
+      ...cabinet,
+      drawers: (cabinet.drawers || []).map((d) => ({
+        ...d,
+        tools: (d.tools || []).map((t) => {
+          const c = open.get(toolKey(buildingId, cabinet.id, t.id));
+          return c && !t.out ? { ...t, out: { who: c.takenByName, since: c.takenAt } } : t;
+        }),
+      })),
+    })),
+  };
+}
