@@ -28,6 +28,7 @@ import { useScreenPrefs } from "./useScreenPrefs.js";
 import HangarCards from "./HangarCards.jsx";
 import { useReplenishCtx } from "../ui/replenish/replenishContext.js";
 import { cartState } from "./replenish/cartView.js";
+import { useSceneLayout } from "./tools/useSceneLayout.js";
 
 // Tela do hangar: estado da tela, ligação dos hooks (app/use*.js) com a cena 3D e os cards.
 // store: o que vem de useLayoutStore (o hangar ativo); notice/setNotice: a mensagem da barra de cima.
@@ -71,7 +72,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   // Kanban selecionado: a cena nunca esmaece essa estante.
   const selectedRef = useRef(null);
   const { dayMode, setDayMode, dayModeRef, helpOpen, setHelpOpen, closeHelp, listOpen, setListOpen, showStructure, setShowStructure, showGrid, setShowGrid, layerRefs, toggleLayer } = useScreenPrefs();
-  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId: store.activeId });
   const bro = useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
@@ -123,8 +124,9 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const rep = useReplenishCtx(); // fila de reposição: caixas de pescador fora do lugar
   const cartRef = useRef(null);
   cartRef.current = cartState(rep, store.activeId, Date.now()); // carrinho no 3D (muda a cada minuto)
+  const sceneLayout = useSceneLayout(layout, store.activeId); // retiradas: "Falta" na gaveta
   useHangarScene({
-    canvas, layout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: rep?.available ? rep.outFor(store.activeId) : undefined,
+    canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: rep?.available ? rep.outFor(store.activeId) : undefined,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
       marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef, onPlaceToolRef: cab.onPlaceToolRef, cartRef,

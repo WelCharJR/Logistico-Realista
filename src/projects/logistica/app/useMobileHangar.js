@@ -13,6 +13,7 @@ import { useScreenPrefs } from "./useScreenPrefs.js";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { useReplenishCtx } from "../ui/replenish/replenishContext.js";
 import { cartState } from "./replenish/cartView.js";
+import { useSceneLayout } from "./tools/useSceneLayout.js";
 
 // Hangar no celular: o mesmo estado e os mesmos hooks da tela do PC (busca, rota, gaveteiros,
 // desenho, ações), com a cena em modo toque (touchInput) e sem o pátio em volta (mais leve).
@@ -56,7 +57,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
     const view = overviewFor(layout.hall);
     focusRef.current(view.x, view.z, view.radius, view.angle);
   };
-  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
+  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId: store.activeId });
   const bro = useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
@@ -94,8 +95,9 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
   const rep = useReplenishCtx(); // fila de reposição: caixas de pescador fora do lugar
   const cartRef = useRef(null);
   cartRef.current = cartState(rep, store.activeId, Date.now()); // carrinho no 3D (muda a cada minuto)
+  const sceneLayout = useSceneLayout(layout, store.activeId); // retiradas: "Falta" na gaveta
   useHangarScene({
-    canvas, layout, kanbanPositions, selectedId: selected, showStructure: prefs.showStructure, showGrid: prefs.showGrid, factory: null, activeId: store.activeId,
+    canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure: prefs.showStructure, showGrid: prefs.showGrid, factory: null, activeId: store.activeId,
     active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: rep?.available ? rep.outFor(store.activeId) : undefined, touch: true,
     refs: {
       toolRef: drawing.toolRef, draftRef: drawing.draftRef, pathTypeRef: drawing.pathTypeRef, snapRef: drawing.snapRef, layerRefs: prefs.layerRefs,

@@ -1,10 +1,11 @@
-import { ClipboardCheck, LogIn, LogOut, Trash2 } from "lucide-react";
+import { ClipboardCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { TOOL_TYPES, defaultSize } from "../../domain/tools/toolTypes.js";
 import { toolStatus } from "../../domain/tools/toolStatus.js";
 import { isSetCase } from "../../domain/tools/rivetSets.js";
 import { toolBadge } from "./toolBadge.js";
 import StampCaseFields from "./StampCaseFields.jsx";
+import ToolCheckout from "../tools/ToolCheckout.jsx";
 
 const sizesOf = (type) => Object.keys(TOOL_TYPES[type]?.sizes || {});
 const SIZE_LABEL = { compacta: "Compacta", grande: "Grande", unica: "Única", "2x": "2X", "3x": "3X", "4x": "4X" };
@@ -42,7 +43,6 @@ function TypeFields({ type, size, onType, onSize, disabled }) {
 
 // Campos da ferramenta escolhida: código, nome, tipo, saída/devolução e calibração.
 export default function ToolEditor({ tool, viewOnly, cab, now }) {
-  const [who, setWho] = useState("");
   const { calibration } = toolStatus(tool, now);
   const badge = toolBadge(tool, now);
   return (
@@ -63,25 +63,7 @@ export default function ToolEditor({ tool, viewOnly, cab, now }) {
       </label>
       <TypeFields type={tool.type} size={tool.size} disabled={viewOnly} onType={(type) => cab.updateTool({ type })} onSize={(size) => cab.updateTool({ size })} />
       {isSetCase(tool.type) && <StampCaseFields key={tool.id} tool={tool} viewOnly={viewOnly} onChange={(stamps) => cab.updateTool({ stamps })} onSlot={cab.setStampSlot} />}
-      {!viewOnly &&
-        (tool.out ? (
-          <button className="log-btn" onClick={cab.checkIn}>
-            <LogIn size={15} /> Devolvida ao lugar
-          </button>
-        ) : (
-          <form
-            className="log-out-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (who.trim()) cab.checkOut(who), setWho("");
-            }}
-          >
-            <input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Quem pegou?" aria-label="Quem pegou a ferramenta" />
-            <button className="log-btn" type="submit" disabled={!who.trim()}>
-              <LogOut size={15} /> Saída
-            </button>
-          </form>
-        ))}
+      <ToolCheckout tool={tool} cabinet={cab.cabinet} cab={cab} viewOnly={viewOnly} />
       <label>
         Validade da calibração (dias)
         <input type="number" min="1" disabled={viewOnly} value={tool.calibrationDays ?? ""} placeholder="Sem calibração" onChange={(e) => cab.updateTool({ calibrationDays: e.target.value })} />

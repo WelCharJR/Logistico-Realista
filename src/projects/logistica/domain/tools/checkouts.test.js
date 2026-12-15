@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { OVERDUE_HOURS, canGiveBack, fodByArea, fodSummary, fromRow, legacyCheckouts, openCheckouts, outInfo, removalProblem, takeProblem, toolKey, withCheckouts } from "./checkouts.js";
+import { OVERDUE_HOURS, canGiveBack, durationText, fodByArea, fodSummary, fromRow, legacyCheckouts, openCheckouts, outInfo, removalProblem, takeProblem, toolKey, withCheckouts } from "./checkouts.js";
 
 const HOUR = 3600e3;
 const NOW = Date.parse("2026-12-15T20:00:00Z");
@@ -109,4 +109,11 @@ test("cena: ferramenta fora ganha a marca Falta sem mudar o layout salvo", () =>
   assert.equal(shown.cabinets[0].drawers[0].tools[0].out.who, "Wel");
   assert.equal(layout.cabinets[0].drawers[0].tools[0].out, null);
   assert.equal(withCheckouts(layout, "H-02", new Map()), layout);
+});
+
+test("tempo fora em texto curto", () => {
+  assert.equal(durationText(0), "menos de 1 h");
+  assert.equal(durationText(5), "5 h");
+  assert.equal(durationText(47), "47 h");
+  assert.equal(durationText(50), "2 dias");
 });

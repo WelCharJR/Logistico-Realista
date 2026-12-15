@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import * as edits from "../domain/tools/cabinetEdits.js";
 import { askConfirm, askText } from "../ui/common/dialogs.js";
+import { useCheckouts } from "../ui/tools/checkoutContext.js";
+import { removalProblem } from "../domain/tools/checkouts.js";
 
 const WHY = {
   alta: "Não cabe: ferramenta alta demais para gaveta rasa.",
@@ -14,7 +16,9 @@ const WHY = {
 // Gaveteiro selecionado, gaveta aberta e ferramenta destacada, e as edições (adicionar, editar,
 // saída/devolução, calibração). selected é o id selecionado na tela (kanban, área ou gaveteiro).
 // openTool({ cabinetId, drawerId, toolId }): abre a gaveta e destaca a ferramenta (busca).
-export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice }) {
+// buildingId: o hangar aberto (retiradas de ferramentas: não remove o que está fora).
+export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId = null }) {
+  const checkouts = useCheckouts();
   const [openDrawer, setOpenDrawer] = useState(null); // { cabinetId, drawerId }
   const [toolId, setToolId] = useState(null);
   const [stampSlot, setStampSlot] = useState(null); // posição escolhida no cartão da caixa de estampos (marcada na cena)
@@ -72,9 +76,17 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     return r;
   };
   const ids = () => [openDrawer?.cabinetId, toolId];
+  // FOD: o registro de uma ferramenta fora não pode sumir junto com ela
+  const blocked = (where) => {
+    const problem = checkouts && buildingId ? removalProblem(layout, buildingId, checkouts.open(buildingId, layout), where) : null;
+    if (problem) setNotice(problem);
+    return Boolean(problem);
+  };
 
   return {
     cabinet,
+    buildingId,
+    layout,
     openDrawer,
     toolId,
     setToolId,
@@ -99,7 +111,7 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     rename: (name) => cabinet && edit((l) => edits.renameCabinet(l, cabinet.id, name)),
     rotate: (delta) => cabinet && edit((l) => edits.rotateCabinet(l, cabinet.id, delta)),
     remove: async () => {
-      if (!cabinet || viewOnly || !(await askConfirm({ title: `Remover ${cabinet.model === "quadro" ? "o quadro" : "o gaveteiro"} ${cabinet.id}?`, body: "Todas as ferramentas dele saem junto.", confirm: "Remover", danger: true }))) return;
+      if (!cabinet || viewOnly || blocked({ cabinetId: cabinet.id }) || !(await askConfirm({ title: `Remover ${cabinet.model === "quadro" ? "o quadro" : "o gaveteiro"} ${cabinet.id}?`, body: "Todas as ferramentas dele saem junto.", confirm: "Remover", danger: true }))) return;
       close();
       setSelected(null);
       edit((l) => edits.removeCabinet(l, cabinet.id));
@@ -111,6 +123,7 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     },
     updateTool: (patch) => tryEdit((l) => edits.updateTool(l, ...ids(), patch)),
     removeTool: () => {
+      if (blocked({ cabinetId: openDrawer?.cabinetId, toolId })) return;
       edit((l) => edits.removeTool(l, ...ids()));
       setToolId(null);
     },

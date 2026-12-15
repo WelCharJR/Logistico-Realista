@@ -111,3 +111,6 @@ export function withCheckouts(layout, buildingId, open) {
     })),
   };
 }
+
+// "menos de 1 h" · "5 h" · "2 dias" (a partir de 48 h)
+export const durationText = (hours) => (hours < 1 ? "menos de 1 h" : hours < 48 ? `${hours} h` : `${Math.floor(hours / 24)} dias`);
