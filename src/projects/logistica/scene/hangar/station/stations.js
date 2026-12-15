@@ -3,9 +3,9 @@ import { FINS, KC390, WINGS, aircraftFuselage } from "./aircraft.js";
 import { bench, cradle, frameJig, platform, portal, toolCart } from "./jigs.js";
 import { M, X, Y, Z, beam, box, put, spot, tube, v3 } from "./kit.js";
 import { lifting } from "./shapes.js";
+import { leadingEdgeStation } from "./leadingEdge.js";
 
 // Estação de montagem: o conjunto de cada tipo (fuselagem, asa, cauda, final, gabaritos).
-
 // ---------------- estações por tipo ----------------
 
 function fuselageStation(g, aircraft, stage) {
@@ -296,4 +296,5 @@ export const BUILDERS = {
   tail: tailStation,
   final: finalStation,
   jigs: jigsStation,
+  leading: leadingEdgeStation,
 };
