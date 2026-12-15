@@ -108,6 +108,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
                     <span className="log-result-head">
                       <b>
                         <span className="log-code">{g.buildingId ? g.buildingId + " · " + g.kanban.id : g.kanban.id}</span>
+{g.areaName && <em className="log-result-area">{g.areaName}</em>}
                         {g.code}
                       </b>
                       <span className="log-stock-badge">{status.label}</span>
@@ -131,6 +132,7 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
                 <span className="log-result-head">
                   <b>
                     <span className="log-code">{r.buildingId + " · " + r.pescador.id}</span>
+{r.areaName && <em className="log-result-area">{r.areaName}</em>}
                     {r.cell.code || r.cell.name}
                   </b>
                 </span>
@@ -212,6 +214,7 @@ function ToolResults({ results, onPick }) {
               <span className="log-result-head">
                 <b>
                   <span className="log-code">{r.buildingId + " · " + r.cabinet.id}</span>
+{r.areaName && <em className="log-result-area">{r.areaName}</em>}
                   {r.tool.code || r.tool.id}
                 </b>
                 <span className="log-stock-badge">{badge.label}</span>

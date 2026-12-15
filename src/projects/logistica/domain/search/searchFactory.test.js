@@ -230,3 +230,27 @@ test("caixa de estampos é achada pelo estampo e pelo rebite que ele bate", () =
   assert.deepEqual(matchTools(cabinets, "ms20426").map((m) => m.tool.id), ["7-02"]);
   assert.deepEqual(matchTools(cabinets, "faltando").map((m) => m.tool.id), ["7-01"]);
 });
+
+test("resultado da busca leva o nome da área onde o item está", () => {
+  const sq = [{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }, { x: 0, z: 10 }];
+  const factory = {
+    buildings: [
+      {
+        id: "H-01",
+        name: "Estrutura",
+        content: {
+          areas: [{ id: "A-1", name: "Asa KC-390", type: "wing", points: sq }],
+          kanbans: [
+            { id: "K-01", x: 5, z: 5, slots: [{ id: "s1", code: "NAS1097AD4-4", name: "Rebite", qty: 10 }] },
+            { id: "K-02", x: 50, z: 50, slots: [{ id: "s2", code: "NAS1097AD4-5", name: "Rebite", qty: 10 }] },
+          ],
+          cabinets: [{ id: "G-01", x: 2, z: 2, drawers: [{ id: "d1", tools: [{ id: "t1", code: "CHV-10", name: "Chave 10" }] }] }],
+        },
+      },
+    ],
+  };
+  const r = factoryMatches(factory, "NAS1097");
+  assert.deepEqual(r.map((m) => m.areaName), ["Asa KC-390", ""]);
+  assert.deepEqual(groupResults(r).map((g) => g.areaName).sort(), ["", "Asa KC-390"]);
+  assert.equal(factoryToolMatches(factory, "chave")[0].areaName, "Asa KC-390");
+});

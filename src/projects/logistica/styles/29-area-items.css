@@ -14,3 +14,7 @@
 .log-area-items button > em { font-style: normal; font-size: 11px; color: var(--muted); }
 @media (hover: hover) and (pointer: fine) { .log-area-items button:hover { background: var(--line); } }
 .log-mobile .log-area-items button { min-height: 44px; }
+
+/* resultado da busca: a área do item ao lado do código */
+.log-result-area { margin-right: auto; overflow: hidden; min-width: 0; font-size: 11.5px; font-style: normal; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.log-result-area::before { content: "· "; }

@@ -8,6 +8,10 @@ import { bitQuery } from "./bitQuery.js";
 
 import { isHangar } from "../factory/buildingTypes.js";
 import { ROOM_TYPES } from "../rooms/room.js";
+import { areaOfItem } from "../hangar/areaMembers.js";
+
+// Nome da área onde o item está naquele hangar ("" fora de área).
+const areaNameIn = (b, id) => areaOfItem(b.content, id)?.name || "";
 
 // Caixas de uma lista de kanbans que batem com a busca: [{ kanban, slot }] na ordem das estantes.
 export function matchSlots(kanbans, query, exactCode = null) {
@@ -28,7 +32,7 @@ const byHangar = (firstId) => (a, b) => (b.id === firstId) - (a.id === firstId) 
 export function factoryMatches(factory, query, { exactCode = null, firstId = null } = {}) {
   return [...(factory?.buildings || [])]
     .sort(byHangar(firstId))
-    .flatMap((b) => matchSlots(b.content?.kanbans || [], query, exactCode).map((r) => ({ buildingId: b.id, buildingName: b.name || "", ...r })));
+    .flatMap((b) => matchSlots(b.content?.kanbans || [], query, exactCode).map((r) => ({ buildingId: b.id, buildingName: b.name || "", areaName: areaNameIn(b, r.kanban.id), ...r })));
 }
 
 // Ferramentas de uma lista de gaveteiros que batem com a busca: [{ cabinet, drawer, tool }].
@@ -76,7 +80,7 @@ export function factoryToolMatches(factory, query, { exactCode = null, firstId =
     .sort(byHangar(firstId))
     .flatMap((building) =>
       [...matchTools(building.content?.cabinets || [], query, exactCode), ...(exactCode ? [] : matchBits(building.content?.brocarios, query))]
-        .map((match) => ({ buildingId: building.id, buildingName: building.name || "", ...match })),
+        .map((match) => ({ buildingId: building.id, buildingName: building.name || "", areaName: areaNameIn(building, match.cabinet.id), ...match })),
     );
 }
 
@@ -95,7 +99,7 @@ export function matchPescador(pescadores, query, exactCode = null) {
 export function factoryPescadorMatches(factory, query, { exactCode = null, firstId = null } = {}) {
   return [...(factory?.buildings || [])]
     .sort(byHangar(firstId))
-    .flatMap((b) => matchPescador(b.content?.pescadores || [], query, exactCode).map((r) => ({ buildingId: b.id, buildingName: b.name || "", ...r })));
+    .flatMap((b) => matchPescador(b.content?.pescadores || [], query, exactCode).map((r) => ({ buildingId: b.id, buildingName: b.name || "", areaName: areaNameIn(b, r.pescador.id), ...r })));
 }
 
 // Salas (copa, supervisores…) pelo nome ou pelo tipo, sem acento nem maiúsculas. Busca de código
