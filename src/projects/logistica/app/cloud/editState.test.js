@@ -1,27 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { editState, canEdit } from "./editState.js";
+import { editState, canEdit, cloudOpen, closedNow, isAdmin, deniedText } from "./editState.js";
 
-test("quem pode editar", () => {
-  assert.equal(editState({ configured: false, session: null, isEditor: false }), "local", "sem nuvem: como sempre");
-  assert.equal(editState({ configured: true, session: null, isEditor: false }), "viewer");
-  assert.equal(editState({ configured: true, session: { user: {} }, isEditor: true }), "editor");
-  assert.equal(editState({ configured: true, session: { user: {} }, isEditor: false }), "not-editor");
-  assert.equal(editState({ configured: true, session: { user: {} }, isEditor: null }), "checking", "ainda conferindo a lista");
-  assert.deepEqual(["local", "editor", "viewer", "not-editor", "checking"].map(canEdit), [true, true, false, false, false]);
+const s = (profile, session = { user: {} }) => editState({ configured: true, session, profile });
+
+test("quem pode o quê (pelo perfil)", () => {
+  assert.equal(editState({ configured: false, session: null, profile: null }), "local", "sem nuvem: como sempre");
+  assert.equal(s(null, null), "viewer");
+  assert.equal(s(undefined), "checking", "ainda lendo o perfil e nada guardado");
+  assert.equal(s(null), "pending", "entrou e não tem perfil: trata como pendente");
+  assert.equal(s({ status: "pendente", role: null }), "pending");
+  assert.equal(s({ status: "recusado", role: "editor" }), "rejected");
+  assert.equal(s({ status: "aprovado", role: "leitor" }), "not-editor");
+  assert.equal(s({ status: "aprovado", role: "editor" }), "editor");
+  assert.equal(s({ status: "aprovado", role: "admin" }), "admin");
+  assert.equal(s({ status: "aprovado", role: null }), "not-editor", "aprovado sem papel: só ver");
+  const all = ["local", "editor", "admin", "not-editor", "pending", "rejected", "checking", "viewer"];
+  assert.deepEqual(all.map(canEdit), [true, true, true, false, false, false, false, false]);
+  assert.deepEqual(all.map(isAdmin), [false, false, true, false, false, false, false, false]);
 });
 
-test("cloudOpen: só quem entrou lê a nuvem", async () => {
-  const { cloudOpen } = await import("./editState.js");
-  for (const s of ["editor", "not-editor", "checking"]) assert.equal(cloudOpen(s), true, s);
-  assert.equal(cloudOpen("viewer"), false);
-  assert.equal(cloudOpen("local"), false);
+test("cloudOpen: só aprovados leem a nuvem", () => {
+  for (const x of ["editor", "admin", "not-editor"]) assert.equal(cloudOpen(x), true, x);
+  for (const x of ["viewer", "local", "pending", "rejected", "checking"]) assert.equal(cloudOpen(x), false, x);
 });
 
-test("closedNow: só a saída (aberta → fechada) limpa a fábrica do aparelho", async () => {
-  const { closedNow } = await import("./editState.js");
+test("closedNow: só a saída (aberta → fechada) limpa a fábrica do aparelho", () => {
   assert.equal(closedNow(true, false), true);
-  assert.equal(closedNow(false, false), false); // abriu sem login
-  assert.equal(closedNow(false, true), false); // entrou
+  assert.equal(closedNow(false, false), false);
+  assert.equal(closedNow(false, true), false);
   assert.equal(closedNow(true, true), false);
+});
+
+test("aviso de quem perdeu a permissão (sem falar em e-mail)", () => {
+  assert.equal(deniedText("H-01"), "Você não tem mais permissão para editar; a mudança em H-01 não foi salva na nuvem e foi guardada num backup.");
 });

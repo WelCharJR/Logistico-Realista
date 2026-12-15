@@ -156,7 +156,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
   // nuvem vazia e quem abriu é editor: oferece enviar a fábrica inteira deste computador (sem isso,
   // nada sobe: um pedaço da fábrica sozinho apagaria a dos outros ao abrir)
   useEffect(() => {
-    if (!empty || state !== "editor") return;
+    if (!empty || !canEdit(state) || state === "local") return;
     setEmpty(false);
     askConfirm({ title: "Enviar a fábrica deste computador?", body: "A nuvem ainda não tem fábrica. A deste computador passa a ser a fábrica de todos.", confirm: "Enviar" }).then((ok) => {
       if (!ok) return;

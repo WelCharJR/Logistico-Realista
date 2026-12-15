@@ -82,6 +82,8 @@ test("caixas de pescador fora do lugar", () => {
 test("quem pode o quê", () => {
   const mine = req({ requester: "u-ana" });
   assert.equal(can("editor", "attend", mine, "u-x"), true);
+  assert.equal(can("admin", "attend", mine, "u-x"), true, "administrador atende como editor");
+  assert.equal(can("pending", "request"), false, "pendente não pede");
   assert.equal(can("local", "combos"), true);
   assert.equal(can("not-editor", "request"), true);
   assert.equal(can("not-editor", "cancel", mine, "u-ana"), true);
