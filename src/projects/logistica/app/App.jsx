@@ -22,6 +22,7 @@ import { isMobileDevice } from "../domain/mobile/device.js";
 import { useTheme } from "./useTheme.js";
 import PartCheckRoot from "./parts/PartCheckRoot.jsx";
 import ReplenishRoot from "./replenish/ReplenishRoot.jsx";
+import CheckoutRoot from "./tools/CheckoutRoot.jsx";
 import { pickOf } from "../domain/replenish/queue.js";
 import { toast } from "sonner";
 import Notices from "../ui/common/Notices.jsx";
@@ -160,6 +161,7 @@ export default function Logistica() {
         signedIn={cloudOpen(editing)}
       >
         <ReplenishRoot args={replenish} activeId={repActive} onGoTo={(item) => goToMobile(pickOf(item))}>
+          <CheckoutRoot args={replenish}>
           <ChunkError>
             <Suspense fallback={null}>
               <MobileApp
@@ -172,6 +174,7 @@ export default function Logistica() {
               />
             </Suspense>
           </ChunkError>
+          </CheckoutRoot>
         </ReplenishRoot>
         {update}
         <Notices theme={theme.theme} mobile />
@@ -185,6 +188,7 @@ export default function Logistica() {
       signedIn={cloudOpen(editing)}
     >
       <ReplenishRoot args={replenish} activeId={repActive} onGoTo={(item) => goToBox(pickOf(item))}>
+      <CheckoutRoot args={replenish}>
       <ChunkError>
         <Suspense fallback={null}>
           <PcScreens
@@ -227,6 +231,7 @@ export default function Logistica() {
           />
         </Suspense>
       </ChunkError>
+      </CheckoutRoot>
       </ReplenishRoot>
       {update}
       <Notices theme={theme.theme} />
