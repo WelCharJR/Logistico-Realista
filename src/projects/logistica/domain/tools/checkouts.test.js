@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { OVERDUE_HOURS, canGiveBack, durationText, fodByArea, fodSummary, fromRow, legacyCheckouts, openCheckouts, outInfo, removalProblem, takeProblem, toolKey, withCheckouts } from "./checkouts.js";
+import { OVERDUE_HOURS, WAIT_PROBLEM, cabinetWithCheckouts, canGiveBack, checkoutMode, durationText, fodByArea, fodSummary, fromRow, legacyCheckouts, openCheckouts, outInfo, removalProblem, takeProblem, toolKey, withCheckouts } from "./checkouts.js";
 
 const HOUR = 3600e3;
 const NOW = Date.parse("2026-12-15T20:00:00Z");
@@ -116,4 +116,23 @@ test("tempo fora em texto curto", () => {
   assert.equal(durationText(5), "5 h");
   assert.equal(durationText(47), "47 h");
   assert.equal(durationText(50), "2 dias");
+});
+
+test("modo: só sem nuvem ou sem a tabela volta ao 'Quem pegou?'; carregando ou sem rede espera", () => {
+  assert.equal(checkoutMode(false, "loading"), "local");
+  assert.equal(checkoutMode(true, "missing"), "local");
+  assert.equal(checkoutMode(true, "ready"), "cloud");
+  assert.equal(checkoutMode(true, "loading"), "wait");
+  assert.equal(checkoutMode(true, "error"), "wait");
+});
+
+test("sem a lista de retiradas não remove nada do gaveteiro", () => {
+  assert.equal(removalProblem(layout, "H-02", new Map(), { cabinetId: "G-02" }, { waiting: true }), WAIT_PROBLEM);
+  assert.equal(removalProblem(layout, "H-02", new Map(), { cabinetId: "G-02" }, { waiting: false }), null);
+});
+
+test("cena e card: o gaveteiro ganha a marca de quem está com a ferramenta", () => {
+  const open = openCheckouts(layout, "H-02", [row()]);
+  assert.equal(cabinetWithCheckouts(layout.cabinets[0], "H-02", open).drawers[0].tools[0].out.who, "Wel");
+  assert.equal(cabinetWithCheckouts(layout.cabinets[1], "H-02", open), layout.cabinets[1]);
 });

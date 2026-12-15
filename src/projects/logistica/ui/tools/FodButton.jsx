@@ -6,15 +6,16 @@ import { useCheckouts } from "./checkoutContext.js";
 export default function FodButton({ compact = false }) {
   const co = useCheckouts();
   if (!co?.activeId || !co.summary) return null;
-  const { out, overdue } = co.summary;
-  const Icon = out ? ShieldAlert : ShieldCheck;
+  const waiting = co.mode === "wait"; // lista ainda não chegou: nada de "tudo no lugar"
+  const { out, overdue } = waiting ? { out: 0, overdue: 0 } : co.summary;
+  const Icon = out || waiting ? ShieldAlert : ShieldCheck;
   return (
     <button
       className={"log-btn ghost log-rep-btn log-fod-btn" + (co.panelOpen ? " on" : "")}
       onClick={co.togglePanel}
       aria-pressed={co.panelOpen}
       title="Conferência FOD: ferramentas fora do lugar"
-      aria-label={`Conferência FOD${out ? `: ${out} fora${overdue ? `, ${overdue} ${overdue > 1 ? "atrasadas" : "atrasada"}` : ""}` : ": tudo no lugar"}`}
+      aria-label={waiting ? "Conferência FOD: carregando as retiradas" : `Conferência FOD${out ? `: ${out} fora${overdue ? `, ${overdue} ${overdue > 1 ? "atrasadas" : "atrasada"}` : ""}` : ": tudo no lugar"}`}
     >
       <Icon size={16} /> {!compact && <span>FOD</span>}
       {out > 0 && <b className={"log-rep-count" + (overdue ? "" : " calm")}>{out > 99 ? "99+" : out}</b>}

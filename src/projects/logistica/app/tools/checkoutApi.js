@@ -2,6 +2,7 @@
 // servidor; o app manda só a ferramenta e a área.
 const FACTORY = "main";
 const RECENT_DAYS = 30; // devolvidas recentes: o histórico do card
+const RECENT_MAX = 500; // só as mais novas (o servidor corta em 1000 linhas por consulta)
 const COLS = "id, building_id, cabinet_id, tool_id, tool_label, area_id, area_name, taken_by, taken_by_name, taken_at, returned_at, returned_by_name";
 const MISSING = new Set(["PGRST205", "42P01"]); // tabela ainda não criada no projeto
 let channelSeq = 0;
@@ -13,13 +14,17 @@ const fail = (error) => {
 export function createCheckoutApi(sb) {
   const table = () => sb.from("tool_checkouts");
   return {
-    // null: a tabela ainda não existe (o controle fica desligado, sem aviso)
+    // Abertas (todas: são as que importam contra FOD) + devolvidas recentes, as mais novas primeiro.
+    // null: a tabela ainda não existe (o controle fica desligado, sem aviso).
     async list() {
       const since = new Date(Date.now() - RECENT_DAYS * 86400000).toISOString();
-      const { data, error } = await table().select(COLS).eq("factory_id", FACTORY).or(`returned_at.is.null,returned_at.gte.${since}`).order("taken_at").limit(2000);
-      if (MISSING.has(error?.code)) return null;
-      if (error) fail(error);
-      return data;
+      const [open, past] = await Promise.all([
+        table().select(COLS).eq("factory_id", FACTORY).is("returned_at", null),
+        table().select(COLS).eq("factory_id", FACTORY).not("returned_at", "is", null).gte("returned_at", since).order("returned_at", { ascending: false }).limit(RECENT_MAX),
+      ]);
+      if (MISSING.has(open.error?.code)) return null;
+      if (open.error || past.error) fail(open.error || past.error);
+      return [...open.data, ...past.data];
     },
     async take(fields) {
       const { data, error } = await table().insert({ ...fields, factory_id: FACTORY }).select(COLS).single();

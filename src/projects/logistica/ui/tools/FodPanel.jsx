@@ -24,7 +24,8 @@ export default function FodPanel({ layout, onPick }) {
           <X size={16} />
         </button>
       </header>
-      {co.mode === "local" && <p className="log-hall-note">Sem conta: retiradas registradas com "Quem pegou?" neste aparelho.</p>}
+      {co.mode === "local" && <p className="log-hall-note">Retiradas registradas com "Quem pegou?" no modo editar.</p>}
+      {co.mode === "wait" && <p className="log-hall-note log-fod-late">{co.status === "error" ? "Sem conexão: a lista pode estar incompleta." : "Carregando as retiradas…"}</p>}
       <div className="log-fod-groups">
         {groups.map((g) => (
           <section key={g.areaId ?? "sem-area"} className={"log-fod-group" + (g.items.length ? " open" : "")}>
@@ -58,7 +59,7 @@ export default function FodPanel({ layout, onPick }) {
                       </div>
                     ) : (
                       <button className="log-fod-item" onClick={() => (co.closePanel(), onPick({ cabinet: it.cabinet, drawer: drawerOf(it.cabinet, it.tool.id), tool: it.tool }))}>
-                        <b>{it.tool.code || it.tool.name || it.tool.id}</b>
+                        <b>{it.checkout.toolLabel}</b>
                         <span>
                           {it.checkout.takenByName || "Alguém"} · há {durationText(it.hours)} · {it.cabinet.id}
                           {it.checkout.legacy ? " · registro antigo" : ""}

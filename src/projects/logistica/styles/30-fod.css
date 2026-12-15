@@ -42,3 +42,4 @@ button.log-fod-item { cursor: pointer; }
 @media (max-width: 720px) {
   .log-fod-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 78dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
+.log-checkout-wait { margin: 0; padding: 8px 10px; border-radius: 9px; background: var(--field); color: var(--muted); font-size: 12.5px; }

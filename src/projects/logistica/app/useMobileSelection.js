@@ -34,6 +34,7 @@ export function useMobileSelection(h, extra) {
   };
   // apaga só este objeto e guarda o que saiu (o "Desfazer" põe de volta só ele)
   const remove = (id) => {
+    if (kindOf(id) === "cabinet" && cab?.removalBlocked?.(id)) return; // FOD: ferramentas fora
     const { removed } = removeWithUndo(layout, id);
     if (!removed) return isLastEntrance(layout, id) && h.setNotice?.("O hangar precisa de pelo menos uma entrada");
     setLayout((l) => removeWithUndo(l, id).layout);

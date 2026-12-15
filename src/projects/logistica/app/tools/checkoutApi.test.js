@@ -15,13 +15,18 @@ function fakeClient(result = { data: [], error: null }) {
 }
 const ops = (c) => c.calls[0].ops.map(([k]) => k);
 
-test("lista: abertas e devolvidas nos últimos 30 dias da fábrica", async () => {
-  const c = fakeClient({ data: [{ id: "r1" }], error: null });
-  assert.deepEqual(await createCheckoutApi(c).list(), [{ id: "r1" }]);
-  assert.equal(c.calls[0].table, "tool_checkouts");
-  const q = c.calls[0].ops;
-  assert.deepEqual(q.find(([k]) => k === "eq"), ["eq", "factory_id", "main"]);
-  assert.match(q.find(([k]) => k === "or")[1], /^returned_at\.is\.null,returned_at\.gte\./);
+test("lista: todas as abertas sem corte e, à parte, as devolvidas recentes (mais novas primeiro)", async () => {
+  const c = fakeClient((q) => ({ data: q.ops.some(([k]) => k === "is") ? [{ id: "aberta" }] : [{ id: "devolvida" }], error: null }));
+  assert.deepEqual(await createCheckoutApi(c).list(), [{ id: "aberta" }, { id: "devolvida" }]);
+  assert.equal(c.calls.length, 2);
+  const [open, past] = c.calls.map((q) => q.ops);
+  for (const q of [open, past]) assert.deepEqual(q.find(([k]) => k === "eq"), ["eq", "factory_id", "main"]);
+  assert.deepEqual(open.find(([k]) => k === "is"), ["is", "returned_at", null]);
+  assert.ok(!open.some(([k]) => k === "limit" || k === "or"), "abertas sem limite");
+  assert.deepEqual(past.find(([k]) => k === "not"), ["not", "returned_at", "is", null]);
+  assert.equal(past.find(([k]) => k === "gte")[1], "returned_at");
+  assert.deepEqual(past.find(([k]) => k === "order"), ["order", "returned_at", { ascending: false }]);
+  assert.ok(past.some(([k]) => k === "limit"));
 });
 
 test("lista sem a tabela criada ainda: null, sem erro", async () => {

@@ -67,7 +67,15 @@ export function takeProblem(tool, open, key, now = Date.now()) {
 // Quem retirou devolve a própria; editor e administrador devolvem qualquer uma (e as antigas).
 export const canGiveBack = (c, { role, uid }) => EDITORS.has(role) || (!c.legacy && !!uid && c.takenBy === uid);
 
-export function removalProblem(layout, buildingId, open, { cabinetId, toolId = null }) {
+export const WAIT_PROBLEM = "Sem a lista de retiradas agora: tente remover de novo em instantes.";
+
+// "local": sem nuvem ou sem a tabela ainda ("Quem pegou?" digitado, como antes); "cloud": lista
+// carregada; "wait": carregando ou sem rede — nada de retirar, devolver ou remover às cegas.
+export const checkoutMode = (cloudOn, status) => (!cloudOn || status === "missing" ? "local" : status === "ready" ? "cloud" : "wait");
+
+// waiting: a lista da nuvem ainda não chegou (não dá para saber o que está fora)
+export function removalProblem(layout, buildingId, open, { cabinetId, toolId = null }, { waiting = false } = {}) {
+  if (waiting) return WAIT_PROBLEM;
   const prefix = toolKey(buildingId, cabinetId, "");
   const out = toolId ? open.has(toolKey(buildingId, cabinetId, toolId)) : [...open.keys()].some((k) => k.startsWith(prefix));
   return out ? "Devolva as ferramentas antes de remover." : null;
@@ -94,22 +102,25 @@ export function fodByArea(layout, buildingId, open, now = Date.now()) {
 
 export const fodSummary = (groups) => ({ out: groups.reduce((n, g) => n + g.items.length, 0), overdue: groups.reduce((n, g) => n + g.overdue, 0) });
 
-// Só para a cena: a ferramenta fora ganha `out` (a gaveta mostra "Falta"); o layout salvo não muda.
-export function withCheckouts(layout, buildingId, open) {
-  if (!open?.size) return layout;
+// Só para mostrar (3D, card e lista da gaveta): a ferramenta fora ganha `out`; o layout salvo não muda.
+export function cabinetWithCheckouts(cabinet, buildingId, open) {
+  const marked = (t) => open?.get(toolKey(buildingId, cabinet.id, t.id));
+  if (!(cabinet.drawers || []).some((d) => (d.tools || []).some((t) => !t.out && marked(t)))) return cabinet;
   return {
-    ...layout,
-    cabinets: (layout.cabinets || []).map((cabinet) => ({
-      ...cabinet,
-      drawers: (cabinet.drawers || []).map((d) => ({
-        ...d,
-        tools: (d.tools || []).map((t) => {
-          const c = open.get(toolKey(buildingId, cabinet.id, t.id));
-          return c && !t.out ? { ...t, out: { who: c.takenByName, since: c.takenAt } } : t;
-        }),
-      })),
+    ...cabinet,
+    drawers: cabinet.drawers.map((d) => ({
+      ...d,
+      tools: (d.tools || []).map((t) => {
+        const c = !t.out && marked(t);
+        return c ? { ...t, out: { who: c.takenByName, since: c.takenAt } } : t;
+      }),
     })),
   };
+}
+
+export function withCheckouts(layout, buildingId, open) {
+  if (!open?.size) return layout;
+  return { ...layout, cabinets: (layout.cabinets || []).map((c) => cabinetWithCheckouts(c, buildingId, open)) };
 }
 
 // "menos de 1 h" · "5 h" · "2 dias" (a partir de 48 h)

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as edits from "../domain/tools/cabinetEdits.js";
 import { askConfirm, askText } from "../ui/common/dialogs.js";
 import { useCheckouts } from "../ui/tools/checkoutContext.js";
-import { removalProblem } from "../domain/tools/checkouts.js";
+import { cabinetWithCheckouts, removalProblem } from "../domain/tools/checkouts.js";
 
 const WHY = {
   alta: "Não cabe: ferramenta alta demais para gaveta rasa.",
@@ -22,7 +22,9 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
   const [openDrawer, setOpenDrawer] = useState(null); // { cabinetId, drawerId }
   const [toolId, setToolId] = useState(null);
   const [stampSlot, setStampSlot] = useState(null); // posição escolhida no cartão da caixa de estampos (marcada na cena)
-  const cabinet = (layout.cabinets || []).find((c) => c.id === selected) || null;
+  const stored = (layout.cabinets || []).find((c) => c.id === selected) || null;
+  // para mostrar: ferramentas retiradas na nuvem aparecem fora (as edições usam só os ids)
+  const cabinet = stored && checkouts && buildingId ? cabinetWithCheckouts(stored, buildingId, checkouts.open(buildingId, layout)) : stored;
 
   // selecionou outra coisa (ou o gaveteiro sumiu): fecha a gaveta
   useEffect(() => {
@@ -78,7 +80,7 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
   const ids = () => [openDrawer?.cabinetId, toolId];
   // FOD: o registro de uma ferramenta fora não pode sumir junto com ela
   const blocked = (where) => {
-    const problem = checkouts && buildingId ? removalProblem(layout, buildingId, checkouts.open(buildingId, layout), where) : null;
+    const problem = checkouts && buildingId ? removalProblem(layout, buildingId, checkouts.open(buildingId, layout), where, { waiting: checkouts.mode === "wait" }) : null;
     if (problem) setNotice(problem);
     return Boolean(problem);
   };
@@ -94,6 +96,8 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     setStampSlot,
     onOpenDrawerRef,
     onPlaceToolRef,
+    // apagar pela bolha do celular passa por aqui também: true = recusado (aviso já dado)
+    removalBlocked: (cabinetId) => blocked({ cabinetId }),
     openTool: ({ cabinetId, drawerId, toolId: t }) => open(cabinetId, drawerId, t),
     openDrawerById: (drawerId) => cabinet && open(cabinet.id, drawerId, null),
     closeDrawer: close,

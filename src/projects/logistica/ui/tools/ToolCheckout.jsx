@@ -41,6 +41,12 @@ export default function ToolCheckout({ tool, cabinet, cab, viewOnly }) {
   const [areaId, setAreaId] = useState(suggested?.id || "");
   const [busy, setBusy] = useState(false);
   if (!co || co.mode === "local") return <TypedOut tool={tool} cab={cab} viewOnly={viewOnly} />;
+  if (co.mode === "wait")
+    return (
+      <p className="log-checkout-wait" role="status">
+        {co.status === "error" ? "Sem conexão com as retiradas. Tente de novo em instantes." : "Carregando as retiradas…"}
+      </p>
+    );
 
   const key = toolKey(cab.buildingId, cabinet.id, tool.id);
   const open = co.open(cab.buildingId, layout);
