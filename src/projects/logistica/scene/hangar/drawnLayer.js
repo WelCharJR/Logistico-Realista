@@ -8,6 +8,7 @@ import { buildSupply } from "./buildSupply.js";
 import { buildFlow } from "./buildFlow.js";
 import { buildAreaMarks } from "./areaMarks.js";
 import { itemsInArea } from "../../domain/hangar/areaMembers.js";
+import { halfOf } from "../../domain/hangar/placement.js";
 import { stageChangePhases, sweepProgress, timelapsePhases } from "../motion/stageSweep.js";
 import { AREA_TYPES, orientedRect, sanitizeArea } from "../../domain/hangar/stationLayout.js";
 import { flowLinks, stationState, supplyLinks } from "../../domain/stations/stationStatus.js";
@@ -159,7 +160,9 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
     }
     const area = id && layoutRef.current.areas.find((a) => a.id === id);
     if (!area) return;
-    const items = itemsInArea(layoutRef.current, id);
+    const l = layoutRef.current;
+    const objOf = (itemId) => [...l.kanbans, ...(l.cabinets || []), ...(l.brocarios || []), ...(l.pescadores || [])].find((o) => o.id === itemId);
+    const items = itemsInArea(l, id).map((it) => ({ ...it, ...halfOf(it.kind === "board" ? "cabinet" : it.kind, objOf(it.id)) }));
     if (items.length) {
       marks = buildAreaMarks(items, (AREA_TYPES[area.type] || AREA_TYPES.generic).color);
       scene.add(marks.group);

@@ -66,13 +66,13 @@ export function areaOfItem(layout, id) {
   return p ? areaAt(layout, p) : null;
 }
 
-// [{ id, kind, label, name, x, z }] dos itens que pertencem à área (tipo, depois nome).
+// [{ id, kind, label, name, x, z, rotation }] dos itens que pertencem à área (tipo, depois nome).
 export function itemsInArea(layout, areaId) {
   const order = Object.keys(MEMBER_KINDS);
   return members(layout)
     .map(({ o, kind }) => ({ o, kind, p: placeOf(layout, o) }))
     .filter(({ p }) => p && areaAt(layout, p)?.id === areaId)
-    .map(({ o, kind, p }) => ({ id: o.id, kind, label: MEMBER_KINDS[kind], name: o.name || "", x: p.x, z: p.z }))
+    .map(({ o, kind, p }) => ({ id: o.id, kind, label: MEMBER_KINDS[kind], name: o.name || "", x: p.x, z: p.z, rotation: Number(o.rotation) || 0 }))
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.name.localeCompare(b.name, "pt-BR"));
 }
 
