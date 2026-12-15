@@ -3,7 +3,7 @@ import { createCloudSync, SITE_ID } from "./cloudSync.js";
 import { createSupabaseApi } from "./supabaseApi.js";
 import { applyRemoteEvent } from "./applyRemote.js";
 import { mergeBoot } from "./bootMerge.js";
-import { canEdit, closedNow, cloudOpen, deniedText } from "./editState.js";
+import { backupOnClose, canEdit, closedNow, cloudOpen, deniedText, lostAccessText } from "./editState.js";
 import { PENDING_KEY } from "./cloudSync.js";
 import { gaviaoPeixotoFactory } from "../../domain/demo/gaviaoPeixoto.js";
 import { removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff.js";
@@ -15,6 +15,14 @@ import { askConfirm } from "../../ui/common/dialogs.js";
 
 const who = (name) => name || "Outra pessoa";
 const sessionId = () => globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2);
+// mudanças guardadas esperando envio (lidas do aparelho: o envio já pode ter sido desligado)
+function pendingInStorage() {
+  try {
+    return Object.keys(JSON.parse(globalThis.localStorage?.getItem(PENDING_KEY))?.pending || {}).length;
+  } catch {
+    return 0;
+  }
+}
 const label = (id) => (id === SITE_ID ? "pátio" : id);
 
 // Gesto em andamento: botão do mouse (ou dedo) apertado, ou digitando num campo. Uma mudança remota
@@ -65,13 +73,21 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
   const open = cloudOpen(state);
   const openRef = useRef(open);
   openRef.current = open;
-  // saiu da conta: a cópia da fábrica de todos (e a fila do que não subiu) sai deste aparelho, e
-  // volta a planta de exemplo — sem isso a fábrica fechada continuaria à vista e no navegador
+  // saiu da conta (ou perdeu o acesso): a cópia da fábrica de todos (e a fila do que não subiu) sai
+  // deste aparelho, e volta a planta de exemplo — sem isso a fábrica fechada continuaria à vista e no
+  // navegador. Perdeu o acesso com mudanças que não subiram: elas vão antes para um backup.
   const wasOpen = useRef(open);
+  const leavingRef = useRef(false); // a pessoa escolheu sair (já confirmou descartar o que não subiu)
   useEffect(() => {
     const closed = closedNow(wasOpen.current, open);
     wasOpen.current = open;
+    if (open) leavingRef.current = false;
     if (!closed || !client || devData) return;
+    const pending = pendingInStorage();
+    if (backupOnClose({ pending, leaving: leavingRef.current })) {
+      downloadBackup(prevRef.current, new Date(), "backup-sem-acesso");
+      say(lostAccessText(pending));
+    }
     globalThis.localStorage?.removeItem(PENDING_KEY);
     live.current.store.applyRemote(gaviaoPeixotoFactory(), "*");
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -189,7 +205,8 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
     await sync.flush();
     return sync.pendingCount();
   };
-  if (on && !ready) return { status: null, pending: 0, conflict: false, flush }; // ainda lendo a sessão salva
-  if (on && !open) return { status: "locked", pending: 0, conflict: false, flush };
-  return { status: on ? status : null, pending: on ? pending : 0, conflict: on && conflict, flush };
+  const markLeaving = () => (leavingRef.current = true);
+  if (on && !ready) return { status: null, pending: 0, conflict: false, flush, markLeaving }; // ainda lendo a sessão salva
+  if (on && !open) return { status: "locked", pending: 0, conflict: false, flush, markLeaving };
+  return { status: on ? status : null, pending: on ? pending : 0, conflict: on && conflict, flush, markLeaving };
 }

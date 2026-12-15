@@ -68,3 +68,20 @@ test("contagem de pendentes", async () => {
   assert.equal(await createAccountsApi(c).pendingCount(), 3);
   assert.deepEqual(c.calls[0].ops, [["select", "id", { count: "exact", head: true }], ["eq", "status", "pendente"]]);
 });
+
+test("cada assinatura de mudanças usa um canal próprio (o painel e o contador ao mesmo tempo)", () => {
+  const names = [];
+  const removed = [];
+  const channel = (name) => {
+    names.push(name);
+    const ch = { on: () => ch, subscribe: () => ch };
+    return ch;
+  };
+  const api = createAccountsApi({ channel, removeChannel: (ch) => removed.push(ch) });
+  const off1 = api.onChange(() => {});
+  api.onChange(() => {});
+  assert.equal(names.length, 2);
+  assert.notEqual(names[0], names[1]);
+  off1();
+  assert.equal(removed.length, 1);
+});

@@ -61,7 +61,7 @@ export default function Logistica() {
     setNotice,
     readOnly: onCloud && !canEdit(editing),
   });
-  const { status, pending, conflict, flush } = useCloudFactory({
+  const { status, pending, conflict, flush, markLeaving } = useCloudFactory({
     client,
     store,
     devData,
@@ -77,6 +77,7 @@ export default function Logistica() {
       !(await askConfirm({ title: "Sair mesmo assim?", body: `${left} mudança(s) ainda não foram enviadas (sem conexão?). Sair descarta.`, confirm: "Sair", danger: true }))
     )
       return;
+    markLeaving();
     return auth.signOut();
   };
   // trocar a fábrica inteira (backup, planta padrão) com a nuvem muda a de todos: confirma antes

@@ -1,7 +1,8 @@
 // Regras das contas: nome de usuário, senha, e-mail interno (o Supabase Auth precisa de um e-mail por
 // conta; quem entra por usuário ganha um que ninguém vê e que não recebe mensagem) e textos.
 
-export const INTERNAL_DOMAIN = "contas.hangar-digital.app";
+// .invalid é reservado: ninguém pode registrar o domínio e receber e-mails destas contas
+export const INTERNAL_DOMAIN = "usuarios.hangar-digital.invalid";
 
 export const ROLE_TEXT = { admin: "Administrador", editor: "Editor", leitor: "Leitor" };
 export const STATUS_TEXT = { pendente: "Aguardando aprovação", aprovado: "Aprovado", recusado: "Sem acesso" };

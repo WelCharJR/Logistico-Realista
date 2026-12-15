@@ -1,6 +1,6 @@
 -- Contas com aprovação: cada conta do Supabase Auth ganha um perfil (usuário, nome, situação, papel).
 -- Conta nova nasce pendente e não lê nada; um administrador aprova como leitor, editor ou administrador.
--- Quem entra por usuário e senha tem um e-mail interno (<usuario>@contas.hangar-digital.app) que
+-- Quem entra por usuário e senha tem um e-mail interno (<usuario>@usuarios.hangar-digital.invalid) que
 -- ninguém vê. A lista public.editors deixa de existir: os editores de hoje viram perfis aprovados.
 
 create table public.profiles (
@@ -33,22 +33,23 @@ $$;
 revoke execute on function private.is_approved(), private.is_admin(), private.is_editor() from public, anon;
 grant execute on function private.is_approved(), private.is_admin(), private.is_editor() to authenticated;
 
--- conta nova (cadastro por usuário ou convite do painel): perfil pendente. Cadastro com senha usando um
--- e-mail de verdade é recusado (ninguém confirmou o e-mail; seria pedir acesso no nome de outra pessoa).
+-- conta nova: perfil pendente. Usuário (e-mail interno) ou conta de e-mail sem senha (convite do painel,
+-- link/código no e-mail: só entra quem abre o e-mail). Cadastro com senha usando um e-mail de verdade é
+-- recusado (ninguém confirmou o e-mail; seria pedir acesso no nome de outra pessoa).
 create or replace function private.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   email text := lower(coalesce(new.email, ''));
   name text := lower(trim(coalesce(new.raw_user_meta_data ->> 'username', '')));
 begin
-  if email like '%@contas.hangar-digital.app' then
-    if name !~ '^[a-z0-9._-]{3,20}$' or email <> name || '@contas.hangar-digital.app' then
+  if email like '%@usuarios.hangar-digital.invalid' then
+    if name !~ '^[a-z0-9._-]{3,20}$' or email <> name || '@usuarios.hangar-digital.invalid' then
       raise exception 'Nome de usuário inválido.';
     end if;
     insert into public.profiles (id, username, display_name, kind)
     values (new.id, name, nullif(left(trim(coalesce(new.raw_user_meta_data ->> 'display_name', '')), 40), ''), 'usuario');
-  elsif new.invited_at is not null then
-    insert into public.profiles (id, kind) values (new.id, 'email');
+  elsif coalesce(new.encrypted_password, '') = '' then
+    insert into public.profiles (id, display_name, kind) values (new.id, nullif(left(split_part(email, '@', 1), 40), ''), 'email');
   else
     raise exception 'Cadastro só por usuário.';
   end if;
@@ -105,6 +106,8 @@ alter table public.profiles enable row level security;
 revoke all on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
 grant update (display_name, last_seen_at, status, role) on public.profiles to authenticated;
+-- a função contas-admin usa a chave de serviço (o projeto não dá permissões sozinho)
+grant select, update on public.profiles to service_role;
 create policy "perfis: cada um vê o próprio, o administrador vê todos" on public.profiles for select to authenticated
   using (id = (select auth.uid()) or (select private.is_admin()));
 create policy "perfis: cada um muda o próprio, o administrador muda todos" on public.profiles for update to authenticated
@@ -113,8 +116,8 @@ create policy "perfis: cada um muda o próprio, o administrador muda todos" on p
 alter publication supabase_realtime add table public.profiles;
 
 -- contas que já existem: aprovadas; quem estava na lista de editores vira editor, o resto leitor
-insert into public.profiles (id, kind, status, role, decided_at)
-select u.id, 'email', 'aprovado',
+insert into public.profiles (id, display_name, kind, status, role, decided_at)
+select u.id, nullif(left(split_part(lower(u.email), '@', 1), 40), ''), 'email', 'aprovado',
   case when exists (select 1 from public.editors e where e.email = lower(u.email)) then 'editor' else 'leitor' end,
   now()
 from auth.users u

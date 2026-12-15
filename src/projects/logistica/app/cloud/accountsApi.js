@@ -4,6 +4,7 @@ import { authErrorText } from "../../domain/accounts/accounts.js";
 // papel mexem direto no perfil; redefinir senha e tirar/devolver o acesso precisam da chave de serviço
 // e vão pela função contas-admin.
 const COLUMNS = "id,username,display_name,kind,status,role,created_at,decided_at,last_seen_at";
+let channelSeq = 0;
 const ORDER = { pendente: 0, recusado: 1, aprovado: 2 };
 const nameOf = (p) => (p.display_name || p.username || "").toLowerCase();
 
@@ -44,7 +45,7 @@ export function createAccountsApi(client) {
     },
     onChange(cb) {
       const channel = client
-        .channel("contas")
+        .channel("contas-" + ++channelSeq) // um canal por assinatura: o Supabase devolve o mesmo canal para o mesmo nome
         .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => cb())
         .subscribe();
       return () => client.removeChannel(channel);

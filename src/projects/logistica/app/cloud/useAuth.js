@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authErrorText, internalEmail, normalizeUsername } from "../../domain/accounts/accounts.js";
 import { createProfileCache } from "./profileCache.js";
 import { createPullTimer } from "./pullTimer.js";
+import { storedSession } from "./storedSession.js";
 
 const COLUMNS = "id,status,role,username,display_name,kind";
 const cache = createProfileCache();
@@ -24,10 +25,11 @@ export function useAuth(client) {
     let alive = true;
     client.auth.getSession().then(({ data }) => {
       if (!alive) return;
-      setSession(data.session ?? null);
+      setSession(data.session ?? storedSession()); // sem rede e login vencido: a sessão guardada
       setReady(true);
     });
-    const { data } = client.auth.onAuthStateChange((_event, s) => setSession(s ?? null));
+    // o primeiro aviso (INITIAL_SESSION) vazio não apaga a sessão guardada que o getSession achou
+    const { data } = client.auth.onAuthStateChange((event, s) => (s || event !== "INITIAL_SESSION") && setSession(s ?? null));
     return () => {
       alive = false;
       data.subscription.unsubscribe();

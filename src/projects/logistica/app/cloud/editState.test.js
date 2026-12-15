@@ -35,3 +35,11 @@ test("closedNow: só a saída (aberta → fechada) limpa a fábrica do aparelho"
 test("aviso de quem perdeu a permissão (sem falar em e-mail)", () => {
   assert.equal(deniedText("H-01"), "Você não tem mais permissão para editar; a mudança em H-01 não foi salva na nuvem e foi guardada num backup.");
 });
+
+test("nuvem fechou com mudanças que não subiram: backup, menos quando a pessoa escolheu sair", async () => {
+  const { backupOnClose, lostAccessText } = await import("./editState.js");
+  assert.equal(backupOnClose({ pending: 2, leaving: false }), true, "perdeu o acesso");
+  assert.equal(backupOnClose({ pending: 2, leaving: true }), false, "saiu e confirmou descartar");
+  assert.equal(backupOnClose({ pending: 0, leaving: false }), false);
+  assert.equal(lostAccessText(2), "Sua conta perdeu o acesso à fábrica; 2 mudança(s) que não subiram foram guardadas num backup.");
+});

@@ -22,3 +22,20 @@ test("migração de contas: conta nova nasce pendente e ninguém se aprova sozin
   assert.match(sql, /Você não pode mudar o próprio acesso\./);
   assert.match(sql, /Precisa ficar pelo menos um administrador\./);
 });
+
+test("migração de contas: convite e conta do painel (sem senha) entram como conta de e-mail; senha com e-mail real não", () => {
+  assert.doesNotMatch(sql, /invited_at is not null/);
+  assert.match(sql, /encrypted_password/);
+});
+
+test("migração de contas: a função contas-admin (chave de serviço) consegue ler e mudar perfis", () => {
+  assert.match(sql, /grant select, update on public\.profiles to service_role/);
+});
+
+test("migração de contas: contas de e-mail ganham um nome que o administrador reconhece", () => {
+  assert.match(sql, /split_part\(/);
+});
+
+test("domínio interno não pode ser registrado por ninguém", () => {
+  assert.match(INTERNAL_DOMAIN, /\.invalid$/);
+});

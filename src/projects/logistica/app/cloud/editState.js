@@ -19,3 +19,7 @@ export const cloudOpen = (state) => state === "editor" || state === "admin" || s
 // A nuvem fechou nesta sessão (saiu da conta, perdeu o acesso ou a sessão venceu): a cópia da fábrica de todos sai do aparelho.
 export const closedNow = (wasOpen, isOpen) => wasOpen && !isOpen;
 export const deniedText = (id) => `Você não tem mais permissão para editar; a mudança em ${id} não foi salva na nuvem e foi guardada num backup.`;
+// A nuvem fechou com mudanças guardadas que não subiram: sem ter escolhido sair (perdeu o acesso),
+// elas vão para um arquivo de backup antes de saírem do aparelho.
+export const backupOnClose = ({ pending, leaving }) => pending > 0 && !leaving;
+export const lostAccessText = (n) => `Sua conta perdeu o acesso à fábrica; ${n} mudança(s) que não subiram foram guardadas num backup.`;
