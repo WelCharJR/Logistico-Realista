@@ -34,4 +34,8 @@
 .log-brocario-grid.log-stamp-grid { grid-template-columns: repeat(var(--cols, 7), minmax(32px, 1fr)); gap: 3px; }
 .log-stamp-grid .log-brocario-hole { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 64px; padding: 0 1px; font-size: 12px; letter-spacing: -0.2px; }
 .log-stamp-grid .log-brocario-hole small { font-size: 11.5px; font-weight: 600; opacity: 0.85; }
+/* caixa do squeezer: 8 posições na mesma largura, letra um pouco menor */
+.log-brocario-grid.log-stamp-grid.many { grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); gap: 2px; }
+.log-stamp-grid.many .log-brocario-hole { padding: 0; font-size: 10.5px; letter-spacing: -0.3px; }
+.log-stamp-grid.many .log-brocario-hole small { font-size: 10.5px; }
 .log-stamp-case .log-brocario-where { color: var(--blue); font-size: 12.5px; font-weight: 600; }

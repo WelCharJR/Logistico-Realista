@@ -52,6 +52,21 @@ function pistol(type) {
   return group;
 }
 
+// squeezer (rebitadeira de compressão) de reserva, se o GLB não vier: corpo laranja deitado ao
+// longo de x, de perfil no plano x-y (o garfo em C, preto, fica na frente e sobe em y)
+function squeezer() {
+  const group = new THREE.Group();
+  const body = material(0xe8731e, 0.5), black = material(0x1d2022), metal = material(0x9ba1a2, 0.4);
+  addCylinder(group, 0.085, 0.085, 0.62, [-0.17, 0.12, 0], body, 12);
+  addCylinder(group, 0.04, 0.04, 0.1, [-0.53, 0.12, 0], black, 8);
+  addBox(group, [0.1, 0.46, 0.17], [0.2, 0.23, 0], black); // costas do C
+  addBox(group, [0.26, 0.08, 0.17], [0.32, 0.04, 0], black); // mandíbula de baixo
+  addBox(group, [0.26, 0.08, 0.17], [0.32, 0.42, 0], black); // mandíbula de cima
+  addBox(group, [0.035, 0.1, 0.035], [0.4, 0.13, 0], metal);
+  addBox(group, [0.035, 0.1, 0.035], [0.4, 0.33, 0], metal);
+  return group;
+}
+
 function martelete() {
   const group = new THREE.Group();
   const body = material(0x555b51), metal = material(0x9ba1a2, 0.4), rubber = material(0x292e30);
@@ -144,6 +159,6 @@ export function buildToolMesh(type) {
     group.userData.natural = null; // genérica: ocupa o recorte todo
     return group;
   }
-  const group = type === "caixa-estampos" ? buildStampCase() : type === "martelete" ? martelete() : type === "martelete-rebite" ? rivetGun() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : type === "martelo-borracha" ? mallet() : type === "tesoura-chapa" ? plier(0xc4302b, 0.32) : type === "alicate-hilok" ? plier(0xe07a1f, 0.24) : pistol(type);
+  const group = type === "caixa-estampos" || type === "caixa-squeezer" ? buildStampCase(type) : type === "martelete" ? martelete() : type === "martelete-rebite" ? rivetGun() : type === "squeezer" ? squeezer() : type === "torquimetro" ? torqueWrench() : type === "chave-mandril" ? chuckKey() : type === "martelo-borracha" ? mallet() : type === "tesoura-chapa" ? plier(0xc4302b, 0.32) : type === "alicate-hilok" ? plier(0xe07a1f, 0.24) : pistol(type);
   return normalizeTool(group);
 }

@@ -55,3 +55,15 @@ test("posição escolhida: o estampo dela sobe da espuma e volta a deitar ao tro
   markStampSlot(root, null, 0, true); // movimento reduzido: deita de uma vez
   assert.equal(y(5), 0);
 });
+
+test("caixa de sets do squeezer: menor, 8 posições, e a marca/subida usam as medidas dela", () => {
+  const box = (o) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+  const model = buildStampCase("caixa-squeezer");
+  const size = box(model);
+  assert.ok(Math.abs(size.x - 0.17) < 0.002 && Math.abs(size.z - 0.09) < 0.004, `${size.x} × ${size.z}`);
+  assert.ok(model.getObjectByName("slot-8") && !model.getObjectByName("slot-9"));
+  markStampSlot(model, "8", 0, true);
+  const lift = model.getObjectByName("slot-8").getObjectByName("stamp");
+  assert.ok(Math.abs(lift.position.y - 0.012) < 1e-9, "sobe 12 mm");
+  assert.ok(model.getObjectByName("slot-8").getObjectByName("stamp-mark"));
+});

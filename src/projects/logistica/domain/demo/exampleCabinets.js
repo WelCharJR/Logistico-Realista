@@ -40,6 +40,10 @@ export function exampleCabinets(now = Date.now()) {
         fill(drawer, 4, "caixa-estampos", "unica", "EST", "Caixa de estampos .401", { now });
         // uma caixa incompleta: o recorte vazio na espuma mostra o estampo que falta
         drawer.tools[1].stamps = stampsOf({}).map((x) => (x.id === "3" ? { ...x, s: "falta" } : x.id === "5" ? { ...x, s: "quebrado" } : x));
+      } else if (cabinet.id === "G-01" && drawer.id === "7") {
+        // squeezers (rebitadeira de compressão) e as caixas de sets deles
+        fill(drawer, 5, "squeezer", "unica", "SQZ", "Squeezer pneumático", { now });
+        for (const i of [3, 4]) drawer.tools[i] = { ...drawer.tools[i], type: "caixa-squeezer", code: "SET-" + pad(140 + i), name: `Caixa de sets do squeezer ${i - 2}` };
       } else {
         fill(drawer, 6, "martelete", "grande", "FER", "Martelete", { now, codeOffset: cabinet.id === "G-02" ? 1000 : 0 });
       }

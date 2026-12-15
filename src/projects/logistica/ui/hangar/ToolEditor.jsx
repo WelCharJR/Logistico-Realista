@@ -2,6 +2,7 @@ import { ClipboardCheck, LogIn, LogOut, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { TOOL_TYPES, defaultSize } from "../../domain/tools/toolTypes.js";
 import { toolStatus } from "../../domain/tools/toolStatus.js";
+import { isSetCase } from "../../domain/tools/rivetSets.js";
 import { toolBadge } from "./toolBadge.js";
 import StampCaseFields from "./StampCaseFields.jsx";
 
@@ -61,7 +62,7 @@ export default function ToolEditor({ tool, viewOnly, cab, now }) {
         <input disabled={viewOnly} value={tool.name} onChange={(e) => cab.updateTool({ name: e.target.value })} placeholder='Ex.: Furadeira pneumática 1/4"' />
       </label>
       <TypeFields type={tool.type} size={tool.size} disabled={viewOnly} onType={(type) => cab.updateTool({ type })} onSize={(size) => cab.updateTool({ size })} />
-      {tool.type === "caixa-estampos" && <StampCaseFields key={tool.id} tool={tool} viewOnly={viewOnly} onChange={(stamps) => cab.updateTool({ stamps })} onSlot={cab.setStampSlot} />}
+      {isSetCase(tool.type) && <StampCaseFields key={tool.id} tool={tool} viewOnly={viewOnly} onChange={(stamps) => cab.updateTool({ stamps })} onSlot={cab.setStampSlot} />}
       {!viewOnly &&
         (tool.out ? (
           <button className="log-btn" onClick={cab.checkIn}>

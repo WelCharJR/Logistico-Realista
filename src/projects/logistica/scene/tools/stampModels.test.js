@@ -9,13 +9,14 @@ test("estampos do Blender: o que carrega entra na caixa (o quebrado enferrujado)
   const urls = [];
   const load = (url) => {
     urls.push(url);
-    if (!url.endsWith("/u4.glb")) return Promise.reject(new Error("404"));
+    if (!url.endsWith("/estampos/u4.glb")) return Promise.reject(new Error("404"));
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.089), new THREE.MeshStandardMaterial());
     mesh.name = "blender-u4";
     return Promise.resolve(new THREE.Group().add(mesh));
   };
   await loadStampModels({ load, base: "/m/" });
-  assert.ok(urls.includes("/m/plano.glb"));
+  assert.ok(urls.includes("/m/estampos/plano.glb"));
+  assert.ok(urls.includes("/m/sets-squeezer/sq4.glb"), "os sets do squeezer vêm da pasta deles");
   assert.equal(stampModel("u2"), null);
   const copy = stampModel("u4");
   assert.ok(copy.getObjectByName("blender-u4").geometry.userData.shared, "geometria compartilhada entre as cópias");

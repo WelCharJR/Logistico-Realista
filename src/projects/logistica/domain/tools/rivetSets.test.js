@@ -40,3 +40,18 @@ test("estampos: palavras da busca dizem o rebite que encaixa", () => {
   assert.match(words, /estampo Universal 1\/8" MS20470 dash 4/);
   assert.match(words, /Faltando/);
 });
+
+test("caixa de sets do squeezer: 8 posições com o jogo dela, e só aceita sets do squeezer", async () => {
+  const { stampsOf, setStamp, stampWords, SQUEEZE_SETS, SQUEEZE_SHANK, isSetCase } = await import("./rivetSets.js");
+  const tool = { type: "caixa-squeezer" };
+  const stamps = stampsOf(tool);
+  assert.equal(stamps.length, 8);
+  assert.deepEqual(stamps.map((x) => x.k), ["sq2", "sq3", "sq4", "sq5", "plano38", "plano38", "plano12", "plano12"]);
+  assert.equal(SQUEEZE_SETS.sq4.shank, SQUEEZE_SHANK);
+  assert.equal(SQUEEZE_SETS.sq4.total, SQUEEZE_SHANK.l + 9.5);
+  assert.equal(setStamp(tool, "1", "u4")[0].k, "sq2", "estampo do martelete não entra na caixa do squeezer");
+  assert.equal(setStamp(tool, "1", "sq5")[0].k, "sq5");
+  assert.equal(stampsOf({ type: "caixa-squeezer", stamps: [{ id: "1", k: "u4" }] })[0].k, null);
+  assert.match(stampWords(tool), /set squeezer Copo 1\/8" MS20470 dash 4/);
+  assert.ok(isSetCase("caixa-squeezer") && isSetCase("caixa-estampos") && !isSetCase("squeezer"));
+});

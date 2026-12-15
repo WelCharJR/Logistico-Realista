@@ -5,7 +5,7 @@
 // Quadro de ferramentas (model: "quadro", id "Q-NN"): o mesmo dado, com duas áreas no lugar das
 // gavetas: "quadro" (ferramentas penduradas em ganchos, na frente da sombra) e "prateleira" (a bandeja
 // de baixo, para as grandes e a caixa de estampos).
-import { stampsOf } from "./rivetSets.js";
+import { isSetCase, stampsOf } from "./rivetSets.js";
 
 export const CABINET = {
   w: 1.1,
@@ -28,7 +28,7 @@ export const BOARD = {
   areas: ["quadro", "prateleira"],
 };
 // só cabem na prateleira (não penduram em gancho)
-export const SHELF_ONLY = new Set(["caixa-estampos"]);
+export const SHELF_ONLY = new Set(["caixa-estampos", "caixa-squeezer"]);
 
 export const isBoard = (c) => c?.model === "quadro";
 // vista de frente para o quadro inteiro: mira no meio do painel (y, e z para trás do pé, local)
@@ -76,7 +76,7 @@ function normalizeTool(t) {
     out: t.out && typeof t.out.who === "string" && t.out.who ? { who: t.out.who, since: text(t.out.since) } : null,
     calibratedAt: typeof t.calibratedAt === "string" ? t.calibratedAt : null,
     calibrationDays: Number(t.calibrationDays) > 0 ? Number(t.calibrationDays) : null,
-    ...(t.type === "caixa-estampos" ? { stamps: stampsOf(t) } : {}),
+    ...(isSetCase(t.type) ? { stamps: stampsOf(t) } : {}),
     ...(Number.isFinite(at?.x) && Number.isFinite(at?.z) ? { at: { x: at.x, z: at.z } } : {}), // lugar escolhido no quadro
   };
 }

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CABINET } from "../../domain/tools/cabinet.js";
 import { packDrawer } from "../../domain/tools/drawerLayout.js";
+import { isSetCase } from "../../domain/tools/rivetSets.js";
 import { isKnownType } from "../../domain/tools/toolTypes.js";
 import { COLORS, textTexture } from "../core/theme.js";
 import { buildFoam } from "./foam.js";
@@ -167,7 +168,7 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
     // espuma (também das que estão fora: o recorte vazio mostra qual falta); as presentes entram nele
     const items = spots.map((s) => ({ s, t: drawerData.tools.find((x) => x.id === s.toolId) })).filter((x) => x.t);
     // caixa de estampos: espera também os estampos do Blender (se faltarem, ficam os de código)
-    const stamps = items.some(({ t }) => t.type === "caixa-estampos") ? loadStampModels() : null;
+    const stamps = items.some(({ t }) => isSetCase(t.type)) ? loadStampModels() : null;
     Promise.all([...items.map(({ t }) => models.get(t.type).catch(() => null)), stamps]).then((loaded) => {
       if (!current || current.gen !== myGen) return;
       const outlines = new Map(items.map(({ s, t }, k) => [s.toolId, loaded[k] ? outlineFor(t, s, loaded[k]) : null]));
@@ -185,7 +186,7 @@ export function createDrawerView(stage, { models, reducedMotion = false }) {
         holder.add(model);
         holder.scale.set(...fitScale(model.userData.natural, s)); // deitada e sem deformar
         holder.position.set(s.x, bottomY + f.userData.floorY, DRAWER.interiorZ + s.z);
-        if (t.type === "caixa-estampos") {
+        if (isSetCase(t.type)) {
           const lid = dressStampCase(model, t); // estampos conforme a caixa; a tampa abre com mouse ou seleção
           holder.userData.lid = lid;
           if (t.id === highlighted) stepLid(lid, true, 1);

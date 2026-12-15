@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { BOARD } from "../../domain/tools/cabinet.js";
 import { boardSpots } from "../../domain/tools/drawerLayout.js";
+import { isSetCase } from "../../domain/tools/rivetSets.js";
 import { disposeTree } from "../core/theme.js";
 import { fitScale } from "../tools/toolFit.js";
 import { SILHOUETTE, toolSilhouette } from "../tools/toolSilhouette.js";
@@ -68,7 +69,7 @@ export function fillBoard(group, cabinet, models) {
     return { area, items: spots.map((s) => ({ s, t: data.tools.find((x) => x.id === s.toolId) })).filter((x) => x.t) };
   });
   const all = areas.flatMap((a) => a.items);
-  const stamps = all.some(({ t }) => t.type === "caixa-estampos") ? loadStampModels().catch(() => {}) : null;
+  const stamps = all.some(({ t }) => isSetCase(t.type)) ? loadStampModels().catch(() => {}) : null;
   return Promise.all([loadBoardModels(), stamps, ...all.map(({ t }) => models.get(t.type).catch(() => null))]).then(([, , ...loaded]) => {
     if (gens.get(group) !== gen) return false; // chegou outro pedido depois
     let k = 0;
@@ -86,7 +87,7 @@ export function fillBoard(group, cabinet, models) {
           const holder = new THREE.Group();
           holder.add(model);
           holder.scale.set(...scale);
-          if (t.type === "caixa-estampos") holder.userData.lid = dressStampCase(model, t);
+          if (isSetCase(t.type)) holder.userData.lid = dressStampCase(model, t);
           const pivot = new THREE.Group();
           pivot.add(holder);
           // na face: a espessura (y do modelo) sai do quadro e o fundo (z) desce pelo quadro

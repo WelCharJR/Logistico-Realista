@@ -4,10 +4,11 @@ import { sharedToolModels as toolModels } from "../tools/toolModels.js";
 import { boardFocus, createBoardView } from "./boardView.js";
 import { focusView } from "../../domain/mobile/focus.js";
 import { BOARD_VIEW } from "../../domain/tools/cabinet.js";
+import { isSetCase } from "../../domain/tools/rivetSets.js";
 
 // Perto da caixa de estampos (25 cm): a distância mínima da câmera de perto, mirando um pouco acima
 // da espuma, para ver qual estampo o pino aponta.
-const STAMP_VIEW = { radius: 0.85, y: 0.03 };
+const STAMP_VIEW = { radius: 0.85, y: 0.03, small: 0.6 }; // small: caixa do squeezer, menor
 
 // Liga a gaveta aberta (estado do app: { cabinetId, drawerId } ou null) à cena e à câmera:
 // abrir leva a câmera até a gaveta; fechar com o gaveteiro ainda selecionado (sync(null, { stay }))
@@ -38,7 +39,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
   };
   const highlight = (id) => {
     view.highlight(id);
-    const stamps = id && key && toolOf(id)?.type === "caixa-estampos" ? id : null;
+    const stamps = id && key && isSetCase(toolOf(id)?.type) ? id : null;
     if (stamps === near) return;
     if (!stamps && near && nearDone && drawerLook) focusRef.current(drawerLook.x, drawerLook.z, drawerLook.radius, drawerLook.angle, drawerLook.y); // saiu da caixa: volta a ver a gaveta
     near = stamps;
@@ -50,9 +51,10 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     const p = view.toolPoint?.(near);
     if (!p) return;
     nearDone = true;
-    const shift = stage.host.clientWidth > 900 ? STAMP_VIEW.radius * 0.17 : 0; // tela larga: a caixa à esquerda do cartão
+    const radius = toolOf(near)?.type === "caixa-squeezer" ? STAMP_VIEW.small : STAMP_VIEW.radius;
+    const shift = stage.host.clientWidth > 900 ? radius * 0.17 : 0; // tela larga: a caixa à esquerda do cartão
     const a = drawerLook.angle;
-    focusRef.current(p.x + Math.cos(a) * shift, p.z - Math.sin(a) * shift, STAMP_VIEW.radius, a, p.y + STAMP_VIEW.y);
+    focusRef.current(p.x + Math.cos(a) * shift, p.z - Math.sin(a) * shift, radius, a, p.y + STAMP_VIEW.y);
   };
   const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out, t.stamps ?? null]));
 
