@@ -26,3 +26,8 @@ test("retiradas: o servidor carimba quem e quando; devolver só a aberta", () =>
   assert.match(sql, /new\.returned_at := now\(\)/);
   assert.match(sql, /returned_at is null and \(taken_by = \(select auth\.uid\(\)\) or \(select private\.is_editor\(\)\)\)/);
 });
+
+test("retiradas: conta logada só lê, cria e atualiza; ids com tamanho limitado", () => {
+  assert.match(sql, /revoke all on public\.tool_checkouts from anon, authenticated;\s*grant select, insert, update on public\.tool_checkouts to authenticated/);
+  for (const col of ["building_id", "cabinet_id", "tool_id", "area_id"]) assert.match(sql, new RegExp(col + " text[^,]*check \\(char_length\\(" + col + "\\) <= 64\\)"), col);
+});

@@ -4,11 +4,11 @@
 create table public.tool_checkouts (
   id uuid primary key default gen_random_uuid(),
   factory_id text not null default 'main',
-  building_id text not null,
-  cabinet_id text not null,
-  tool_id text not null,
+  building_id text not null check (char_length(building_id) <= 64),
+  cabinet_id text not null check (char_length(cabinet_id) <= 64),
+  tool_id text not null check (char_length(tool_id) <= 64),
   tool_label text not null default '' check (char_length(tool_label) <= 200),
-  area_id text,
+  area_id text check (char_length(area_id) <= 64),
   area_name text check (area_name is null or char_length(area_name) <= 120),
   taken_by uuid default auth.uid(),
   taken_by_name text,
@@ -60,7 +60,7 @@ create trigger stamp_tool_checkout before insert or update on public.tool_checko
   for each row execute function private.stamp_tool_checkout();
 
 alter table public.tool_checkouts enable row level security;
-revoke all on public.tool_checkouts from anon;
+revoke all on public.tool_checkouts from anon, authenticated;
 grant select, insert, update on public.tool_checkouts to authenticated;
 
 create policy "retiradas: aprovados leem" on public.tool_checkouts for select to authenticated
