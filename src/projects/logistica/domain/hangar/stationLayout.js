@@ -8,6 +8,7 @@ export const AREA_TYPES = {
   fuselage: { label: "Fuselagem", color: "#3d6bff", short: "FUSELAGEM" },
   wing: { label: "Asa", color: "#1fa37a", short: "ASA" },
   tail: { label: "Cauda (empenagem)", color: "#8b5cf6", short: "CAUDA" },
+  leading: { label: "Bordo de ataque", color: "#0e9fb5", short: "BORDO DE ATAQUE" },
   final: { label: "Montagem final", color: "#f08c1a", short: "MONTAGEM FINAL" },
   jigs: { label: "Depósito de gabaritos", color: "#64748b", short: "GABARITOS" },
   generic: { label: "Área genérica", color: "#3d6bff", short: "" },
@@ -59,8 +60,8 @@ export function sanitizeArea(area = {}) {
 // Espaço ocupado pela estação em tamanho real (m): comprimento (eixo da peça) x largura,
 // já contando gabarito, plataforma de trabalho e corredor em volta.
 export const FOOTPRINT = {
-  kc390: { fuselage: [11, 10], wing: [19, 7.5], tail: [10, 13.5], final: [36, 36], jigs: [11, 7] },
-  tucano: { fuselage: [11.5, 4.8], wing: [8.5, 5.5], tail: [5, 6], final: [13, 13], jigs: [7, 4.5] },
+  kc390: { fuselage: [11, 10], wing: [19, 7.5], tail: [10, 13.5], leading: [9, 5], final: [36, 36], jigs: [11, 7] },
+  tucano: { fuselage: [11.5, 4.8], wing: [8.5, 5.5], tail: [5, 6], leading: [6, 3.5], final: [13, 13], jigs: [7, 4.5] },
 };
 
 // Retângulo orientado de área mínima que contém o polígono (testa a direção de cada aresta).

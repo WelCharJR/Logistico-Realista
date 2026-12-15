@@ -19,6 +19,7 @@ const catalog = {
   "station-fuselage": entry([11, 10, 5], "unit"),
   "station-wing": entry([19, 7.5, 4], "unit"),
   "station-tail": entry([10, 13.5, 8], "unit"),
+  "station-leading": entry([9, 5, 4], "unit"),
   "station-final": entry([36, 36, 12], "unit"),
   "station-jigs": entry([11, 7, 4], "unit"),
   forklift: entry([3.5, 1.2, 2.2], "unit"),

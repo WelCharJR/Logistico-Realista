@@ -20,6 +20,7 @@ export const STEPS = {
   fuselage: ["Posicionar cavernas no gabarito", "Fixar longarinas", "Furação dos painéis", "Rebitagem dos painéis", "Instalação de chicotes", "Inspeção de qualidade"],
   wing: ["Montar longarinas", "Fixar nervuras", "Furação do revestimento", "Rebitagem do revestimento", "Vedação do tanque", "Inspeção de qualidade"],
   tail: ["Montar longarinas", "Fixar nervuras", "Rebitagem do revestimento", "Superfícies de comando", "Inspeção de qualidade"],
+  leading: ["Posicionar nervuras no gabarito", "Fixar o revestimento", "Furação", "Rebitagem", "Inspeção de qualidade"],
   final: ["Junção asa-fuselagem", "Instalação da empenagem", "Trem de pouso", "Sistemas e chicotes", "Testes funcionais", "Inspeção final"],
   jigs: [],
   generic: [],
@@ -30,12 +31,13 @@ export const DEFAULT_MATERIALS = {
   fuselage: { kc390: ["MS20470AD4-5", "CR3213-4-2", "NAS1149F0363P"], tucano: ["MS20470AD4-5", "MS21042L3"] },
   wing: { kc390: ["NAS1097AD4-4", "HL10-6-4", "HL70-6"], tucano: ["NAS1097AD4-4", "MS21042L3"] },
   tail: { kc390: ["MS20426AD3-4", "MS21042L3"], tucano: ["MS20426AD3-4", "MS21042L3"] },
+  leading: { kc390: ["NAS1097AD4-4", "HL10-6-4", "HL70-6"], tucano: ["NAS1097AD4-4", "MS21042L3"] }, // os mesmos da asa
   final: { kc390: ["NAS6203-4", "AN310-4", "NAS1611-012", "MS21042L3"], tucano: ["AN3-5A", "NAS1611-012", "MS21042L3"] },
 };
 
 export const JIG = { intervalDays: 180, warnDays: 15 };
 const DAY = 24 * 60 * 60 * 1000;
-const JIG_PREFIX = { fuselage: "GAB-FUS", wing: "GAB-ASA", tail: "GAB-EMP", final: "GAB-MF", jigs: "GAB-DEP" };
+const JIG_PREFIX = { fuselage: "GAB-FUS", wing: "GAB-ASA", tail: "GAB-EMP", leading: "GAB-BA", final: "GAB-MF", jigs: "GAB-DEP" };
 
 // Valores iniciais de uma estação nova (ou de uma área antiga ao escolher o tipo).
 export function stationDefaults(type, aircraft, now = Date.now()) {

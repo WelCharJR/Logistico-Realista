@@ -150,3 +150,13 @@ test("girar uma área de 15 em 15 graus avança sempre 15° e para em múltiplos
     }
   }
 });
+
+test("bordo de ataque: tipo com modelo, etapa e tamanho nas duas aeronaves", () => {
+  assert.equal(sanitizeArea({ type: "leading" }).type, "leading");
+  assert.equal(hasModel("leading"), true);
+  assert.equal(hasStage("leading"), true);
+  assert.deepEqual(FOOTPRINT.kc390.leading, [9, 5]);
+  assert.deepEqual(FOOTPRINT.tucano.leading, [6, 3.5]);
+  assert.ok(presetSize("leading", "kc390"));
+  assert.ok(presetSize("leading", "tucano"));
+});

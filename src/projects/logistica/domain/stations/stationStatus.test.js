@@ -132,3 +132,12 @@ test("pescador: material guardado só no pescador não bloqueia a estação; kan
   assert.equal(materialState("MS21042L3", [], NOW, pes).status, "pescador"); // código da estação com sufixo
   assert.deepEqual(materialState("AN960", kanbans, NOW).stash, []); // sem pescadores: como antes
 });
+
+test("bordo de ataque: gabarito, etapas e materiais da asa", () => {
+  assert.equal(stationDefaults("leading", "tucano").jig.code, "GAB-BA-ST-01");
+  assert.equal(stationDefaults("leading", "kc390").jig.code, "GAB-BA-390-01");
+  assert.deepEqual(stationDefaults("leading", "kc390").materials, stationDefaults("wing", "kc390").materials);
+  const s = stepOf({ type: "leading", progress: 0 });
+  assert.equal(s.label, "Posicionar nervuras no gabarito");
+  assert.equal(s.total, 5);
+});

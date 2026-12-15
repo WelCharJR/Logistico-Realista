@@ -5,7 +5,7 @@ import {
   presetSize,
 } from "../../domain/hangar/stationLayout.js";
 
-const PRESET_TYPES = ["fuselage", "wing", "tail", "final", "jigs"];
+const PRESET_TYPES = ["fuselage", "wing", "tail", "leading", "final", "jigs"];
 const m = (v) => String(v).replace(".", ",");
 
 // Ferramenta de área: escolher uma estação pronta (tamanho certo para a peça) e clicar no chão para
