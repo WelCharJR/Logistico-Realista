@@ -1,7 +1,8 @@
 # Fábrica na nuvem (Supabase)
 
 A fábrica fica no projeto Supabase **Logistico** (`uimjlvxqmdoggnunvlrs`): uma linha do pátio e uma
-linha por prédio. Quem entra com um e-mail da lista de editores edita; quem não entra só vê.
+linha por prédio. Só contas aprovadas por um administrador veem a fábrica; editores e administradores
+editam (ver seção 3).
 Sem a configuração abaixo o app funciona como antes (só no navegador).
 
 ## 1. Ligar o app à nuvem
@@ -33,21 +34,36 @@ No painel do Supabase: **Authentication → URL Configuration**
 
 O link que chega no e-mail só funciona para endereços dessa lista.
 
-## 3. Quem pode editar
+## 3. Contas e aprovação
 
-Duas coisas para cada pessoa:
+Com a nuvem ligada, **ninguém vê a fábrica sem uma conta aprovada**. A tela de entrada tem:
 
-1. **Convidar** (cria a conta): **Authentication → Users → Invite user** com o e-mail dela.
-   O app não cria contas sozinho: sem convite, o "Entrar" responde que o e-mail não foi convidado.
-2. **Pôr na lista de editores** (SQL Editor):
+- **Usuário e senha** (o jeito principal, sem e-mail): "Criar conta" → a pessoa escolhe nome, usuário
+  e senha → fica na tela "Pedido enviado" até um administrador aprovar (a tela abre sozinha).
+- **Conta antiga? Entrar com link no e-mail**: para as contas de e-mail de antes (sem criar conta nova).
 
-   ```sql
-   insert into public.editors (email) values ('pessoa@exemplo.com');
-   ```
+Papéis: **Administrador** (aprova pedidos e cuida das contas), **Editor** (edita a fábrica) e
+**Leitor** (vê a fábrica e faz pedidos de reposição).
 
-   Para tirar: `delete from public.editors where email = 'pessoa@exemplo.com';`
+O administrador cuida de tudo pelo **menu da conta → Contas** (o número vermelho são pedidos
+esperando): aprovar como Leitor ou Editor, recusar, trocar o papel, **redefinir a senha** de quem
+esqueceu e **tirar/devolver o acesso** (a sessão aberta da pessoa para de valer). Ninguém muda o
+próprio acesso e o banco nunca deixa o site sem administrador.
 
-Quem entrou mas não está na lista vê a fábrica com o aviso "Seu e-mail não tem permissão para editar".
+**Ajustes do painel do Supabase** (Authentication → Sign In / Providers): cadastro de novos usuários
+**ligado** e **Confirm email desligado** (as contas de usuário têm um e-mail interno,
+`<usuario>@usuarios.hangar-digital.invalid`, que não recebe mensagem).
+
+**Primeiro administrador** (uma vez, no SQL Editor, com o e-mail de quem vai administrar):
+
+```sql
+update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'seu@email.com');
+```
+
+Sem um serviço de e-mail próprio, só os e-mails da equipe do projeto no Supabase recebem o link.
+Criar conta por e-mail com código fica para uma próxima etapa (ver
+`docs/superpowers/specs/2026-12-15-contas-e-entrada-design.md`).
 
 ## 4. Publicar (Vercel) e instalar no celular
 
@@ -66,10 +82,9 @@ sozinho**, em menos de um minuto.
 
 - **Android:** abrir o endereço no Chrome → menu ⋮ → **Instalar app**.
 - **iPhone:** abrir no **Safari** → Compartilhar → **Adicionar à Tela de Início**.
-  Atenção: no iPhone o app da tela de início tem um armazenamento separado do Safari, e o link do
-  e-mail abre no Safari, então **o login para editar pode não chegar ao app instalado** (ver funciona).
-  Quem precisa editar no iPhone usa o endereço direto no Safari, que também abre sem internet depois
-  da primeira visita.
+  Com **usuário e senha** o app instalado entra direto. Só as contas antigas de e-mail têm o problema
+  do iPhone: o link do e-mail abre no Safari, que tem um armazenamento separado do app da tela de
+  início, então o login não chega ao app instalado (usar o endereço direto no Safari).
 
 **Sem internet:** abra o app **uma vez com internet** depois de instalar (ou depois de uma versão nova):
 é aí que ele se guarda no aparelho. Daí em diante abre e edita sem rede; o ponto no chip do hangar
@@ -110,4 +125,7 @@ Sem internet: o modelo que já foi aberto neste aparelho fica guardado. Um model
   cópia antiga.
 - Nos avisos ("Fulano alterou este hangar") aparece só o nome antes do @ do e-mail de quem mudou.
 - Importar backup ou restaurar a planta padrão **troca a fábrica de todos**: o app pede confirmação.
-- Esquema do banco: `supabase/migrations/20261205000000_fabrica_compartilhada.sql`.
+- Esquema do banco: `supabase/migrations/` (contas: `20261215000000_contas.sql`; ações de administrador
+  que precisam da chave de serviço: função `supabase/functions/contas-admin`).
+- Conta que perde o acesso com mudanças que ainda não subiram (sem internet): ao reconectar, elas são
+  baixadas num arquivo de backup antes de a fábrica sair do aparelho.

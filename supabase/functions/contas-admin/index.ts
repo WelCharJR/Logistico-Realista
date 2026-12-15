@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const auth = req.headers.get("Authorization") ?? "";
   const asCaller = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
-  const { data: who } = await asCaller.auth.getUser();
+  const { data: who } = await asCaller.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
   const me = who?.user?.id;
   if (!me) return reply(401, { error: "Entre de novo." });
   const { data: mine } = await asCaller.from("profiles").select("status,role").eq("id", me).maybeSingle();
