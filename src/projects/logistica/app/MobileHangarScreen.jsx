@@ -20,7 +20,7 @@ import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
 import HangarSheet from "../ui/mobile/HangarSheet.jsx";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
-// Visitante (sem permissão de editor) que toca em Editar vê o login, não o modo de edição.
+// Conta sem permissão de editor que toca em Editar vê o aviso, não o modo de edição.
 export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, pickTick = 0, onOtherHangar, nav = null }) {
   const [loginOpen, setLoginOpen] = useState(false);
   const h = useMobileHangar({ store, setNotice, cloud, pickRef, pickTick, onOtherHangar, onArrive: () => {} });
@@ -89,11 +89,10 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
       <section className="log-stage">
         <div className="log-canvas" ref={h.canvas} />
       </section>
-      <MobileTop search={h.search} viewOnly={h.viewOnly} onToggle={toggle} />
+      <MobileTop search={h.search} viewOnly={h.viewOnly} onToggle={toggle} account={cloud?.account} />
       {loginOpen && (
-        <div className="log-m-login" role="dialog" aria-label="Entrar para editar">
-          <p>Entre com um e-mail de editor para editar.</p>
-          {cloud?.account}
+        <div className="log-m-login" role="dialog" aria-label="Sem permissão para editar">
+          <p>Sua conta só pode ver. Peça a um administrador para mudar seu papel para Editor.</p>
           <button className="log-close" onClick={() => setLoginOpen(false)} aria-label="Fechar">
             <X size={16} />
           </button>
