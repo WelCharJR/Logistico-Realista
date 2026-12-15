@@ -103,16 +103,21 @@ export function fodByArea(layout, buildingId, open, now = Date.now()) {
 export const fodSummary = (groups) => ({ out: groups.reduce((n, g) => n + g.items.length, 0), overdue: groups.reduce((n, g) => n + g.overdue, 0) });
 
 // Só para mostrar (3D, card e lista da gaveta): a ferramenta fora ganha `out`; o layout salvo não muda.
+// A retirada da nuvem vence a marcação antiga da mesma ferramenta (nome e hora iguais em todo lugar).
 export function cabinetWithCheckouts(cabinet, buildingId, open) {
-  const marked = (t) => open?.get(toolKey(buildingId, cabinet.id, t.id));
-  if (!(cabinet.drawers || []).some((d) => (d.tools || []).some((t) => !t.out && marked(t)))) return cabinet;
+  const outOf = (t) => {
+    const c = open?.get(toolKey(buildingId, cabinet.id, t.id));
+    if (!c || c.legacy || (t.out?.who === c.takenByName && t.out?.since === c.takenAt)) return null;
+    return { who: c.takenByName, since: c.takenAt };
+  };
+  if (!(cabinet.drawers || []).some((d) => (d.tools || []).some(outOf))) return cabinet;
   return {
     ...cabinet,
     drawers: cabinet.drawers.map((d) => ({
       ...d,
       tools: (d.tools || []).map((t) => {
-        const c = !t.out && marked(t);
-        return c ? { ...t, out: { who: c.takenByName, since: c.takenAt } } : t;
+        const out = outOf(t);
+        return out ? { ...t, out } : t;
       }),
     })),
   };
@@ -125,3 +130,29 @@ export function withCheckouts(layout, buildingId, open) {
 
 // "menos de 1 h" · "5 h" · "2 dias" (a partir de 48 h)
 export const durationText = (hours) => (hours < 1 ? "menos de 1 h" : hours < 48 ? `${hours} h` : `${Math.floor(hours / 24)} dias`);
+
+// Lista nova da nuvem + mudanças que chegaram enquanto ela vinha (retirada, devolução, tempo real).
+// Devolvida é final: nunca volta a aberta por uma cópia mais velha.
+export function mergeRows(list, extra) {
+  const byId = new Map(list.map((r) => [r.id, r]));
+  for (const r of extra) {
+    const had = byId.get(r.id);
+    if (!(had?.returned_at && !r.returned_at)) byId.set(r.id, r);
+  }
+  return [...byId.values()];
+}
+
+// Depois de "já retirada" ou "já devolvida": foi a própria pessoa (a resposta se perdeu na rede)?
+export function ownConflict(rows, uid, { key = null, id = null }) {
+  if (!uid) return false;
+  if (key) return rows.some((r) => !r.returned_at && r.taken_by === uid && toolKey(r.building_id, r.cabinet_id, r.tool_id) === key);
+  return rows.some((r) => r.id === id && r.returned_at && r.returned_by === uid);
+}
+
+// Map chave da ferramenta -> retiradas dela, a mais nova primeiro (histórico do card).
+export function historyByTool(rows) {
+  const map = new Map();
+  for (const c of rows.map(fromRow)) map.set(c.key, [...(map.get(c.key) || []), c]);
+  for (const list of map.values()) list.sort((a, b) => String(b.takenAt).localeCompare(String(a.takenAt)));
+  return map;
+}

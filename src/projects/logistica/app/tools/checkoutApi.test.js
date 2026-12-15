@@ -53,3 +53,12 @@ test("devolver: só a aberta; nada gravado = alguém já devolveu (ou sem permis
   assert.deepEqual(c.calls[0].ops.find(([k]) => k === "is"), ["is", "returned_at", null]);
   assert.deepEqual(await createCheckoutApi(fakeClient({ data: [], error: null })).giveBack("r1"), { changed: true });
 });
+
+test("toda chamada tem prazo: sem resposta, o botão não fica preso", async () => {
+  const c = fakeClient({ data: [{ id: "r1" }], error: null });
+  const api = createCheckoutApi(c);
+  await api.list();
+  await api.take({ building_id: "H-02", cabinet_id: "G-01", tool_id: "1-01" });
+  await api.giveBack("r1");
+  for (const q of c.calls) assert.ok(q.ops.some(([k, sig]) => k === "abortSignal" && sig instanceof AbortSignal), q.ops.map(([k]) => k).join(","));
+});

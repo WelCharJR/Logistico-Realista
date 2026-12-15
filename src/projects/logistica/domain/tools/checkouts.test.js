@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { OVERDUE_HOURS, WAIT_PROBLEM, cabinetWithCheckouts, canGiveBack, checkoutMode, durationText, fodByArea, fodSummary, fromRow, legacyCheckouts, openCheckouts, outInfo, removalProblem, takeProblem, toolKey, withCheckouts } from "./checkouts.js";
+import { OVERDUE_HOURS, WAIT_PROBLEM, cabinetWithCheckouts, historyByTool, mergeRows, ownConflict, canGiveBack, checkoutMode, durationText, fodByArea, fodSummary, fromRow, legacyCheckouts, openCheckouts, outInfo, removalProblem, takeProblem, toolKey, withCheckouts } from "./checkouts.js";
 
 const HOUR = 3600e3;
 const NOW = Date.parse("2026-12-15T20:00:00Z");
@@ -135,4 +135,35 @@ test("cena e card: o gaveteiro ganha a marca de quem está com a ferramenta", ()
   const open = openCheckouts(layout, "H-02", [row()]);
   assert.equal(cabinetWithCheckouts(layout.cabinets[0], "H-02", open).drawers[0].tools[0].out.who, "Wel");
   assert.equal(cabinetWithCheckouts(layout.cabinets[1], "H-02", open), layout.cabinets[1]);
+});
+
+test("cena e card: a retirada da nuvem vence a marcação antiga na mesma ferramenta", () => {
+  const open = openCheckouts(layout, "H-02", [row({ tool_id: "1-02", taken_by_name: "Bia" })]);
+  assert.equal(cabinetWithCheckouts(layout.cabinets[0], "H-02", open).drawers[0].tools[1].out.who, "Bia");
+  assert.equal(withCheckouts(layout, "H-02", open).cabinets[0].drawers[0].tools[1].out.who, "Bia");
+  // só a marcação antiga: fica como está
+  assert.equal(cabinetWithCheckouts(layout.cabinets[0], "H-02", openCheckouts(layout, "H-02", [])), layout.cabinets[0]);
+});
+
+test("lista que chega depois de uma mudança não apaga a mudança; devolvida nunca volta a aberta", () => {
+  const list = [row({ id: "a" }), row({ id: "b", returned_at: ago(1) })];
+  const merged = mergeRows(list, [row({ id: "c" }), row({ id: "a", returned_at: ago(0) }), row({ id: "b" })]);
+  assert.deepEqual(merged.map((r) => r.id).sort(), ["a", "b", "c"]);
+  assert.ok(merged.find((r) => r.id === "a").returned_at);
+  assert.ok(merged.find((r) => r.id === "b").returned_at);
+});
+
+test("conflito causado pela própria pessoa (resposta perdida na rede) conta como feito", () => {
+  const key = "H-02|G-01|1-01";
+  assert.equal(ownConflict([row({ taken_by: "u1" })], "u1", { key }), true);
+  assert.equal(ownConflict([row({ taken_by: "u2" })], "u1", { key }), false);
+  assert.equal(ownConflict([row({ id: "r1", returned_at: ago(0), returned_by: "u1" })], "u1", { id: "r1" }), true);
+  assert.equal(ownConflict([row({ id: "r1", returned_at: ago(0), returned_by: "u2" })], "u1", { id: "r1" }), false);
+  assert.equal(ownConflict([], "u1", { key }), false);
+});
+
+test("histórico por ferramenta: a mais nova primeiro", () => {
+  const h = historyByTool([row({ id: "x", taken_at: ago(30) }), row({ id: "y", taken_at: ago(2) }), row({ id: "z", tool_id: "1-09" })]);
+  assert.deepEqual(h.get("H-02|G-01|1-01").map((c) => c.id), ["y", "x"]);
+  assert.equal(h.get("H-02|G-01|1-09").length, 1);
 });

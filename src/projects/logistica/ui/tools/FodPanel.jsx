@@ -1,5 +1,6 @@
 import { ShieldCheck, X } from "lucide-react";
 import { useCheckouts } from "./checkoutContext.js";
+import { useBusy } from "./useBusy.js";
 import { AREA_TYPES } from "../../domain/hangar/stationLayout.js";
 import { canGiveBack, durationText, fodByArea, fodSummary } from "../../domain/tools/checkouts.js";
 
@@ -9,6 +10,7 @@ import { canGiveBack, durationText, fodByArea, fodSummary } from "../../domain/t
 const drawerOf = (cabinet, toolId) => cabinet.drawers.find((d) => d.tools.some((t) => t.id === toolId));
 export default function FodPanel({ layout, onPick }) {
   const co = useCheckouts();
+  const [busy, run] = useBusy();
   if (!co?.panelOpen) return null;
   const groups = fodByArea(layout, co.activeId, co.open(co.activeId, layout), co.now);
   const { out, overdue } = fodSummary(groups);
@@ -16,7 +18,7 @@ export default function FodPanel({ layout, onPick }) {
     <aside className="log-card log-fod-panel" aria-label="Conferência FOD">
       <header>
         <div>
-          <span className="log-eyebrow">Conferência FOD · {co.activeId}</span>
+          <span className="log-eyebrow">Conferência FOD · {co.hangarName || co.activeId}</span>
           <h3>{out ? `${out} ${out === 1 ? "ferramenta fora" : "ferramentas fora"}` : "Tudo no lugar"}</h3>
           {overdue > 0 && <small className="log-fod-late">{overdue} há mais de 12 h</small>}
         </div>
@@ -52,7 +54,7 @@ export default function FodPanel({ layout, onPick }) {
                         <b>{it.checkout.toolLabel}</b>
                         <span>Ferramenta removida · com {it.checkout.takenByName || "alguém"}</span>
                         {canGiveBack(it.checkout, co) && (
-                          <button className="log-btn" onClick={() => co.giveBack(it.checkout)}>
+                          <button className="log-btn" disabled={busy} onClick={() => run(() => co.giveBack(it.checkout))}>
                             Encerrar registro
                           </button>
                         )}

@@ -3,7 +3,9 @@
 const FACTORY = "main";
 const RECENT_DAYS = 30; // devolvidas recentes: o histórico do card
 const RECENT_MAX = 500; // só as mais novas (o servidor corta em 1000 linhas por consulta)
-const COLS = "id, building_id, cabinet_id, tool_id, tool_label, area_id, area_name, taken_by, taken_by_name, taken_at, returned_at, returned_by_name";
+const COLS = "id, building_id, cabinet_id, tool_id, tool_label, area_id, area_name, taken_by, taken_by_name, taken_at, returned_at, returned_by, returned_by_name";
+const TIMEOUT_MS = 15000; // sem resposta nesse tempo: desiste (o botão não fica preso)
+const deadline = () => AbortSignal.timeout(TIMEOUT_MS);
 const MISSING = new Set(["PGRST205", "42P01"]); // tabela ainda não criada no projeto
 let channelSeq = 0;
 
@@ -19,15 +21,15 @@ export function createCheckoutApi(sb) {
     async list() {
       const since = new Date(Date.now() - RECENT_DAYS * 86400000).toISOString();
       const [open, past] = await Promise.all([
-        table().select(COLS).eq("factory_id", FACTORY).is("returned_at", null),
-        table().select(COLS).eq("factory_id", FACTORY).not("returned_at", "is", null).gte("returned_at", since).order("returned_at", { ascending: false }).limit(RECENT_MAX),
+        table().select(COLS).eq("factory_id", FACTORY).is("returned_at", null).abortSignal(deadline()),
+        table().select(COLS).eq("factory_id", FACTORY).not("returned_at", "is", null).gte("returned_at", since).order("returned_at", { ascending: false }).limit(RECENT_MAX).abortSignal(deadline()),
       ]);
       if (MISSING.has(open.error?.code)) return null;
       if (open.error || past.error) fail(open.error || past.error);
       return [...open.data, ...past.data];
     },
     async take(fields) {
-      const { data, error } = await table().insert({ ...fields, factory_id: FACTORY }).select(COLS).single();
+      const { data, error } = await table().insert({ ...fields, factory_id: FACTORY }).select(COLS).single().abortSignal(deadline());
       if (error?.code === "23505") return { exists: true }; // outra pessoa retirou antes
       if (error?.code === "42501") return { denied: true };
       if (error) fail(error);
@@ -35,7 +37,7 @@ export function createCheckoutApi(sb) {
     },
     // só fecha a retirada ainda aberta; nada gravado = alguém devolveu antes (ou o RLS recusou)
     async giveBack(id) {
-      const { data, error } = await table().update({ returned_at: new Date().toISOString() }).eq("id", id).is("returned_at", null).select(COLS);
+      const { data, error } = await table().update({ returned_at: new Date().toISOString() }).eq("id", id).is("returned_at", null).select(COLS).abortSignal(deadline());
       if (error?.code === "42501") return { denied: true };
       if (error) fail(error);
       return data.length ? { ok: true, row: data[0] } : { changed: true };

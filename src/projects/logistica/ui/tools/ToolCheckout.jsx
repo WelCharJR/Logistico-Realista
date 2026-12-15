@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LogIn, LogOut } from "lucide-react";
 import { useCheckouts } from "./checkoutContext.js";
+import { useBusy } from "./useBusy.js";
 import { areaOfItem, areaTitle } from "../../domain/hangar/areaMembers.js";
 import { canGiveBack, durationText, outInfo, takeProblem, toolKey } from "../../domain/tools/checkouts.js";
 
@@ -39,7 +40,7 @@ export default function ToolCheckout({ tool, cabinet, cab, viewOnly }) {
   const layout = cab.layout;
   const suggested = areaOfItem(layout, cabinet.id);
   const [areaId, setAreaId] = useState(suggested?.id || "");
-  const [busy, setBusy] = useState(false);
+  const [busy, run] = useBusy();
   if (!co || co.mode === "local") return <TypedOut tool={tool} cab={cab} viewOnly={viewOnly} />;
   if (co.mode === "wait")
     return (
@@ -51,11 +52,6 @@ export default function ToolCheckout({ tool, cabinet, cab, viewOnly }) {
   const key = toolKey(cab.buildingId, cabinet.id, tool.id);
   const open = co.open(cab.buildingId, layout);
   const c = open.get(key);
-  const run = async (fn) => {
-    setBusy(true);
-    await fn();
-    setBusy(false);
-  };
   const past = co.history(cab.buildingId, cabinet.id, tool.id).filter((h) => h.returnedAt).slice(0, 3);
 
   let now;
