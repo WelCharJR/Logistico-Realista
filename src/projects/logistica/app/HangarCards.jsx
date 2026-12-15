@@ -9,9 +9,6 @@ import RoomCard from "../ui/hangar/RoomCard.jsx";
 import { areaOfItem } from "../domain/hangar/areaMembers.js";
 import FodPanel from "../ui/tools/FodPanel.jsx";
 
-// Conferência FOD: tocar numa ferramenta leva a câmera ao gaveteiro e abre a gaveta dela.
-const drawerOf = (cabinet, toolId) => cabinet.drawers.find((d) => d.tools.some((t) => t.id === toolId))?.id;
-
 // Cards do hangar: o selecionado (detalhe, kanban, gaveteiro) e a lista. No PC ficam flutuando em
 // .log-cards (o celular tem tela própria: MobileApp).
 // detail: as props do DetailCard que vêm das ações da tela (onRenameKanban, onRotateKanban, ...).
@@ -20,9 +17,9 @@ export default function HangarCards({ layout, selected, viewOnly, selectedSlotId
     <>
       <FodPanel
         layout={layout}
-        onPick={(it) => {
-          pickFromList(it.cabinet.id);
-          cab.open(it.cabinet.id, drawerOf(it.cabinet, it.tool.id), it.tool.id);
+        onPick={({ cabinet, drawer, tool }) => {
+          pickFromList(cabinet.id); // a câmera vai até o gaveteiro
+          cab.openTool({ cabinetId: cabinet.id, drawerId: drawer.id, toolId: tool.id });
         }}
       />
       <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} onPickItem={pickFromList} {...detail} />

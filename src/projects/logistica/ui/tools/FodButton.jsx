@@ -14,7 +14,7 @@ export default function FodButton({ compact = false }) {
       onClick={co.togglePanel}
       aria-pressed={co.panelOpen}
       title="Conferência FOD: ferramentas fora do lugar"
-      aria-label={`Conferência FOD${out ? `: ${out} fora${overdue ? `, ${overdue} atrasadas` : ""}` : ": tudo no lugar"}`}
+      aria-label={`Conferência FOD${out ? `: ${out} fora${overdue ? `, ${overdue} ${overdue > 1 ? "atrasadas" : "atrasada"}` : ""}` : ": tudo no lugar"}`}
     >
       <Icon size={16} /> {!compact && <span>FOD</span>}
       {out > 0 && <b className={"log-rep-count" + (overdue ? "" : " calm")}>{out > 99 ? "99+" : out}</b>}

@@ -4,7 +4,9 @@ import { AREA_TYPES } from "../../domain/hangar/stationLayout.js";
 import { canGiveBack, durationText, fodByArea, fodSummary } from "../../domain/tools/checkouts.js";
 
 // Conferência FOD do hangar aberto: cada área (vazias também) com as ferramentas fora, quem está com
-// elas e há quanto tempo. Área sem nada fora = "Tudo de volta". onPick(item): leva até a ferramenta.
+// elas e há quanto tempo. Área sem nada fora = "Tudo de volta".
+// onPick({ cabinet, drawer, tool }): fecha o painel e leva até a ferramenta (a gaveta abre).
+const drawerOf = (cabinet, toolId) => cabinet.drawers.find((d) => d.tools.some((t) => t.id === toolId));
 export default function FodPanel({ layout, onPick }) {
   const co = useCheckouts();
   if (!co?.panelOpen) return null;
@@ -55,7 +57,7 @@ export default function FodPanel({ layout, onPick }) {
                         )}
                       </div>
                     ) : (
-                      <button className="log-fod-item" onClick={() => onPick(it)}>
+                      <button className="log-fod-item" onClick={() => (co.closePanel(), onPick({ cabinet: it.cabinet, drawer: drawerOf(it.cabinet, it.tool.id), tool: it.tool }))}>
                         <b>{it.tool.code || it.tool.name || it.tool.id}</b>
                         <span>
                           {it.checkout.takenByName || "Alguém"} · há {durationText(it.hours)} · {it.cabinet.id}

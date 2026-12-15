@@ -19,13 +19,11 @@ import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
 import HangarSheet from "../ui/mobile/HangarSheet.jsx";
 import FodPanel from "../ui/tools/FodPanel.jsx";
-import { useCheckouts } from "../ui/tools/checkoutContext.js";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
 // Conta sem permissão de editor que toca em Editar vê o aviso, não o modo de edição.
 export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, pickTick = 0, onOtherHangar, nav = null }) {
   const [loginOpen, setLoginOpen] = useState(false);
-  const fod = useCheckouts(); // Conferência FOD (o botão fica na folha do hangar)
   const h = useMobileHangar({ store, setNotice, cloud, pickRef, pickTick, onOtherHangar, onArrive: () => {} });
   const toggle = () => {
     if (!h.toggleViewOnly()) setLoginOpen(true);
@@ -112,7 +110,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
         <DrawBar draw={mdraw.draw} points={mdraw.points} canFinish={mdraw.canFinish} pathType={h.drawing.pathType} onPathType={h.drawing.choosePathType} onUndo={() => h.refs.drawRef.current?.undoPoint()} onFinish={mdraw.finish} onCancel={mdraw.end} onRotate={h.drawing.rotatePreset} onPlace={mdraw.place} />
       )}
       {h.selected && sel.bubbles.length > 0 && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} {...peekFor({ layout: h.layout, selected: h.selected })} actions={sel.bubbles} onAction={sel.onAction} />}
-      <FodPanel layout={h.layout} onPick={(it) => (fod.closePanel(), h.search.pickFromList(it.cabinet.id))} />
+      <FodPanel layout={h.layout} onPick={(pick) => (h.search.pickTool({ buildingId: store.activeId, ...pick }), sel.setContent({ type: "cabinet", id: pick.cabinet.id }))} />
       {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={goTo} onRemove={sel.remove} />}
       {sel.undo && !h.viewOnly && (
         <div className="log-m-undo" role="status">
