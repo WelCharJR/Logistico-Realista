@@ -1,31 +1,23 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { authErrorText, internalEmail, normalizeUsername } from "../../domain/accounts/accounts.js";
+import { createProfileCache } from "./profileCache.js";
+import { createPullTimer } from "./pullTimer.js";
 
-const EDITOR_CACHE = "logistico:editor:"; // + e-mail: "1" ou "0" (para continuar editando sem rede)
+const COLUMNS = "id,status,role,username,display_name,kind";
+const cache = createProfileCache();
 
-const cached = (email) => {
-  try {
-    const v = localStorage.getItem(EDITOR_CACHE + email);
-    return v == null ? null : v === "1";
-  } catch {
-    return null;
-  }
-};
-const remember = (email, ok) => {
-  try {
-    localStorage.setItem(EDITOR_CACHE + email, ok ? "1" : "0");
-  } catch {
-    /* sem armazenamento */
-  }
-};
-
-// Login por link mágico (sem senha). Só entra quem o Wel convidou (shouldCreateUser: false).
-// isEditor: o e-mail está na lista de editores (a política só deixa ler a própria linha);
-// null enquanto confere; sem rede, usa a última resposta guardada no navegador.
+// Login da nuvem. Jeito principal: usuário + senha (o Supabase Auth recebe um e-mail interno que
+// ninguém vê); contas antigas de e-mail continuam no link mágico (sem criar conta por ali).
+// profile: o próprio perfil (situação e papel, ver editState). undefined enquanto não há resposta nem
+// cópia guardada; sem rede vale a cópia guardada. Relido ao voltar para a tela, a cada 5 min e na hora
+// em que um administrador muda o perfil (Realtime).
 export function useAuth(client) {
   const [session, setSession] = useState(null);
   const [ready, setReady] = useState(!client); // já se sabe se há sessão salva
-  const [isEditor, setIsEditor] = useState(null);
+  const [profile, setProfile] = useState(undefined);
+  const uid = session?.user?.id ?? null;
   const email = session?.user?.email?.toLowerCase() ?? null;
+  const seenRef = useRef(null); // último acesso já gravado para esta conta nesta abertura do app
 
   useEffect(() => {
     if (!client) return;
@@ -42,39 +34,76 @@ export function useAuth(client) {
     };
   }, [client]);
 
+  const refreshProfile = useCallback(async () => {
+    if (!client || !uid) return;
+    const { data, error } = await client.from("profiles").select(COLUMNS).eq("id", uid).maybeSingle();
+    if (error) return; // sem rede: fica o que está
+    setProfile(data ?? null);
+    if (data) cache.write(uid, data);
+    else cache.clear(uid);
+    if (data && seenRef.current !== uid) {
+      seenRef.current = uid;
+      client.from("profiles").update({ last_seen_at: new Date().toISOString() }).eq("id", uid).then(() => {});
+    }
+  }, [client, uid]);
+
   useEffect(() => {
-    if (!client || !email) return void setIsEditor(null);
-    let alive = true;
-    setIsEditor(cached(email));
-    client
-      .from("editors")
-      .select("email")
-      .limit(1)
-      .then(({ data, error }) => {
-        if (!alive || error) return; // sem rede: fica a resposta guardada
-        const ok = data.length > 0;
-        remember(email, ok);
-        setIsEditor(ok);
-      });
+    if (!client || !uid) return void setProfile(undefined);
+    setProfile(cache.read(uid) ?? undefined);
+    refreshProfile();
+    const timer = createPullTimer({ pull: refreshProfile });
+    const channel = client
+      .channel("perfil-" + uid)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: "id=eq." + uid }, () => refreshProfile())
+      .subscribe();
     return () => {
-      alive = false;
+      timer.dispose();
+      client.removeChannel(channel);
     };
-  }, [client, email]);
+  }, [client, uid, refreshProfile]);
+
+  const done = (error) => (error ? { error: authErrorText(error) } : { ok: true });
 
   return {
     ready,
     session,
     email,
-    isEditor,
-    async signIn(address) {
+    profile,
+    refreshProfile,
+    async signUp({ username, displayName, password }) {
+      const name = normalizeUsername(username);
+      const { error } = await client.auth.signUp({
+        email: internalEmail(name),
+        password,
+        options: { data: { username: name, display_name: String(displayName ?? "").trim() } },
+      });
+      return done(error);
+    },
+    async signIn({ username, password }) {
+      const { error } = await client.auth.signInWithPassword({ email: internalEmail(username), password });
+      return done(error);
+    },
+    async sendOldLink(address) {
       const { error } = await client.auth.signInWithOtp({
         email: address.trim().toLowerCase(),
         options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
       });
       if (!error) return { ok: true };
-      const notInvited = /signups not allowed|not found|user not/i.test(error.message);
-      return { error: notInvited ? "Este e-mail não foi convidado. Peça um convite ao responsável." : "Não foi possível enviar o link. Tente de novo." };
+      const unknown = /signups not allowed|not found|user not/i.test(error.message);
+      return { error: unknown ? "Não há conta antiga com este e-mail. Crie uma conta com usuário e senha." : authErrorText(error) };
     },
-    signOut: () => client.auth.signOut(),
+    async updateDisplayName(name) {
+      const { error } = await client.from("profiles").update({ display_name: String(name).trim().slice(0, 40) || null }).eq("id", uid);
+      if (!error) await refreshProfile();
+      return done(error);
+    },
+    async changePassword(password) {
+      const { error } = await client.auth.updateUser({ password });
+      return done(error);
+    },
+    signOut() {
+      if (uid) cache.clear(uid);
+      return client.auth.signOut();
+    },
   };
 }

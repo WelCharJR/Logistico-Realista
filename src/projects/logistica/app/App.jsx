@@ -47,7 +47,7 @@ export default function Logistica() {
   const editing = editState({
     configured: Boolean(client),
     session: auth.session,
-    isEditor: auth.isEditor,
+    profile: auth.profile,
   });
   const onCloud = Boolean(client) && !devData;
   const store = useLayoutStore({
