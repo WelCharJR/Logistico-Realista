@@ -3,7 +3,7 @@ import { createCloudSync, SITE_ID } from "./cloudSync.js";
 import { createSupabaseApi } from "./supabaseApi.js";
 import { applyRemoteEvent } from "./applyRemote.js";
 import { mergeBoot } from "./bootMerge.js";
-import { canEdit, closedNow, cloudOpen } from "./editState.js";
+import { canEdit, closedNow, cloudOpen, deniedText } from "./editState.js";
 import { PENDING_KEY } from "./cloudSync.js";
 import { gaviaoPeixotoFactory } from "../../domain/demo/gaviaoPeixoto.js";
 import { removeBuilding, renameBuildingId } from "../../domain/factory/cloudDiff.js";
@@ -50,6 +50,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
   const syncRef = useRef(null);
   const prevRef = useRef(store.factory); // última fábrica já conciliada com a nuvem
   const live = useRef({});
+  const deniedSaved = useRef(false); // backup de "sem permissão" já baixado nesta reconexão
   live.current = { store, state, setNotice };
 
   const apply = (next, changedId) => {
@@ -84,6 +85,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
       sessionId: sid,
       isBusy: busy.isBusy,
       onStatus(s) {
+        if (s === "synced") deniedSaved.current = false;
         setStatus(s);
         setPending(syncRef.current?.pendingCount() ?? 0);
       },
@@ -108,10 +110,13 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
         apply(applyRemoteEvent(prevRef.current, { table: "building", type: "delete", id }), id);
         say(`${id} foi removido por ${who(by)}.`);
       },
-      // a nuvem recusou (e-mail saiu da lista de editores): fica a versão da nuvem
+      // a nuvem recusou (a conta perdeu a permissão de editar): o que estava aqui vai para um backup
+      // (uma vez por reconexão) e fica a versão da nuvem
       onDenied(id, remote) {
+        if (!deniedSaved.current) downloadBackup(prevRef.current, new Date(), "backup-sem-permissao-" + label(id));
+        deniedSaved.current = true;
         if (remote) apply(applyRemoteEvent(prevRef.current, { table: "building", type: "upsert", id, ord: remote.ord, data: remote.data }), id);
-        say(`Seu e-mail não tem mais permissão para editar; a mudança em ${id} não foi salva na nuvem.`);
+        say(deniedText(id));
       },
       // outra pessoa criou um prédio com o mesmo código ao mesmo tempo: o nosso ganha o próximo livre
       onIdTaken(id) {
