@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MEMBER_KINDS, areaAt, areaOfItem, itemPosition, itemsInArea, pointInPolygon, polygonArea } from "./areaMembers.js";
+import { MEMBER_KINDS, areaAt, areaLabel, areaOfItem, itemPosition, itemsInArea, pointInPolygon, polygonArea } from "./areaMembers.js";
 
 const sq = (x0, z0, x1, z1) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
 
@@ -53,4 +53,10 @@ test("itens da área: por tipo e com rótulo", () => {
   assert.deepEqual(Object.keys(MEMBER_KINDS), ["kanban", "cabinet", "board", "brocario", "pescador"]);
   assert.deepEqual(itemsInArea(layout, "A").map((i) => i.id), []); // tudo que está em A também está em B (menor)
   assert.deepEqual(itemsInArea(layout, "nada"), []);
+});
+
+test("texto da área no card do item", () => {
+  assert.equal(areaLabel({ id: "B", name: "Asa KC-390" }), "Área: Asa KC-390");
+  assert.equal(areaLabel({ id: "A-3", name: "  " }), "Área: A-3");
+  assert.equal(areaLabel(null), "Sem área");
 });

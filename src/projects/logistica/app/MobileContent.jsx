@@ -8,6 +8,7 @@ import BrocarioCard from "../ui/hangar/BrocarioCard.jsx";
 import PescadorCard from "../ui/hangar/PescadorCard.jsx";
 import RoomCard from "../ui/hangar/RoomCard.jsx";
 import { peekFor } from "../domain/mobile/peek.js";
+import { areaOfItem } from "../domain/hangar/areaMembers.js";
 
 // Folha de conteúdo do celular: abre na metade com o kanban (caixas), o gaveteiro (gavetas) ou os
 // ajustes da área/caminho; puxar para baixo fecha. A cena centraliza o objeto acima dela.
@@ -36,6 +37,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
       timelapse={drawing.timelapse}
       onTimelapse={drawing.startTimelapse}
       onStopTimelapse={drawing.stopTimelapse}
+      onPickItem={h.search.pickFromList}
       onRemove={() => onRemove(content.id)}
     />
   );
@@ -62,9 +64,9 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
           <TrackCard layout={layout} selected={content.id} selectedSlotId={selectedSlotId} onOpenKanban={actions.openKanban} />
         </>
       )}
-      {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} viewOnly={viewOnly} onClose={onClose} />}
-      {content.type === "brocario" && h.bro.brocario && <BrocarioCard key={h.bro.brocario.id} bro={h.bro} viewOnly={viewOnly} onClose={onClose} />}
-      {content.type === "pescador" && h.pes.pescador && <PescadorCard pes={h.pes} viewOnly={viewOnly} onClose={onClose} />}
+      {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} viewOnly={viewOnly} area={areaOfItem(layout, h.cab.cabinet.id)} onClose={onClose} />}
+      {content.type === "brocario" && h.bro.brocario && <BrocarioCard key={h.bro.brocario.id} bro={h.bro} viewOnly={viewOnly} area={areaOfItem(layout, h.bro.brocario.id)} onClose={onClose} />}
+      {content.type === "pescador" && h.pes.pescador && <PescadorCard pes={h.pes} viewOnly={viewOnly} area={areaOfItem(layout, h.pes.pescador.id)} onClose={onClose} />}
       {content.type === "room" && h.rooms.room && <RoomCard rooms={h.rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={onClose} />}
       {content.type === "edit" && detail}
     </MobileSheet>

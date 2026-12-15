@@ -75,3 +75,6 @@ export function itemsInArea(layout, areaId) {
     .map(({ o, kind, p }) => ({ id: o.id, kind, label: MEMBER_KINDS[kind], name: o.name || "", x: p.x, z: p.z }))
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.name.localeCompare(b.name, "pt-BR"));
 }
+
+// Linha do card do item: "Área: Asa KC-390" ou "Sem área" (área sem nome mostra o código).
+export const areaLabel = (area) => (area ? "Área: " + (area.name?.trim() || area.id) : "Sem área");

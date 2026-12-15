@@ -1,3 +1,4 @@
+import AreaTag from "./AreaTag.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { BIT_STATES, BROCARIO, bitText, holeIds, holePlace, mm, widthOf } from "../../domain/tools/brocario.js";
@@ -10,7 +11,7 @@ const sizeLabel = (d) => wireOf(d) || "Ø" + mm(d);
 // de frente (as mesmas colunas, a fileira do fundo em cima e a da frente embaixo), o detalhe compacto do furo
 // escolhido (situação para todos; tipo, medidas e "tirar broca" só ao editar) e os ajustes da caixa
 // (onde fica, tamanho, giro, remover) recolhidos no fim.
-export default function BrocarioCard({ bro, viewOnly, onClose }) {
+export default function BrocarioCard({ bro, viewOnly, onClose, area }) {
   const b = bro.brocario;
   const [hole, setHole] = useState(null);
   const [d, setD] = useState("");
@@ -77,6 +78,7 @@ export default function BrocarioCard({ bro, viewOnly, onClose }) {
           ) : (
             <input className="log-title-input" maxLength={80} value={b.name} onChange={(e) => bro.rename(e.target.value)} aria-label="Nome do brocário" />
           )}
+          {area !== undefined && <AreaTag area={area} />}
         </div>
         <button className="log-close" onClick={onClose} aria-label="Fechar brocário">
           <X size={16} />

@@ -1,3 +1,4 @@
+import AreaTag from "./AreaTag.jsx";
 import { ChevronLeft, ChevronRight, Plus, RotateCcw, RotateCw, Trash2, Wrench, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TOOL_TYPES } from "../../domain/tools/toolTypes.js";
@@ -9,7 +10,7 @@ const DEPTH = { rasa: "rasa", funda: "funda", quadro: "nos ganchos", prateleira:
 
 // Cartão do gaveteiro (vista B): lista de gavetas; com uma gaveta aberta, a lista das ferramentas
 // dela (código, nome, estado) e o editor da ferramenta escolhida. cab = o que useCabinet devolve.
-export default function CabinetCard({ cab, viewOnly, onClose }) {
+export default function CabinetCard({ cab, viewOnly, onClose, area }) {
   const { cabinet, openDrawer, toolId } = cab;
   const [adding, setAdding] = useState(false);
   const now = Date.now();
@@ -29,6 +30,7 @@ export default function CabinetCard({ cab, viewOnly, onClose }) {
           ) : (
             <input className="log-title-input" maxLength={80} value={cabinet.name} onChange={(e) => cab.rename(e.target.value)} aria-label={board ? "Nome do quadro" : "Nome do gaveteiro"} />
           )}
+          {area !== undefined && <AreaTag area={area} />}
         </div>
         <button className="log-close" onClick={onClose} aria-label={board ? "Fechar quadro" : "Fechar gaveteiro"}>
           <X size={16} />

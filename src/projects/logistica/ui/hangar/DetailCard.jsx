@@ -1,6 +1,8 @@
 import { Maximize2, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { pathTypes } from "../../domain/constants.js";
 import AreaCard from "./AreaCard.jsx";
+import AreaTag from "./AreaTag.jsx";
+import { areaOfItem, itemsInArea } from "../../domain/hangar/areaMembers.js";
 import HoldButton from "../common/HoldButton.jsx";
 
 const occupancy = (k) => k.slots.filter((s) => s.code).length;
@@ -24,6 +26,7 @@ export default function DetailCard({
   timelapse = null,
   onTimelapse = () => {},
   onStopTimelapse = () => {},
+  onPickItem = () => {},
   onRemove,
   showHelp = false,
   onCloseHelp = () => {},
@@ -56,6 +59,7 @@ export default function DetailCard({
             ) : (
               <input className="log-title-input" maxLength={80} value={kanban.name} onChange={(e) => onRenameKanban(kanban.id, e.target.value)} aria-label="Nome do kanban" />
             )}
+            <AreaTag area={areaOfItem(layout, kanban.id)} />
           </div>
           <button className="log-close" onClick={onClose} aria-label="Fechar detalhes">
             <X size={16} />
@@ -136,6 +140,8 @@ export default function DetailCard({
         timelapse={timelapse?.id === area.id ? timelapse : null}
         onTimelapse={onTimelapse}
         onStopTimelapse={onStopTimelapse}
+        items={itemsInArea(layout, area.id)}
+        onPickItem={onPickItem}
         onRemove={onRemove}
       />
     );

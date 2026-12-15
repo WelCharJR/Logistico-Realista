@@ -1,3 +1,4 @@
+import AreaTag from "./AreaTag.jsx";
 import { ChevronLeft, ChevronRight, Eraser, Minus, Package, Plus, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import CheckPartButton from "../parts/CheckPartButton.jsx";
 import ReplenishBox from "../replenish/ReplenishBox.jsx";
@@ -39,7 +40,7 @@ function CellEditor({ cell, onSave }) {
 // Cartão do armário pescador: lista das caixas (a de cima primeiro, como na pilha); com uma caixa
 // aberta, a grade das caixinhas (lado A em cima, lado B embaixo) e o editor da escolhida.
 // pes = o que usePescador devolve.
-export default function PescadorCard({ pes, viewOnly, onClose }) {
+export default function PescadorCard({ pes, viewOnly, onClose, area }) {
   const { pescador, openBox, cellId } = pes;
   const box = openBox && pescador.boxes.find((b) => b.id === openBox.boxId);
   const cell = box?.cells.find((c) => c.id === cellId);
@@ -59,6 +60,7 @@ export default function PescadorCard({ pes, viewOnly, onClose }) {
           ) : (
             <input className="log-title-input" maxLength={80} value={pescador.name} onChange={(e) => pes.rename(e.target.value)} aria-label="Nome do armário pescador" />
           )}
+          {area !== undefined && <AreaTag area={area} />}
         </div>
         <button className="log-close" onClick={onClose} aria-label="Fechar armário pescador">
           <X size={16} />

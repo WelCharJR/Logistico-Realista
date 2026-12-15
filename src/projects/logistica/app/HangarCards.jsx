@@ -6,6 +6,7 @@ import CabinetCard from "../ui/hangar/CabinetCard.jsx";
 import BrocarioCard from "../ui/hangar/BrocarioCard.jsx";
 import PescadorCard from "../ui/hangar/PescadorCard.jsx";
 import RoomCard from "../ui/hangar/RoomCard.jsx";
+import { areaOfItem } from "../domain/hangar/areaMembers.js";
 
 // Cards do hangar: o selecionado (detalhe, kanban, gaveteiro) e a lista. No PC ficam flutuando em
 // .log-cards (o celular tem tela própria: MobileApp).
@@ -13,10 +14,10 @@ import RoomCard from "../ui/hangar/RoomCard.jsx";
 export default function HangarCards({ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }) {
   return (
     <>
-      <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} {...detail} />
-      {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
-      {bro?.brocario && <BrocarioCard key={bro.brocario.id} bro={bro} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
-      {pes?.pescador && <PescadorCard pes={pes} viewOnly={viewOnly} onClose={() => setSelected(null)} />}
+      <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} onPickItem={pickFromList} {...detail} />
+      {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} area={areaOfItem(layout, cab.cabinet.id)} onClose={() => setSelected(null)} />}
+      {bro?.brocario && <BrocarioCard key={bro.brocario.id} bro={bro} viewOnly={viewOnly} area={areaOfItem(layout, bro.brocario.id)} onClose={() => setSelected(null)} />}
+      {pes?.pescador && <PescadorCard pes={pes} viewOnly={viewOnly} area={areaOfItem(layout, pes.pescador.id)} onClose={() => setSelected(null)} />}
       {rooms?.room && <RoomCard rooms={rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={() => setSelected(null)} />}
       {layout.kanbans.some((k) => k.id === selected) && <TrackCard layout={layout} selected={selected} selectedSlotId={selectedSlotId} onOpenKanban={openKanban} />}
       {listOpen ? (

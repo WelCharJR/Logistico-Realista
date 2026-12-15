@@ -1,5 +1,6 @@
 import { useState } from "react";
 import HoldButton from "../common/HoldButton.jsx";
+import AreaItems from "./AreaItems.jsx";
 import { ClipboardCheck, Clapperboard, Navigation, Plus, RotateCcw, RotateCw, Square, Trash2, X } from "lucide-react";
 import { AIRCRAFT, AREA_TYPES, STAGES, hasModel, hasStage, presetSize, sanitizeArea, stageFromProgress, stationFit } from "../../domain/hangar/stationLayout.js";
 import { STATION_STATUS, stationState } from "../../domain/stations/stationStatus.js";
@@ -8,7 +9,7 @@ import { MATERIAL_LABEL, MATERIAL_TONE, materialText } from "../../domain/statio
 const m = (v) => String(v).replace(".", ",");
 
 // Card de uma área/estação de montagem: situação (andon), progresso, materiais, gabarito, rota.
-export default function AreaCard({ area: rawArea, kanbans, pescadores = [], viewOnly, onClose, onUpdate, onRotate, onFit, onRoute, onRemove, timelapse = null, onTimelapse = () => {}, onStopTimelapse = () => {} }) {
+export default function AreaCard({ area: rawArea, kanbans, pescadores = [], viewOnly, onClose, onUpdate, onRotate, onFit, onRoute, onRemove, timelapse = null, onTimelapse = () => {}, onStopTimelapse = () => {}, items = [], onPickItem = () => {} }) {
   const [newCode, setNewCode] = useState("");
   const a = sanitizeArea(rawArea);
   const fit = stationFit(a);
@@ -263,6 +264,7 @@ export default function AreaCard({ area: rawArea, kanbans, pescadores = [], view
           )}
         </div>
       )}
+      <AreaItems items={items} onPick={onPickItem} />
       <button className="log-btn primary wide" onClick={() => onRoute(a.id)}>
         <Navigation size={15} /> Rota até a estação
       </button>
