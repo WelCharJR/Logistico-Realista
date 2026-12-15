@@ -91,9 +91,11 @@ export function useHangarScene({
   // Gaveteiros e armários pescador (camadas, gaveta/caixa aberta): furniture.js
   const furnitureRefs = useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole, stampSlot, away });
   // Área selecionada: linhas de abastecimento dos kanbans que têm os materiais dela.
+  // Também os anéis dos itens dentro dela: acompanham gaveteiros, brocários e pescadores movidos.
+  const furniturePositions = [...(layout.cabinets || []), ...(layout.brocarios || []), ...(layout.pescadores || [])].map((o) => `${o.id}:${o.x},${o.z},${o.on || ""}`).join("|");
   useEffect(() => {
     sceneApiRef.current?.showSupply(selectedId);
-  }, [selectedId, slotsKey, layout.areas, kanbanPositions]);
+  }, [selectedId, slotsKey, layout.areas, kanbanPositions, furniturePositions]);
   // slotsKey e pescadores também: uma caixa que acaba (ou um material guardado no pescador) muda a estação.
   useEffect(() => {
     sceneApiRef.current?.syncDrawn(layout.areas, layout.paths);

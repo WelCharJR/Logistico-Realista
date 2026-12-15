@@ -6,8 +6,10 @@ import { buildStationModel, createTimelapse } from "./buildStation.js";
 import { applyPose, buildWorkers, workerPose } from "./buildWorkers.js";
 import { buildSupply } from "./buildSupply.js";
 import { buildFlow } from "./buildFlow.js";
+import { buildAreaMarks } from "./areaMarks.js";
+import { itemsInArea } from "../../domain/hangar/areaMembers.js";
 import { stageChangePhases, sweepProgress, timelapsePhases } from "../motion/stageSweep.js";
-import { orientedRect, sanitizeArea } from "../../domain/hangar/stationLayout.js";
+import { AREA_TYPES, orientedRect, sanitizeArea } from "../../domain/hangar/stationLayout.js";
 import { flowLinks, stationState, supplyLinks } from "../../domain/stations/stationStatus.js";
 
 // Áreas e caminhos desenhados, varreduras de etapa, setas do fluxo e linhas de abastecimento.
@@ -142,14 +144,26 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
   if (initial) syncDrawn(layoutRef.current.areas, layoutRef.current.paths);
   const drawnRoot = (id) => drawnById.get("area:" + id)?.root;
   let supply = null;
+  // Área selecionada: anéis no chão dos itens dela e linhas de abastecimento dos kanbans.
+  let marks = null;
   const showSupply = (id) => {
     if (supply) {
       scene.remove(supply.group);
       supply.dispose();
       supply = null;
     }
+    if (marks) {
+      scene.remove(marks.group);
+      marks.dispose();
+      marks = null;
+    }
     const area = id && layoutRef.current.areas.find((a) => a.id === id);
     if (!area) return;
+    const items = itemsInArea(layoutRef.current, id);
+    if (items.length) {
+      marks = buildAreaMarks(items, (AREA_TYPES[area.type] || AREA_TYPES.generic).color);
+      scene.add(marks.group);
+    }
     const links = supplyLinks(area, layoutRef.current.kanbans);
     if (!links.length) return;
     const r = orientedRect(area.points);
@@ -195,6 +209,7 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
     dispose: () => {
       if (flow) flow.dispose();
       if (supply) supply.dispose();
+      if (marks) marks.dispose();
       [...sweeps.keys()].forEach((id) => endSweep(id, false));
     },
   };
