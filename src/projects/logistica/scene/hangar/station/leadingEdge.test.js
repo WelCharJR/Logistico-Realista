@@ -50,3 +50,13 @@ for (const aircraft of AERONAVES) {
     assert.ok(r.skin > 0 && r.complete > r.skin);
   });
 }
+
+test("nenhum lugar de operador fica dentro da peça", () => {
+  for (const aircraft of ["kc390", "tucano"]) {
+    const g = new THREE.Group();
+    leadingEdgeStation(g, aircraft, "skeleton");
+    const len = aircraft === "kc390" ? 7 : 4.5,
+      corda = aircraft === "kc390" ? 1.1 : 0.6;
+    for (const s of g.userData.spots || []) assert.ok(!(Math.abs(s.x) < len / 2 + 0.3 && Math.abs(s.z) < corda / 2 + 0.3), `${aircraft}: operador em (${s.x}, ${s.z}) dentro da peça`);
+  }
+});

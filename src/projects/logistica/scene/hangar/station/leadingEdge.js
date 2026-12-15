@@ -87,6 +87,6 @@ export function leadingEdgeStation(g, aircraft, stage) {
   const zbn = -(corda / 2 + (kc ? 1.0 : 0.65));
   bench(g, -len * 0.15, zbn, Math.PI);
   toolCart(g, len * 0.3, zbn);
-  // operador no topo da peça (lado da asa), olhando para ela
-  spot(g, len / 2 - 0.2, 0, 0, -1, 0, "jig");
+  // operador na ponta da peça (lado da asa), do lado de fora, olhando para ela
+  spot(g, len / 2 + 0.5, 0, 0, -1, 0, "bench");
 }

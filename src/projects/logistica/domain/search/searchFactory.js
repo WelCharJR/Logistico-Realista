@@ -8,10 +8,10 @@ import { bitQuery } from "./bitQuery.js";
 
 import { isHangar } from "../factory/buildingTypes.js";
 import { ROOM_TYPES } from "../rooms/room.js";
-import { areaOfItem } from "../hangar/areaMembers.js";
+import { areaNamesOf } from "../hangar/areaMembers.js";
 
 // Nome da área onde o item está naquele hangar ("" fora de área).
-const areaNameIn = (b, id) => areaOfItem(b.content, id)?.name || "";
+const areaNameIn = (b, id) => areaNamesOf(b.content).get(id) || "";
 
 // Caixas de uma lista de kanbans que batem com a busca: [{ kanban, slot }] na ordem das estantes.
 export function matchSlots(kanbans, query, exactCode = null) {

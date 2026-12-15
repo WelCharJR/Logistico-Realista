@@ -37,7 +37,10 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
       timelapse={drawing.timelapse}
       onTimelapse={drawing.startTimelapse}
       onStopTimelapse={drawing.stopTimelapse}
-      onPickItem={h.search.pickFromList}
+      onPickItem={(id) => {
+        onClose(); // fecha a folha da área: o item escolhido fica selecionado, com as bolhas dele
+        h.search.pickFromList(id);
+      }}
       onRemove={() => onRemove(content.id)}
     />
   );

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MEMBER_KINDS, areaAt, areaLabel, areaOfItem, itemPosition, itemsInArea, pointInPolygon, polygonArea } from "./areaMembers.js";
+import { MEMBER_KINDS, areaAt, areaLabel, areaNamesOf, areaOfItem, itemPosition, itemsInArea, pointInPolygon, polygonArea } from "./areaMembers.js";
 
 const sq = (x0, z0, x1, z1) => [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
 
@@ -59,4 +59,19 @@ test("texto da área no card do item", () => {
   assert.equal(areaLabel({ id: "B", name: "Asa KC-390" }), "Área: Asa KC-390");
   assert.equal(areaLabel({ id: "A-3", name: "  " }), "Área: A-3");
   assert.equal(areaLabel(null), "Sem área");
+});
+
+test("item exatamente na borda pertence à área, de qualquer lado", () => {
+  const q = sq(0, 0, 10, 10);
+  for (const p of [{ x: 0, z: 5 }, { x: 10, z: 5 }, { x: 5, z: 0 }, { x: 5, z: 10 }, { x: 10, z: 10 }]) assert.equal(pointInPolygon(p, q), true, JSON.stringify(p));
+});
+
+test("nomes de área de todos os itens de um hangar de uma vez (busca)", () => {
+  const names = areaNamesOf(layout);
+  assert.equal(names.get("K-01"), "Asa KC-390");
+  assert.equal(names.get("B-01"), "Asa KC-390");
+  assert.equal(names.get("K-02"), "");
+  assert.equal(areaNamesOf(layout), names); // mesmo layout: não recalcula
+  const semNome = { areas: [{ id: "A-9", name: " ", points: sq(0, 0, 4, 4) }], kanbans: [{ id: "K-1", x: 1, z: 1 }] };
+  assert.equal(areaNamesOf(semNome).get("K-1"), "A-9"); // igual ao card: sem nome mostra o código
 });

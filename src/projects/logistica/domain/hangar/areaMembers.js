@@ -5,9 +5,18 @@ import { isBoard } from "../tools/cabinet.js";
 
 export const MEMBER_KINDS = { kanban: "Kanban", cabinet: "Gaveteiro", board: "Quadro", brocario: "Brocário", pescador: "Pescador" };
 
+// Em cima da borda conta como dentro (itens e áreas encaixam na mesma grade de 0,5 m).
+const EPS = 1e-6;
+function onEdge(p, a, b) {
+  const cross = (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x);
+  if (Math.abs(cross) > EPS * Math.hypot(b.x - a.x, b.z - a.z)) return false;
+  return Math.min(a.x, b.x) - EPS <= p.x && p.x <= Math.max(a.x, b.x) + EPS && Math.min(a.z, b.z) - EPS <= p.z && p.z <= Math.max(a.z, b.z) + EPS;
+}
+
 // Ray casting: vale para contorno côncavo (em L). Menos de 3 pontos não contém nada.
 export function pointInPolygon(p, points) {
   if (!p || !points || points.length < 3) return false;
+  if (points.some((a, i) => onEdge(p, a, points[(i + 1) % points.length]))) return true;
   let inside = false;
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
     const a = points[i],
@@ -76,5 +85,17 @@ export function itemsInArea(layout, areaId) {
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.name.localeCompare(b.name, "pt-BR"));
 }
 
-// Linha do card do item: "Área: Asa KC-390" ou "Sem área" (área sem nome mostra o código).
-export const areaLabel = (area) => (area ? "Área: " + (area.name?.trim() || area.id) : "Sem área");
+// Nome mostrado da área (sem nome: o código). Linha do card do item: "Área: Asa KC-390" ou "Sem área".
+export const areaTitle = (area) => area?.name?.trim() || area?.id || "";
+export const areaLabel = (area) => (area ? "Área: " + areaTitle(area) : "Sem área");
+
+// Busca: Map id do item -> nome da área ("" fora de área), numa passada só por hangar. Guardado
+// pelo próprio layout (editar troca o objeto), para não refazer a cada tecla digitada.
+const namesCache = new WeakMap();
+export function areaNamesOf(layout) {
+  if (!layout) return new Map();
+  if (namesCache.has(layout)) return namesCache.get(layout);
+  const names = new Map(members(layout).map(({ o }) => [o.id, areaTitle(areaAt(layout, placeOf(layout, o) || {}))]));
+  namesCache.set(layout, names);
+  return names;
+}
