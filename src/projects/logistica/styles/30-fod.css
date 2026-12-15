@@ -13,3 +13,32 @@
 .log-checkout-history li { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
 .log-checkout-history li span { color: var(--ink); }
 .log-checkout-history em { font-style: normal; }
+
+/* botão FOD do topo: o número só fica vermelho com ferramenta atrasada */
+.log-rep-count.calm { background: var(--yellow); color: var(--ink); }
+
+/* Conferência FOD */
+.log-fod-panel { position: fixed; top: calc(var(--gap) + 72px); right: var(--gap); bottom: var(--gap); z-index: 30; width: 380px; padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.log-fod-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.log-fod-panel h3 { margin: 2px 0 0; font-size: 18px; }
+.log-fod-late { color: var(--red); font-weight: 600; }
+.log-fod-groups { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 8px; }
+.log-fod-group { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); }
+.log-fod-group h4 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13.5px; font-weight: 600; }
+.log-fod-group h4 i { width: 10px; height: 10px; flex: none; border-radius: 3px; }
+.log-fod-group h4 span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-fod-group h4 b { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; font-weight: 600; }
+.log-fod-group h4 b.ok { color: var(--green); }
+.log-fod-group h4 b.out { color: var(--yellow); }
+.log-fod-group h4 b.late { color: var(--red); }
+.log-fod-group ul { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.log-fod-item { display: grid; gap: 2px; width: 100%; padding: 6px 8px; border: 0; border-left: 3px solid var(--yellow); border-radius: 6px; background: var(--warn-soft); color: var(--ink); font: inherit; text-align: left; }
+button.log-fod-item { cursor: pointer; }
+.log-fod-group li.late .log-fod-item { border-left-color: var(--red); background: var(--red-soft); }
+.log-fod-item span { color: var(--muted); font-size: 12px; }
+.log-fod-item .log-btn { justify-self: start; height: 28px; margin-top: 4px; font-size: 12.5px; }
+.log-hsheet-head .log-fod-btn { flex: none; }
+
+@media (max-width: 720px) {
+  .log-fod-panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 78dvh; border-radius: 16px 16px 0 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}

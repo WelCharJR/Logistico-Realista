@@ -3,6 +3,7 @@ import { ArrowLeftRight, Check, ChevronLeft, ChevronUp, Moon, Sun } from "lucide
 import MobileSheet from "./MobileSheet.jsx";
 import ListCard from "../hangar/ListCard.jsx";
 import { syncLabel } from "../../domain/cloud/syncLabel.js";
+import FodButton from "../tools/FodButton.jsx";
 
 const count = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : null);
 
@@ -71,6 +72,7 @@ export default function HangarSheet({ layout, activeId, nav, selected, onPickIte
                 <b>{here?.name || "Sem nome"}</b>
               </p>
             </div>
+            <FodButton compact />
             <button className="log-btn" onClick={() => (setPicking(true), setSnap("full"))}>
               <ArrowLeftRight size={15} /> Trocar
             </button>

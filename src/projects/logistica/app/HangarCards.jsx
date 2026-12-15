@@ -7,6 +7,10 @@ import BrocarioCard from "../ui/hangar/BrocarioCard.jsx";
 import PescadorCard from "../ui/hangar/PescadorCard.jsx";
 import RoomCard from "../ui/hangar/RoomCard.jsx";
 import { areaOfItem } from "../domain/hangar/areaMembers.js";
+import FodPanel from "../ui/tools/FodPanel.jsx";
+
+// Conferência FOD: tocar numa ferramenta leva a câmera ao gaveteiro e abre a gaveta dela.
+const drawerOf = (cabinet, toolId) => cabinet.drawers.find((d) => d.tools.some((t) => t.id === toolId))?.id;
 
 // Cards do hangar: o selecionado (detalhe, kanban, gaveteiro) e a lista. No PC ficam flutuando em
 // .log-cards (o celular tem tela própria: MobileApp).
@@ -14,6 +18,13 @@ import { areaOfItem } from "../domain/hangar/areaMembers.js";
 export default function HangarCards({ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }) {
   return (
     <>
+      <FodPanel
+        layout={layout}
+        onPick={(it) => {
+          pickFromList(it.cabinet.id);
+          cab.open(it.cabinet.id, drawerOf(it.cabinet, it.tool.id), it.tool.id);
+        }}
+      />
       <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} onPickItem={pickFromList} {...detail} />
       {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} area={areaOfItem(layout, cab.cabinet.id)} onClose={() => setSelected(null)} />}
       {bro?.brocario && <BrocarioCard key={bro.brocario.id} bro={bro} viewOnly={viewOnly} area={areaOfItem(layout, bro.brocario.id)} onClose={() => setSelected(null)} />}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Grid3x3, Layers, Moon, Navigation, Package, Pencil, Plus, Ruler, Save, SlidersHorizontal, Sun, SunMoon, TriangleAlert, } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
 import ReplenishButton from "../replenish/ReplenishButton.jsx";
+import FodButton from "../tools/FodButton.jsx";
 import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
@@ -187,6 +188,7 @@ export default function TopBar({
             <Package size={16} /> <span>Materiais</span>
           </button>
           <ReplenishButton />
+          <FodButton />
           {/* consulta é o padrão; quem edita liga aqui e o aparelho lembra (sem login de editor não aparece) */}
           {!cloud?.readOnly && (
             <button className={"log-btn ghost log-edit-btn" + (viewOnly ? "" : " on")} onClick={onToggleViewOnly} aria-pressed={!viewOnly} title={viewOnly ? "Editar o hangar" : "Sair do modo editar"}>
