@@ -1,46 +1,46 @@
-import { diffFactory, splitFactory } from "../../domain/factory/cloudDiff.js";
+import { diffFactory, replaceBuilding, splitFactory } from "../../domain/factory/cloudDiff.js";
+import { saveMerged } from "./cloudMerge.js";
+import { createHeldRemote } from "./heldRemote.js";
+import { PENDING_KEY, readPending, writePending } from "./pendingStore.js";
 
 // Núcleo da sincronização com a nuvem (a API vem de fora: supabaseApi, ou uma falsa nos testes).
 // - change(prev, next) marca os prédios que mudaram (e o pátio, "@site") como pendentes e agenda o
 //   envio; mudanças seguidas dentro de delayMs viram um envio só. Nada sobe antes de a nuvem ter
 //   sido lida (load) nem enquanto ela está vazia (só seed, a fábrica inteira, sobe aí).
-// - Pendente feito com rede: vale a última mudança (grava sem conferir revisão).
-// - Pendente feito sem rede (ou que sobrou de uma sessão anterior): só grava se a nuvem ainda estiver
-//   na revisão de quando foi feito; senão a nuvem vale e onConflict(id, local, remota) avisa.
+// - Todo envio confere a revisão de que a mudança partiu. Se outra pessoa gravou antes, junta as duas
+//   (merge3, a partir da versão de que as duas partiram), grava o juntado e onMerged(id, dados, info)
+//   o põe na tela. No mesmo campo vale a mais nova: a local se feita com rede; a da nuvem se a local
+//   foi feita sem rede (info.lost: a parte perdida vai para backup).
+// - Sem a versão de partida (pendente antigo, de antes desta junção): a nuvem vale e onConflict avisa.
 // - Mudanças remotas: as da própria sessão (eco) são ignoradas; as de um prédio com pendente local
 //   são descartadas quando o envio local sai (o local é mais novo); durante um gesto (isBusy:
 //   arrastando, digitando) esperam ele terminar.
 // - Falha no envio: "sem conexão" e nova tentativa sozinha (espera crescente até 1 min).
 // Pendentes e revisões conhecidas ficam no navegador (PENDING_KEY) para sobreviver a recarregar.
-export const PENDING_KEY = "logistica-nuvem-pendentes";
+export { PENDING_KEY };
 export const SITE_ID = "@site";
 const DROPPED = new Set(["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"]);
 
-export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTimeoutMs = 8000, retryMs = 5000, isBusy = () => false, onRemote, onConflict, onGone, onIdTaken, onDenied, onStatus = () => {} }) {
-  const saved = read(storage);
+export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTimeoutMs = 8000, retryMs = 5000, isBusy = () => false, onRemote, onConflict, onMerged, onGone, onIdTaken, onDenied, onStatus = () => {} }) {
+  const saved = readPending(storage);
   const revs = new Map(Object.entries(saved.revs || {}));
   // o que sobrou da sessão anterior é tratado como feito sem rede (confere revisão)
   const pending = new Map(Object.entries(saved.pending || {}).map(([id, p]) => [id, { ...p, offline: true }]));
   const known = new Set(); // prédios que existem na nuvem
-  const held = new Map(); // mudanças remotas seguradas (por id)
+  const bases = new Map(); // o que a nuvem tem de cada um (a versão de partida para juntar)
   let latest = null; // última fábrica conhecida (o envio lê dela)
   let online = true, loaded = false, empty = false, dropped = false;
-  let timer = null, retryTimer = null, holdTimer = null, running = null, unsubscribe = null, status = null;
+  let timer = null, retryTimer = null, running = null, unsubscribe = null, status = null;
   let backoff = retryMs;
 
   const setStatus = (s) => s !== status && onStatus((status = s));
-  const persist = () => {
-    try {
-      storage?.setItem(PENDING_KEY, JSON.stringify({ pending: Object.fromEntries(pending), revs: Object.fromEntries(revs) }));
-    } catch {
-      /* navegador sem armazenamento: os pendentes valem só nesta sessão */
-    }
-  };
+  const persist = () => writePending(storage, pending, revs);
   // "synced" só depois de a nuvem responder (lida) e sem nada pendente: nunca um verde falso
   const settle = () => setStatus(!online ? "offline" : pending.size && !empty ? "saving" : loaded ? "synced" : status);
   const mark = (id, extra = {}) => {
     const cur = pending.get(id);
-    pending.set(id, { baseRev: cur ? cur.baseRev : revs.get(id) ?? null, offline: cur ? cur.offline || !online : !online, ...extra });
+    const base = cur ? cur.base : bases.get(id);
+    pending.set(id, { baseRev: cur ? cur.baseRev : revs.get(id) ?? null, offline: cur ? cur.offline || !online : !online, ...(base !== undefined && { base }), ...extra });
   };
   const canSend = () => online && loaded && !empty && latest;
 
@@ -50,9 +50,11 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     if (ev.type === "delete") {
       known.delete(id);
       revs.delete(id);
+      bases.delete(id);
     } else {
       if (id !== SITE_ID) known.add(id);
       revs.set(id, ev.rev);
+      if (ev.data) bases.set(id, ev.data);
     }
     persist();
     onRemote?.(ev);
@@ -60,37 +62,38 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
   function receive(ev) {
     if (ev.session_id && ev.session_id === sessionId) return;
     const id = ev.table === "site" ? SITE_ID : ev.id;
-    if (pending.has(id) || isBusy()) {
-      held.set(id, ev);
-      return void watchHeld();
-    }
+    if (pending.has(id) || isBusy()) return held.hold(id, ev);
     apply(ev);
   }
-  // solta o que foi segurado por gesto, quando o gesto termina (o segurado por pendente é descartado no envio)
-  function watchHeld() {
-    if (holdTimer) return;
-    holdTimer = setInterval(() => {
-      if (isBusy()) return;
-      for (const [id, ev] of [...held]) {
-        if (pending.has(id)) continue;
-        held.delete(id);
-        apply(ev);
-      }
-      if (![...held.keys()].some((id) => !pending.has(id))) {
-        clearInterval(holdTimer);
-        holdTimer = null;
-      }
-    }, 150);
-  }
+  const held = createHeldRemote({ isBusy, isPending: (id) => pending.has(id), apply });
 
   // ---------- enviando ----------
+  // confere revisão: sempre que se sabe de onde partiu (sem isso, só o feito sem rede)
+  const expect = (p) => ({ expectRev: p.offline || p.base !== undefined ? p.baseRev : null });
+  const current = (id) => {
+    const parts = splitFactory(latest);
+    return id === SITE_ID ? parts.site : parts.buildings.find((r) => r.id === id)?.data;
+  };
+  // outra pessoa gravou antes: junta (cloudMerge), registra e põe o juntado na tela
+  async function mergeAndSave(id, p, local, remote, save) {
+    const out = await saveMerged({ base: p.base, local, remote, offline: p.offline, save, now: () => current(id) });
+    if (!out?.merged) return out?.res ?? null;
+    revs.set(id, out.res.rev);
+    bases.set(id, out.merged);
+    latest = id === SITE_ID ? { ...out.screen, buildings: latest.buildings } : replaceBuilding(latest, id, out.screen); // o próximo envio parte daqui
+    onMerged?.(id, out.screen, out.info);
+    return out.res;
+  }
+
   async function sendOne(id, p) {
     const parts = splitFactory(latest);
     if (id === SITE_ID) {
-      const res = await api.saveSite(parts.site, { expectRev: p.offline ? p.baseRev : null });
-      if (res.conflict && res.remote) return conflict(id, parts.site, res.remote);
-      if (!res.ok) return;
+      let res = await api.saveSite(parts.site, expect(p));
+      if (res.conflict && res.remote) res = (await mergeAndSave(id, p, parts.site, res.remote, (data, rev) => api.saveSite(data, { expectRev: rev }))) ?? conflict(id, parts.site, res.remote);
+      if (!res?.ok) return;
+      if (revs.get(id) === res.rev) return true; // já registrado pela junção
       revs.set(id, res.rev);
+      bases.set(id, parts.site);
       return true;
     }
     if (p.delete || !parts.buildings.some((r) => r.id === id)) {
@@ -106,9 +109,15 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       if (res.denied) return onDenied?.(id, null);
       known.add(id);
       revs.set(id, res.rev);
+      bases.set(id, row.data);
       return true;
     }
-    const res = await api.updateBuilding(row, { expectRev: p.offline ? p.baseRev : null });
+    let res = await api.updateBuilding(row, expect(p));
+    if (res.conflict && res.remote) {
+      const merged = await mergeAndSave(id, p, row.data, res.remote, (data, rev) => api.updateBuilding({ ...row, data }, { expectRev: rev }));
+      if (merged?.ok) return true;
+      if (merged) res = merged; // sumiu ou foi recusado no meio da junção
+    }
     if (res.gone) {
       known.delete(id);
       revs.delete(id);
@@ -120,10 +129,12 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     }
     if (res.conflict) return conflict(id, row.data, res.remote);
     revs.set(id, res.rev);
+    bases.set(id, row.data);
     return true;
   }
   function conflict(id, local, remote) {
     revs.set(id, remote.rev);
+    if (remote.data) bases.set(id, remote.data);
     onConflict?.(id, local, remote);
   }
 
@@ -143,8 +154,8 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
         break;
       }
       if (pending.get(id) === p) pending.delete(id); // mudou de novo durante o envio: fica para a próxima
-      else if (sent === true && pending.has(id)) pending.get(id).baseRev = revs.get(id); // a base agora é o que acabou de subir
-      held.delete(id); // o local era mais novo
+      else if (sent === true && pending.has(id)) Object.assign(pending.get(id), { baseRev: revs.get(id), base: bases.get(id) }); // a base agora é o que acabou de subir
+      held.drop(id); // o envio já conferiu a revisão (e juntou, se preciso)
     }
     persist();
     settle();
@@ -180,9 +191,9 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       known.clear();
       for (const r of res.rows) {
         known.add(r.id);
-        if (!pending.has(r.id)) revs.set(r.id, r.rev);
+        if (!pending.has(r.id)) (revs.set(r.id, r.rev), bases.set(r.id, r.data));
       }
-      if (res.site && !pending.has(SITE_ID)) revs.set(SITE_ID, res.site.rev);
+      if (res.site && !pending.has(SITE_ID)) (revs.set(SITE_ID, res.site.rev), bases.set(SITE_ID, res.site.data));
       loaded = true;
       online = true;
       empty = !res.site && !res.rows.length;
@@ -276,16 +287,8 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     dispose() {
       clearTimeout(timer);
       clearTimeout(retryTimer);
-      clearInterval(holdTimer);
+      held.dispose();
       unsubscribe?.();
     },
   };
-}
-
-function read(storage) {
-  try {
-    return JSON.parse(storage?.getItem(PENDING_KEY)) || {};
-  } catch {
-    return {};
-  }
 }

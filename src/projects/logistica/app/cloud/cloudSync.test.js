@@ -72,7 +72,7 @@ const B = (id, extra = {}) => ({ id, type: "hangar", name: id, ...extra });
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 function client(server, sessionId, opts = {}) {
-  const events = { remote: [], conflict: [], gone: [], taken: [], status: [] };
+  const events = { remote: [], conflict: [], gone: [], taken: [], status: [], merged: [] };
   const sync = createCloudSync({
     api: server.api(sessionId),
     storage: opts.storage ?? mem(),
@@ -80,6 +80,7 @@ function client(server, sessionId, opts = {}) {
     delayMs: opts.delayMs ?? 0,
     onRemote: (ev) => events.remote.push(ev),
     onConflict: (id, local, remote) => events.conflict.push({ id, local, remote }),
+    onMerged: (id, data, info) => events.merged.push({ id, data, ...info }),
     onGone: (id, by) => events.gone.push({ id, by }),
     onIdTaken: (id) => events.taken.push(id),
     onDenied: (id) => (events.denied ??= []).push(id),
@@ -109,7 +110,7 @@ test("envia só o prédio alterado; mudanças seguidas viram um envio", async ()
   a.sync.change(f0, f1);
   a.sync.change(f1, f2);
   await a.sync.flush();
-  assert.deepEqual(server.calls, [["update", "A", "H-01", null]]);
+  assert.deepEqual(server.calls, [["update", "A", "H-01", 1]], "confere a revisão de que partiu (para juntar se outro gravou antes)");
   assert.equal(server.rows.get("H-01").data.name, "xy");
   assert.equal(a.sync.isPending("H-01"), false);
 });
@@ -127,7 +128,7 @@ test("ao vivo vale a última mudança; prédio apagado por outro não volta", as
   assert.deepEqual(a.events.gone.map((g) => g.id), ["H-02"]);
 });
 
-test("mudança feita sem rede que encontra versão mais nova: a nuvem vale e avisa", async () => {
+test("mudança feita sem rede que encontra versão mais nova no mesmo campo: a nuvem vale, avisa e o resto junta", async () => {
   const { server, a, f0 } = await seeded();
   a.sync.setOnline(false);
   const local = factory([B("H-01", { name: "offline" }), B("H-02", { name: "só eu" })]);
@@ -136,12 +137,13 @@ test("mudança feita sem rede que encontra versão mais nova: a nuvem vale e avi
   assert.equal(server.calls.length, 0, "sem rede não envia");
   server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 9, data: B("H-01", { name: "colega" }), updated_by: "colega@x" });
   await a.sync.setOnline(true);
-  assert.equal(server.rows.get("H-01").data.name, "colega", "a da nuvem fica");
+  assert.equal(server.rows.get("H-01").data.name, "colega", "a da nuvem fica (a feita sem rede é a mais velha)");
   assert.equal(server.rows.get("H-02").data.name, "só eu", "o que ninguém mexeu sobe");
-  assert.equal(a.events.conflict.length, 1);
-  assert.equal(a.events.conflict[0].id, "H-01");
-  assert.equal(a.events.conflict[0].local.name, "offline");
-  assert.equal(a.events.conflict[0].remote.updated_by, "colega@x");
+  assert.equal(a.events.merged.length, 1);
+  assert.equal(a.events.merged[0].id, "H-01");
+  assert.equal(a.events.merged[0].lost, true, "a parte perdida vai para backup");
+  assert.equal(a.events.merged[0].by, "colega@x");
+  assert.equal(a.events.merged[0].data.name, "colega");
   assert.equal(a.sync.isPending("H-01"), false);
 });
 
@@ -193,8 +195,9 @@ test("mudança remota num prédio com envio local esperando fica segurada e é d
   await b.sync.flush();
   await tick();
   assert.equal(b.events.remote.filter((e) => e.id === "H-01").length, 0, "o local era mais novo");
-  assert.equal(b.events.conflict.length, 0, "ao vivo não é conflito");
-  assert.equal(server.rows.get("H-01").data.name, "B digitando", "vale a última");
+  assert.equal(b.events.conflict.length, 0, "ao vivo não vira backup");
+  assert.equal(server.rows.get("H-01").data.name, "B digitando", "no mesmo campo vale a última");
+  assert.deepEqual(b.events.merged.map((m) => [m.id, m.conflicts, m.lost]), [["H-01", ["name"], false]], "e avisa que os dois mexeram no mesmo");
   b.sync.dispose();
 });
 
@@ -405,4 +408,60 @@ test("pátio: mudança feita durante o próprio envio também não vira conflito
   assert.deepEqual(a.events.conflict, []);
   assert.match(JSON.stringify(server.site.data), /concrete/);
   a.sync.dispose();
+});
+
+test("duas pessoas ao mesmo tempo em kanbans diferentes do mesmo hangar: as duas mudanças ficam", async () => {
+  const k = (id, x) => ({ id, x });
+  const { server } = await seeded();
+  const base = factory([B("H-01", { kanbans: [k("K-01", 0), k("K-02", 0)] }), B("H-02")]);
+  const a = client(server, "A");
+  await a.sync.load();
+  a.sync.change(factory([B("H-01"), B("H-02")]), base);
+  await a.sync.flush();
+  const b = client(server, "B", { delayMs: 60_000 });
+  await b.sync.load();
+  b.sync.start();
+  b.sync.setLatest(base);
+  b.sync.change(base, factory([B("H-01", { kanbans: [k("K-01", 0), k("K-02", 7)] }), B("H-02")])); // B mexe no K-02
+  a.sync.change(base, factory([B("H-01", { kanbans: [k("K-01", 5), k("K-02", 0)] }), B("H-02")])); // A mexe no K-01
+  await a.sync.flush();
+  await b.sync.flush();
+  assert.deepEqual(server.rows.get("H-01").data.kanbans, [k("K-01", 5), k("K-02", 7)], "nenhuma se perdeu");
+  assert.deepEqual(b.events.merged.map((m) => [m.id, m.conflicts, m.data.kanbans]), [["H-01", [], [k("K-01", 5), k("K-02", 7)]]], "B recebe o juntado para a tela");
+  assert.equal(b.sync.isPending("H-01"), false);
+  b.sync.dispose();
+});
+
+test("pátio: duas pessoas mudando coisas diferentes ao mesmo tempo também se juntam", async () => {
+  const { server, a, f0 } = await seeded();
+  const b = client(server, "B", { delayMs: 60_000 });
+  await b.sync.load();
+  b.sync.setLatest(f0);
+  b.sync.change(f0, { ...f0, site: { ...f0.site, ground: "terra" } });
+  a.sync.change(f0, { ...f0, site: { ...f0.site, surfaces: [{ id: "s1" }] } });
+  await a.sync.flush();
+  await b.sync.flush();
+  assert.deepEqual(server.site.data.site, { ground: "terra", surfaces: [{ id: "s1" }] });
+  assert.deepEqual(b.events.merged.map((m) => m.id), ["@site"]);
+});
+
+test("mudança local feita enquanto o juntado subia: a tela recebe as duas e ela sobe depois", async () => {
+  const { server, f0 } = await seeded();
+  const b = client(server, "B");
+  await b.sync.load();
+  const mine = factory([B("H-01", { name: "B" }), B("H-02")]);
+  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 5, data: B("H-01", { tag: "do A" }) });
+  b.sync.setLatest(f0);
+  b.sync.change(f0, mine);
+  const later = factory([B("H-01", { name: "B", nota: "depois" }), B("H-02")]);
+  // durante o envio a pessoa segue editando
+  const run = b.sync.flush();
+  b.sync.change(mine, later);
+  await run;
+  await b.sync.flush();
+  const got = b.events.merged[0].data;
+  assert.equal(got.tag, "do A");
+  assert.equal(got.nota, "depois", "o que foi feito durante o envio não some da tela");
+  assert.equal(server.rows.get("H-01").data.nota, "depois");
+  assert.equal(server.rows.get("H-01").data.tag, "do A");
 });
