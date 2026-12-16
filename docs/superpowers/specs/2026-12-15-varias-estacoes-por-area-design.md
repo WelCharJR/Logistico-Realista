@@ -73,6 +73,12 @@ Decisão do Wel: a estação fica **presa à área** — não sai dela e anda ju
   - Escala: cada estação usa o tamanho real (FOOTPRINT) se couber na área; se não couber nem sozinha,
     encolhe como hoje (mínimo 0,12).
 
+## Aparelhos com a versão antiga do app
+
+Resposta do Wel: por enquanto só ele usa o app. Fica aceito o risco: o formato novo (lista de estações
+na área) não precisa ser respeitado por versões antigas; Wel atualiza os aparelhos dele depois do
+envio. A conversão de área antiga em uma estação é feita na leitura e gravada na primeira edição.
+
 ## Decisões da revisão do construtor (minhas, marcadas para o Wel conferir)
 
 - **Totem, placa e situação da área com várias estações:** sem desenho 3D novo. O totem da área acende
