@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ROOF_LIFT, ROOF_RISE, ROOF_VIEW_FACTOR, SITE_FLIGHT_MS, flyIn, flyOut, roofFade, roofLift, roofView } from "./flyIn.js";
-import { overviewFor } from "../hangar/createStage.js";
+import { overviewFor } from "../hangar/overviewView.js";
 import { toWorld } from "../../domain/factory/pose.js";
 
 const vec = (x = 0, y = 0, z = 0) => ({ x, y, z, set(a, b, c) { Object.assign(this, { x: a, y: b, z: c }); return this; }, copy(o) { return this.set(o.x, o.y, o.z); } });

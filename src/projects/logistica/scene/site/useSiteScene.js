@@ -15,7 +15,7 @@ import { flyIn, flyOut } from "./flyIn.js";
 // refs (opcional): viewRef guarda a câmera entre montagens ({ angle, radius, x, z }); frameRef
 // recebe a função que enquadra os prédios (suave; afastar a câmera ainda alcança o terreno todo).
 // Prédio novo também reenquadra.
-// flyRef recebe { enter(id, onDone), view() } (voo de entrada num hangar); returnRef, se tiver
+// flyRef recebe { enter(id, onDone), view(), settle() } (voo de entrada num hangar); returnRef, se tiver
 // { id, to } ao montar, faz o voo de volta: da vista salva em viewRef (o portão) até `to`
 // (null = o pátio enquadrado), com o telhado de 0 a 1.
 // selectedId: prédio ou peça de terreno. roadDraft: rascunho da ferramenta de rua ({ points, width,
@@ -122,6 +122,7 @@ export function useSiteScene({ canvas, factory, selectedId = null, roadDraft = n
       refs.flyRef.current = {
         view: () => ({ angle: controls.angle, radius: controls.radius, x: controls.target.x, z: controls.target.z }),
         enter: (id, onDone) => buildingOf(id) && flyIn(stage, layer, buildingOf(id), { onDone }),
+        settle: () => layer.resetRoofs(), // saída sem voo de volta (guarda de tempo): telhados no lugar
       };
     }
     const back = refs.returnRef?.current;

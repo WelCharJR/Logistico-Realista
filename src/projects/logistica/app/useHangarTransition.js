@@ -30,7 +30,7 @@ export function useHangarTransition({ store, siteViewRef }) {
   const [flight, setFlight] = useState(null); // { kind: "entering" | "leaving", id }
   const phase = flight?.kind || store.mode;
   const refs = {
-    flyRef: useRef(null), // SiteScreen: { enter(id, onDone), view() }
+    flyRef: useRef(null), // SiteScreen: { enter(id, onDone), view(), settle() }
     returnRef: useRef(null), // pedido de voo de volta no pátio: { id, to }
     arriveRef: useRef(null), // HangarScreen: vista de chegada (local)
     doorRef: useRef(null), // HangarScreen: { depart(onDone) }
@@ -102,7 +102,10 @@ export function useHangarTransition({ store, siteViewRef }) {
       if (viewWorld) {
         siteViewRef.current = viewWorld; // o pátio abre em cima do teto...
         refs.returnRef.current = { id, to: backViewRef.current }; // ...e recua até a vista anterior
-      } else if (backViewRef.current) siteViewRef.current = backViewRef.current;
+      } else {
+        refs.flyRef.current?.settle?.(); // sem voo de volta: o telhado aberto na entrada volta ao lugar
+        if (backViewRef.current) siteViewRef.current = backViewRef.current;
+      }
       setFlight(null);
       store.setMode("site");
     };

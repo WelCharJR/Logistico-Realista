@@ -1,6 +1,6 @@
 import { easeInOut, shortestAngle } from "../core/cameraFlight.js";
 import { toWorld } from "../../domain/factory/pose.js";
-import { overviewFor } from "../hangar/createStage.js";
+import { overviewFor } from "../hangar/overviewView.js";
 
 // Voos da câmera do pátio na entrada e na saída de um hangar (900 ms, mesmo ease-in-out da
 // cameraFlight e de --ease-in-out), por cima: o telhado sobe e some e a câmera entra pelo teto.

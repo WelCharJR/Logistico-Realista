@@ -148,6 +148,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
     },
     // Telhado de um prédio: 1 opaco, entre 0 e 1 translúcido, 0 invisível. Reaplicado se a casca for refeita.
     setRoofOpacity: (id, a) => shells.setRoofOpacity(id, a),
+    resetRoofs: () => shells.resetRoofs(),
     // Esconde a casca e o selo de um prédio (ex.: o prédio em que se entrou). Sobrevive ao sync.
     setHidden(id, hidden) {
       shells.setHidden(id, hidden);

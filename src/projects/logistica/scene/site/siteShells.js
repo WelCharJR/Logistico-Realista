@@ -118,6 +118,12 @@ export function createSiteShells(root, models, assets = null) {
     has: (id) => shells.has(id),
     ids: () => [...shells.keys()],
     groups: () => [...shells.values()].map((e) => e.group),
+    // voo cortado no meio (guarda de tempo): todo telhado volta inteiro e no lugar
+    resetRoofs() {
+      const ids = [...roofAlpha.keys()];
+      roofAlpha.clear();
+      ids.forEach(applyRoof);
+    },
     setRoofOpacity(id, a) {
       const v = Math.min(1, Math.max(0, a));
       if (v >= 1) roofAlpha.delete(id);

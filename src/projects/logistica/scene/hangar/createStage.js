@@ -10,24 +10,12 @@ import { COLORS } from "../core/theme.js";
 import { createDayNight } from "../core/dayNight.js";
 import { createSiteBackdrop } from "./siteBackdrop.js";
 import { getAssetStore } from "../assets/assetStore.js";
-import { HALL_DEFAULT, hallBounds } from "../../domain/hangar/hallSize.js";
+import { hallBounds } from "../../domain/hangar/hallSize.js";
+import { hallScale, overviewFor } from "./overviewView.js";
 import { propsKeepOut, signHeight } from "../../domain/rooms/roomPlacement.js";
 import { hasEntrances } from "../../domain/rooms/entrances.js";
 
-export const DEFAULT_VIEW = { x: 1, z: -7, radius: 52, angle: 0.63 };
-
-// Quanto o galpão é maior que o padrão: usado para afastar a câmera e escalar névoa e sombra.
-export const hallScale = (hall) => {
-  const { width, depth } = hallBounds(hall);
-  return Math.max(1, width / HALL_DEFAULT.width, depth / HALL_DEFAULT.depth);
-};
-// Vista de abertura: afasta com o tamanho e um pouco mais com a altura (paredes do fundo mais
-// altas que 8,5 m entram inteiras no quadro): +2 % do raio por metro acima de 8,5 m.
-export const overviewFor = (hall) => {
-  const k = hallScale(hall);
-  const tall = 1 + Math.max(0, hallBounds(hall).height - HALL_DEFAULT.height) * 0.02;
-  return { ...DEFAULT_VIEW, z: DEFAULT_VIEW.z * k, radius: DEFAULT_VIEW.radius * k * tall };
-};
+export { DEFAULT_VIEW, hallScale, overviewFor } from "./overviewView.js";
 
 // Palco da cena: renderizador, cena, câmera, luzes, grade, camadas, galpão, enfeites, dia e noite
 // e as estantes. Devolve tudo o que as partes da cena compartilham; o que muda durante o uso

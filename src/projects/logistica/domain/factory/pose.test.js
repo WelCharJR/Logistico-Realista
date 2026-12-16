@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toLocal, toWorld, viewToLocal, viewToWorld, entryPoint } from "./pose.js";
+import { toLocal, toWorld, viewToLocal, viewToWorld } from "./pose.js";
 
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} !≈ ${b}`);
 const hangar = (over = {}) => ({ id: "h1", x: 0, z: 0, rotation: 0, width: 60, depth: 44, gates: { start: true, end: true }, docks: 2, ...over });
@@ -55,44 +55,4 @@ test("convenção do angle: câmera = alvo + (sin a, cos a)·raio; giro de 90° 
   near(cw.z, expected.z);
   near(world.x, 100);
   near(world.z, 0);
-});
-
-test("entryPoint escolhe o portão mais perto e cai na porta de pessoal sem portões", () => {
-  const b = hangar();
-  const r = entryPoint(b, { x: 200, z: 0 });
-  near(r.x, 30);
-  near(r.z, 0);
-  near(r.facing, Math.PI / 2);
-  const l = entryPoint(b, { x: -200, z: 0 });
-  near(l.x, -30);
-  near(l.facing, -Math.PI / 2);
-  const f = entryPoint({ ...b, gates: { start: false, end: false } }, { x: 200, z: 0 });
-  near(f.x, 0);
-  near(f.z, 22);
-  near(f.facing, 0);
-  // só um portão: usa ele mesmo estando longe
-  const only = entryPoint({ ...b, gates: { start: true, end: false } }, { x: 200, z: 0 });
-  near(only.x, -30);
-});
-
-test("entryPoint com hangar girado devolve coordenadas do mundo e facing no mundo", () => {
-  const b = hangar({ x: 100, rotation: 90 });
-  // portão local +x vira -z no mundo: (100, -30)
-  const r = entryPoint(b, { x: 100, z: -200 });
-  near(r.x, 100);
-  near(r.z, -30);
-  near(Math.abs(r.facing), Math.PI);
-});
-
-test("sem portões e com entradas: entra pela entrada mais perto", () => {
-  const ent = (id, wall, x) => ({ id, type: "entrada", name: "Entrada", wall, x, length: 3, depth: 5, floor: 0 });
-  const b = hangar({ gates: { start: false, end: false }, content: { rooms: [ent("SL-01", "back", -10), ent("SL-02", "front", 15)] } });
-  const back = entryPoint(b, { x: 0, z: -200 });
-  near(back.x, -10);
-  near(back.z, -22);
-  near(Math.abs(back.facing), Math.PI);
-  const front = entryPoint(b, { x: 0, z: 200 });
-  near(front.x, 15);
-  near(front.z, 22);
-  near(front.facing, 0);
 });

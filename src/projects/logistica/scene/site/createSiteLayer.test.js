@@ -418,3 +418,18 @@ test("overlay: selos e marcas ficam só na camada de sobreposição", async () =
   assert.ok(marks > 0);
   layer.dispose();
 });
+
+test("resetRoofs: voo cortado no meio, todos os telhados voltam ao lugar", () => {
+  const scene = new THREE.Scene();
+  const layer = createSiteLayer(scene, twoHangars());
+  layer.setRoofOpacity("H-01", 0);
+  layer.setRoofOpacity("H-02", 0.3);
+  layer.resetRoofs();
+  for (const id of ["H-01", "H-02"]) {
+    const r = roofOf(layer.shellOf(id));
+    assert.equal(r.material.opacity, 1);
+    assert.equal(r.position.y, 0);
+    assert.equal(r.visible, true);
+  }
+  layer.dispose();
+});
