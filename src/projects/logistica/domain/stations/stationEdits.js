@@ -1,0 +1,131 @@
+// Edições das estações dentro da área: criar num espaço livre, arrastar, girar, trocar dados, remover,
+// e mover/girar a área levando as estações junto. Tudo puro; devolve { layout } ou { problem }.
+import { orientedRect, moveArea, rotateArea, turnDelta } from "../hangar/stationLayout.js";
+import { pointInPolygon } from "../hangar/areaMembers.js";
+import { corners, itemCollision, rectsOverlap } from "../hangar/placement.js";
+import { stationDefaults } from "./stationStatus.js";
+import { areaStations, findStation, materialize, stationArea, stationObstacles } from "./stations.js";
+import { stationObstacle } from "../hangar/stationLayout.js";
+
+const STEP = 0.5; // grade da busca de espaço livre (m)
+const deg = (rad) => (rad * 180) / Math.PI;
+
+export function nextStationId(layout) {
+  const used = new Set((layout.areas || []).flatMap((a) => areaStations(a).map((s) => s.id)));
+  for (let n = 1; ; n++) {
+    const id = "E-" + String(n).padStart(2, "0");
+    if (!used.has(id)) return id;
+  }
+}
+
+const withArea = (layout, area) => ({ ...layout, areas: layout.areas.map((a) => (a.id === area.id ? area : a)) });
+const withStations = (area, fn) => ({ ...area, stations: fn(area.stations) });
+
+// O que impede a estação de ficar ali, com os obstáculos das outras estações já calculados.
+function problemWith(layout, area, station, others) {
+  const ob = stationObstacle(stationArea(area, station));
+  if (!ob) return null;
+  const full = { ...ob, halfX: ob.halfX + 0.3, halfZ: ob.halfZ + 0.3 }; // o chão da estação, sem a folga
+  if (!corners(full).every((c) => pointInPolygon(c, area.points))) return { kind: "outside" };
+  const hit = others.find((o) => o.id !== station.id && rectsOverlap(ob, o));
+  if (hit) return { kind: "station", id: hit.id };
+  return itemCollision(ob, layout);
+}
+
+// null | { kind: "outside" } | { kind, id } (outra estação ou um item do hangar)
+export function stationProblem(layout, areaId, station) {
+  const area = layout.areas.find((a) => a.id === areaId);
+  return area ? problemWith(layout, area, station, stationObstacles(layout)) : null;
+}
+
+export function addStation(layout, areaId, type, aircraft, now = Date.now()) {
+  const raw = layout.areas.find((a) => a.id === areaId);
+  if (!raw) return { problem: "Área não encontrada" };
+  if (raw.type === "pickup") return { problem: "Ponto de recolha não recebe estação" };
+  const area = materialize(raw);
+  const next = withArea(layout, area);
+  const others = stationObstacles(next);
+  const base = { id: nextStationId(layout), type, aircraft, ...stationDefaults(type, aircraft, now) };
+  const r = orientedRect(area.points);
+  const c = Math.cos(r.angle),
+    s = Math.sin(r.angle);
+  const spots = [];
+  for (let u = -r.length / 2; u <= r.length / 2 + 1e-9; u += STEP) for (let v = -r.width / 2; v <= r.width / 2 + 1e-9; v += STEP) spots.push([u, v]);
+  spots.sort((a, b) => a[0] ** 2 + a[1] ** 2 - (b[0] ** 2 + b[1] ** 2));
+  const along = -deg(r.angle);
+  for (const [u, v] of spots)
+    for (const rotation of [along, along - 90]) {
+      const station = { ...base, x: r.cx + u * c - v * s, z: r.cz + u * s + v * c, rotation };
+      if (!problemWith(next, area, station, others)) return { layout: withArea(next, withStations(area, (list) => [...list, station])), id: station.id };
+    }
+  return { problem: "Área sem espaço livre" };
+}
+
+// Edita uma estação (grava a área no formato novo, se ainda for antiga).
+function changeStation(layout, id, fn) {
+  const hit = findStation(layout, id);
+  if (!hit) return layout;
+  return withArea(layout, withStations(materialize(hit.area), (list) => list.map((s) => (s.id === id ? fn(s) : s))));
+}
+
+// Mesma regra do card de hoje: trocar tipo/aeronave completa com os valores típicos; trocar o tipo
+// (ou não ter materiais) traz os materiais típicos.
+export function updateStation(layout, id, patch) {
+  return changeStation(layout, id, (s) => {
+    const next = { ...s, ...patch };
+    if (patch.type || patch.aircraft) {
+      const d = stationDefaults(next.type, next.aircraft);
+      for (const [key, value] of Object.entries(d)) if (next[key] === undefined) next[key] = value;
+      if (patch.type || !(s.materials || []).length) next.materials = d.materials || next.materials;
+    }
+    return next;
+  });
+}
+
+export function poseStation(layout, id, { x, z, rotation }) {
+  const hit = findStation(layout, id);
+  if (!hit) return { layout };
+  const problem = stationProblem(layout, hit.area.id, { ...hit.station, x, z, rotation });
+  return problem ? { problem } : { layout: changeStation(layout, id, (s) => ({ ...s, x, z, rotation })) };
+}
+
+export function removeStation(layout, id) {
+  const hit = findStation(layout, id);
+  return hit ? withArea(layout, withStations(materialize(hit.area), (list) => list.filter((s) => s.id !== id))) : layout;
+}
+
+// A área anda com as estações; recusa se alguma estação cair em cima de item ou de outra estação.
+function shiftArea(layout, areaId, points, moveStation) {
+  const raw = layout.areas.find((a) => a.id === areaId);
+  if (!raw) return { layout };
+  const area = materialize(raw);
+  const moved = { ...area, points, stations: area.stations.map(moveStation) };
+  const next = withArea(layout, moved);
+  const others = stationObstacles(next);
+  for (const s of moved.stations) {
+    const p = problemWith(next, moved, s, others);
+    if (p && p.kind !== "outside") return { problem: p }; // fora já estava (vértices editados)
+  }
+  return { layout: next };
+}
+
+export const moveAreaBy = (layout, areaId, dx, dz) => {
+  const area = layout.areas.find((a) => a.id === areaId);
+  return area ? shiftArea(layout, areaId, moveArea(area.points, dx, dz), (s) => ({ ...s, x: s.x + dx, z: s.z + dz })) : { layout };
+};
+
+// Gira no passo dos botões (turnArea): as estações giram em volta do mesmo centro e o mesmo tanto.
+export function turnAreaBy(layout, areaId, step) {
+  const area = layout.areas.find((a) => a.id === areaId);
+  if (!area) return { layout };
+  const d = turnDelta(area.points, step);
+  const { cx, cz } = orientedRect(area.points);
+  const a = (d * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  return shiftArea(layout, areaId, rotateArea(area.points, d), (st) => {
+    const dx = st.x - cx,
+      dz = st.z - cz;
+    return { ...st, x: cx + dx * c - dz * s, z: cz + dx * s + dz * c, rotation: (st.rotation || 0) - d };
+  });
+}

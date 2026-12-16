@@ -205,13 +205,15 @@ export function rotateArea(points, degrees) {
 
 // Botão/atalho de girar: vai para o próximo múltiplo do passo (15° → 15, 30, 45…), sem acumular
 // o erro do arredondamento dos pontos. Uma área torta (ex. 171,5°) primeiro se alinha (180°).
-export function turnArea(points, step) {
+// turnDelta: quantos graus esse passo gira de fato (as estações da área giram o mesmo tanto).
+export function turnDelta(points, step) {
   const cur = (orientedRect(points).angle * 180) / Math.PI;
   const k = cur / Math.abs(step);
   const eps = 0.05;
   const target = (step > 0 ? Math.floor(k + eps) + 1 : Math.ceil(k - eps) - 1) * Math.abs(step);
-  return rotateArea(points, target - cur);
+  return target - cur;
 }
+export const turnArea = (points, step) => rotateArea(points, turnDelta(points, step));
 
 // Refaz a área como retângulo no tamanho pronto da estação, no mesmo lugar e direção.
 export function fitAreaToStation(rawArea) {

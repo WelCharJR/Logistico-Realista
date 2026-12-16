@@ -80,10 +80,9 @@ export const HALF = {
 // O quadro de ferramentas é um "cabinet" com outro tamanho (o é o dado ou o userData da malha).
 export const halfOf = (kind, o) => (kind === "brocario" && o?.cols ? sizeOf(o) : kind === "cabinet" && isBoard(o) ? BOARD.half : HALF[kind]);
 
-export function collisionAt(item, layout, kind = "kanban") {
-  const list = { brocario: layout.brocarios, cabinet: layout.cabinets }[kind] || [];
-  const h = halfOf(kind, item.cols || item.model ? item : list.find((o) => o.id === item.id));
-  const rack = { x: item.x, z: item.z, rotation: item.rotation || 0, halfX: h.halfX - PLACE.gap, halfZ: h.halfZ - PLACE.gap };
+// Móveis do chão (kanbans, gaveteiros, brocários no chão, pescadores) e salas que encostam em rect.
+// skip: { kind, id } do próprio móvel. Devolve { kind, id } do primeiro que encosta, ou null.
+export function itemCollision(rack, layout, skip = null) {
   const others = [
     ...(layout.kanbans || []).map((o) => ["kanban", o]),
     ...(layout.cabinets || []).map((o) => ["cabinet", o]),
@@ -91,10 +90,19 @@ export function collisionAt(item, layout, kind = "kanban") {
     ...(layout.pescadores || []).map((o) => ["pescador", o]),
   ];
   for (const [k, other] of others) {
-    if (k === kind && other.id === item.id) continue;
+    if (skip && k === skip.kind && other.id === skip.id) continue;
     if (rectsOverlap(rack, { x: other.x, z: other.z, rotation: other.rotation || 0, ...halfOf(k, other) })) return { kind: k, id: other.id };
   }
-  if ((layout.rooms || []).length) for (const { id, rect, idAt } of roomObstacles(layout)) if (rectsOverlap(rack, asOriented(rect))) return { kind: "room", id: idAt ? idAt(item.x) : id };
+  if ((layout.rooms || []).length) for (const { id, rect, idAt } of roomObstacles(layout)) if (rectsOverlap(rack, asOriented(rect))) return { kind: "room", id: idAt ? idAt(rack.x) : id };
+  return null;
+}
+
+export function collisionAt(item, layout, kind = "kanban") {
+  const list = { brocario: layout.brocarios, cabinet: layout.cabinets }[kind] || [];
+  const h = halfOf(kind, item.cols || item.model ? item : list.find((o) => o.id === item.id));
+  const rack = { x: item.x, z: item.z, rotation: item.rotation || 0, halfX: h.halfX - PLACE.gap, halfZ: h.halfZ - PLACE.gap };
+  const hit = itemCollision(rack, layout, { kind, id: item.id });
+  if (hit) return hit;
   for (const area of layout.areas || []) {
     if (!hasModel(area.type)) continue; // área comum pode guardar kanbans
     const ob = stationObstacle(area);
