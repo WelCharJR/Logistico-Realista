@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { pathTypes } from "../../domain/constants.js";
 import { buildPathMesh } from "./buildDrawn.js";
+import { disposeTree } from "../core/theme.js";
 
 // Pré-visualização do que está sendo desenhado (linha, preenchimento da área, marcadores).
 export function createPreview(previewGroup, toolRef, pathTypeRef) {
@@ -8,9 +9,7 @@ export function createPreview(previewGroup, toolRef, pathTypeRef) {
     while (previewGroup.children.length) {
       const obj = previewGroup.children[0];
       previewGroup.remove(obj);
-      obj.geometry?.dispose();
-      if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-      else obj.material?.dispose();
+      disposeTree(obj); // a faixa do caminho é um grupo: as peças de dentro também saem da placa de vídeo
     }
   };
   const refreshPreview = (points, hover) => {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { furnitureMeshes } from "./furnitureMeshes.js";
 import { classifyTouch, panDelta, twoFinger } from "../../domain/mobile/gestures.js";
 import { hallBounds } from "../../domain/hangar/hallSize.js";
 import { clampRadius } from "./zoomLimits.js";
@@ -12,7 +13,7 @@ import { createDoubleTap } from "../doubleTap.js";
 // fora dele, desliza a câmera. hit = { id, kind, slotId?, drawerId?, toolId? } | { floor: { x, z } }.
 // Quadro de ferramentas aberto: o dedo que cai numa ferramenta arrasta ela (deps.onPlaceToolRef).
 export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
-  const { camera, renderer, cabinetMeshes, pescadorMeshes, drawnMeshes, maxRadius, raycaster, state } = stage;
+  const { camera, renderer, drawnMeshes, maxRadius, raycaster, state } = stage;
   const { controls } = rig;
   const { pickableRacks, snapPoint } = picking;
   const { layoutRef, touchRef } = deps;
@@ -34,7 +35,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
   const floorAt = (e) => (aim(e), raycaster.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null);
   const pickAt = (e) => {
     aim(e);
-    const first = raycaster.intersectObjects([...pickableRacks(), ...cabinetMeshes.values(), ...(stage.brocarioMeshes?.values() || []), ...pescadorMeshes.values(), ...drawnMeshes], true)[0]?.object;
+    const first = raycaster.intersectObjects([...pickableRacks(), ...furnitureMeshes(stage), ...drawnMeshes], true)[0]?.object;
     const out = {};
     let bin = null;
     let o = first;

@@ -66,3 +66,10 @@ test("foco visível nos campos e listras na barra da rota", () => {
   const stops = [...g.matchAll(/var\(--[\w-]+\)/g)].map((m) => m[0]);
   assert.ok(new Set(stops).size >= 2, "listras com uma cor só: " + g);
 });
+
+test("botão de perigo: vermelho sólido só no diálogo de confirmação; fora dele o texto fica legível no hover", () => {
+  assert.equal(val(".log-btn.danger", "color"), "var(--red)", "fora do diálogo o texto é vermelho (o hover clareia o fundo)");
+  assert.equal(val(".log-dialog .log-btn.danger", "background"), "var(--red)");
+  // a faixa do segurar para remover precisa aparecer sobre o fundo vermelho-claro do botão
+  assert.notEqual(val(".log-hold-fill", "background"), val(".log-btn.danger", "background"));
+});

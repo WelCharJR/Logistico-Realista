@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { furnitureMeshes } from "./furnitureMeshes.js";
 import { releaseGoal, trackVelocity, velocityOf } from "../core/orbitMomentum.js";
 import { applyLod } from "./rackLod.js";
 import { createItemDrag } from "./dragItem.js";
@@ -11,8 +12,7 @@ import { focusView } from "../../domain/mobile/focus.js";
 // Mouse e toque na cena: clicar (abrir caixa, selecionar, desenhar, GPS), arrastar (kanban, área,
 // giro com embalo), pinça, hover das caixas e duplo clique. Devolve a função que desliga tudo.
 export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
-  const { camera, renderer, cabinetMeshes, pescadorMeshes, drawnMeshes, maxRadius, raycaster, reducedMotion, state } = stage;
-  const furniture = () => [...cabinetMeshes.values(), ...(stage.brocarioMeshes?.values() || []), ...pescadorMeshes.values(), ...(stage.roomMeshes?.values() || [])]; // gaveteiros, brocários, pescadores e salas
+  const { camera, renderer, drawnMeshes, maxRadius, raycaster, reducedMotion, state } = stage;
   const { controls } = rig;
   const { pickableRacks, snapPoint, showGhost, updateLabel, rayInHome, ghost, preview, hoverFx } = picking;
   const { layoutRef, toolRef, draftRef, presetRef, navRef, viewOnlyRef, selectedRef, focusRef } = deps;
@@ -91,7 +91,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       return;
     }
     controls.toolDrag = state.drawerOpen && !viewOnlyRef.current && Boolean(drawer?.grab?.(raycaster)); // quadro: a ferramenta vai junto com o mouse
-    let hits = raycaster.intersectObjects([...pickableRacks(), ...furniture(), ...drawnMeshes], true);
+    let hits = raycaster.intersectObjects([...pickableRacks(), ...furnitureMeshes(stage), ...drawnMeshes], true);
     // clicou onde a caixa puxada estava (ela saiu de baixo do mouse): o clique vale para ela
     let first = hits[0]?.object;
     while (first && !first.userData.slotId && !first.userData.id) first = first.parent;
@@ -265,7 +265,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     if (state.drawerOpen || state.boxOpen) return; // gaveta/caixa aberta: o clique é nela, a câmera fica nela
     updatePointer(e);
     raycaster.setFromCamera(pointer, camera);
-    let rack = raycaster.intersectObjects([...pickableRacks(), ...furniture()], true)[0]?.object;
+    let rack = raycaster.intersectObjects([...pickableRacks(), ...furnitureMeshes(stage)], true)[0]?.object;
     while (rack && !rack.userData.id) rack = rack.parent;
     const cabinet = [...(layoutRef.current.cabinets || []), ...(layoutRef.current.brocarios || []), ...(layoutRef.current.pescadores || [])].find((item) => item.id === rack?.userData.id);
     if (cabinet) {

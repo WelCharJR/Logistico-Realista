@@ -1,6 +1,6 @@
 /* Segurar para confirmar (remover área/caminho): a faixa enche em 2 s; soltar desfaz em 200 ms */
 .log-hold { position: relative; overflow: hidden; isolation: isolate; touch-action: none; user-select: none; -webkit-user-select: none; }
-.log-hold-fill { position: absolute; inset: 0; z-index: -1; background: var(--red-soft); clip-path: inset(0 100% 0 0); transition: clip-path 200ms var(--ease-out); }
+.log-hold-fill { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--red) 28%, transparent); clip-path: inset(0 100% 0 0); transition: clip-path 200ms var(--ease-out); }
 .log-hold.holding .log-hold-fill { clip-path: inset(0 0 0 0); transition: clip-path 2s linear; }
 .log-hold-label { display: inline-flex; align-items: center; gap: 7px; }
 

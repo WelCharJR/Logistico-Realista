@@ -14,7 +14,10 @@
 .log-dialog-field input { height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--field); color: var(--ink); font: inherit; font-size: 16px; }
 .log-dialog-field input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .log-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-.log-btn.danger { background: var(--red); color: var(--on-accent); }
+/* só no diálogo: fora dele o botão de perigo é o vermelho-claro dos tokens (com texto vermelho) */
+.log-dialog .log-btn.danger { background: var(--red); color: var(--on-accent); }
+.log-dialog .log-btn.danger:active { background: color-mix(in srgb, var(--red) 85%, var(--ink)); }
+@media (hover: hover) and (pointer: fine) { .log-dialog .log-btn.danger:hover { background: color-mix(in srgb, var(--red) 85%, var(--ink)); } }
 @media (prefers-reduced-motion: reduce) {
   .log-dialog[data-starting-style], .log-dialog[data-ending-style] { transform: translate(-50%, -50%); }
 }
