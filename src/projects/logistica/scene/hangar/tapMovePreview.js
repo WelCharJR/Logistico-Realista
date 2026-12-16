@@ -7,6 +7,16 @@ import { sizeOf } from "../../domain/tools/brocario.js";
 // Enquanto dura, stage.state.tapMoving guarda o id para as sincronizações não puxarem o móvel de volta.
 const LIFT = 0.15; // m
 
+// Estação: o grupo foi montado nas coordenadas do hangar; para girar em volta do centro dela (c)
+// e andar (d), gira o grupo e corrige a posição: p' = R·(p - c) + c + d.
+function poseStationRoot(root, origin, pose) {
+  const a = (((pose.rotation || 0) - (origin.rotation || 0)) * Math.PI) / 180;
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  root.rotation.y = a;
+  root.position.set(pose.x - (origin.x * c + origin.z * s), 0, pose.z - (-origin.x * s + origin.z * c));
+}
+
 export function createTapMovePreview(stage) {
   const { kanbanMeshes, cabinetMeshes, pescadorMeshes, dragFx } = stage;
   const meshOf = (kind, id) => ({ cabinet: cabinetMeshes, brocario: stage.brocarioMeshes, pescador: pescadorMeshes, room: stage.roomMeshes }[kind] || kanbanMeshes).get(id);
@@ -29,6 +39,13 @@ export function createTapMovePreview(stage) {
     show(state) {
       if (!state?.pose) return;
       last = state;
+      if (state.kind === "station") {
+        const root = stage.drawnById?.get("station:" + state.id)?.root;
+        if (root) poseStationRoot(root, state.origin, state.pose);
+        const fp = state.footprint; // pegada da estação (o giro dela pode diferir 90° do da peça)
+        dragFx.show(state.pose, state.pose.rotation + (fp?.turn || 0), state.problem, [], fp ? { halfX: fp.halfX, halfZ: fp.halfZ } : null);
+        return;
+      }
       if (state.kind === "area") {
         // a área inteira desliza (como o arrasto do PC); a cena a refaz nos pontos novos ao gravar
         for (const root of areaRoots(state.id)) root.position.set(state.pose.x - state.origin.x, 0, state.pose.z - state.origin.z);
@@ -47,6 +64,14 @@ export function createTapMovePreview(stage) {
     },
     // restore: { id, kind, x, z, rotation } (cancelMove ou a pose gravada)
     clear(restore) {
+      if (last?.kind === "station") {
+        // cancelou: volta; gravou: a cena troca pela estação refeita
+        const root = stage.drawnById?.get("station:" + last.id)?.root;
+        if (root) restore ? poseStationRoot(root, last.origin, restore) : (root.position.set(0, 0, 0), (root.rotation.y = 0));
+        last = null;
+        dragFx.hide();
+        return;
+      }
       if (last?.kind === "area") {
         // cancelou: volta; gravou: fica deslocada até a cena trocar pela área refeita
         for (const root of areaRoots(last.id)) root.position.set(restore ? restore.x - last.origin.x : 0, 0, restore ? restore.z - last.origin.z : 0);

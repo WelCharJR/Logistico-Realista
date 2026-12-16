@@ -1,4 +1,5 @@
 import { orientedRect } from "../hangar/stationLayout.js";
+import { findStation, stationArea } from "../stations/stations.js";
 import { boundsOf, roomRect } from "../rooms/roomPlacement.js";
 import { BROCARIO_VIEW, placeOf } from "../tools/brocario.js";
 import { pescadorHeight } from "../pescador/pescador.js";
@@ -36,6 +37,11 @@ export function focusView(layout, id) {
   if (area?.points?.length >= 3) {
     const r = orientedRect(area.points);
     return { x: r.cx, z: r.cz, radius: Math.max(16, r.length * 1.3), angle: 0.63 };
+  }
+  const hit = findStation(layout, id);
+  if (hit) {
+    const r = orientedRect(stationArea(hit.area, hit.station).points);
+    return { x: hit.station.x, z: hit.station.z, radius: Math.max(16, r.length * 1.3), angle: 0.63 };
   }
   return null;
 }

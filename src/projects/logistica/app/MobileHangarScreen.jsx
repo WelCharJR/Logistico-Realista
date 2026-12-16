@@ -111,7 +111,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
       )}
       {h.selected && sel.bubbles.length > 0 && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} {...peekFor({ layout: h.layout, selected: h.selected })} actions={sel.bubbles} onAction={sel.onAction} />}
       <FodPanel layout={h.layout} onPick={(pick) => (h.search.pickTool({ buildingId: store.activeId, ...pick }), sel.setContent({ type: "cabinet", id: pick.cabinet.id }))} />
-      {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={goTo} onRemove={sel.remove} />}
+      {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={goTo} onRemove={sel.remove} onOpen={(id) => (h.setSelected(id), sel.setContent({ type: "edit", id }))} />}
       {sel.undo && !h.viewOnly && (
         <div className="log-m-undo" role="status">
           <span>{sel.undo.name} apagado</span>

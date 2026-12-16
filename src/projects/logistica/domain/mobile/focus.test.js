@@ -54,3 +54,12 @@ test("brocário: bem de perto, mirando as etiquetas; em cima do pescador, na alt
   assert.ok(Math.abs(w.y - (pescadorHeight(10) + BROCARIO_VIEW.y)) < 1e-9);
   assert.ok(Math.abs(w.angle - Math.PI / 2) < 1e-9);
 });
+
+test("Ir até a estação: centro dela", async () => {
+  const { rectPoints } = await import("../hangar/stationLayout.js");
+  const layout = { kanbans: [], areas: [{ id: "A-1", type: "generic", points: rectPoints(0, 0, 40, 20), stations: [{ id: "E-01", type: "wing", aircraft: "tucano", x: 8, z: -3, rotation: 0 }] }] };
+  const v = focusView(layout, "E-01");
+  assert.equal(v.x, 8);
+  assert.equal(v.z, -3);
+  assert.ok(v.radius >= 16);
+});

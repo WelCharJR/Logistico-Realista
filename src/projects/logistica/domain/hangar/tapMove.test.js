@@ -157,3 +157,45 @@ test("mover no celular um brocário que estava em cima do pescador: ele desce pa
   assert.equal(out.brocarios[0].on, null);
   assert.equal(out.brocarios[0].x, 1);
 });
+
+// ---------- estações dentro da área ----------
+import { rectPoints as rp } from "./stationLayout.js";
+import { findStation as fs } from "../stations/stations.js";
+import { actionsFor as af } from "../mobile/bubbles.js";
+const cellLayout = () => ({
+  hall: { width: 120, depth: 80 },
+  kanbans: [], cabinets: [], brocarios: [], pescadores: [], rooms: [], paths: [],
+  areas: [{ id: "A-1", name: "Célula", type: "generic", points: rp(0, 0, 40, 20, 0), stations: [
+    { id: "E-01", type: "leading", aircraft: "tucano", x: -10, z: 0, rotation: 0 },
+    { id: "E-02", type: "leading", aircraft: "tucano", x: 10, z: 0, rotation: 0 },
+  ] }],
+});
+
+test("mover estação por toque: começa na pose dela, fora da área dá problema, Pronto grava", () => {
+  const l = cellLayout();
+  const s = startMove(l, "E-01");
+  assert.equal(s.kind, "station");
+  assert.deepEqual(s.origin, { x: -10, z: 0, rotation: 0 });
+  assert.equal(placeAt(s, { x: 40, z: 0 }, l).problem.kind, "outside");
+  assert.deepEqual(placeAt(s, { x: 10, z: 0 }, l).problem, { kind: "station", id: "E-02" });
+  const ok = rotateMove(placeAt(s, { x: -6, z: 1 }, l), l);
+  assert.equal(ok.problem, null);
+  assert.equal(ok.pose.rotation, 15);
+  const st = fs(commitMove(l, ok), "E-01").station;
+  assert.deepEqual([st.x, st.z, st.rotation], [-6, 1, 15]);
+  assert.deepEqual(cancelMove(ok, l), { id: "E-01", kind: "station", x: -10, z: 0, rotation: 0 });
+  assert.equal(revalidateMove(ok, { ...l, areas: [] }), null);
+});
+
+test("mover a área por toque leva as estações", () => {
+  const l = cellLayout();
+  const s = placeAt(startMove(l, "A-1"), { x: 5, z: 3 }, l);
+  const next = commitMove(l, s);
+  assert.equal(fs(next, "E-02").station.x, 15);
+  assert.equal(fs(next, "E-02").station.z, 3);
+});
+
+test("bolhas da estação", () => {
+  assert.deepEqual(af("station", false), ["Ver estação", "Ir até"]);
+  assert.deepEqual(af("station", true), ["Ver estação", "Ir até", "Mover", "Apagar"]);
+});

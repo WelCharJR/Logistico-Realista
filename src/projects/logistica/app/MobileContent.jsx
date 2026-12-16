@@ -13,7 +13,8 @@ import { areaOfItem } from "../domain/hangar/areaMembers.js";
 // Folha de conteúdo do celular: abre na metade com o kanban (caixas), o gaveteiro (gavetas) ou os
 // ajustes da área/caminho; puxar para baixo fecha. A cena centraliza o objeto acima dela.
 // h: useMobileHangar; content: { type, id }; setInset(px): altura por cima da cena.
-export default function MobileContent({ h, content, onClose, setInset, onRouteToArea, onRemove }) {
+// onOpen(id): abre outro objeto na folha (a estação a partir da lista da área e vice-versa).
+export default function MobileContent({ h, content, onClose, setInset, onRouteToArea, onRemove, onOpen }) {
   const [snap, setSnap] = useState("mid");
   useEffect(() => setSnap("mid"), [content.id, content.type]);
   useEffect(() => () => setInset(0), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -41,6 +42,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
         onClose(); // fecha a folha da área: o item escolhido fica selecionado, com as bolhas dele
         h.search.pickFromList(id);
       }}
+      stations={{ add: drawing.addStation, update: drawing.updateStation, rotate: drawing.rotateStationBy, pick: onOpen }}
       onRemove={() => onRemove(content.id)}
     />
   );
