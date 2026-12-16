@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { QUALITY, QUALITY_ORDER, isLevel, pickLevel, readQuality, writeQuality, createFrameMeter } from "./quality.js";
 import { createSitePost } from "./sitePost.js";
+import { shadowKey } from "./shadowGate.js";
 
 // Desenho do quadro do pátio com pós-processamento e qualidade: aplica o nível (pixelRatio, mapa de
 // sombra, sombra das árvores, passos do pós), mede o tempo de quadro e, no automático, troca de
@@ -31,6 +32,7 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
   let waitMs = 0;
   let cooldownMs = COOLDOWN_MS;
   let disposed = false;
+  let lastShadow = null; // chave de quem faz sombra no último desenho do mapa (null: desenhar)
   Promise.resolve(layer.ready).then(() => {
     if (disposed) return;
     measuring = true;
@@ -53,7 +55,20 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
       sun.shadow.map = null;
     }
     layer.setTreeShadows?.(q.treeShadows);
+    lastShadow = null;
     fx.setLevel(quality.level);
+  };
+  // árvores com sombra balançam: o mapa muda todo quadro; sem elas, só quando a chave muda
+  const gateShadow = () => {
+    const map = renderer.shadowMap;
+    if (!map || !stage.scene) return;
+    map.autoUpdate = QUALITY[quality.level].treeShadows;
+    if (map.autoUpdate) return;
+    const key = shadowKey(stage.scene, lights.sun);
+    if (key !== lastShadow) {
+      lastShadow = key;
+      map.needsUpdate = true;
+    }
   };
   // auto: troca feita pelo medidor (não é gravada; só a escolha da pessoa vale entre aberturas)
   const set = ({ auto = false, ...next }) => {
@@ -88,6 +103,7 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
   return {
     frame(dtMs) {
       fx.setAoPaused(layer.isDragging?.() ?? false);
+      gateShadow();
       fx.render();
       if (!measuring) return;
       if (dtMs > STALL_MS || globalThis.document?.hidden) {

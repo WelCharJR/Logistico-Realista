@@ -10,8 +10,9 @@ const mem = (init = {}) => {
 };
 function setup({ stored, dragging = false, maxTex = 16384 } = {}) {
   const sun = new THREE.DirectionalLight();
-  const renderer = { ratio: 1, capabilities: { maxTextureSize: maxTex }, setPixelRatio(r) { this.ratio = r; }, getSize: (v) => v.set(800, 600) };
-  const stage = { renderer, lights: { sun }, resize: () => {} };
+  const renderer = { ratio: 1, shadowMap: { autoUpdate: true, needsUpdate: false }, capabilities: { maxTextureSize: maxTex }, setPixelRatio(r) { this.ratio = r; }, getSize: (v) => v.set(800, 600) };
+  const scene = new THREE.Scene();
+  const stage = { renderer, scene, lights: { sun }, resize: () => {} };
   const calls = { level: [], paused: [], render: 0, size: 0, trees: [] };
   const post = {
     setLevel: (l) => calls.level.push(l),
@@ -76,7 +77,7 @@ test("render: pixelRatio respeita a tela; só o ultra faz supersampling", () => 
   assert.equal(a.renderer.ratio, 1);
   globalThis.devicePixelRatio = 2;
   const b = setup({ stored: JSON.stringify({ level: "padrao", manual: true }) });
-  assert.equal(b.renderer.ratio, 2);
+  assert.equal(b.renderer.ratio, 1.5, "o padrão fica abaixo de 2× mesmo em tela retina");
   globalThis.devicePixelRatio = 1;
   const c = setup({ stored: JSON.stringify({ level: "ultra", manual: true }) });
   assert.equal(c.renderer.ratio, 2);
@@ -116,4 +117,25 @@ test("render: redimensionar ajusta o pós e mede de novo", () => {
   assert.equal(calls.size >= 1, true);
   r.dispose();
   assert.equal(calls.disposed, true);
+});
+
+test("render: sem árvores balançando, a sombra só é redesenhada quando algo muda", () => {
+  const { r, stage, renderer } = setup({ stored: JSON.stringify({ level: "alto", manual: true }) });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  shell.castShadow = true;
+  stage.scene.add(shell);
+  stage.scene.updateMatrixWorld();
+  r.frame(16);
+  assert.equal(renderer.shadowMap.autoUpdate, false);
+  assert.equal(renderer.shadowMap.needsUpdate, true, "o primeiro quadro desenha");
+  renderer.shadowMap.needsUpdate = false; // o three zera depois de desenhar
+  r.frame(16);
+  assert.equal(renderer.shadowMap.needsUpdate, false, "parado: não redesenha");
+  shell.position.y = 4;
+  stage.scene.updateMatrixWorld();
+  r.frame(16);
+  assert.equal(renderer.shadowMap.needsUpdate, true, "mexeu: redesenha");
+  stage.setQuality("ultra");
+  r.frame(16);
+  assert.equal(renderer.shadowMap.autoUpdate, true, "no ultra as árvores balançam: todo quadro");
 });

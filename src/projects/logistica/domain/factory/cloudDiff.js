@@ -18,18 +18,25 @@ const sortKeys = (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? O
 export const canonical = (x) => JSON.stringify(x, sortKeys);
 const key = canonical;
 
+// Mesmas chaves apontando para os mesmos objetos: nada mudou (as edições trocam só o que mexem).
+const sameRefs = (a, b) => {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+};
+
 // O que mudou de prev para next: o pátio, os prédios novos ou alterados (inclusive de posição na
-// lista) e os apagados.
+// lista) e os apagados. Prédio intocado mantém a referência: nem é serializado (a fábrica inteira
+// em JSON a cada tecla levava ~140 ms numa fábrica grande).
 export function diffFactory(prev, next) {
   const a = splitFactory(prev), b = splitFactory(next);
   const before = new Map(a.buildings.map((r) => [r.id, r]));
   const upserts = b.buildings.filter((r) => {
     const old = before.get(r.id);
-    return !old || old.ord !== r.ord || key(old.data) !== key(r.data);
+    return !old || old.ord !== r.ord || (old.data !== r.data && key(old.data) !== key(r.data));
   }).map((r) => r.id);
   const now = new Set(b.buildings.map((r) => r.id));
   const deletes = a.buildings.filter((r) => !now.has(r.id)).map((r) => r.id);
-  return { site: key(a.site) !== key(b.site), upserts, deletes };
+  return { site: !sameRefs(a.site, b.site) && key(a.site) !== key(b.site), upserts, deletes };
 }
 
 // Troca o prédio `id` por `data` (ou insere na posição `ord`, se não existir).

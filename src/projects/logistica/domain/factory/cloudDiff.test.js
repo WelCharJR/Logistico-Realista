@@ -69,3 +69,13 @@ test("ordem das chaves não conta como mudança", () => {
   next.site = Object.fromEntries(Object.entries(next.site).reverse());
   assert.deepEqual(diffFactory(prev, next), { site: false, upserts: [], deletes: [] });
 });
+
+test("diffFactory: prédio e pátio intocados (mesma referência) nem são serializados", () => {
+  let serialized = 0;
+  const heavy = { id: "H-01", type: "hangar", toJSON() { serialized++; return { id: "H-01" }; } };
+  const ground = { kind: "grass", toJSON() { serialized++; return { kind: "grass" }; } };
+  const prev = { version: 2, site: { ground }, buildings: [heavy, { id: "H-02", name: "a" }] };
+  const next = { ...prev, buildings: [heavy, { id: "H-02", name: "b" }] };
+  assert.deepEqual(diffFactory(prev, next), { site: false, upserts: ["H-02"], deletes: [] });
+  assert.equal(serialized, 0);
+});
