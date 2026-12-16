@@ -63,7 +63,8 @@ export function createSupabaseApi(sb, { sessionId }) {
       const rows = check(await site().update({ data, session_id: sessionId }).eq("id", FACTORY).eq("rev", expectRev).select("rev"));
       if (rows.length) return { ok: true, rev: rows[0].rev };
       const remote = check(await site().select("rev, data, updated_by").eq("id", FACTORY).maybeSingle());
-      return { conflict: true, remote };
+      // nenhuma linha gravada mas a revisão é a mesma: a nuvem recusou (conta sem permissão)
+      return remote && remote.rev === expectRev ? { denied: true, remote } : { conflict: true, remote };
     },
     // onChange({ table: "site"|"building", type: "upsert"|"delete", id, ord, rev, data, updated_by, session_id })
     subscribe(onChange, onState = () => {}) {

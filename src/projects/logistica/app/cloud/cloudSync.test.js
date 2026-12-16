@@ -47,6 +47,7 @@ function fakeServer() {
       async saveSite(data, { expectRev = null } = {}) {
         guard();
         server.calls.push(["site", sessionId, expectRev]);
+        if (server.denied.has(sessionId)) return { denied: true, remote: { ...server.site } };
         if (expectRev != null && server.site && server.site.rev !== expectRev) return { conflict: true, remote: { ...server.site } };
         server.site = { rev: (server.site?.rev ?? 0) + 1, data, updated_by: email, session_id: sessionId };
         emit({ table: "site", type: "upsert", id: "@site", ...server.site });
@@ -73,9 +74,10 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 function client(server, sessionId, opts = {}) {
   const events = { remote: [], conflict: [], gone: [], taken: [], status: [], merged: [] };
+  const storage = opts.storage ?? mem();
   const sync = createCloudSync({
     api: server.api(sessionId),
-    storage: opts.storage ?? mem(),
+    storage,
     sessionId,
     delayMs: opts.delayMs ?? 0,
     onRemote: (ev) => events.remote.push(ev),
@@ -89,7 +91,7 @@ function client(server, sessionId, opts = {}) {
     retryMs: opts.retryMs,
     onStatus: (s) => events.status.push(s),
   });
-  return { sync, events };
+  return { sync, events, storage };
 }
 
 async function seeded() {
@@ -464,4 +466,83 @@ test("mudança local feita enquanto o juntado subia: a tela recebe as duas e ela
   assert.equal(got.nota, "depois", "o que foi feito durante o envio não some da tela");
   assert.equal(server.rows.get("H-01").data.nota, "depois");
   assert.equal(server.rows.get("H-01").data.tag, "do A");
+});
+
+test("prédio apagado aqui enquanto a junção subia: não volta para a tela e sai da nuvem", async () => {
+  const { server, f0 } = await seeded();
+  const b = client(server, "B");
+  await b.sync.load();
+  server.rows.set("H-02", { ...server.rows.get("H-02"), rev: 5, data: B("H-02", { tag: "do A" }) });
+  const mine = factory([B("H-01"), B("H-02", { name: "B" })]);
+  b.sync.setLatest(f0);
+  b.sync.change(f0, mine);
+  const run = b.sync.flush();
+  b.sync.change(mine, factory([B("H-01")])); // apaga durante o envio
+  await run;
+  await b.sync.flush();
+  assert.deepEqual(b.events.merged, [], "nada volta para a tela");
+  assert.equal(server.rows.has("H-02"), false);
+});
+
+test("mudança feita antes da primeira leitura, com revisão guardada velha: confere e não apaga o trabalho do outro", async () => {
+  const { server } = await seeded();
+  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 5, data: B("H-01", { colega: true }) });
+  const b = client(server, "B", { storage: mem({ [PENDING_KEY]: JSON.stringify({ pending: {}, revs: { "H-01": 1 } }) }) });
+  const old = factory([B("H-01"), B("H-02")]);
+  b.sync.change(old, factory([B("H-01", { name: "B" }), B("H-02")])); // antes do load
+  await b.sync.load();
+  await b.sync.flush();
+  assert.equal(server.calls.find((c) => c[0] === "update")[3], 1, "conferiu a revisão de partida");
+  assert.equal(server.rows.get("H-01").data.colega, true, "o do colega não sumiu");
+  assert.equal(b.events.conflict.length, 1, "sem a versão de partida: backup e aviso");
+});
+
+test("pendente que sobrou no navegador, com a nuvem ainda na mesma revisão: recupera a versão de partida e junta", async () => {
+  const { server } = await seeded();
+  const storage = mem({ [PENDING_KEY]: JSON.stringify({ pending: { "H-01": { baseRev: 1, offline: false } }, revs: { "H-01": 1 } }) });
+  const b = client(server, "B", { storage });
+  await b.sync.load();
+  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 2, data: B("H-01", { colega: true }) });
+  b.sync.change(factory([B("H-01"), B("H-02")]), factory([B("H-01", { name: "B" }), B("H-02")]));
+  await b.sync.flush();
+  assert.deepEqual([server.rows.get("H-01").data.colega, server.rows.get("H-01").data.name], [true, "B"]);
+  assert.equal(b.events.conflict.length, 0);
+});
+
+test("a versão de partida não é gravada no navegador (o espaço é pequeno)", async () => {
+  const { a, f0 } = await seeded();
+  a.sync.setOnline(false);
+  a.sync.change(f0, factory([B("H-01", { name: "x" }), B("H-02")]));
+  assert.ok(a.sync.pendingOf("H-01").base, "na memória tem");
+  const saved = a.storage.getItem(PENDING_KEY);
+  assert.ok(saved.includes("H-01"), "o pendente está lá");
+  assert.ok(!saved.includes('"base"'), "no navegador não");
+});
+
+test("edição feita com rede durante o envio de uma feita sem rede não herda o 'sem rede'", async () => {
+  const { a, f0 } = await seeded();
+  a.sync.setOnline(false);
+  const f1 = factory([B("H-01", { name: "sem rede" }), B("H-02")]);
+  a.sync.change(f0, f1);
+  const back = a.sync.setOnline(true);
+  a.sync.change(f1, factory([B("H-01", { name: "com rede" }), B("H-02")]));
+  await back;
+  assert.equal(a.sync.pendingOf("H-01")?.offline, false);
+});
+
+test("evento remoto atrasado (revisão que já se conhece) é ignorado", async () => {
+  const { server, a } = await seeded();
+  a.sync.start();
+  a.events.remote.length = 0;
+  server.subs.forEach((fn) => fn({ table: "building", type: "upsert", id: "H-01", rev: 1, data: B("H-01", { velho: true }), session_id: "X" }));
+  assert.equal(a.events.remote.length, 0);
+});
+
+test("pátio recusado (conta sem permissão) não vira conflito", async () => {
+  const { server, a, f0 } = await seeded();
+  server.denied.add("A");
+  a.sync.change(f0, { ...f0, site: { ...f0.site, ground: "terra" } });
+  await a.sync.flush();
+  assert.deepEqual(a.events.denied, ["@site"]);
+  assert.equal(a.events.conflict.length, 0);
 });

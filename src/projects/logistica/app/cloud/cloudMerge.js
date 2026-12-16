@@ -1,4 +1,5 @@
 import { merge3 } from "../../domain/factory/merge3.js";
+import { moveClashingFills } from "../../domain/factory/slotClash.js";
 
 // Outra pessoa gravou antes (conflito de revisão): junta a mudança local com a da nuvem, a partir da
 // versão de que as duas partiram (base), e grava o juntado — de novo, se gravarem outra vez no
@@ -9,7 +10,9 @@ export async function saveMerged({ base, local, remote, offline, save, now = () 
   if (base === undefined || !remote?.data) return null;
   for (let tries = 0; tries < 3; tries++) {
     // no mesmo campo vale a mais nova: a local, se feita com rede; a da nuvem, se feita sem
-    const { merged, conflicts } = merge3(base, local, remote.data, { prefer: offline ? "remote" : "local" });
+    // os dois encheram a mesma caixa livre: o material local muda de caixa em vez de sumir um dos dois
+    const mine = moveClashingFills(base, local, remote.data);
+    const { merged, conflicts } = merge3(base, mine, remote.data, { prefer: offline ? "remote" : "local" });
     const res = await save(merged, remote.rev);
     if (res.conflict && res.remote) {
       remote = res.remote;
@@ -17,7 +20,8 @@ export async function saveMerged({ base, local, remote, offline, save, now = () 
     }
     if (!res.ok) return { res };
     const cur = now();
-    const screen = cur === undefined || cur === local ? merged : merge3(local, cur, merged).merged;
+    if (cur === undefined) return { res, gone: true }; // apagado aqui durante o envio: o apagar sobe em seguida
+    const screen = cur === local ? merged : merge3(local, cur, merged).merged;
     return { res, merged, screen, info: { conflicts, lost: !!offline && conflicts.length > 0, by: remote.updated_by ?? null } };
   }
   return null;

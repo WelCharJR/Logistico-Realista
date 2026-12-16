@@ -73,3 +73,10 @@ test("merge3: prefer remote (mudança feita sem rede, mais antiga) — no mesmo 
   assert.deepEqual(merged.kanbans.map((x) => x.x), [9, 1]);
   assert.deepEqual(conflicts, ["kanbans K-01"]);
 });
+
+test("merge3: lista com id repetido é tratada como um valor só (nenhum item some na junção)", () => {
+  const dup = (x) => [{ id: "a", x }, { id: "a", x: x + 1 }];
+  const { merged, conflicts } = merge3({ l: dup(0) }, { l: dup(5) }, { l: dup(9) });
+  assert.deepEqual(merged.l, dup(5));
+  assert.deepEqual(conflicts, ["l"]);
+});

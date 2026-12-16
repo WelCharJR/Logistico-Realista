@@ -8,7 +8,8 @@ import { canonical } from "./cloudDiff.js";
 
 const same = (a, b) => a === b || canonical(a) === canonical(b);
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-const idList = (v) => v === undefined || (Array.isArray(v) && v.every((o) => isObj(o) && (typeof o.id === "string" || typeof o.id === "number")));
+// lista de itens com id único (id repetido: a lista inteira vira um valor só, para nada sumir)
+const idList = (v) => v === undefined || (Array.isArray(v) && v.every((o) => isObj(o) && (typeof o.id === "string" || typeof o.id === "number")) && new Set(v.map((o) => o.id)).size === v.length);
 
 export function merge3(base, local, remote, { prefer = "local" } = {}) {
   const conflicts = [];

@@ -38,6 +38,7 @@ function createBusy() {
   const typing = () => isTypingTarget(document.activeElement);
   return {
     isBusy: () => pressed > 0 || typing(),
+    isPressed: () => pressed > 0,
     dispose() {
       window.removeEventListener("pointerdown", down, true);
       window.removeEventListener("pointerup", up, true);
@@ -101,6 +102,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
       storage: globalThis.localStorage,
       sessionId: sid,
       isBusy: busy.isBusy,
+      isPressed: busy.isPressed,
       onStatus(s) {
         if (s === "synced") deniedSaved.current = false;
         setStatus(s);
