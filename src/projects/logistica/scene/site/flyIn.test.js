@@ -82,3 +82,13 @@ test("flyOut: do portão até a vista anterior, telhado de 0 a 1", () => {
   near(stage.controls.radius, 100);
   assert.deepEqual(layer.roofs.at(-1), ["H-01", 1]);
 });
+
+test("voo novo noutro prédio no meio de um voo: o telhado do anterior volta ao lugar", () => {
+  const stage = fakeStage({ angle: 0.63, radius: 120, x: 0, z: 0 }, { x: 0, y: 60, z: 0 });
+  const layer = fakeLayer();
+  flyOut(stage, layer, hangar, { angle: 0, radius: 60, x: 0, z: 0 }, { angle: 0.63, radius: 120, x: 0, z: 0 });
+  stage.flight.update(0);
+  stage.flight.update(SITE_FLIGHT_MS / 3); // telhado do H-01 ainda meio sumido
+  flyIn(stage, layer, { ...hangar, id: "H-02", x: 200 });
+  assert.ok(layer.roofs.some(([id, a]) => id === "H-01" && a === 1), "H-01 de volta a 1");
+});

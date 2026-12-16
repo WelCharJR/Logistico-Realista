@@ -3,6 +3,10 @@ import * as THREE from "three";
 import { createFlight } from "../core/cameraFlight.js";
 import { clampTarget, clampTilt } from "../../domain/mobile/gestures.js";
 
+// Onde termina a chegada: a vista padrão (centro e distância `radius`). Vindo do pátio (start com
+// ângulo), mantém o ângulo de quem chega: num prédio girado a descida não dá meia-volta.
+export const arrivalTarget = (overview, radius, start = {}) => ({ x: overview.x, z: overview.z, radius, angle: start.angle ?? overview.angle });
+
 // Controles da câmera (giro, distância e alvo com metas suavizadas), voo até um ponto e
 // enquadramento do galpão. Também liga os botões de zoom e o "voar até" do app.
 export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
@@ -51,7 +55,7 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     controls.angleGoal = end.angle;
     controls.radiusGoal = end.radius;
   };
-  // Chegada pelo portão (voo de entrada): começa em `start` (vista local; vazio = onde está) e voa
+  // Chegada pelo teto (voo de entrada): começa em `start` (vista local; vazio = onde está) e voa
   // até a vista padrão do galpão; com start.onArrive (caixa achada pela busca), ele decide o voo.
   const arrive = (start = {}) => {
     if (start.x !== undefined) {
@@ -59,7 +63,7 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
       controls.target.set(start.x, 0, start.z);
     }
     if (start.onArrive) return start.onArrive();
-    fly({ x: overviewView.x, z: overviewView.z, angle: overviewView.angle, radius: overview(overviewView.radius) });
+    fly(arrivalTarget(overviewView, overview(overviewView.radius), start));
   };
   // Saída: voa até `to` (vista local) sem deixar gesto interromper; onDone() no fim.
   const depart = (to, onDone) => fly({ ...to, y: 0 }, { onDone, locked: true });

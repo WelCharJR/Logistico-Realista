@@ -50,6 +50,9 @@ export function flySite(stage, layer, { id, from, to, roofFrom, roofTo, onDone }
       if (stage.flight === flight) stage.flight = null;
     },
   };
+  // um voo no meio de outro (sair e já entrar noutro): o telhado do anterior volta ao lugar
+  if (stage.flight?.roofId && stage.flight.roofId !== id) layer.setRoofOpacity(stage.flight.roofId, 1);
+  flight.roofId = id;
   set(from);
   layer.setRoofOpacity(id, roofFrom);
   stage.flight = flight;
