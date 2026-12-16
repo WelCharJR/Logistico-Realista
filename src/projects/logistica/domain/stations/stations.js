@@ -71,7 +71,7 @@ export function areaSummary(area, kanbans = [], now = Date.now(), pescadores = [
   const status = WORST.find((w) => states.includes(w)) || "idle";
   const kinds = new Set(stations.map((s) => sanitizeArea({ ...s, points: [] }).aircraft));
   const one = stations.length === 1 ? sanitizeArea({ ...stations[0], points: [] }) : null;
-  return { count: stations.length, status, andon: STATION_STATUS[status].andon, aircraft: kinds.size === 1 ? [...kinds][0] : null, progress: one ? one.progress : null };
+  return { count: stations.length, status, andon: STATION_STATUS[status].andon, aircraft: kinds.size === 1 ? [...kinds][0] : null, progress: one && one.type !== "jigs" ? one.progress : null };
 }
 
 // Grava a área no formato novo (lista de estações) e tira dela os campos de estação antigos.

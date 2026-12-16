@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import { pathTypes } from "../domain/constants.js";
-import { hallBounds } from "../domain/hangar/hallSize.js";
-import { AIRCRAFT, AREA_TYPES, clampCenter, fitAreaToStation, moveArea, orientedRect, presetSize, rectPoints, turnArea } from "../domain/hangar/stationLayout.js";
+import { AIRCRAFT, AREA_TYPES, orientedRect, presetSize, rectPoints } from "../domain/hangar/stationLayout.js";
 import { stationDefaults } from "../domain/stations/stationStatus.js";
+import { nextStationId } from "../domain/stations/stationEdits.js";
+import { areaStations, findStation, materialize, stationArea } from "../domain/stations/stations.js";
+import { useStationEdits } from "./useStationEdits.js";
 
 // Ferramentas de desenho (áreas e caminhos), estações prontas, ajustes de área, malha e timelapse.
 export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, selected, setSelected, focusRef }) {
@@ -22,22 +24,17 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
   const presetRef = useRef(null);
   const timelapseRef = useRef(null);
   const [timelapse, setTimelapse] = useState(null); // { id, progress }
+  const stations = useStationEdits({ layout, setLayout, setNotice, viewOnly, setSelected });
 
-  // Área: nome, tipo de estação, aeronave e etapa da montagem.
+  // Área: nome e tipo (o tipo muda a cor, o nome no chão e a sugestão do "+ Estação"; não cria nem
+  // apaga estações — a área antiga é gravada com a lista de estações antes de mudar).
   const updateArea = (id, patch) => {
     if (viewOnly) return;
     setLayout((p) => ({
       ...p,
       areas: p.areas.map((a) => {
         if (a.id !== id) return a;
-        const next = { ...a, ...patch };
-        // virou estação (ou trocou de tipo/aeronave): completa o que faltar com os valores típicos
-        if (patch.type || patch.aircraft) {
-          const d = stationDefaults(next.type || "generic", next.aircraft || "kc390");
-          for (const [key, value] of Object.entries(d)) if (next[key] === undefined) next[key] = value;
-          if (patch.type || !(a.materials || []).length) next.materials = d.materials || next.materials;
-        }
-        return next;
+        return { ...(patch.type || patch.aircraft ? materialize(a) : a), ...patch };
       }),
     }));
   };
@@ -47,31 +44,20 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
     const [length, width] = presetSize(areaPreset.type, areaPreset.aircraft);
     const angle = (areaPreset.angle * Math.PI) / 180;
     const id = "A-" + String(Date.now()).slice(-5);
-    const name = AREA_TYPES[areaPreset.type].label + " " + AIRCRAFT[areaPreset.aircraft].label;
-    setLayout((p) => ({
-      ...p,
-      areas: [...p.areas, { id, name, type: areaPreset.type, aircraft: areaPreset.aircraft, ...stationDefaults(areaPreset.type, areaPreset.aircraft), points: rectPoints(center.x, center.z, length, width, angle) }],
-    }));
+    const { type, aircraft } = areaPreset;
+    const name = AREA_TYPES[type].label + " " + AIRCRAFT[aircraft].label;
+    const points = rectPoints(center.x, center.z, length, width, angle);
+    // a estação nasce no meio da área, como uma área antiga lida no formato novo
+    const [pose] = areaStations({ id, type, aircraft, points });
+    setLayout((p) => {
+      const station = { ...pose, id: nextStationId(p), ...stationDefaults(type, aircraft) };
+      return { ...p, areas: [...p.areas, { id, name, type, aircraft, points, stations: [station] }] };
+    });
     chooseTool("select");
     setSelected(id);
-    setNotice("Estação colocada. Para mover, arraste a área (já selecionada) ou use WASD; R gira.");
+    setNotice("Estação colocada. Para mover, arraste a área (já selecionada) ou use WASD; R gira. \"+ Estação\" no card põe outra.");
   };
   const rotatePreset = (delta) => setAreaPreset((p) => (p ? { ...p, angle: (((p.angle + delta) % 360) + 360) % 360 } : p));
-  // Mantém a área dentro do hangar depois de mover/girar.
-  const keepInside = (points) => {
-    const r = orientedRect(points);
-    const c = clampCenter(r.cx, r.cz, r.length, r.width, r.angle, hallBounds(layout.hall));
-    return moveArea(points, c.x - r.cx, c.z - r.cz);
-  };
-  const changeArea = (id, change) => {
-    if (viewOnly) return;
-    setLayout((p) => ({ ...p, areas: p.areas.map((a) => (a.id === id ? { ...a, points: keepInside(change(a)) } : a)) }));
-  };
-  const rotateAreaBy = (id, degrees) => changeArea(id, (a) => turnArea(a.points, degrees));
-  const fitArea = (id) => {
-    changeArea(id, (a) => fitAreaToStation(a));
-    setNotice("Área ajustada ao tamanho da estação.");
-  };
   presetRef.current =
     tool === "area" && areaPreset && !viewOnly
       ? (() => {
@@ -152,6 +138,7 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
   };
   const removeSelected = () => {
     if (viewOnly) return;
+    if (findStation(layout, selected)) return stations.removeStation(selected);
     setLayout((p) => ({
       ...p,
       areas: p.areas.filter((x) => x.id !== selected),
@@ -173,9 +160,10 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
     setTimelapse(null);
   };
   const startTimelapse = (id) => {
-    const area = layout.areas.find((a) => a.id === id);
-    if (!area) return;
-    const r = orientedRect(area.points);
+    const hit = findStation(layout, id);
+    if (!hit) return;
+    const { area, station } = hit;
+    const r = orientedRect(stationArea(area, station).points);
     focusRef.current(r.cx, r.cz, Math.max(16, r.length * 1.3), 0.63);
     const request = {
       id,
@@ -220,9 +208,8 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
     cancelDrawing,
     placeArea,
     rotatePreset,
-    changeArea,
-    rotateAreaBy,
-    fitArea,
+    ...stations,
+    rotateAreaBy: stations.turnArea,
     updateArea,
     removeSelected,
     setPathWidth,

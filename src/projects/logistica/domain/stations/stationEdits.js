@@ -129,3 +129,11 @@ export function turnAreaBy(layout, areaId, step) {
     return { ...st, x: cx + dx * c - dz * s, z: cz + dx * s + dz * c, rotation: (st.rotation || 0) - d };
   });
 }
+
+// Aviso para quem tentou pôr a estação (ou a área com as estações) onde não cabe.
+const WHERE = { station: "em cima da estação", room: "dentro da sala", path: "bloqueando o caminho" };
+export function problemText(problem) {
+  if (typeof problem === "string") return problem + ".";
+  if (problem.kind === "outside") return "Não cabe aí: fora da área.";
+  return `Não cabe aí: ${WHERE[problem.kind] || "em cima do"} ${problem.id}.`;
+}

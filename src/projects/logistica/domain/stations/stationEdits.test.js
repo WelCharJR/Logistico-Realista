@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { orientedRect, rectPoints } from "../hangar/stationLayout.js";
 import { areaStations, findStation } from "./stations.js";
-import { addStation, moveAreaBy, nextStationId, poseStation, removeStation, stationProblem, turnAreaBy, updateStation } from "./stationEdits.js";
+import { addStation, moveAreaBy, nextStationId, poseStation, problemText, removeStation, stationProblem, turnAreaBy, updateStation } from "./stationEdits.js";
 
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 const cell = (extra = {}) => ({ id: "A-1", name: "Célula", type: "generic", points: rectPoints(0, 0, 40, 20, 0), stations: [], ...extra });
@@ -99,4 +99,12 @@ test("mover a área para cima de um kanban é recusado", () => {
   const l = addStation(base([cell()], { kanbans: [kanban(0, 30)] }), "A-1", "leading", "tucano", NOW).layout;
   assert.deepEqual(moveAreaBy(l, "A-1", 0, 30).problem, { kind: "kanban", id: "K-01" });
   assert.ok(moveAreaBy(l, "A-1", 0, -5).layout);
+});
+
+test("aviso de quando não cabe", () => {
+  assert.equal(problemText({ kind: "outside" }), "Não cabe aí: fora da área.");
+  assert.equal(problemText({ kind: "station", id: "E-02" }), "Não cabe aí: em cima da estação E-02.");
+  assert.equal(problemText({ kind: "kanban", id: "K-01" }), "Não cabe aí: em cima do K-01.");
+  assert.equal(problemText({ kind: "room", id: "SL-01" }), "Não cabe aí: dentro da sala SL-01.");
+  assert.equal(problemText("Área sem espaço livre"), "Área sem espaço livre.");
 });

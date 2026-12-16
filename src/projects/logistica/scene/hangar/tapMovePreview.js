@@ -23,15 +23,15 @@ export function createTapMovePreview(stage) {
     mesh.rotation.y = THREE.MathUtils.degToRad(rotation || 0);
   };
   let last = null; // último estado mostrado (a área se move por deslocamento a partir da origem)
-  const areaRoot = (id) => stage.drawnById?.get("area:" + id)?.root;
+  // a área e as estações dela (andam juntas)
+  const areaRoots = (id) => [stage.drawnById?.get("area:" + id)?.root, ...(stage.drawnMeshes || []).filter((m) => m.userData.kind === "station" && m.userData.areaId === id)].filter(Boolean);
   return {
     show(state) {
       if (!state?.pose) return;
       last = state;
       if (state.kind === "area") {
         // a área inteira desliza (como o arrasto do PC); a cena a refaz nos pontos novos ao gravar
-        const root = areaRoot(state.id);
-        if (root) root.position.set(state.pose.x - state.origin.x, 0, state.pose.z - state.origin.z);
+        for (const root of areaRoots(state.id)) root.position.set(state.pose.x - state.origin.x, 0, state.pose.z - state.origin.z);
         return;
       }
       stage.state.tapMoving = state.id;
@@ -49,8 +49,7 @@ export function createTapMovePreview(stage) {
     clear(restore) {
       if (last?.kind === "area") {
         // cancelou: volta; gravou: fica deslocada até a cena trocar pela área refeita
-        const root = areaRoot(last.id);
-        if (root) root.position.set(restore ? restore.x - last.origin.x : 0, 0, restore ? restore.z - last.origin.z : 0);
+        for (const root of areaRoots(last.id)) root.position.set(restore ? restore.x - last.origin.x : 0, 0, restore ? restore.z - last.origin.z : 0);
         last = null;
         return;
       }

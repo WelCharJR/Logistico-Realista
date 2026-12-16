@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { collisionAt } from "../domain/hangar/placement.js";
-import { moveArea } from "../domain/hangar/stationLayout.js";
+import { findStation } from "../domain/stations/stations.js";
 
 // Atalhos de teclado: desfazer/refazer, girar a prévia da estação, mover e girar o item selecionado.
 // Não disparam enquanto se digita num campo, nem com a tela escondida ou voando (enabled: false).
-export function useKeyboardShortcuts({ enabled = true, layout, setLayout, setNotice, viewOnly, tool, selected, areaPreset, rotatePreset, rotateAreaBy, changeArea, rotateKanban, stepHistory }) {
+export function useKeyboardShortcuts({ enabled = true, layout, setLayout, setNotice, viewOnly, tool, selected, areaPreset, rotatePreset, rotateAreaBy, moveArea, poseBy, rotateStationBy, rotateKanban, stepHistory }) {
   const stepHistoryRef = useRef(stepHistory);
   stepHistoryRef.current = stepHistory;
 
@@ -30,18 +30,19 @@ export function useKeyboardShortcuts({ enabled = true, layout, setLayout, setNot
         return;
       }
       if (tool !== "select" || !selected) return;
-      // Área selecionada: R gira, WASD/setas movem (Shift = passo maior).
-      if (layout.areas.some((a) => a.id === selected)) {
+      // Área (leva as estações junto) ou estação selecionada: R gira, WASD/setas movem (Shift = passo maior).
+      const isArea = layout.areas.some((a) => a.id === selected);
+      if (isArea || findStation(layout, selected)) {
         if (key === "r") {
           event.preventDefault();
-          rotateAreaBy(selected, event.shiftKey ? -15 : 15);
+          (isArea ? rotateAreaBy : rotateStationBy)(selected, event.shiftKey ? -15 : 15);
           return;
         }
         const step = event.shiftKey ? 2 : 0.5;
         const delta = { w: [0, -step], arrowup: [0, -step], s: [0, step], arrowdown: [0, step], a: [-step, 0], arrowleft: [-step, 0], d: [step, 0], arrowright: [step, 0] }[key];
         if (!delta) return;
         event.preventDefault();
-        changeArea(selected, (a) => moveArea(a.points, delta[0], delta[1]));
+        (isArea ? moveArea : poseBy)(selected, delta[0], delta[1]);
         return;
       }
       const kanban = layout.kanbans.find((item) => item.id === selected);

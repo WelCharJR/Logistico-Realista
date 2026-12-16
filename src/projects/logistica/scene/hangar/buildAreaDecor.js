@@ -40,12 +40,20 @@ const zebraMat = () => {
 };
 let sharedZebraMat = null;
 
-// Texto do piso e da placa.
-export function areaLabel(rawArea) {
+// Texto do piso e da placa. summary (areaSummary): a aeronave só aparece se todas as estações forem dela.
+export function areaLabel(rawArea, summary = null) {
   const area = sanitizeArea(rawArea);
   if (!hasModel(area.type)) return { floor: (area.name || "ÁREA").toUpperCase(), sign: area.name || "Área" };
-  const aircraft = AIRCRAFT[area.aircraft].label;
-  return { floor: AREA_TYPES[area.type].short + " · " + aircraft.toUpperCase(), sign: area.name || AREA_TYPES[area.type].label };
+  const kind = summary ? summary.aircraft : area.aircraft;
+  const aircraft = kind && AIRCRAFT[kind] ? " · " + AIRCRAFT[kind].label.toUpperCase() : "";
+  return { floor: AREA_TYPES[area.type].short + aircraft, sign: area.name || AREA_TYPES[area.type].label };
+}
+
+// Linha de baixo da placa: uma estação como antes (situação · progresso); várias, quantas e a pior.
+export function areaSignText(summary, area) {
+  if (!summary?.count) return "";
+  if (summary.count > 1) return summary.count + " estações · " + STATION_LABEL[summary.status];
+  return STATION_LABEL[summary.status] + (summary.progress != null && area.type !== "jigs" ? " · " + Math.round(summary.progress) + "%" : "");
 }
 
 // Placa do totem: nome em cima e, embaixo, a situação e o progresso.
@@ -75,8 +83,8 @@ function signTexture(title, subtitle, color) {
 
 const LAMPS = { red: "#ef4444", yellow: "#f5b014", green: "#22c55e" };
 
-// state (opcional): resultado de stationState — acende o andon e escreve a situação na placa.
-export function buildAreaDecor(rawArea, state = null) {
+// summary (opcional): areaSummary da área — acende o andon e escreve a situação na placa.
+export function buildAreaDecor(rawArea, summary = null) {
   const area = sanitizeArea(rawArea);
   const group = new THREE.Group();
   if (!area.points || area.points.length < 3) return group;
@@ -94,7 +102,7 @@ export function buildAreaDecor(rawArea, state = null) {
     sin = Math.sin(rect.angle);
   // ponto do retângulo da área em coordenadas locais (u ao longo do comprimento, v na largura)
   const at = (u, v) => new THREE.Vector3(rect.cx + u * cos - v * sin, 0, rect.cz + u * sin + v * cos);
-  const { floor, sign } = areaLabel(area);
+  const { floor, sign } = areaLabel(area, summary);
 
   // nome pintado no chão, junto à borda da frente (lado +v), lido de fora da área
   if (rect.length > 3 && rect.width > 2) {
@@ -124,7 +132,7 @@ export function buildAreaDecor(rawArea, state = null) {
   add(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 10), pole, 0, 1.25, 0);
   // luzes de cima para baixo: vermelha (parada), amarela (aguardando), verde (em montagem).
   // A acesa vem da situação; vermelha e amarela piscam (a cena anima quem tem userData.blink).
-  const lit = state ? state.andon : hasModel(area.type) ? "green" : "off";
+  const lit = summary ? summary.andon : hasModel(area.type) ? "green" : "off";
   ["red", "yellow", "green"].forEach((name, i) => {
     const on = lit === name;
     const lamp = add(
@@ -143,7 +151,7 @@ export function buildAreaDecor(rawArea, state = null) {
   });
   add(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16), pole, 0, 3.3, 0);
   // placa com o nome, a situação e o progresso (nas duas faces)
-  const subtitle = state && hasModel(area.type) ? (STATION_LABEL[state.status] || "") + (area.type !== "jigs" ? " · " + Math.round(area.progress) + "%" : "") : "";
+  const subtitle = areaSignText(summary, area);
   const signTex = signTexture(sign, subtitle, color);
   const signMat = new THREE.MeshBasicMaterial({ map: signTex });
   for (const side of [1, -1]) {

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { releaseGoal, trackVelocity, velocityOf } from "../core/orbitMomentum.js";
-import { moveArea } from "../../domain/hangar/stationLayout.js";
 import { applyLod } from "./rackLod.js";
 import { createItemDrag } from "./dragItem.js";
 import { clampRadius } from "./zoomLimits.js";
@@ -17,7 +16,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
   const { controls } = rig;
   const { pickableRacks, snapPoint, showGhost, updateLabel, rayInHome, ghost, preview, hoverFx } = picking;
   const { layoutRef, toolRef, draftRef, presetRef, navRef, viewOnlyRef, selectedRef, focusRef } = deps;
-  const { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft, setCursorWorld, setCursorScreen } = deps;
+  const { setSelected, setSelectedSlotId, setNotice, setDraft, setCursorWorld, setCursorScreen } = deps;
   const drag = createItemDrag(stage, controls, deps);
   let clickStart = null;
   const pointer = new THREE.Vector2();
@@ -114,9 +113,11 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       if (!viewOnlyRef.current && (!o.userData.kind || ((o.userData.kind === "cabinet" || o.userData.kind === "brocario" || o.userData.kind === "pescador" || o.userData.kind === "room") && !state.drawerOpen && !state.boxOpen))) drag.begin(o);
       else controls.dragging = null;
       if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
-      // Área já selecionada: arrastar move a área (a primeira vez só seleciona, para não atrapalhar a câmera).
-      if (!viewOnlyRef.current && o.userData.kind === "area" && selectedRef?.current === o.userData.id && raycaster.ray.intersectPlane(plane, hit)) {
-        controls.draggingArea = { id: o.userData.id, root: o, start: snapPoint(hit.x, hit.z), dx: 0, dz: 0 };
+      // Área ou estação já selecionada: arrastar move (a 1ª vez só seleciona); a área leva as estações.
+      const kind = o.userData.kind;
+      if (!viewOnlyRef.current && (kind === "area" || kind === "station") && selectedRef?.current === o.userData.id && raycaster.ray.intersectPlane(plane, hit)) {
+        const roots = kind === "area" ? [o, ...stage.drawnMeshes.filter((m) => m.userData.kind === "station" && m.userData.areaId === o.userData.id)] : [o];
+        controls.draggingArea = { id: o.userData.id, kind, roots, start: snapPoint(hit.x, hit.z), dx: 0, dz: 0 };
       }
       setSelected(o.userData.id);
       if (clickStart) clickStart.bin = slotOwner;
@@ -208,7 +209,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
         const p = snapPoint(hit.x, hit.z);
         drag.dx = p.x - drag.start.x;
         drag.dz = p.z - drag.start.z;
-        drag.root.position.set(drag.dx, 0, drag.dz);
+        drag.roots.forEach((r) => r.position.set(drag.dx, 0, drag.dz));
       }
       return;
     }
@@ -240,13 +241,12 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     clickStart = null;
     if (activePointers.size) { controls.down = true; return; }
     if (controls.draggingArea) {
-      const { id, dx, dz } = controls.draggingArea;
+      const { id, kind, roots, dx, dz } = controls.draggingArea;
       controls.draggingArea = null;
-      if (dx || dz) {
-        // salva a área no lugar novo; a cena troca o grupo deslocado pelo refeito nos pontos novos
-        setLayout((prev) => ({ ...prev, areas: prev.areas.map((a) => (a.id === id ? { ...a, points: moveArea(a.points, dx, dz) } : a)) }));
-        setNotice("Área movida.");
-      }
+      // grava no lugar novo (a cena troca os grupos deslocados pelos refeitos); não coube: volta
+      const ops = deps.stationOpsRef?.current;
+      const saved = (dx || dz) && ops && (kind === "area" ? ops.moveArea(id, dx, dz) : ops.poseBy(id, dx, dz));
+      if (!saved) roots.forEach((r) => r.position.set(0, 0, 0));
     }
     if (controls.toolDrag) {
       controls.toolDrag = false;

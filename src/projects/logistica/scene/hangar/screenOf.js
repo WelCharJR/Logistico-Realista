@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { findStation } from "../../domain/stations/stations.js";
 
 // Ponto na tela (px do canvas) de um objeto do hangar: topo da estante/gaveteiro/pescador/sala ou centro da
 // área/caminho no chão. As bolhas de ação do celular seguem esse ponto a cada quadro.
@@ -31,9 +32,10 @@ export function createScreenOf(stage, layoutRef) {
     } else {
       const l = layoutRef.current;
       const item = (l.areas || []).find((a) => a.id === id) || (l.paths || []).find((p) => p.id === id);
-      const c = item && center(item.points);
+      const st = !item && findStation(l, id)?.station;
+      const c = st ? { x: st.x, z: st.z } : item && center(item.points);
       if (!c) return null;
-      const root = stage.drawnById?.get("area:" + id)?.root; // área sendo movida: segue o deslocamento
+      const root = stage.drawnById?.get((st ? "station:" : "area:") + id)?.root; // sendo movida: segue o deslocamento
       v.set(c.x + (root?.position.x || 0), 0, c.z + (root?.position.z || 0));
     }
     v.project(camera);

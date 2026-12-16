@@ -110,7 +110,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const drawing = useDrawingTools({ layout, setLayout, setNotice, viewOnly, selected, setSelected, focusRef });
   const { tool, setTool, toolRef, pathType, pathTypeRef, draft, setDraft, draftRef, cursorWorld, setCursorWorld, cursorScreen, setCursorScreen } = drawing;
   const { snapToGrid, snapRef, clearPreviewRef, areaPreset, setAreaPreset, presetRef, timelapse, timelapseRef } = drawing;
-  const { chooseTool, choosePathType, finishDrawing, cancelDrawing, rotatePreset, changeArea, rotateAreaBy, fitArea, updateArea } = drawing;
+  const { chooseTool, choosePathType, finishDrawing, cancelDrawing, rotatePreset, rotateAreaBy, moveArea, poseBy, rotateStationBy, fitArea, updateArea } = drawing;
   const { removeSelected, setPathWidth, toggleSnap, startTimelapse, stopTimelapse } = drawing;
 
   // Duplo clique noutro prédio do pátio (visto de dentro do hangar): voa para dentro dele.
@@ -129,7 +129,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
     canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: rep?.available ? rep.outFor(store.activeId) : undefined,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
-      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef, onPlaceToolRef: cab.onPlaceToolRef, cartRef,
+      marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef, onPlaceToolRef: cab.onPlaceToolRef, cartRef, stationOpsRef: drawing.stationOpsRef,
     },
     setters: { setLayout, setSelected, setSelectedSlotId, setNotice, setDraft, setCursorWorld, setCursorScreen },
   });
@@ -153,7 +153,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   };
 
   useForcedViewOnly(Boolean(cloud?.readOnly), viewOnly, toggleViewOnly);
-  useKeyboardShortcuts({ enabled: active && !flying, layout, setLayout, setNotice, viewOnly, tool, selected, areaPreset, rotatePreset, rotateAreaBy, changeArea, rotateKanban, stepHistory });
+  useKeyboardShortcuts({ enabled: active && !flying, layout, setLayout, setNotice, viewOnly, tool, selected, areaPreset, rotatePreset, rotateAreaBy, moveArea, poseBy, rotateStationBy, rotateKanban, stepHistory });
   useEffect(() => {
     if (focusedSlotId) document.getElementById("slot-" + focusedSlotId)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [focusedSlotId, inspectedKanban]);

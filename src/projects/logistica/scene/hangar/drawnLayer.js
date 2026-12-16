@@ -10,16 +10,27 @@ import { buildAreaMarks } from "./areaMarks.js";
 import { itemsInArea } from "../../domain/hangar/areaMembers.js";
 import { halfOf } from "../../domain/hangar/placement.js";
 import { stageChangePhases, sweepProgress, timelapsePhases } from "../motion/stageSweep.js";
-import { AREA_TYPES, orientedRect, sanitizeArea } from "../../domain/hangar/stationLayout.js";
+import { AREA_TYPES, sanitizeArea } from "../../domain/hangar/stationLayout.js";
 import { flowLinks, stationState, supplyLinks } from "../../domain/stations/stationStatus.js";
+import { areaStations, areaSummary, findStation, stationArea } from "../../domain/stations/stations.js";
+
+// Estação pedida pelo id dela ou, se vier o id de uma área, a primeira estação da área.
+function stationFor(layout, id) {
+  const hit = findStation(layout, id);
+  if (hit) return hit;
+  const area = layout.areas.find((a) => a.id === id);
+  const station = area && areaStations(area)[0];
+  return station ? { area, station } : null;
+}
 
 // Áreas e caminhos desenhados, varreduras de etapa, setas do fluxo e linhas de abastecimento.
 // initial: false não desenha nada na criação (quem cria chama sync depois, por partes).
 export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }, { initial = true } = {}) {
   const { scene, kanbanMeshes, reducedMotion, drawnById, drawnMeshes } = stage;
   // Áreas e caminhos: cada um é refeito só quando os próprios dados mudam.
-  // Área = piso colorido + faixa zebrada/nome/andon + estação (gabarito e peça), num grupo só:
-  // clicar em qualquer parte seleciona a área.
+  // Área = piso colorido + faixa zebrada/nome/andon ("area:<id>"); cada estação dela (gabarito,
+  // peça e operadores) é um grupo à parte ("station:<id>"): clicar no piso seleciona a área e
+  // clicar na peça seleciona a estação.
   const blinking = new Set(); // luzes do andon que piscam (amarela/vermelha)
   const workers = new Set(); // operadores nas estações (animados no draw)
   let flow = null,
@@ -53,14 +64,15 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
   // Varreduras da peça (plano de corte): o timelapse pedido pelo app (timelapseRef: { id, ms,
   // onTick, onDone }) e a troca curta de etapa quando o progresso cruza 34% ou 80%. Enquanto
   // varre, o modelo de verdade some e entra o modelo cortado; no fim, volta o de verdade.
-  const sweeps = new Map(); // id da área -> { model, phases, start, request?, lastTick }
+  const sweeps = new Map(); // id da estação -> { model, phases, start, request?, lastTick }
+  const stationRoot = (id) => drawnById.get("station:" + id)?.root;
   const stationOf = (root) => root?.children.find((c) => c.userData.station);
   const endSweep = (id, finished) => {
     const sweep = sweeps.get(id);
     if (!sweep) return;
     scene.remove(sweep.model.group);
     sweep.model.dispose();
-    const station = stationOf(drawnById.get("area:" + id)?.root);
+    const station = stationOf(stationRoot(id));
     if (station) station.visible = true;
     sweeps.delete(id);
     if (finished) sweep.request?.onDone?.();
@@ -73,21 +85,23 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
     sweeps.set(area.id, { model, phases, start: performance.now(), request, lastTick: 0 });
     return true;
   };
-  let timelapseRequest = null;
+  let timelapseRequest = null,
+    timelapseId = null; // estação do timelapse
   const updateSweeps = (time) => {
     const request = timelapseRef?.current || null;
     if (request !== timelapseRequest) {
-      if (timelapseRequest && sweeps.get(timelapseRequest.id)?.request === timelapseRequest) endSweep(timelapseRequest.id, false);
+      if (timelapseRequest && sweeps.get(timelapseId)?.request === timelapseRequest) endSweep(timelapseId, false);
       timelapseRequest = request;
-      const area = request && layoutRef.current.areas.find((a) => a.id === request.id);
-      const real = area && sanitizeArea(area).stage;
-      if (request && !(area && startSweep(area, timelapsePhases(real, { ms: request.ms, reducedMotion }), request))) {
+      const hit = request && stationFor(layoutRef.current, request.id);
+      const virtual = hit && stationArea(hit.area, hit.station);
+      timelapseId = hit ? hit.station.id : null;
+      if (request && !(virtual && startSweep(virtual, timelapsePhases(sanitizeArea(virtual).stage, { ms: request.ms, reducedMotion }), request))) {
         timelapseRef.current = timelapseRequest = null;
         request.onDone?.();
       }
     }
     sweeps.forEach((sweep, id) => {
-      const station = stationOf(drawnById.get("area:" + id)?.root); // a área pode ter sido refeita no meio
+      const station = stationOf(stationRoot(id)); // a estação pode ter sido refeita no meio
       if (station) station.visible = false;
       const { progress, done } = sweepProgress(sweep.phases, time - sweep.start);
       sweep.model.setProgress(progress);
@@ -101,26 +115,45 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
   };
   const syncDrawn = (areas, paths) => {
     const seen = new Set();
-    const kanbans = layoutRef.current.kanbans;
+    const { kanbans, pescadores = [] } = layoutRef.current;
+    const now = Date.now();
+    const virtuals = [];
     areas.forEach((area) => {
       const id = "area:" + area.id;
       seen.add(id);
       const a = sanitizeArea(area);
-      const state = stationState(area, kanbans, Date.now(), layoutRef.current.pescadores || []);
-      const before = stationOf(drawnById.get(id)?.root)?.userData.station;
-      // refaz a área só se mudar algo que aparece: forma, peça, etapa, nome, progresso ou andon
-      putDrawn(id, JSON.stringify([a.points, a.type, a.aircraft, a.stage, a.name, Math.round(a.progress), state.status]), () => {
+      const summary = areaSummary(area, kanbans, now, pescadores);
+      // refaz a área só se mudar algo que aparece: forma, tipo, nome ou o resumo das estações
+      putDrawn(id, JSON.stringify([a.points, a.type, a.name, summary]), () => {
         const root = new THREE.Group();
         root.userData.id = area.id;
         root.userData.kind = "area";
-        root.add(buildAreaMesh(area), buildAreaDecor(area, state));
-        const station = buildStationModel(area);
-        if (station) root.add(station, buildWorkers(area, state.status));
+        root.add(buildAreaMesh(area), buildAreaDecor(area, summary));
         return root;
       });
-      // cruzou de etapa (ex.: esqueleto -> revestimento): varredura curta em vez de trocar seco
-      const sameModel = before && before.type === a.type && before.aircraft === a.aircraft;
-      if (!reducedMotion && sameModel && before.stage !== a.stage && !sweeps.get(area.id)?.request) startSweep(area, stageChangePhases(before.stage, a.stage));
+      for (const station of areaStations(area)) {
+        const virtual = stationArea(area, station);
+        virtuals.push(virtual);
+        const sid = "station:" + station.id;
+        seen.add(sid);
+        const s = sanitizeArea(virtual);
+        const state = stationState(virtual, kanbans, now, pescadores);
+        const before = stationOf(drawnById.get(sid)?.root)?.userData.station;
+        // refaz a estação só se mudar algo que aparece: lugar, peça, etapa, progresso ou andon
+        putDrawn(sid, JSON.stringify([s.points, s.type, s.aircraft, s.stage, Math.round(s.progress), state.status]), () => {
+          const model = buildStationModel(virtual);
+          if (!model) return null;
+          const root = new THREE.Group();
+          root.userData.id = station.id;
+          root.userData.kind = "station";
+          root.userData.areaId = area.id;
+          root.add(model, buildWorkers(virtual, state.status));
+          return root;
+        });
+        // cruzou de etapa (ex.: esqueleto -> revestimento): varredura curta em vez de trocar seco
+        const sameModel = before && before.type === s.type && before.aircraft === s.aircraft;
+        if (!reducedMotion && sameModel && before.stage !== s.stage && !sweeps.get(station.id)?.request) startSweep(virtual, stageChangePhases(before.stage, s.stage));
+      }
     });
     paths.forEach((path) => {
       if (path.points.length < 2) return;
@@ -130,52 +163,53 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
     });
     [...drawnById.keys()].filter((id) => !seen.has(id)).forEach(removeDrawn);
     // setas do fluxo da linha (fuselagem/asa/cauda -> montagem final)
-    const links = flowLinks(areas);
-    const key = JSON.stringify([links, links.flatMap((l) => [l.from, l.to]).map((lid) => areas.find((x) => x.id === lid)?.points)]);
+    const links = flowLinks(virtuals);
+    const key = JSON.stringify([links, links.flatMap((l) => [l.from, l.to]).map((lid) => virtuals.find((x) => x.id === lid)?.points)]);
     if (key !== flowKey) {
       flowKey = key;
       if (flow) {
         scene.remove(flow.group);
         flow.dispose();
       }
-      flow = links.length ? buildFlow(areas, links, { reducedMotion }) : null;
+      flow = links.length ? buildFlow(virtuals, links, { reducedMotion }) : null;
       if (flow) scene.add(flow.group);
     }
   };
   if (initial) syncDrawn(layoutRef.current.areas, layoutRef.current.paths);
   const drawnRoot = (id) => drawnById.get("area:" + id)?.root;
-  let supply = null;
-  // Área selecionada: anéis no chão dos itens dela e linhas de abastecimento dos kanbans.
+  // Estação selecionada: linhas de abastecimento dos kanbans até ela. Área selecionada: anéis no
+  // chão dos itens dela e as linhas de todas as estações dela.
+  let supplies = [];
   let marks = null;
   const showSupply = (id) => {
-    if (supply) {
-      scene.remove(supply.group);
-      supply.dispose();
-      supply = null;
-    }
+    supplies.forEach((s) => (scene.remove(s.group), s.dispose()));
+    supplies = [];
     if (marks) {
       scene.remove(marks.group);
       marks.dispose();
       marks = null;
     }
-    const area = id && layoutRef.current.areas.find((a) => a.id === id);
-    if (!area) return;
     const l = layoutRef.current;
+    const hit = id && findStation(l, id);
+    if (hit) return lines(hit.area, [hit.station]);
+    const area = id && l.areas.find((a) => a.id === id);
+    if (!area) return;
     const objOf = (itemId) => [...l.kanbans, ...(l.cabinets || []), ...(l.brocarios || []), ...(l.pescadores || [])].find((o) => o.id === itemId);
     const items = itemsInArea(l, id).map((it) => ({ ...it, ...halfOf(it.kind === "board" ? "cabinet" : it.kind, objOf(it.id)) }));
     if (items.length) {
       marks = buildAreaMarks(items, (AREA_TYPES[area.type] || AREA_TYPES.generic).color);
       scene.add(marks.group);
     }
-    const links = supplyLinks(area, layoutRef.current.kanbans);
-    if (!links.length) return;
-    const r = orientedRect(area.points);
-    supply = buildSupply(links, {
-      from: (kid) => kanbanMeshes.get(kid)?.position,
-      to: { x: r.cx, z: r.cz },
-      reducedMotion,
-    });
-    scene.add(supply.group);
+    lines(area, areaStations(area));
+  };
+  const lines = (area, stations) => {
+    for (const station of stations) {
+      const links = supplyLinks(stationArea(area, station), layoutRef.current.kanbans);
+      if (!links.length) continue;
+      const supply = buildSupply(links, { from: (kid) => kanbanMeshes.get(kid)?.position, to: { x: station.x, z: station.z }, reducedMotion });
+      scene.add(supply.group);
+      supplies.push(supply);
+    }
   };
   showSupply(selectedRef?.current);
 
@@ -189,7 +223,7 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
     // setas do fluxo e linhas de abastecimento
     updateLines: (time) => {
       flow?.update(time);
-      supply?.update(time);
+      supplies.forEach((s) => s.update(time));
     },
     // operadores trabalhando e andon piscando
     animateStations: (time) => {
@@ -197,7 +231,7 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
         const t = time / 1000;
         workers.forEach((w) => {
           const data = w.userData.worker;
-          const busy = timelapseRequest && sweeps.get(timelapseRequest.id)?.request && w.parent?.parent === drawnRoot(timelapseRequest.id);
+          const busy = timelapseRequest && sweeps.get(timelapseId)?.request && w.parent?.parent === stationRoot(timelapseId);
           w.visible = busy || data.staffed;
           if (w.visible) applyPose(w, workerPose(busy ? "work" : data.mode, t, data.seed, { reducedMotion }));
         });
@@ -211,7 +245,7 @@ export function createDrawnLayer(stage, { layoutRef, timelapseRef, selectedRef }
     showSupply,
     dispose: () => {
       if (flow) flow.dispose();
-      if (supply) supply.dispose();
+      supplies.forEach((s) => s.dispose());
       if (marks) marks.dispose();
       [...sweeps.keys()].forEach((id) => endSweep(id, false));
     },

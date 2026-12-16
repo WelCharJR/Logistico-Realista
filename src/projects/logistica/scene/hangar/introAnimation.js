@@ -11,7 +11,7 @@ export function createIntro(stage) {
   const { drawnById, kanbanMeshes, kanbanList, lifts, reducedMotion } = stage;
   let intro = null;
   if (!introPlayed && !reducedMotion) {
-    const areaRoots = [...drawnById.entries()].filter(([id]) => id.startsWith("area:")).map(([, e]) => e.root);
+    const areaRoots = [...drawnById.entries()].filter(([id]) => id.startsWith("area:") || id.startsWith("station:")).map(([, e]) => e.root);
     const center = (root) => new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
     const areaItems = introOrder(areaRoots.map((root) => ({ root, c: center(root) })), (a) => a.c.x, (a) => a.c.z);
     // estantes montadas por partes: a ordem vem do layout; cada uma entra na abertura quando existir
