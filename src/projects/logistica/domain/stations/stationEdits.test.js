@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { orientedRect, rectPoints } from "../hangar/stationLayout.js";
 import { areaStations, findStation } from "./stations.js";
-import { addStation, moveAreaBy, nextStationId, poseStation, problemText, removeStation, stationProblem, turnAreaBy, updateStation } from "./stationEdits.js";
+import { addStation, moveAreaBy, nextStationId, poseStation, problemText, removeStation, restoreArea, stationChangeProblem, stationProblem, turnAreaBy, updateStation } from "./stationEdits.js";
 
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 const cell = (extra = {}) => ({ id: "A-1", name: "Célula", type: "generic", points: rectPoints(0, 0, 40, 20, 0), stations: [], ...extra });
@@ -108,4 +108,32 @@ test("aviso de quando não cabe", () => {
   assert.equal(problemText({ kind: "kanban", id: "K-01" }), "Não cabe aí: em cima do K-01.");
   assert.equal(problemText({ kind: "room", id: "SL-01" }), "Não cabe aí: dentro da sala SL-01.");
   assert.equal(problemText("Área sem espaço livre"), "Área sem espaço livre.");
+});
+
+test("trocar a peça de uma estação para uma maior que cai em cima da vizinha é recusado", () => {
+  let l = addStation(base([cell()]), "A-1", "leading", "tucano", NOW).layout;
+  l = poseStation(l, "E-01", { x: -6, z: 0, rotation: 0 }).layout;
+  l = addStation(l, "A-1", "leading", "tucano", NOW).layout;
+  l = poseStation(l, "E-02", { x: 2, z: 0, rotation: 0 }).layout; // 2,6 m de vão entre as duas
+  assert.deepEqual(stationChangeProblem(l, "E-01", { type: "wing", aircraft: "kc390" }), { kind: "station", id: "E-02" });
+  assert.equal(stationChangeProblem(l, "E-01", { progress: 50 }), null);
+});
+
+test("estações vizinhas encostadas não travam mover nem girar a área", () => {
+  const area = cell({ stations: [
+    { id: "E-01", type: "leading", aircraft: "tucano", x: 0, z: 0, rotation: 0 },
+    { id: "E-02", type: "leading", aircraft: "tucano", x: 1, z: 0, rotation: 0 },
+  ] });
+  const l = base([area]);
+  assert.ok(moveAreaBy(l, "A-1", 2, 0).layout);
+  assert.ok(turnAreaBy(l, "A-1", 15).layout);
+});
+
+test("desfazer o apagar não duplica id de estação reaproveitado", () => {
+  let l = addStation(base([cell(), cell({ id: "A-2", points: rectPoints(60, 0, 40, 20) })]), "A-1", "wing", "tucano", NOW).layout;
+  const before = l.areas[0];
+  l = removeStation(l, "E-01");
+  assert.ok(restoreArea(l, before));
+  const reused = addStation(l, "A-2", "wing", "tucano", NOW).layout; // o "+ Estação" reaproveita E-01
+  assert.equal(restoreArea(reused, before), null);
 });

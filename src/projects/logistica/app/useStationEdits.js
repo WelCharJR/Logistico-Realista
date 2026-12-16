@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { hallBounds } from "../domain/hangar/hallSize.js";
 import { clampCenter, orientedRect, presetSize, rectPoints } from "../domain/hangar/stationLayout.js";
-import { addStation, moveAreaBy, poseStation, problemText, removeStation, turnAreaBy, updateStation } from "../domain/stations/stationEdits.js";
+import { addStation, moveAreaBy, poseStation, problemText, removeStation, stationChangeProblem, turnAreaBy, updateStation } from "../domain/stations/stationEdits.js";
 import { areaStations, findStation } from "../domain/stations/stations.js";
 
 // Ações das estações dentro da área e da área com as estações (mover/girar leva tudo junto).
@@ -62,7 +62,13 @@ export function useStationEdits({ layout, setLayout, setNotice, viewOnly, setSel
     const r = addStation(layoutRef.current, areaId, type, aircraft);
     if (apply(r, "Estação adicionada. Arraste a peça para mudar de lugar; R gira.")) setSelected(r.id);
   };
-  const update = (id, patch) => !viewOnly && setLayout((p) => updateStation(p, id, patch));
+  // trocar a peça/aeronave muda o tamanho: se passar a encostar em algo, avisa e não troca
+  const update = (id, patch) => {
+    if (viewOnly) return;
+    const problem = stationChangeProblem(layoutRef.current, id, patch);
+    if (problem) return setNotice(problemText(problem));
+    setLayout((p) => updateStation(p, id, patch));
+  };
   const remove = (id) => {
     if (viewOnly) return;
     setLayout((p) => removeStation(p, id));

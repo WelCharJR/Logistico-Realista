@@ -83,6 +83,24 @@ export function updateStation(layout, id, patch) {
   });
 }
 
+// Trocar a peça/aeronave muda o tamanho: o que a estação passaria a encostar (fora da área avisa no
+// card, não impede). null se pode.
+export function stationChangeProblem(layout, id, patch) {
+  const hit = (patch.type || patch.aircraft) && findStation(layout, id);
+  if (!hit) return null;
+  const p = stationProblem(layout, hit.area.id, { ...hit.station, ...patch });
+  return p && p.kind !== "outside" ? p : null;
+}
+
+// "Desfazer" do apagar estação: devolve a área como estava, se nenhum id dela foi reaproveitado
+// noutra área nesse meio tempo (senão null: ficariam duas estações com o mesmo id).
+export function restoreArea(layout, area) {
+  const ids = new Set(areaStations(area).map((s) => s.id));
+  const elsewhere = layout.areas.filter((a) => a.id !== area.id).flatMap((a) => areaStations(a).map((s) => s.id));
+  if (elsewhere.some((id) => ids.has(id)) || !layout.areas.some((a) => a.id === area.id)) return null;
+  return { ...layout, areas: layout.areas.map((a) => (a.id === area.id ? area : a)) };
+}
+
 export function poseStation(layout, id, { x, z, rotation }) {
   const hit = findStation(layout, id);
   if (!hit) return { layout };
@@ -102,7 +120,8 @@ function shiftArea(layout, areaId, points, moveStation) {
   const area = materialize(raw);
   const moved = { ...area, points, stations: area.stations.map(moveStation) };
   const next = withArea(layout, moved);
-  const others = stationObstacles(next);
+  const own = new Set(moved.stations.map((s) => s.id));
+  const others = stationObstacles(next).filter((o) => !own.has(o.id)); // as vizinhas andam juntas
   for (const s of moved.stations) {
     const p = problemWith(next, moved, s, others);
     if (p && p.kind !== "outside") return { problem: p }; // fora já estava (vértices editados)

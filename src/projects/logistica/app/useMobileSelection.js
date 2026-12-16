@@ -5,7 +5,7 @@ import { routeTap } from "../domain/mobile/tap.js";
 import { isLastEntrance } from "../domain/rooms/entrances.js";
 import { askConfirm } from "../ui/common/dialogs.js";
 import { findStation } from "../domain/stations/stations.js";
-import { removeStation } from "../domain/stations/stationEdits.js";
+import { removeStation, restoreArea } from "../domain/stations/stationEdits.js";
 import { AREA_TYPES } from "../domain/hangar/stationLayout.js";
 
 // Seleção no celular: o toque escolhe o objeto (bolhas ao lado), as bolhas abrem o conteúdo na
@@ -58,7 +58,11 @@ export function useMobileSelection(h, extra) {
     setUndo({ name: removed.item.name || id, removed });
   };
   const undoRemove = () => {
-    if (undo?.area) setLayout((l) => ({ ...l, areas: l.areas.map((a) => (a.id === undo.area.id ? undo.area : a)) }));
+    if (undo?.area) {
+      const back = restoreArea(layout, undo.area); // null: o id da estação já foi reaproveitado
+      if (back) setLayout(back);
+      else h.setNotice?.("Não dá para desfazer: a estação já foi trocada por outra.");
+    }
     else if (undo) setLayout((l) => restoreItem(l, undo.removed));
     setUndo(null);
   };

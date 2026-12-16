@@ -114,7 +114,7 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       else controls.dragging = null;
       if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
       // Área/estação selecionada: arrastar move (leva as estações), no plano da altura agarrada (peça alta).
-      const kind = o.userData.kind, grab = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hits[0].point.y);
+      const kind = o.userData.kind, grab = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(hits[0].point?.y ?? 0)); // caixa puxada: sem ponto
       if (!viewOnlyRef.current && (kind === "area" || kind === "station") && selectedRef?.current === o.userData.id && raycaster.ray.intersectPlane(grab, hit)) {
         const roots = kind === "area" ? [o, ...stage.drawnMeshes.filter((m) => m.userData.kind === "station" && m.userData.areaId === o.userData.id)] : [o];
         controls.draggingArea = { id: o.userData.id, kind, roots, grab, start: snapPoint(hit.x, hit.z), dx: 0, dz: 0 };
