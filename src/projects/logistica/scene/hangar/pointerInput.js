@@ -113,11 +113,11 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
       if (!viewOnlyRef.current && (!o.userData.kind || ((o.userData.kind === "cabinet" || o.userData.kind === "brocario" || o.userData.kind === "pescador" || o.userData.kind === "room") && !state.drawerOpen && !state.boxOpen))) drag.begin(o);
       else controls.dragging = null;
       if (clickStart && drawerOwner) clickStart.drawer = { cabinetId: o.userData.id, drawerId: drawerOwner.userData.drawerId, toolId: toolOwner?.userData.toolId ?? null };
-      // Área ou estação já selecionada: arrastar move (a 1ª vez só seleciona); a área leva as estações.
-      const kind = o.userData.kind;
-      if (!viewOnlyRef.current && (kind === "area" || kind === "station") && selectedRef?.current === o.userData.id && raycaster.ray.intersectPlane(plane, hit)) {
+      // Área/estação selecionada: arrastar move (leva as estações), no plano da altura agarrada (peça alta).
+      const kind = o.userData.kind, grab = new THREE.Plane(new THREE.Vector3(0, 1, 0), -hits[0].point.y);
+      if (!viewOnlyRef.current && (kind === "area" || kind === "station") && selectedRef?.current === o.userData.id && raycaster.ray.intersectPlane(grab, hit)) {
         const roots = kind === "area" ? [o, ...stage.drawnMeshes.filter((m) => m.userData.kind === "station" && m.userData.areaId === o.userData.id)] : [o];
-        controls.draggingArea = { id: o.userData.id, kind, roots, start: snapPoint(hit.x, hit.z), dx: 0, dz: 0 };
+        controls.draggingArea = { id: o.userData.id, kind, roots, grab, start: snapPoint(hit.x, hit.z), dx: 0, dz: 0 };
       }
       setSelected(o.userData.id);
       if (clickStart) clickStart.bin = slotOwner;
@@ -204,8 +204,8 @@ export function attachPointerInput(stage, { rig, picking, drawer }, deps) {
     if (controls.draggingArea) {
       updatePointer(e);
       raycaster.setFromCamera(pointer, camera);
-      if (raycaster.ray.intersectPlane(plane, hit)) {
-        const drag = controls.draggingArea;
+      const drag = controls.draggingArea;
+      if (raycaster.ray.intersectPlane(drag.grab, hit)) {
         const p = snapPoint(hit.x, hit.z);
         drag.dx = p.x - drag.start.x;
         drag.dz = p.z - drag.start.z;

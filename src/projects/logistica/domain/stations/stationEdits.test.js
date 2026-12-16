@@ -87,6 +87,7 @@ test("girar e mover a área leva as estações junto (área girada 30°)", () =>
   assert.ok(Math.abs(dist(a1, b1) - dist(a0, b0)) < 0.05);
   for (const s of [a1, b1]) assert.equal(stationProblem(turned, "A-1", s), null);
   assert.notEqual(a1.rotation, a0.rotation);
+  for (const s of [a1, b1]) assert.ok([s.x, s.z].every((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6), "centímetros: " + s.x + "," + s.z);
   const moved = moveAreaBy(turned, "A-1", 3, -2).layout;
   const [a2] = areaStations(moved.areas[0]);
   assert.ok(Math.abs(a2.x - a1.x - 3) < 1e-6 && Math.abs(a2.z - a1.z + 2) < 1e-6);

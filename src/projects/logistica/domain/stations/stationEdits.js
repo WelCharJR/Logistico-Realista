@@ -8,6 +8,7 @@ import { areaStations, findStation, materialize, stationArea, stationObstacles }
 import { stationObstacle } from "../hangar/stationLayout.js";
 
 const STEP = 0.5; // grade da busca de espaço livre (m)
+const cm = (v) => Math.round(v * 100) / 100;
 const deg = (rad) => (rad * 180) / Math.PI;
 
 export function nextStationId(layout) {
@@ -55,7 +56,7 @@ export function addStation(layout, areaId, type, aircraft, now = Date.now()) {
   const along = -deg(r.angle);
   for (const [u, v] of spots)
     for (const rotation of [along, along - 90]) {
-      const station = { ...base, x: r.cx + u * c - v * s, z: r.cz + u * s + v * c, rotation };
+      const station = { ...base, x: cm(r.cx + u * c - v * s), z: cm(r.cz + u * s + v * c), rotation };
       if (!problemWith(next, area, station, others)) return { layout: withArea(next, withStations(area, (list) => [...list, station])), id: station.id };
     }
   return { problem: "Área sem espaço livre" };
@@ -111,7 +112,7 @@ function shiftArea(layout, areaId, points, moveStation) {
 
 export const moveAreaBy = (layout, areaId, dx, dz) => {
   const area = layout.areas.find((a) => a.id === areaId);
-  return area ? shiftArea(layout, areaId, moveArea(area.points, dx, dz), (s) => ({ ...s, x: s.x + dx, z: s.z + dz })) : { layout };
+  return area ? shiftArea(layout, areaId, moveArea(area.points, dx, dz), (s) => ({ ...s, x: cm(s.x + dx), z: cm(s.z + dz) })) : { layout };
 };
 
 // Gira no passo dos botões (turnArea): as estações giram em volta do mesmo centro e o mesmo tanto.
@@ -126,7 +127,7 @@ export function turnAreaBy(layout, areaId, step) {
   return shiftArea(layout, areaId, rotateArea(area.points, d), (st) => {
     const dx = st.x - cx,
       dz = st.z - cz;
-    return { ...st, x: cx + dx * c - dz * s, z: cz + dx * s + dz * c, rotation: (st.rotation || 0) - d };
+    return { ...st, x: cm(cx + dx * c - dz * s), z: cm(cz + dx * s + dz * c), rotation: (st.rotation || 0) - d };
   });
 }
 
