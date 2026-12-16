@@ -12,7 +12,7 @@ import { downloadBackup } from "../backupFile.js";
 import { createPullTimer } from "./pullTimer.js";
 import { isTypingTarget } from "../../domain/ui/typing.js";
 import { askConfirm } from "../../ui/common/dialogs.js";
-import { mergeText } from "../../domain/cloud/mergeText.js";
+import { conflictText, mergeText } from "../../domain/cloud/mergeText.js";
 
 const who = (name) => name || "Outra pessoa";
 const sessionId = () => globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2);
@@ -123,17 +123,17 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
         conflictTimer.current = setTimeout(() => setConflict(false), 15_000);
         const ev = id === SITE_ID ? { table: "site", type: "upsert", id, data: remote.data } : { table: "building", type: "upsert", id, ord: remote.ord, data: remote.data };
         apply(applyRemoteEvent(prevRef.current, ev), id);
-        say(`O ${label(id)} foi alterado por ${who(remote.updated_by)} enquanto você estava sem conexão; suas mudanças nele foram guardadas num backup.`);
+        say(conflictText({ where: label(id), by: remote.updated_by }));
       },
       // outra pessoa gravou o mesmo prédio (ou o pátio) antes: o envio juntou as duas versões
-      onMerged(id, data, { conflicts, lost, by }) {
+      onMerged(id, data, { conflicts, lost, by, ord }) {
         if (lost) {
           downloadBackup(prevRef.current, new Date(), "backup-conflito-" + label(id));
           setConflict(true);
           clearTimeout(conflictTimer.current);
           conflictTimer.current = setTimeout(() => setConflict(false), 15_000);
         }
-        const ev = id === SITE_ID ? { table: "site", type: "upsert", id, data } : { table: "building", type: "upsert", id, data }; // fica na posição daqui
+        const ev = id === SITE_ID ? { table: "site", type: "upsert", id, data } : { table: "building", type: "upsert", id, ord, data }; // ord: só quando vale a posição do outro
         apply(applyRemoteEvent(prevRef.current, ev), id);
         say(mergeText({ where: label(id), by, conflicts, lost }));
       },

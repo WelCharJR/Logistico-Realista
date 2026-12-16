@@ -1,6 +1,7 @@
 import { diffFactory, replaceBuilding, splitFactory } from "../../domain/factory/cloudDiff.js";
-import { saveMerged } from "./cloudMerge.js";
+import { placeOf, saveMerged } from "./cloudMerge.js";
 import { createHeldRemote } from "./heldRemote.js";
+import { remoteChanges } from "./remoteChanges.js";
 import { PENDING_KEY, readPending, recoverBase, writePending } from "./pendingStore.js";
 
 // Núcleo da sincronização com a nuvem (a API vem de fora: supabaseApi, ou uma falsa nos testes).
@@ -25,6 +26,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
   const pending = new Map(Object.entries(saved.pending || {}).map(([id, p]) => [id, { ...p, offline: true }]));
   const known = new Set(); // prédios que existem na nuvem
   const bases = new Map(); // o que a nuvem tem de cada um (a versão de partida para juntar)
+  const ords = new Map(); // posição de cada prédio na lista, na nuvem
   let latest = null; // última fábrica conhecida (o envio lê dela)
   let online = true, loaded = false, empty = false, dropped = false;
   let timer = null, retryTimer = null, running = null, unsubscribe = null, status = null;
@@ -37,7 +39,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
   const mark = (id, extra = {}) => {
     const cur = pending.get(id);
     const base = cur ? cur.base : bases.get(id);
-    pending.set(id, { baseRev: cur ? cur.baseRev : revs.get(id) ?? null, offline: cur ? cur.offline || !online : !online, ...(base !== undefined && { base }), ...extra });
+    pending.set(id, { baseRev: cur ? cur.baseRev : revs.get(id) ?? null, baseOrd: cur ? cur.baseOrd : ords.get(id) ?? null, offline: cur ? cur.offline || !online : !online, ...(base !== undefined && { base }), ...extra });
   };
   const canSend = () => online && loaded && !empty && latest;
 
@@ -52,6 +54,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       if (id !== SITE_ID) known.add(id);
       revs.set(id, ev.rev);
       if (ev.data) bases.set(id, ev.data);
+      if (ev.ord != null) ords.set(id, ev.ord);
     }
     persist();
     onRemote?.(ev);
@@ -72,13 +75,17 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     return id === SITE_ID ? parts.site : parts.buildings.find((r) => r.id === id)?.data;
   };
   // outra pessoa gravou antes: junta (cloudMerge), registra e põe o juntado na tela
-  async function mergeAndSave(id, p, local, remote, save) {
+  async function mergeAndSave(id, p, local, remote, save, localOrd) {
     const out = await saveMerged({ base: p.base, local, remote, offline: p.offline, save, now: () => current(id) });
+    if (out?.gaveUp) return { retry: true };
     if (!out?.merged) return out?.res ?? null;
-    revs.set(id, out.res.rev);
-    bases.set(id, out.merged);
-    latest = id === SITE_ID ? { ...out.screen, buildings: latest.buildings } : replaceBuilding(latest, id, out.screen); // o próximo envio parte daqui
-    onMerged?.(id, out.screen, out.info);
+    (revs.set(id, out.res.rev), bases.set(id, out.merged));
+    const place = placeOf(p.baseOrd, localOrd, out.remote.ord);
+    if (place.clash) out.info.conflicts.push("posição na lista");
+    if (localOrd != null) ords.set(id, place.ord);
+    const ord = place.ord !== localOrd ? place.ord : undefined; // a posição do outro: o prédio muda de lugar aqui também
+    latest = id === SITE_ID ? { ...out.screen, buildings: latest.buildings } : replaceBuilding(latest, id, out.screen, ord); // o próximo envio parte daqui
+    onMerged?.(id, out.screen, { ...out.info, ord });
     return out.res;
   }
 
@@ -87,6 +94,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     if (id === SITE_ID) {
       let res = await api.saveSite(parts.site, expect(p));
       if (res.conflict && res.remote) res = (await mergeAndSave(id, p, parts.site, res.remote, (data, rev) => api.saveSite(data, { expectRev: rev }))) ?? conflict(id, parts.site, res.remote);
+      if (res?.retry) return "retry";
       if (res?.denied) return void (res.remote && (revs.set(id, res.remote.rev), bases.set(id, res.remote.data)), onDenied?.(id, null));
       if (!res?.ok) return;
       if (revs.get(id) === res.rev) return true; // já registrado pela junção
@@ -105,14 +113,14 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       const res = await api.insertBuilding(row);
       if (res.taken) return onIdTaken?.(id);
       if (res.denied) return onDenied?.(id, null);
-      known.add(id);
-      revs.set(id, res.rev);
-      bases.set(id, row.data);
+      (known.add(id), revs.set(id, res.rev), bases.set(id, row.data), ords.set(id, row.ord));
       return true;
     }
     let res = await api.updateBuilding(row, expect(p));
     if (res.conflict && res.remote) {
-      const merged = await mergeAndSave(id, p, row.data, res.remote, (data, rev) => api.updateBuilding({ ...row, data }, { expectRev: rev }));
+      const save = (data, rev, remote) => api.updateBuilding({ ...row, ord: placeOf(p.baseOrd, row.ord, remote.ord).ord, data }, { expectRev: rev });
+      const merged = await mergeAndSave(id, p, row.data, res.remote, save, row.ord);
+      if (merged?.retry) return "retry";
       if (merged?.ok) return true;
       if (merged) res = merged; // sumiu ou foi recusado no meio da junção
     }
@@ -127,8 +135,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       return onDenied?.(id, res.remote);
     }
     if (res.conflict) return conflict(id, row.data, res.remote);
-    revs.set(id, res.rev);
-    bases.set(id, row.data);
+    (revs.set(id, res.rev), bases.set(id, row.data), ords.set(id, row.ord));
     return true;
   }
   function conflict(id, local, remote) {
@@ -153,8 +160,9 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
         for (const q of pending.values()) q.offline = true; // não subiu: na volta confere revisão
         break;
       }
+      if (sent === "retry") continue; // gravaram de novo a cada tentativa de juntar: fica para a próxima
       if (pending.get(id) === p) pending.delete(id); // mudou de novo durante o envio: fica para a próxima
-      else if (sent === true && pending.has(id)) Object.assign(pending.get(id), { baseRev: revs.get(id), base: bases.get(id), offline: false }); // a base agora é o que acabou de subir (e o resto foi feito com rede)
+      else if (sent === true && pending.has(id)) Object.assign(pending.get(id), { baseRev: revs.get(id), baseOrd: ords.get(id) ?? null, base: bases.get(id), offline: false }); // a base agora é o que acabou de subir (e o resto foi feito com rede)
       held.drop(id); // o envio já conferiu a revisão (e juntou, se preciso)
     }
     persist();
@@ -191,7 +199,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       known.clear();
       for (const r of res.rows) {
         known.add(r.id);
-        if (!pending.has(r.id)) (revs.set(r.id, r.rev), bases.set(r.id, r.data));
+        if (!pending.has(r.id)) (revs.set(r.id, r.rev), bases.set(r.id, r.data), ords.set(r.id, r.ord));
         else recoverBase(pending.get(r.id), r);
       }
       if (res.site && !pending.has(SITE_ID)) (revs.set(SITE_ID, res.site.rev), bases.set(SITE_ID, res.site.data));
@@ -218,14 +226,8 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     const revsBefore = new Map(revs);
     const res = await load();
     if (!res) return;
-    for (const r of res.rows) {
-      if (pending.has(r.id) || revsBefore.get(r.id) === r.rev || r.session_id === sessionId) continue;
-      onRemote?.({ table: "building", type: "upsert", ...r });
-    }
-    for (const id of before) if (!res.rows.some((r) => r.id === id) && !pending.has(id)) onRemote?.({ table: "building", type: "delete", id, updated_by: null });
-    if (res.site && !pending.has(SITE_ID) && revsBefore.get(SITE_ID) !== res.site.rev && res.site.session_id !== sessionId) {
-      onRemote?.({ table: "site", type: "upsert", id: SITE_ID, ...res.site });
-    }
+    const isPending = (id) => pending.has(id);
+    for (const ev of remoteChanges(res, { before, revsBefore, isPending, sessionId, SITE_ID })) onRemote?.(ev);
   }
   // tentar de novo: o status só muda quando a rede responder (ler ou enviar), sem pisca-pisca
   async function reconnect() {

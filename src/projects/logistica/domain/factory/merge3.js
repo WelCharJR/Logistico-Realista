@@ -44,15 +44,22 @@ function mergeIds(b, l, r, key, fixed, conflicts) {
   const byId = (list) => new Map(list.map((o) => [o.id, o]));
   const B = byId(b), L = byId(l), R = byId(r);
   const item = (id) => (fixed ? key : `${key} ${id}`);
+  // ordem: a de quem reordenou (comparando só os itens que existem nos três); os dois: a local, com aviso
+  const order = (list) => list.map((o) => o.id).filter((id) => B.has(id) && L.has(id) && R.has(id)).join("\u0000");
+  const localMoved = order(l) !== order(b), remoteMoved = order(r) !== order(b);
+  if (localMoved && remoteMoved && order(l) !== order(r)) conflicts.push(fixed ? key : `${key} (ordem)`);
+  const [first, second] = remoteMoved && !localMoved ? [r, l] : [l, r];
+  const ids = first.map((o) => o.id);
+  // o que só o outro lado tem entra depois do mesmo vizinho de antes (não no fim)
+  second.forEach((o, i) => {
+    if (ids.includes(o.id)) return;
+    const prev = second.slice(0, i).reverse().find((p) => ids.includes(p.id));
+    ids.splice(prev ? ids.indexOf(prev.id) + 1 : 0, 0, o.id);
+  });
   const out = [];
-  const done = new Set();
-  const take = (id) => {
-    if (done.has(id)) return;
-    done.add(id);
+  for (const id of ids) {
     const v = mergeValue(B.get(id), L.get(id), R.get(id), item(id), true, conflicts);
     if (v !== undefined) out.push(v);
-  };
-  l.forEach((o) => take(o.id)); // a ordem local primeiro; o que só existe na nuvem vem depois
-  r.forEach((o) => take(o.id));
+  }
   return out;
 }

@@ -33,7 +33,7 @@ test("merge3: um criou, o outro apagou — criados dos dois lados ficam, apagado
   const local = hangar([k("K-01", 0), k("K-02", 10), k("K-03", 30)]);
   const remote = hangar([k("K-01", 0), k("K-04", 40)]);
   const { merged, conflicts } = merge3(base, local, remote);
-  assert.deepEqual(merged.kanbans.map((x) => x.id), ["K-01", "K-03", "K-04"]);
+  assert.deepEqual(merged.kanbans.map((x) => x.id), ["K-01", "K-04", "K-03"], "o K-04 entra depois do K-01, como estava lá");
   assert.deepEqual(conflicts, []);
 });
 
@@ -79,4 +79,32 @@ test("merge3: lista com id repetido é tratada como um valor só (nenhum item so
   const { merged, conflicts } = merge3({ l: dup(0) }, { l: dup(5) }, { l: dup(9) });
   assert.deepEqual(merged.l, dup(5));
   assert.deepEqual(conflicts, ["l"]);
+});
+
+const ids = (list) => list.map((x) => x.id);
+
+test("merge3: o outro reordenou e eu não — fica a ordem dele, sem conflito", () => {
+  const base = hangar([k("K-01", 0), k("K-02", 0), k("K-03", 0)]);
+  const local = hangar([k("K-01", 5), k("K-02", 0), k("K-03", 0)]);
+  const remote = hangar([k("K-03", 0), k("K-01", 0), k("K-02", 0)]);
+  const { merged, conflicts } = merge3(base, local, remote);
+  assert.deepEqual(ids(merged.kanbans), ["K-03", "K-01", "K-02"]);
+  assert.equal(merged.kanbans[1].x, 5);
+  assert.deepEqual(conflicts, []);
+});
+
+test("merge3: os dois reordenaram diferente — fica a minha ordem e avisa", () => {
+  const base = hangar([k("K-01", 0), k("K-02", 0), k("K-03", 0)]);
+  const local = hangar([k("K-02", 0), k("K-01", 0), k("K-03", 0)]);
+  const remote = hangar([k("K-03", 0), k("K-01", 0), k("K-02", 0)]);
+  const { merged, conflicts } = merge3(base, local, remote);
+  assert.deepEqual(ids(merged.kanbans), ["K-02", "K-01", "K-03"]);
+  assert.deepEqual(conflicts, ["kanbans (ordem)"]);
+});
+
+test("merge3: item novo que o outro pôs no meio fica no meio (depois do mesmo vizinho)", () => {
+  const base = hangar([k("K-01", 0), k("K-02", 0)]);
+  const local = hangar([k("K-01", 1), k("K-02", 0)]);
+  const remote = hangar([k("K-01", 0), k("K-09", 0), k("K-02", 0)]);
+  assert.deepEqual(ids(merge3(base, local, remote).merged.kanbans), ["K-01", "K-09", "K-02"]);
 });

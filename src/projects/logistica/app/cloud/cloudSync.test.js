@@ -28,6 +28,7 @@ function fakeServer() {
       async updateBuilding({ id, ord, data }, { expectRev = null } = {}) {
         guard();
         server.calls.push(["update", sessionId, id, expectRev]);
+        await server.beforeUpdate?.();
         const cur = server.rows.get(id);
         if (server.denied.has(sessionId)) return cur ? { denied: true, remote: { ...cur } } : { gone: true };
         if (!cur) return { gone: true };
@@ -545,4 +546,48 @@ test("pátio recusado (conta sem permissão) não vira conflito", async () => {
   await a.sync.flush();
   assert.deepEqual(a.events.denied, ["@site"]);
   assert.equal(a.events.conflict.length, 0);
+});
+
+test("o outro mudou a posição do prédio na lista e eu só editei: fica a posição dele", async () => {
+  const { server, a, f0 } = await seeded();
+  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 4, ord: 1 });
+  server.rows.set("H-02", { ...server.rows.get("H-02"), rev: 4, ord: 0 });
+  a.sync.change(f0, factory([B("H-01", { name: "meu" }), B("H-02")]));
+  await a.sync.flush();
+  assert.equal(server.rows.get("H-01").ord, 1, "não desfez a mudança de posição do outro");
+  assert.equal(server.rows.get("H-01").data.name, "meu");
+  assert.deepEqual(a.events.merged.map((m) => [m.id, m.ord, m.conflicts]), [["H-01", 1, []]]);
+});
+
+test("os dois mudaram a posição do prédio: fica a minha e avisa", async () => {
+  const { server, a, f0 } = await seeded();
+  const three = factory([B("H-01"), B("H-02"), B("H-03")]);
+  a.sync.change(f0, three);
+  await a.sync.flush();
+  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 9, ord: 2 });
+  a.sync.change(three, factory([B("H-02"), B("H-01"), B("H-03")]));
+  await a.sync.flush();
+  assert.equal(server.rows.get("H-01").ord, 1);
+  assert.deepEqual(a.events.merged.find((m) => m.id === "H-01").conflicts, ["posição na lista"]);
+});
+
+test("gravam de novo a cada tentativa de juntar: não desiste nem diz 'sem conexão'; tenta outra vez depois", async () => {
+  const { server, a, f0 } = await seeded();
+  let busyRounds = 4;
+  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 2, data: B("H-01", { tag: 0 }) });
+  // um colega grava logo antes de cada tentativa (até cansar)
+  const before = async () => {
+    if (busyRounds-- <= 0) return;
+    const cur = server.rows.get("H-01");
+    server.rows.set("H-01", { ...cur, rev: cur.rev + 1, data: { ...cur.data, tag: (cur.data.tag ?? 0) + 1 } });
+  };
+  a.sync.change(f0, factory([B("H-01", { name: "meu" }), B("H-02")]));
+  server.beforeUpdate = before;
+  await a.sync.flush();
+  assert.equal(a.events.conflict.length, 0, "não virou 'conflito sem rede'");
+  assert.equal(a.sync.isPending("H-01"), true, "fica para a próxima");
+  server.beforeUpdate = null;
+  await a.sync.flush();
+  assert.equal(server.rows.get("H-01").data.name, "meu");
+  assert.ok(server.rows.get("H-01").data.tag >= 3, "e o do colega também ficou");
 });
