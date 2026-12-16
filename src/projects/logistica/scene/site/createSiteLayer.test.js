@@ -6,6 +6,7 @@ import { addBuilding, buildingBounds, moveBuilding, siteBounds, updateBuilding }
 import { addRoad, addSurface } from "../../domain/factory/siteSurfaces.js";
 import { initialLayout } from "../../domain/hangar/layout.js";
 import { createSiteLayer } from "./createSiteLayer.js";
+import { ROOF_LIFT, roofFade } from "./flyIn.js";
 
 const twoHangars = () => addBuilding(makeFactory([makeHangar(initialLayout)]), "hangar").factory;
 
@@ -62,9 +63,13 @@ test("setRoofOpacity muda só o telhado daquele prédio e sobrevive ao sync", ()
   const layer = createSiteLayer(scene, f);
   const r1 = roofOf(layer.shellOf("H-01"));
   const r2 = roofOf(layer.shellOf("H-02"));
-  layer.setRoofOpacity("H-02", 0.5);
+  layer.setRoofOpacity("H-02", 0.8); // ainda subindo: levantado e sólido
+  assert.ok(r2.position.y > 0);
+  assert.equal(r2.material.transparent, false);
+  layer.setRoofOpacity("H-02", 0.2); // lá em cima, sumindo
+  assert.equal(r2.position.y, ROOF_LIFT);
   assert.equal(r2.material.transparent, true);
-  assert.equal(r2.material.opacity, 0.5);
+  assert.equal(r2.material.opacity, roofFade(0.2));
   assert.equal(r2.material.depthWrite, false);
   assert.equal(r1.material.transparent, false);
   assert.equal(r1.material.opacity, 1);
@@ -74,13 +79,14 @@ test("setRoofOpacity muda só o telhado daquele prédio e sobrevive ao sync", ()
   assert.equal(r2.visible, true);
   assert.equal(r2.material.transparent, false);
   assert.equal(r2.material.depthWrite, true);
+  assert.equal(r2.position.y, 0);
 
-  layer.setRoofOpacity("H-02", 0.3);
+  layer.setRoofOpacity("H-02", 0.1);
   f = updateBuilding(f, "H-02", { docks: 0 }); // refaz a casca
   layer.sync(f);
   const r2b = roofOf(layer.shellOf("H-02"));
   assert.notEqual(r2b, r2);
-  assert.equal(r2b.material.opacity, 0.3);
+  assert.equal(r2b.material.opacity, roofFade(0.1));
   assert.equal(r2b.material.transparent, true);
   layer.dispose();
 });
@@ -301,10 +307,10 @@ test("roof fade num prédio com modelo volta à casca em código", async () => {
   await fake.arrive("/m/torto.glb");
   const shell = layer.shellOf("H-02");
   const roof = roofOf(shell);
-  layer.setRoofOpacity("H-02", 0.4);
+  layer.setRoofOpacity("H-02", 0.2);
   assert.equal(modelOf(shell).visible, false, "no voo, o modelo some");
   assert.ok(codeShown(shell), "e a casca em código volta");
-  assert.equal(roof.material.opacity, 0.4);
+  assert.equal(roof.material.opacity, roofFade(0.2));
   layer.setRoofOpacity("H-02", 0);
   assert.equal(roof.visible, false);
   assert.equal(modelOf(shell).visible, false);
@@ -370,9 +376,9 @@ test("recursos: telhado texturizado ainda esmaece no voo e cascas refeitas tamb�
   await layer.ready;
   const r = roofOf(layer.shellOf("H-02"));
   assert.match(r.material.customProgramCacheKey(), /wall/);
-  layer.setRoofOpacity("H-02", 0.4);
+  layer.setRoofOpacity("H-02", 0.2);
   assert.equal(r.material.transparent, true);
-  assert.equal(r.material.opacity, 0.4);
+  assert.equal(r.material.opacity, roofFade(0.2));
   f = updateBuilding(f, "H-02", { docks: 0 });
   layer.sync(f);
   assert.match(roofOf(layer.shellOf("H-02")).material.customProgramCacheKey(), /wall/);

@@ -8,7 +8,8 @@ import { overviewFor } from "../hangar/createStage.js";
 // antes de updateCamera (valor e meta iguais: sem amortecer).
 export const SITE_FLIGHT_MS = 900;
 export const ROOF_VIEW_FACTOR = 1.25; // um pouco mais longe que a vista padrão: a chegada ainda desce
-export const ROOF_LIFT = 6; // metros que o telhado sobe até sumir
+export const ROOF_LIFT = 6; // metros que o telhado sobe antes de sumir
+export const ROOF_RISE = 0.55; // parte do caminho em que ele só sobe (sólido); no resto some lá em cima
 
 const viewOf = (controls) => ({ angle: controls.angle, radius: controls.radius, x: controls.target.x, z: controls.target.z });
 
@@ -20,8 +21,11 @@ export function roofView(building, angle) {
   return { x: p.x, z: p.z, angle, radius: o.radius * ROOF_VIEW_FACTOR };
 }
 
-// Quanto o telhado está levantado com a opacidade `a` (1 = no lugar, 0 = sumido lá em cima).
-export const roofLift = (a) => (1 - Math.min(1, Math.max(0, a))) * ROOF_LIFT;
+// O telhado do voo, pelo quanto dele ainda está lá (`a`: 1 = no lugar, 0 = sumido): primeiro sobe
+// inteiro até ROOF_LIFT e só depois some lá em cima (na saída, ao contrário: aparece lá e desce).
+const opened = (a) => 1 - Math.min(1, Math.max(0, a));
+export const roofLift = (a) => Math.min(1, opened(a) / ROOF_RISE) * ROOF_LIFT;
+export const roofFade = (a) => Math.min(1, Math.max(0, 1 - (opened(a) - ROOF_RISE) / (1 - ROOF_RISE)));
 
 // Voo genérico do pátio: from/to são vistas { angle, radius, x, z }; o telhado do prédio `id` vai de
 // roofFrom a roofTo. onDone(vista final) no fim. Devolve o voo (com cancel()).

@@ -2,7 +2,7 @@ import { buildShell } from "./buildShell.js";
 import { buildOtherShell } from "./buildOtherShell.js";
 import { isHangar } from "../../domain/factory/buildingTypes.js";
 import { applyShellDetail } from "./shellDetail.js";
-import { roofLift } from "./flyIn.js";
+import { roofFade, roofLift } from "./flyIn.js";
 
 // Cascas dos prédios do pátio: hangar (buildShell) ou outro tipo (buildOtherShell). Recria só
 // quando muda o que a casca desenha; telhado esmaecido e casca escondida sobrevivem à recriação.
@@ -48,14 +48,15 @@ export function createSiteShells(root, models, assets = null) {
     const roof = roofOf(group);
     if (!roof) return; // só hangares têm telhado à parte
     // o voo de entrada chama isto a cada quadro: só recompila o material quando muda a transparência
-    if (roof.material.transparent !== a < 1) {
-      roof.material.transparent = a < 1;
+    const f = roofFade(a); // sólido enquanto sobe; some só lá em cima
+    if (roof.material.transparent !== f < 1) {
+      roof.material.transparent = f < 1;
       roof.material.needsUpdate = true;
     }
-    roof.material.opacity = a;
-    roof.position.y = roofLift(a); // o teto sobe enquanto some
-    roof.material.depthWrite = a >= 1;
-    roof.visible = a > 0 && !(model && a >= 1);
+    roof.material.opacity = f;
+    roof.position.y = roofLift(a);
+    roof.material.depthWrite = f >= 1;
+    roof.visible = f > 0 && !(model && a >= 1);
   };
 
   // Pede o modelo do prédio: já em cache entra na hora (sem um quadro em código); senão entra quando

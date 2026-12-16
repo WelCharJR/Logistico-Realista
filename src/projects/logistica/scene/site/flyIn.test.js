@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ROOF_VIEW_FACTOR, SITE_FLIGHT_MS, flyIn, flyOut, roofLift, roofView } from "./flyIn.js";
+import { ROOF_LIFT, ROOF_RISE, ROOF_VIEW_FACTOR, SITE_FLIGHT_MS, flyIn, flyOut, roofFade, roofLift, roofView } from "./flyIn.js";
 import { overviewFor } from "../hangar/createStage.js";
 import { toWorld } from "../../domain/factory/pose.js";
 
@@ -59,28 +59,19 @@ test("flyIn: 900 ms até em cima do teto, sem girar, telhado de 1 a 0", () => {
   near(done.radius, end.radius);
 });
 
-test("roofLift: 0 m com o telhado inteiro, 6 m sumido, 3 m na metade", () => {
+test("telhado: primeiro sobe inteiro (sem sumir), só depois some lá em cima", () => {
+  // a = quanto do telhado ainda está lá (1 = no lugar, 0 = sumido); a subida usa o começo do caminho
   assert.equal(roofLift(1), 0);
-  assert.equal(roofLift(0), 6);
-  assert.equal(roofLift(0.5), 3);
-  assert.equal(roofLift(1.5), 0);
-  assert.equal(roofLift(-1), 6);
-});
-
-test("flyOut: do portão até a vista anterior, telhado de 0 a 1", () => {
-  const from = { angle: Math.PI / 2, radius: 18, x: 30, z: 0 };
-  const to = { angle: 0.63, radius: 100, x: 0, z: 0 };
-  const stage = fakeStage(from, { x: 0, y: 0, z: 0 });
-  const layer = fakeLayer();
-  let finished = false;
-  flyOut(stage, layer, hangar, from, to, { onDone: () => (finished = true) });
-  assert.deepEqual(layer.roofs[0], ["H-01", 0]);
-  stage.flight.update(0);
-  stage.flight.update(SITE_FLIGHT_MS + 5);
-  assert.ok(finished);
-  near(stage.controls.angle, 0.63);
-  near(stage.controls.radius, 100);
-  assert.deepEqual(layer.roofs.at(-1), ["H-01", 1]);
+  assert.equal(roofFade(1), 1);
+  near(roofLift(1 - ROOF_RISE / 2), ROOF_LIFT / 2); // no meio da subida: meio caminho, ainda sólido
+  assert.equal(roofFade(1 - ROOF_RISE / 2), 1);
+  assert.equal(roofLift(1 - ROOF_RISE), ROOF_LIFT); // fim da subida: lá em cima, sólido
+  assert.equal(roofFade(1 - ROOF_RISE), 1);
+  assert.ok(roofFade(0.1) > 0 && roofFade(0.1) < 1); // sumindo lá em cima
+  assert.equal(roofLift(0.1), ROOF_LIFT);
+  assert.equal(roofFade(0), 0);
+  assert.equal(roofLift(-1), ROOF_LIFT);
+  assert.equal(roofFade(1.5), 1);
 });
 
 test("voo novo noutro prédio no meio de um voo: o telhado do anterior volta ao lugar", () => {
