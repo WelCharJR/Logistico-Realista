@@ -2,6 +2,7 @@ import { buildShell } from "./buildShell.js";
 import { buildOtherShell } from "./buildOtherShell.js";
 import { isHangar } from "../../domain/factory/buildingTypes.js";
 import { applyShellDetail } from "./shellDetail.js";
+import { roofLift } from "./flyIn.js";
 
 // Cascas dos prédios do pátio: hangar (buildShell) ou outro tipo (buildOtherShell). Recria só
 // quando muda o que a casca desenha; telhado esmaecido e casca escondida sobrevivem à recriação.
@@ -52,6 +53,7 @@ export function createSiteShells(root, models, assets = null) {
       roof.material.needsUpdate = true;
     }
     roof.material.opacity = a;
+    roof.position.y = roofLift(a); // o teto sobe enquanto some
     roof.material.depthWrite = a >= 1;
     roof.visible = a > 0 && !(model && a >= 1);
   };
