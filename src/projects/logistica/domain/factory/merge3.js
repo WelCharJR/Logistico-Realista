@@ -48,7 +48,8 @@ function mergeIds(b, l, r, key, fixed, conflicts) {
   const order = (list) => list.map((o) => o.id).filter((id) => B.has(id) && L.has(id) && R.has(id)).join("\u0000");
   const localMoved = order(l) !== order(b), remoteMoved = order(r) !== order(b);
   if (localMoved && remoteMoved && order(l) !== order(r)) conflicts.push(fixed ? key : `${key} (ordem)`);
-  const [first, second] = remoteMoved && !localMoved ? [r, l] : [l, r];
+  const remoteWins = remoteMoved && (!localMoved || conflicts.preferRemote); // os dois: a mais nova (local, ou a da nuvem se a local foi sem rede)
+  const [first, second] = remoteWins ? [r, l] : [l, r];
   const ids = first.map((o) => o.id);
   // o que só o outro lado tem entra depois do mesmo vizinho de antes (não no fim)
   second.forEach((o, i) => {

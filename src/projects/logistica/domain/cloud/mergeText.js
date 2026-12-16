@@ -3,7 +3,6 @@
 const KEYS = { hall: "medidas", site: "pátio", name: "nome" };
 const LISTS = { kanbans: "kanbans", areas: "áreas", paths: "caminhos", cabinets: "gaveteiros", rooms: "salas" };
 function itemOf(label) {
-  if (label === "posição na lista") return label;
   if (label.endsWith(" (ordem)")) return `ordem dos ${LISTS[label.split(" ")[0]] ?? "itens"}`;
   return label.includes(" ") ? label.split(" ").slice(1).join(" ") : KEYS[label.split(".")[0]] ?? "configurações";
 }

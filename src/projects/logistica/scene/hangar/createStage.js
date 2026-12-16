@@ -1,4 +1,4 @@
-import { trackLoad } from "../core/loadTracker.js";
+import { markScene, trackLoad } from "../core/loadTracker.js";
 import * as THREE from "three";
 import { applyLook } from "../core/look.js";
 import { buildHall } from "./buildHall.js";
@@ -143,6 +143,7 @@ export function createStage(host, layout, { showStructure, showGrid, site: siteO
   stage.builder = createKanbanBuilder(stage, kanbanList.map((k) => k.id), getKanbans);
   // estante e caixa do Blender: as já montadas trocam quando chegam; as próximas já saem com elas
   trackLoad(loadKanbanModels()).then(() => racks.forEach(applyKanbanModels));
+  markScene();
   if (later) stage.builder.add(makeProps);
   else makeProps();
   if (siteOpts && later) stage.builder.add(makeSite);

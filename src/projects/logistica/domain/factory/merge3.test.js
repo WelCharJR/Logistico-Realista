@@ -108,3 +108,10 @@ test("merge3: item novo que o outro pôs no meio fica no meio (depois do mesmo v
   const remote = hangar([k("K-01", 0), k("K-09", 0), k("K-02", 0)]);
   assert.deepEqual(ids(merge3(base, local, remote).merged.kanbans), ["K-01", "K-09", "K-02"]);
 });
+
+test("merge3: os dois reordenaram e a local foi feita sem rede — fica a ordem da nuvem", () => {
+  const base = hangar([k("K-01", 0), k("K-02", 0), k("K-03", 0)]);
+  const local = hangar([k("K-02", 0), k("K-01", 0), k("K-03", 0)]);
+  const remote = hangar([k("K-03", 0), k("K-01", 0), k("K-02", 0)]);
+  assert.deepEqual(ids(merge3(base, local, remote, { prefer: "remote" }).merged.kanbans), ["K-03", "K-01", "K-02"]);
+});

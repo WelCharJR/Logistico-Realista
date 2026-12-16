@@ -1,3 +1,4 @@
+import { trackLoad } from "../core/loadTracker.js";
 import { disposeTree } from "../core/theme.js";
 
 // Adereços modelados no Blender (public/models/aderecos/<nome>.glb), em metros, origem no chão:
@@ -12,9 +13,9 @@ const templates = new Map();
 let pending = null;
 
 function defaultLoad(url) {
-  return import("three/examples/jsm/loaders/GLTFLoader.js")
+  return trackLoad(import("three/examples/jsm/loaders/GLTFLoader.js")
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
-    .then((gltf) => gltf.scene);
+    .then((gltf) => gltf.scene));
 }
 
 const baseUrl = () => (import.meta.env?.BASE_URL ?? "/") + "models/aderecos/";

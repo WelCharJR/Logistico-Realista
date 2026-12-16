@@ -548,29 +548,6 @@ test("pátio recusado (conta sem permissão) não vira conflito", async () => {
   assert.equal(a.events.conflict.length, 0);
 });
 
-test("o outro mudou a posição do prédio na lista e eu só editei: fica a posição dele", async () => {
-  const { server, a, f0 } = await seeded();
-  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 4, ord: 1 });
-  server.rows.set("H-02", { ...server.rows.get("H-02"), rev: 4, ord: 0 });
-  a.sync.change(f0, factory([B("H-01", { name: "meu" }), B("H-02")]));
-  await a.sync.flush();
-  assert.equal(server.rows.get("H-01").ord, 1, "não desfez a mudança de posição do outro");
-  assert.equal(server.rows.get("H-01").data.name, "meu");
-  assert.deepEqual(a.events.merged.map((m) => [m.id, m.ord, m.conflicts]), [["H-01", 1, []]]);
-});
-
-test("os dois mudaram a posição do prédio: fica a minha e avisa", async () => {
-  const { server, a, f0 } = await seeded();
-  const three = factory([B("H-01"), B("H-02"), B("H-03")]);
-  a.sync.change(f0, three);
-  await a.sync.flush();
-  server.rows.set("H-01", { ...server.rows.get("H-01"), rev: 9, ord: 2 });
-  a.sync.change(three, factory([B("H-02"), B("H-01"), B("H-03")]));
-  await a.sync.flush();
-  assert.equal(server.rows.get("H-01").ord, 1);
-  assert.deepEqual(a.events.merged.find((m) => m.id === "H-01").conflicts, ["posição na lista"]);
-});
-
 test("gravam de novo a cada tentativa de juntar: não desiste nem diz 'sem conexão'; tenta outra vez depois", async () => {
   const { server, a, f0 } = await seeded();
   let busyRounds = 4;

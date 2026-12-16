@@ -1,4 +1,4 @@
-import { trackLoad } from "../core/loadTracker.js";
+import { markScene, trackLoad } from "../core/loadTracker.js";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { buildingBounds, siteBounds } from "../../domain/factory/site.js";
@@ -32,6 +32,7 @@ function createCore(host, factory, { showAlerts }) {
   const stage = createSiteStage(host, siteBounds(factory), buildingBounds(factory), { assets: getAssetStore() });
   const layer = createSiteLayer(stage.scene, factory, { showAlerts, assets: getAssetStore(), reducedMotion: stage.reducedMotion });
   trackLoad(layer.ready); // grama, terreno, cascas e árvores: a tela de carregamento espera
+  markScene();
   const draftMarks = createRoadDraftMarks(layer.root);
   const view = createSiteRender(stage, layer); // antes do resize ser registrado: ele o envolve
   stage.renderer.info.autoReset = false;

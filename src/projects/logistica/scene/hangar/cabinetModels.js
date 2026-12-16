@@ -2,15 +2,16 @@
 // coordenadas do grupo do gaveteiro) e gaveta-rasa.glb / gaveta-funda.glb (a frente de uma gaveta,
 // com origem no meio da altura e na face de trás da frente, como o grupo da gaveta em buildCabinet).
 // Carregados uma vez; enquanto não chegam (ou se faltarem) fica o desenho em código.
+import { trackLoad } from "../core/loadTracker.js";
 
 const FILES = { corpo: "corpo", rasa: "gaveta-rasa", funda: "gaveta-funda" };
 const templates = new Map();
 let pending = null;
 
 function defaultLoad(url) {
-  return import("three/examples/jsm/loaders/GLTFLoader.js")
+  return trackLoad(import("three/examples/jsm/loaders/GLTFLoader.js")
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
-    .then((gltf) => gltf.scene);
+    .then((gltf) => gltf.scene));
 }
 
 const baseUrl = () => (import.meta.env?.BASE_URL ?? "/") + "models/gaveteiro/";

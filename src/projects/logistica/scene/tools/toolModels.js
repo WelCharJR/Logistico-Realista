@@ -1,3 +1,4 @@
+import { trackLoad } from "../core/loadTracker.js";
 import { countTriangles } from "../models/loadModel.js";
 import { buildToolMesh } from "./toolMeshes.js";
 import { normalizeTool } from "./toolFit.js";
@@ -6,9 +7,9 @@ import { loadStampModels, stampModel } from "./stampModels.js";
 const MAX_TRIANGLES = 4000;
 
 function defaultLoad(url) {
-  return import("three/examples/jsm/loaders/GLTFLoader.js")
+  return trackLoad(import("three/examples/jsm/loaders/GLTFLoader.js")
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
-    .then((gltf) => gltf.scene);
+    .then((gltf) => gltf.scene));
 }
 
 function clone(model) {

@@ -23,6 +23,14 @@ export function createLoadTracker() {
 export const loadTracker = createLoadTracker();
 export const trackLoad = (promise) => loadTracker.track(promise);
 
+// A cena 3D (hangar ou pátio) já foi criada: antes disso, "nada carregando" não quer dizer pronto.
+let sceneStarted = false;
+export const markScene = () => {
+  sceneStarted = true;
+  loadTracker.track(Promise.resolve()); // avisa quem espera (conta como mudança)
+};
+export const hasScene = () => sceneStarted;
+
 // A tela de carregamento ainda cobre a cena: a abertura do hangar espera ela sair (senão tocaria escondida).
 let booting = false;
 export const setBooting = (value) => (booting = value);

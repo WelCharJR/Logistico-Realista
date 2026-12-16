@@ -18,9 +18,9 @@ test("mergeText: feito sem rede, a da nuvem fica e o seu vai para backup", () =>
   );
 });
 
-test("mergeText: posição do prédio e ordem de uma lista aparecem com nome legível", () => {
-  const t = mergeText({ where: "H-01", by: "Ana", conflicts: ["posição na lista", "kanbans (ordem)"], lost: false });
-  assert.equal(t, "Ana mexeu nas mesmas coisas que você no H-01 (posição na lista, ordem dos kanbans); ficou a sua versão nelas e o resto foi juntado.");
+test("mergeText: ordem de uma lista aparecem com nome legível", () => {
+  const t = mergeText({ where: "H-01", by: "Ana", conflicts: ["kanbans (ordem)"], lost: false });
+  assert.equal(t, "Ana mexeu nas mesmas coisas que você no H-01 (ordem dos kanbans); ficou a sua versão nelas e o resto foi juntado.");
 });
 
 test("conflictText: sem a versão de partida não fala em 'sem conexão'", () => {

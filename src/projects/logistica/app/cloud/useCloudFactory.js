@@ -126,14 +126,14 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
         say(conflictText({ where: label(id), by: remote.updated_by }));
       },
       // outra pessoa gravou o mesmo prédio (ou o pátio) antes: o envio juntou as duas versões
-      onMerged(id, data, { conflicts, lost, by, ord }) {
+      onMerged(id, data, { conflicts, lost, by }) {
         if (lost) {
           downloadBackup(prevRef.current, new Date(), "backup-conflito-" + label(id));
           setConflict(true);
           clearTimeout(conflictTimer.current);
           conflictTimer.current = setTimeout(() => setConflict(false), 15_000);
         }
-        const ev = id === SITE_ID ? { table: "site", type: "upsert", id, data } : { table: "building", type: "upsert", id, ord, data }; // ord: só quando vale a posição do outro
+        const ev = id === SITE_ID ? { table: "site", type: "upsert", id, data } : { table: "building", type: "upsert", id, data }; // fica na posição daqui
         apply(applyRemoteEvent(prevRef.current, ev), id);
         say(mergeText({ where: label(id), by, conflicts, lost }));
       },

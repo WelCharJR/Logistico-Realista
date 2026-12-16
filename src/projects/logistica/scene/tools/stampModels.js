@@ -1,3 +1,4 @@
+import { trackLoad } from "../core/loadTracker.js";
 import { RIVET_SETS, SQUEEZE_SETS } from "../../domain/tools/rivetSets.js";
 
 // Estampos modelados no Blender (public/models/estampos/<chave>.glb; os do squeezer em
@@ -9,9 +10,9 @@ const templates = new Map();
 let pending = null;
 
 function defaultLoad(url) {
-  return import("three/examples/jsm/loaders/GLTFLoader.js")
+  return trackLoad(import("three/examples/jsm/loaders/GLTFLoader.js")
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
-    .then((gltf) => gltf.scene);
+    .then((gltf) => gltf.scene));
 }
 
 const baseUrl = () => (import.meta.env?.BASE_URL ?? "/") + "models/";

@@ -27,9 +27,3 @@ export async function saveMerged({ base, local, remote, offline, save, now = () 
   }
   return { gaveUp: true };
 }
-
-// Posição do prédio na lista (ord): vale a de quem mudou; se os dois mudaram, a local (clash: avisar).
-export function placeOf(baseOrd, localOrd, remoteOrd) {
-  if (baseOrd == null || remoteOrd == null || remoteOrd === baseOrd || remoteOrd === localOrd) return { ord: localOrd, clash: false };
-  return localOrd === baseOrd ? { ord: remoteOrd, clash: false } : { ord: localOrd, clash: true };
-}

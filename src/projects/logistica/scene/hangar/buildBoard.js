@@ -1,3 +1,4 @@
+import { trackLoad } from "../core/loadTracker.js";
 import * as THREE from "three";
 import { addBox, disposeTree, mat, textTexture } from "../core/theme.js";
 import { BOARD } from "../../domain/tools/cabinet.js";
@@ -21,9 +22,9 @@ const models = new Map();
 let pending = null;
 const baseUrl = () => (import.meta.env?.BASE_URL ?? "/") + "models/quadro/";
 function defaultLoad(url) {
-  return import("three/examples/jsm/loaders/GLTFLoader.js")
+  return trackLoad(import("three/examples/jsm/loaders/GLTFLoader.js")
     .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
-    .then((gltf) => gltf.scene);
+    .then((gltf) => gltf.scene));
 }
 // quadro.glb e gancho.glb (o gancho é usado por boardTools.js)
 export function loadBoardModels({ load = defaultLoad, base = baseUrl() } = {}) {
