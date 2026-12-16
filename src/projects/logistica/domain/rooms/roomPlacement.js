@@ -2,7 +2,7 @@
 // { minX, maxX, minZ, maxZ } no chão do hangar.
 import { ROOM } from "./room.js";
 import { entranceZones, hallBounds, minHallFor } from "../hangar/hallSize.js";
-import { halfOf, rectsOverlap } from "../hangar/placement.js";
+import { floorItems, halfOf, rectsOverlap } from "../hangar/placement.js";
 import { stationObstacles } from "../stations/stations.js";
 import { overlap, roomRect } from "./rect.js";
 import { upperAccess } from "./corridor.js";
@@ -53,8 +53,7 @@ export function roomFootprints(layout, b = boundsOf(layout)) {
 // Móvel ou estação que o retângulo cobre ({ kind, id }) — rotas e áreas comuns não contam.
 function groundBlock(rect, layout) {
   const box = asOriented(rect);
-  const lists = [["kanban", layout.kanbans], ["cabinet", layout.cabinets], ["pescador", layout.pescadores]];
-  for (const [kind, list] of lists) for (const o of list || []) if (rectsOverlap(box, { x: o.x, z: o.z, rotation: o.rotation || 0, ...halfOf(kind, o) })) return { kind, id: o.id };
+  for (const [kind, o] of floorItems(layout)) if (rectsOverlap(box, { x: o.x, z: o.z, rotation: o.rotation || 0, ...halfOf(kind, o) })) return { kind, id: o.id };
   for (const ob of stationObstacles(layout)) if (rectsOverlap(box, ob)) return { kind: "station", id: ob.id };
   return null;
 }

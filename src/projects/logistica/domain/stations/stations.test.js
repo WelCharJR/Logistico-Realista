@@ -87,3 +87,12 @@ test("fluxo entre estações: asa e fuselagem da mesma célula vão para a monta
   ] };
   assert.deepEqual(flowLinks(allStations(layout).map((s) => s.virtual)).map((l) => l.from + ">" + l.to), ["E-01>E-A-2", "E-02>E-A-2"]);
 });
+
+test("stationArea com tipo desconhecido ou posição estragada não quebra", () => {
+  const area = { id: "A-1", name: "Célula", points: [{ x: -10, z: -10 }, { x: 10, z: -10 }, { x: 10, z: 10 }, { x: -10, z: 10 }] };
+  const v = stationArea(area, { id: "E-1", type: "foguete", aircraft: "kc390", x: 0, z: 0 });
+  assert.equal(v.points.length, 4);
+  const bad = stationArea(area, { id: "E-2", type: "wing", aircraft: "kc390", x: "abc", z: null });
+  assert.ok(bad.points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.z)));
+  assert.doesNotThrow(() => stationObstacles({ areas: [{ ...area, stations: [{ id: "E-3", type: "xyz", x: 0, z: 0 }] }] }));
+});

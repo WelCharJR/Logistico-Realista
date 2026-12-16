@@ -1,4 +1,5 @@
 import { emptySlots } from "../domain/hangar/layout.js";
+import { nextKanbanId } from "../domain/hangar/items.js";
 import { hallBounds } from "../domain/hangar/hallSize.js";
 import { readBackup } from "../domain/factory/backup.js";
 import { downloadBackup } from "./backupFile.js";
@@ -32,7 +33,7 @@ export function useHangarActions({
     const enteredName = await askText({ title: "Novo kanban", label: "Nome (vazio usa o nome genérico)", confirm: "Adicionar" });
     if (enteredName === null) return;
     const name = enteredName.trim() || "Novo kanban";
-    const id = "K-" + String(Date.now()).slice(-4);
+    const id = nextKanbanId(layout.kanbans);
     setLayout((p) => ({
       ...p,
       kanbans: [...p.kanbans, { id, name, x: 0, z: 0, rotation: 0, slots: emptySlots() }],

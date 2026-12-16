@@ -45,10 +45,11 @@ export const stationScale = (area, station) => stationFit({ ...area, type: stati
 export function stationArea(area, station) {
   const s = sanitizeArea({ ...station, points: [] });
   const scale = stationScale(area, s);
-  const [l, w] = FOOTPRINT[s.aircraft][s.type];
+  const [l, w] = FOOTPRINT[s.aircraft][s.type] || [0, 0]; // tipo desconhecido (dado estragado ou de versão nova): só a margem
   const long = Math.max(l, w) * scale + 2 * MARGIN,
     short = Math.min(l, w) * scale + 2 * MARGIN;
-  return { ...station, name: area.name, areaId: area.id, points: exactRect(station.x, station.z, long, short, -rad(station.rotation || 0)) };
+  const num = (v) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : 0);
+  return { ...station, name: area.name, areaId: area.id, points: exactRect(num(station.x), num(station.z), long, short, -rad(num(station.rotation))) };
 }
 
 export const allStations = (layout) => (layout?.areas || []).flatMap((area) => areaStations(area).map((station) => ({ area, station, virtual: stationArea(area, station) })));

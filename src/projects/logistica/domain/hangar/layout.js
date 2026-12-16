@@ -96,9 +96,11 @@ export function normalizeLayout(saved) {
         ? emptySlots().map((empty) => k.slots.find((slot) => slot.id === empty.id) || empty)
         : null;
       const { items, ...kanban } = k;
+      // caixas salvas valem sempre (uma caixa pode ter só nome); items é o formato antigo
+      const keep = savedSlots && (!items?.length || savedSlots.some((slot) => slot.code || slot.name));
       return {
         ...kanban,
-        slots: savedSlots?.some((slot) => slot.code) ? savedSlots : makeSlots(items || []),
+        slots: keep ? savedSlots : makeSlots(items || []),
         ...(k.recurring ? { recurring: normalizeRecurring(k.recurring) } : {}),
       };
     }),

@@ -172,3 +172,10 @@ test("a primeira entrada pode ficar no lugar da porta antiga", () => {
   assert.equal(roomProblem(ent({ wall: "front", x: 0 }), lay()), null);
   assert.equal(findRoomSpot(lay(), ent({ wall: "front", x: 0 })), 0);
 });
+
+test("sala por cima de um brocário no chão: problema (mesma regra do brocário)", () => {
+  const L = lay({ brocarios: [{ id: "B-01", x: 5, z: -20.5 }] });
+  assert.deepEqual(roomProblem(room({ x: 5 }), L), { kind: "brocario", id: "B-01" });
+  const onTop = lay({ brocarios: [{ id: "B-01", x: 5, z: -20.5, on: "P-09" }] });
+  assert.equal(roomProblem(room({ x: 5 }), onTop), null, "em cima do pescador não ocupa chão");
+});

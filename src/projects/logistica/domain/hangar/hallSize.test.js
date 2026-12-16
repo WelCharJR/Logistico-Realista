@@ -113,3 +113,15 @@ test("minHallFor: sala de cima guarda o lado da escada", async () => {
   assert.ok(upper >= 2 * (23 + 5 + 1.2 + 0.5), `largura ${upper}`);
   assert.ok(upper > ground);
 });
+
+test("minHallFor cobre gaveteiros, brocários no chão e pescadores (encolher não deixa móvel fora)", () => {
+  const base = { kanbans: [], areas: [], paths: [] };
+  assert.ok(minHallFor({ ...base, cabinets: [{ id: "G-01", x: 45, z: 0 }] }).width > 90);
+  assert.ok(minHallFor({ ...base, pescadores: [{ id: "P-01", x: 0, z: 30 }] }).depth > 60);
+  assert.ok(minHallFor({ ...base, brocarios: [{ id: "B-01", x: 40, z: 0 }] }).width > 80);
+  assert.equal(minHallFor({ ...base, brocarios: [{ id: "B-01", x: 40, z: 0, on: "P-01" }] }).width, 40, "em cima do pescador não ocupa chão");
+});
+
+test("minHallFor aguenta área ou caminho sem pontos", () => {
+  assert.doesNotThrow(() => minHallFor({ kanbans: [], areas: [{ id: "A-1" }], paths: [{ id: "C-1" }] }));
+});

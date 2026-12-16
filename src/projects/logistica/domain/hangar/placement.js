@@ -1,12 +1,10 @@
 // Arrastar kanban: guias de alinhamento (encaixa no centro de outro kanban quando chega perto) e
 // aviso de colisão (em cima de outro kanban, de uma estação ou de um caminho). Sem Three.js.
 import { stationObstacles } from "../stations/stations.js";
-import { BOARD, CABINET, isBoard } from "../tools/cabinet.js";
-import { BROCARIO, sizeOf } from "../tools/brocario.js";
-import { PESCADOR } from "../pescador/pescador.js";
 import { asOriented, roomObstacles } from "../rooms/roomPlacement.js";
+import { PLACE, floorItems, halfOf } from "./floorItems.js";
 
-export const PLACE = { rackHalfX: 2.8, rackHalfZ: 0.85, snap: 0.35, gap: 0.1 };
+export { HALF, PLACE, floorItems, halfOf } from "./floorItems.js";
 
 // Cantos do retângulo (graus no mesmo sentido do rotation.y das estantes).
 export function corners({ x, z, rotation = 0, halfX = PLACE.rackHalfX, halfZ = PLACE.rackHalfZ }) {
@@ -67,29 +65,12 @@ export function segmentRectDistance(a, b, rect) {
   return d;
 }
 
-// Meia-medida de cada tipo de objeto no chão do hangar.
-export const HALF = {
-  kanban: { halfX: PLACE.rackHalfX, halfZ: PLACE.rackHalfZ },
-  cabinet: { halfX: CABINET.w / 2, halfZ: CABINET.d / 2 },
-  brocario: { halfX: BROCARIO.w / 2, halfZ: BROCARIO.d / 2 },
-  pescador: { halfX: PESCADOR.w / 2, halfZ: PESCADOR.d / 2 },
-};
-
 // O que o item (kanban, gaveteiro ou pescador, na posição candidata) atrapalha? { kind, id } ou null.
-// Meia-medida deste objeto: o brocário alarga com as colunas de furos.
-// O quadro de ferramentas é um "cabinet" com outro tamanho (o é o dado ou o userData da malha).
-export const halfOf = (kind, o) => (kind === "brocario" && o?.cols ? sizeOf(o) : kind === "cabinet" && isBoard(o) ? BOARD.half : HALF[kind]);
 
 // Móveis do chão (kanbans, gaveteiros, brocários no chão, pescadores) e salas que encostam em rect.
 // skip: { kind, id } do próprio móvel. Devolve { kind, id } do primeiro que encosta, ou null.
 export function itemCollision(rack, layout, skip = null) {
-  const others = [
-    ...(layout.kanbans || []).map((o) => ["kanban", o]),
-    ...(layout.cabinets || []).map((o) => ["cabinet", o]),
-    ...(layout.brocarios || []).filter((o) => !o.on).map((o) => ["brocario", o]), // em cima do pescador não ocupa chão
-    ...(layout.pescadores || []).map((o) => ["pescador", o]),
-  ];
-  for (const [k, other] of others) {
+  for (const [k, other] of floorItems(layout)) {
     if (skip && k === skip.kind && other.id === skip.id) continue;
     if (rectsOverlap(rack, { x: other.x, z: other.z, rotation: other.rotation || 0, ...halfOf(k, other) })) return { kind: k, id: other.id };
   }

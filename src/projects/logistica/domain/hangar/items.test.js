@@ -20,7 +20,7 @@ test("apagar tira o objeto da lista certa; id desconhecido devolve o mesmo layou
 test("kanban novo no ponto pedido, com nome genérico e todas as caixas", () => {
   const { layout: next, id } = addKanbanAt(layout, { x: 3, z: 4 });
   const k = next.kanbans.find((o) => o.id === id);
-  assert.match(id, /^K-\d{4}$/);
+  assert.match(id, /^K-\d{2,}$/);
   assert.equal(k.name, "Novo kanban");
   assert.deepEqual([k.x, k.z, k.rotation], [3, 4, 0]);
   assert.ok(k.slots.length > 10);
@@ -60,4 +60,17 @@ test("salas: adicionar e apagar como os outros itens", async () => {
   assert.equal(id, "SL-01");
   assert.deepEqual(layout.rooms[0], { id: "SL-01", type: "copa", name: "Copa", wall: "back", x: 3, length: 6, depth: 4, floor: 0 });
   assert.deepEqual(removeItem(layout, "SL-01").rooms, []);
+});
+
+test("addKanbanAt: id é o menor número livre, nunca repete um existente", () => {
+  const layout = { kanbans: [{ id: "K-01" }, { id: "K-02" }, { id: "K-04" }] };
+  assert.equal(addKanbanAt(layout, { x: 0, z: 0 }).id, "K-03");
+  let l = { kanbans: [] };
+  const ids = new Set();
+  for (let i = 0; i < 150; i++) {
+    const r = addKanbanAt(l, { x: 0, z: 0 });
+    ids.add(r.id);
+    l = r.layout;
+  }
+  assert.equal(ids.size, 150);
 });
