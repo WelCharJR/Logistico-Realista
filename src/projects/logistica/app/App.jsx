@@ -98,7 +98,7 @@ export default function Logistica() {
     dev: import.meta.env.DEV,
     cloud: Boolean(client),
     email: auth.email,
-    owner: import.meta.env.VITE_DEV_EMAIL,
+    owner: import.meta.env.DEV ? import.meta.env.VITE_DEV_EMAIL : "", // fora do dev o e-mail não entra no site publicado
   });
   const devToggle = devAllowed ? (
     <DevDataToggle current={devData?.key || null} />
@@ -124,9 +124,10 @@ export default function Logistica() {
   // "Restaurar planta padrão" (menu Fábrica do pátio): o hangar guardado sai e a fábrica inteira
   // vira a planta, com os históricos zerados (como restaurar um backup).
   const restoreDefault = async () => {
-    if (!(await confirmShared())) return;
+    if (!(await confirmShared())) return false;
     transition.forget();
     store.replaceFactory(gaviaoPeixotoFactory());
+    return true;
   };
   // celular: tela própria (MobileApp), decidida na abertura; ?celular=1 / ?celular=0 força
   const [mobile] = useState(() =>

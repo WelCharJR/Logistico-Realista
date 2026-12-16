@@ -84,11 +84,12 @@ export default function SiteScreen({ store, setNotice, viewRef, cameBack = false
 
   // Menu "Fábrica": restaurar a planta (o enquadramento espera a fábrica nova chegar à cena) e exportar.
   const restoringRef = useRef(false);
-  const restoreDefault = () => {
+  const restoreDefault = async () => {
+    if (!onRestoreDefault) return;
+    restoringRef.current = true; // antes: a fábrica nova pode chegar à cena logo depois da troca
+    if (!(await onRestoreDefault())) return void (restoringRef.current = false); // cancelou: nada muda
     road.cancel();
     setSelected(null);
-    restoringRef.current = true;
-    onRestoreDefault?.();
     setNotice("Planta padrão restaurada.");
   };
   useEffect(() => {

@@ -105,7 +105,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
       if (res.denied) return onDenied?.(id, null);
       known.add(id);
       revs.set(id, res.rev);
-      return;
+      return true;
     }
     const res = await api.updateBuilding(row, { expectRev: p.offline ? p.baseRev : null });
     if (res.gone) {
@@ -119,6 +119,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     }
     if (res.conflict) return conflict(id, row.data, res.remote);
     revs.set(id, res.rev);
+    return true;
   }
   function conflict(id, local, remote) {
     revs.set(id, remote.rev);
@@ -131,8 +132,9 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     setStatus("saving");
     let failed = false;
     for (const [id, p] of [...pending]) {
+      let sent = false;
       try {
-        await sendOne(id, p);
+        sent = await sendOne(id, p);
       } catch {
         failed = true;
         online = false;
@@ -140,6 +142,7 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
         break;
       }
       if (pending.get(id) === p) pending.delete(id); // mudou de novo durante o envio: fica para a próxima
+      else if (sent === true && pending.has(id)) pending.get(id).baseRev = revs.get(id); // a base agora é o que acabou de subir
       held.delete(id); // o local era mais novo
     }
     persist();

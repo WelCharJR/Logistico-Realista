@@ -372,3 +372,20 @@ test("já lido e sem nada pendente: tentar de novo sem rede não pisca 'synced'"
   assert.deepEqual(a.events.status, []); // continua "offline", sem pisca-pisca
   a.sync.dispose();
 });
+
+test("mudança feita durante o próprio envio não vira conflito consigo mesmo depois de cair a rede", async () => {
+  const { server, a, f0 } = await seeded();
+  const f1 = factory([B("H-01", { name: "a" }), B("H-02")]);
+  const f2 = factory([B("H-01", { name: "ab" }), B("H-02")]);
+  a.sync.change(f0, f1);
+  const sending = a.sync.flush(); // o envio de "a" já saiu
+  a.sync.change(f1, f2); // e a pessoa continua digitando
+  await sending;
+  server.down = true;
+  await a.sync.flush(); // a rede caiu: "ab" fica guardado como sem conexão
+  server.down = false;
+  await a.sync.setOnline(true);
+  assert.deepEqual(a.events.conflict, []);
+  assert.equal(server.rows.get("H-01").data.name, "ab");
+  a.sync.dispose();
+});

@@ -87,7 +87,7 @@ export function useReplenish({ client, state, uid, onCloud, store, setNotice }) 
   // grava é o app de um editor (ou o modo sem nuvem); as mudanças de cada hangar vão juntas.
   const settled = useRef(new Set());
   useEffect(() => {
-    if (!api || (role !== "editor" && role !== "local")) return;
+    if (!api || !canDo(role, "attend")) return; // editor, administrador ou modo local
     const tag = (d) => `${d.item.key}|${d.action}|${d.roundAt}`; // a mesma caixa pode ir e voltar em voltas diferentes
     const due = [...plans.values()].flatMap((p) => settleDue(p.rounds, new Date(now))).filter((d) => !settled.current.has(tag(d)));
     if (!due.length) return;

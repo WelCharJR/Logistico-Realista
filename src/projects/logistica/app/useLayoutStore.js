@@ -171,10 +171,12 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
     bumpHistory((n) => n + 1);
   };
   // Mudança vinda da nuvem (outra pessoa): troca a fábrica sem entrar no histórico; o desfazer do
-  // prédio que mudou (ou do pátio, "@site") é zerado, senão o Ctrl+Z voltaria por cima da mudança
-  // do outro. Se for o hangar aberto, recarrega o layout dele; se ele sumiu, abre o primeiro hangar.
+  // prédio que mudou é zerado, senão o Ctrl+Z voltaria por cima da mudança do outro. O do pátio
+  // zera em qualquer mudança: o passo do pátio guarda a lista de prédios inteira e o Ctrl+Z
+  // apagaria um prédio novo do outro (ou traria de volta um que ele apagou).
+  // Se for o hangar aberto, recarrega o layout dele; se ele sumiu, abre o primeiro hangar.
   const applyRemote = (next, changedId = null) => {
-    if (changedId === "@site" || changedId === "*") siteHistoryRef.current = emptyHistory();
+    if (changedId) siteHistoryRef.current = emptyHistory();
     for (const b of factoryNowRef.current.buildings) if (b.id === changedId || changedId === "*" || !next.buildings.some((o) => o.id === b.id)) historiesRef.current.delete(b.id);
     const active = next.buildings.find((b) => b.id === activeId && isHangar(b)) || hangarsOf(next)[0];
     setBase(next);
@@ -233,7 +235,7 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
   const updateBuildings = (fns) => {
     if (readOnlyRef.current) return;
     const own = fns.get(activeId);
-    if (own) setLayoutGuarded(own);
+    if (own) loadLayout(own(layoutNowRef.current)); // carregado: não vira um passo do Ctrl+Z de quem está editando
     const others = [...fns].filter(([id]) => id !== activeId);
     if (others.length)
       setBase((prev) => others.reduce((f, [id, fn]) => {
