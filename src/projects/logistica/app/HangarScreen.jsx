@@ -13,22 +13,11 @@ import Leaving from "../ui/common/Leaving.jsx";
 import KpiCards from "../ui/shell/KpiCards.jsx";
 import { useForcedViewOnly } from "./cloud/useForcedViewOnly.js";
 import { rememberEdit, storedEdit } from "./editMode.js";
-import { useCabinet } from "./useCabinet.js";
-import { useBrocario } from "./useBrocario.js";
-import { useOpenDispatch, usePescador } from "./usePescador.js";
-import { useRooms } from "./useRooms.js";
-import { focusView } from "../domain/mobile/focus.js";
 import InventoryDrawer from "../ui/inventory/InventoryDrawer.jsx";
-import { useMaterialSearch } from "./useMaterialSearch.js";
-import { useHangarNav } from "./useHangarNav.js";
-import { useHangarActions } from "./useHangarActions.js";
-import { useDrawingTools } from "./useDrawingTools.js";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts.js";
 import { useScreenPrefs } from "./useScreenPrefs.js";
 import HangarCards from "./HangarCards.jsx";
-import { useReplenishCtx } from "../ui/replenish/replenishContext.js";
-import { cartState } from "./replenish/cartView.js";
-import { useSceneLayout } from "./tools/useSceneLayout.js";
+import { useHangarCore } from "./useHangarCore.js";
 
 // Tela do hangar: estado da tela, ligação dos hooks (app/use*.js) com a cena 3D e os cards.
 // store: o que vem de useLayoutStore (o hangar ativo); notice/setNotice: a mensagem da barra de cima.
@@ -37,12 +26,11 @@ import { useSceneLayout } from "./tools/useSceneLayout.js";
 // noutro hangar (busca, gaveta) e a caixa pedida antes de entrar neste (useMaterialSearch).
 export default function HangarScreen({ store, setNotice, devToggle = null, active = true, flying = false, onLeave, onEnterOther, onGoToBox, pickRef, pickTick = 0, arriveRef, doorRef, cloud = null, theme = null }) {
   const canvas = useRef(null);
-  const { layout, setLayout, stepHistory, canUndo, canRedo, factory, replaceFactory } = store;
+  const { layout, setLayout, stepHistory, canUndo, canRedo, factory } = store;
   const [selected, setSelected] = useState(null);
   const [viewOnly, setViewOnly] = useState(() => !storedEdit());
   const viewOnlyRef = useRef(viewOnly);
   const zoomRef = useRef(() => {});
-  const openKanbanRef = useRef(null); // a busca abre a janela do kanban (ações vêm depois dela)
   const focusRef = useRef(() => {});
   const viewRef = useRef(null);
   const [inspectedKanban, setInspectedKanban] = useState(null);
@@ -66,48 +54,22 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
     const s = sanitizeHall(size);
     setNotice(`Hangar redimensionado para ${s.width} × ${s.depth} m, ${s.height.toLocaleString("pt-BR")} m de altura (Ctrl+Z no pátio desfaz).`);
   };
-  const marksRef = useRef(new Set());
-  // Pedido para abrir uma caixa no 3D (resultado da busca); a cena atende no próximo quadro.
-  const openSlotRef = useRef(null);
-  // Kanban selecionado: a cena nunca esmaece essa estante.
-  const selectedRef = useRef(null);
   const { dayMode, setDayMode, dayModeRef, helpOpen, setHelpOpen, closeHelp, listOpen, setListOpen, showStructure, setShowStructure, showGrid, setShowGrid, layerRefs, toggleLayer } = useScreenPrefs();
-  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId: store.activeId });
-  const bro = useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
-  const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
-  const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
-  const goToRoom = (lay, id) => {
-    const v = focusView(lay, id);
-    if (v) focusRef.current(v.x, v.z, v.radius, v.angle, v.y);
-  };
+  const core = useHangarCore({
+    store, setNotice, cloud, setHallOpen, setInventoryOpen,
+    screen: { selected, setSelected, viewOnly, focusRef, viewRef, resetView, inspectedKanban, setInspectedKanban, selectedSlotId, setSelectedSlotId, setFocusedSlotId },
+    search: { onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, pickTick, arriveRef },
+  });
+  const { cab, bro, pes, rooms, goToRoom, onOpenDrawerRef, kanbanPositions, marksRef, openSlotRef, selectedRef, cartRef, sceneLayout, drawing } = core;
   const addRoom = (type = "generica") => {
     const r = rooms.add(type);
     if (r) goToRoom(r.layout, r.id);
   };
-  const onOpenDrawerRef = useOpenDispatch(layout, cab, pes); // gaveta ou caixa clicada no 3D
-  const { toolResults, pickTool, pescadorResults, pickPescador, roomResults, pickRoom, query, changeQuery, searchResults, searchGroups, localResults, localGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = useMaterialSearch({
-    factory, activeId: store.activeId, onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, pickTick, openKanbanRef, arriveRef,
-    layout, setSelected, setSelectedSlotId, setFocusedSlotId, setNotice, focusRef, openSlotRef, onToolHere: cab.openTool, onPescadorHere: pes.openCell, onBitHere: bro.showHole,
-    onRoomHere: ({ roomId }) => (setSelected(roomId), goToRoom(layout, roomId)),
-  });
-  // Pinos no 3D: kanban selecionado + kanbans com resultado da busca neste hangar.
-  selectedRef.current = selected;
-  marksRef.current = new Set([selected, ...localResults.map((r) => r.kanban.id)].filter((id) => layout.kanbans.some((k) => k.id === id)));
-  const kanbanPositions = layout.kanbans.map(({ id, x, z, rotation }) => id + ":" + x + ":" + z + ":" + (rotation || 0)).join("|");
-
-  const nav = useHangarNav({ layout, kanbanPositions, query, searchGroups: localGroups, pickResult, setSelected, setHallOpen, setNotice, focusRef });
-  const { navRef, navOpen, setNavOpen, openNav, closeNav, locating, me, picking, setPicking, ranked, destination, setDestId, steps, walk, setWalk, walked, startWalk } = nav;
-  const { grid, stockByKanban, skipped, targetArea, navTerm } = nav;
-
-  const actions = useHangarActions({
-    layout, setLayout, factory, replaceFactory, setNotice, viewOnly, confirmShared: cloud?.confirmShared, setSelected, inspectedKanban, setInspectedKanban,
-    selectedSlotId, setSelectedSlotId, setFocusedSlotId, setInventoryOpen, focusRef, viewRef, resetView,
-  });
-  const { addKanban, rotateKanban, renameKanban, openKanban, closeKanban, updateSlot, addItem, removeItem } = actions;
-  openKanbanRef.current = openKanban;
-  const { exportBackup, importBackup, addDemoAreas, applyDemoContents, applyDemoStock } = actions;
-
-  const drawing = useDrawingTools({ layout, setLayout, setNotice, viewOnly, selected, setSelected, focusRef });
+  const { toolResults, pickTool, pescadorResults, pickPescador, roomResults, pickRoom, query, changeQuery, searchResults, searchGroups, xrayRef, searchMemory, toggleFav, pickResult, pickFromList } = core.search;
+  const { navRef, navOpen, setNavOpen, openNav, closeNav, locating, me, picking, setPicking, ranked, destination, setDestId, steps, walk, setWalk, walked, startWalk } = core.nav;
+  const { grid, stockByKanban, skipped, targetArea, navTerm } = core.nav;
+  const { addKanban, rotateKanban, renameKanban, openKanban, closeKanban, updateSlot, addItem, removeItem } = core.actions;
+  const { exportBackup, importBackup, addDemoAreas, applyDemoContents, applyDemoStock } = core.actions;
   const { tool, setTool, toolRef, pathType, pathTypeRef, draft, setDraft, draftRef, cursorWorld, setCursorWorld, cursorScreen, setCursorScreen } = drawing;
   const { snapToGrid, snapRef, clearPreviewRef, areaPreset, setAreaPreset, presetRef, timelapse, timelapseRef } = drawing;
   const { chooseTool, choosePathType, finishDrawing, cancelDrawing, rotatePreset, rotateAreaBy, moveArea, poseBy, rotateStationBy, fitArea, updateArea } = drawing;
@@ -121,12 +83,8 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
     if (flying || toolRef.current !== "select") return;
     if (onEnterOther?.(id, view)) setSelected(null); // prédio que não é hangar: hop devolve false e nada muda
   };
-  const rep = useReplenishCtx(); // fila de reposição: caixas de pescador fora do lugar
-  const cartRef = useRef(null);
-  cartRef.current = cartState(rep, store.activeId, Date.now()); // carrinho no 3D (muda a cada minuto)
-  const sceneLayout = useSceneLayout(layout, store.activeId); // retiradas: "Falta" na gaveta
   useHangarScene({
-    canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: rep?.available ? rep.outFor(store.activeId) : undefined,
+    canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: core.away,
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
       marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef, onPlaceToolRef: cab.onPlaceToolRef, cartRef, stationOpsRef: drawing.stationOpsRef,
