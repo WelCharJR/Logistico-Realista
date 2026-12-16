@@ -8,7 +8,6 @@ const P = path.dirname(fileURLToPath(import.meta.url));
 
 // Arquivos acima de 300 linhas aceitos de propósito (caminho relativo a P -> motivo).
 const EXCEPTIONS = {
-  "scene/nav/route.js": "algoritmo de rota coeso",
 };
 
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])([^"'\r\n]+)\1/g;
