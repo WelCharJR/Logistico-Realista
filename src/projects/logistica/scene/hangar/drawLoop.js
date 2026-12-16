@@ -107,7 +107,7 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search, draw
     }
     rig.update();
     camera.updateMatrixWorld();
-    racks.forEach((g) => g.updateMatrixWorld());
+    racks.forEach((g) => g.updateWorldMatrix(false, false)); // só a da estante (o render atualiza as peças)
     // nível de detalhe: estantes longe da câmera viram a versão fundida (sem as peças de dentro)
     racks.forEach((g) => lodRack(g, time));
     search.syncGlows();

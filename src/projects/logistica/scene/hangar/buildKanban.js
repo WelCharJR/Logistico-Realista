@@ -124,7 +124,7 @@ export function buildKanban(k) {
         bin.userData.kanbanId = k.id;
         bin.userData.pullDirection = direction;
         const crate = new THREE.Mesh(crateGeo, slot?.code ? binMaterials.filled : binMaterials.empty);
-        crate.castShadow = true;
+        crate.castShadow = false; // a prateleira já faz a sombra: a caixa só recebe
         crate.receiveShadow = true;
         bin.userData.crate = crate;
         // Porta-etiqueta na frente baixa da caixa.

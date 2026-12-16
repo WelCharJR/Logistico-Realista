@@ -85,7 +85,8 @@ export const kanbanFrame = () => frame;
 // Estante montada antes dos modelos chegarem: troca a estrutura e refaz a versão de longe (que
 // junta as caixas, agora com a geometria nova).
 export function applyKanbanModels(rack) {
-  if (frame && !rack.userData.frameModel) {
+  if (rack.userData.frameModel) return; // já nasceu (ou já foi trocada) com o modelo: refundir era trabalho jogado fora
+  if (frame) {
     for (const mesh of rack.children.filter((o) => o.userData.frame)) rack.remove(mesh);
     for (const { geometry, material } of frame) rack.add(frameMesh(geometry, material));
     rack.userData.frameModel = true;

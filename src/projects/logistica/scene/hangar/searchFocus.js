@@ -67,13 +67,14 @@ export function createSearchFocus(stage, { rig, picking }, { marksRef, selectedR
     }
   };
   // Brilhos seguem a caixa (perto) ou ficam na posição de casa (longe) e pulsam.
+  const turn = new THREE.Matrix4(); // reaproveitada a cada quadro
   const updateGlows = (time) => {
     glows.forEach((g) => {
       const home = g.userData.bin.userData.home;
       // perto: segue a caixa; longe: fica na posição de casa (a caixa está escondida)
       const bin = g.userData.bin;
-      if (bin.parent?.visible === false && home) g.matrix.makeTranslation(home.x, home.y, home.z).multiply(new THREE.Matrix4().makeRotationY(bin.rotation.y)).multiply(g.userData.local);
-      else g.matrix.multiplyMatrices(bin.matrix, g.userData.local);
+      if (bin.parent?.visible === false && home) g.matrix.makeTranslation(home.x, home.y, home.z).multiply(turn.makeRotationY(bin.rotation.y)).multiply(g.userData.local);
+      else g.matrix.multiplyMatrices((bin.updateMatrix(), bin.matrix), g.userData.local); // o laço só atualiza a matriz da estante
     });
     if (glows.length) {
       const pulse = reducedMotion ? 0.45 : 0.32 + 0.18 * (0.5 + 0.5 * Math.sin(time / 260));

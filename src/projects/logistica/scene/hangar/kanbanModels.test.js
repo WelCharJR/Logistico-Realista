@@ -54,5 +54,16 @@ test("kanban do Blender: estante já montada troca a estrutura, e as caixas ganh
   const next = buildKanban({ id: "K-2", x: 5, z: 0 }); // estante nova já sai com o modelo
   assert.equal(next.children.filter((o) => o.userData.frame).length, 2);
   assert.equal(next.userData.frameModel, true);
+  Object.assign(next.userData, { farDirty: false, fadeDirty: false }); // como depois do primeiro quadro
+  applyKanbanModels(next); // já nasceu com o modelo: nada a trocar nem a fundir de novo
+  assert.equal(next.userData.farDirty, false);
+  assert.equal(next.userData.fadeDirty, false);
   resetKanbanModels();
+});
+
+test("caixa não projeta sombra (a prateleira já faz; ~1.400 desenhos a menos no mapa de sombra)", () => {
+  const rack = buildKanban({ id: "K-1", x: 0, z: 0, slots: [] });
+  const crates = rack.userData.bins.children.map((b) => b.userData.crate);
+  assert.ok(crates.length > 0);
+  assert.ok(crates.every((c) => c.castShadow === false && c.receiveShadow === true));
 });
