@@ -6,11 +6,11 @@ import { INTRO, introDelays, introDropY, introOrder, introRiseY } from "../motio
 // StrictMode (que monta e desmonta antes de desenhar) não gastar a abertura.
 let introPlayed = false;
 
-// Abertura do projeto: plano montado agora, relógio começa no primeiro quadro.
+// Abertura do projeto: plano montado agora, relógio começa no primeiro quadro. replay() toca de novo
+// (ao entrar no hangar vindo do pátio), com o que estiver no galpão naquela hora.
 export function createIntro(stage) {
   const { drawnById, kanbanMeshes, kanbanList, lifts, reducedMotion } = stage;
-  let intro = null;
-  if (!introPlayed && !reducedMotion) {
+  const plan = () => {
     const areaRoots = [...drawnById.entries()].filter(([id]) => id.startsWith("area:") || id.startsWith("station:")).map(([, e]) => e.root);
     const center = (root) => new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
     const areaItems = introOrder(areaRoots.map((root) => ({ root, c: center(root) })), (a) => a.c.x, (a) => a.c.z);
@@ -19,10 +19,15 @@ export function createIntro(stage) {
     const areaDelays = introDelays(areaItems.length, INTRO.areaStep);
     const kanbanStart = (areaItems.length ? Math.min(areaDelays[areaDelays.length - 1], 240) : 0) + INTRO.kanbansAfter;
     const rackDelays = introDelays(rackItems.length, INTRO.kanbanStep).map((d) => d + kanbanStart);
-    intro = { start: null, areas: areaItems.map((a, i) => ({ root: a.root, delay: areaDelays[i] })), racks: rackItems.map((r, i) => ({ ...r, delay: rackDelays[i] })) };
+    const intro = { start: null, areas: areaItems.map((a, i) => ({ root: a.root, delay: areaDelays[i] })), racks: rackItems.map((r, i) => ({ ...r, delay: rackDelays[i] })) };
     intro.areas.forEach((a) => (a.root.position.y = INTRO.riseFrom));
     intro.racks.forEach((r) => kanbanMeshes.get(r.id) && (kanbanMeshes.get(r.id).visible = false));
-  }
+    return intro;
+  };
+  let intro = !introPlayed && !reducedMotion ? plan() : null;
+  const replay = () => {
+    if (!reducedMotion) intro = plan();
+  };
   const update = (time) => {
     if (!intro) return;
     if (intro.start === null) {
@@ -56,5 +61,5 @@ export function createIntro(stage) {
       intro = null;
     }
   };
-  return { update };
+  return { update, replay };
 }

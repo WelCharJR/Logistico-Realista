@@ -64,6 +64,7 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search, draw
     if (arrival) {
       arriveRef.current = null;
       rig.arrive(arrival);
+      intro.replay(); // entrou no hangar: as áreas sobem e as estantes caem de novo
     }
     hoverFx.update(time);
     stage.props.update(time);
