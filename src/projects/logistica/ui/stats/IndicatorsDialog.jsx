@@ -20,13 +20,15 @@ export default function IndicatorsDialog({ open, onClose, api }) {
     if (!open) return undefined;
     let alive = true;
     setError(null);
+    setData(null); // nada de números de outro período enquanto lê
     api.load(days).then(
-      (d) => alive && (setData(d), setNow(Date.now())),
+      (d) => alive && (setData({ ...d, days }), setNow(Date.now())),
       () => alive && setError("Não foi possível ler os dados (sem conexão?)."),
     );
     return () => (alive = false);
   }, [open, days, api]);
-  const r = useMemo(() => data && indicators({ ...data, now, days }), [data, now, days]);
+  const r = useMemo(() => data && indicators({ ...data, now, days: data.days }), [data, now]);
+  const manyHangars = r && new Set(r.byArea.map((a) => a.building)).size > 1;
   const cards = r && [
     { icon: Wrench, label: "Ferramentas fora agora", value: r.tools.outNow, sub: r.tools.overdueNow ? `${r.tools.overdueNow} há mais de 12 h` : "nenhuma atrasada", tone: r.tools.overdueNow ? "red" : r.tools.outNow ? "amber" : "" },
     { icon: Clock, label: "Tempo médio fora", value: hoursText(r.tools.avgOutHours), sub: n(r.tools.taken, "retirada no período", "retiradas no período") },
@@ -76,6 +78,7 @@ export default function IndicatorsDialog({ open, onClose, api }) {
                   </div>
                 ))}
               </div>
+              {data.truncated && <p className="log-entry-note">Muitos registros no período: as contas usam só os 1000 mais recentes de cada tipo.</p>}
               {r.closings.last && (
                 <p className="log-entry-note">
                   Último fechamento: {r.closings.last.closed_by_name || "alguém"}, {r.closings.last.building_name || r.closings.last.building_id},{" "}
@@ -98,8 +101,11 @@ export default function IndicatorsDialog({ open, onClose, api }) {
                     </thead>
                     <tbody>
                       {r.byArea.map((a) => (
-                        <tr key={a.name} className={a.overdue ? "late" : a.outNow ? "out" : ""}>
-                          <th scope="row">{a.name}</th>
+                        <tr key={a.building + "|" + a.name} className={a.overdue ? "late" : a.outNow ? "out" : ""}>
+                          <th scope="row">
+                            {a.name}
+                            {manyHangars && a.building && <small> · {a.building}</small>}
+                          </th>
                           <td>
                             {a.outNow}
                             {a.overdue > 0 && <small> ({a.overdue} atrasada{a.overdue > 1 ? "s" : ""})</small>}

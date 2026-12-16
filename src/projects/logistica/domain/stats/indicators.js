@@ -12,15 +12,16 @@ const NO_AREA = "Sem área";
 export function indicators({ checkouts = [], replenish = [], closings = [], now = Date.now(), days = 7 }) {
   const since = now - days * 24 * HOUR;
   const open = checkouts.filter((c) => !c.returned_at);
-  const isOverdue = (c) => (now - t(c.taken_at)) / HOUR >= OVERDUE_HOURS;
+  const isOverdue = (c) => (now - t(c.taken_at)) / HOUR > OVERDUE_HOURS; // como outInfo no painel FOD
   const returned = checkouts.filter((c) => c.returned_at && t(c.returned_at) >= since);
   const outHours = (c) => (t(c.returned_at) - t(c.taken_at)) / HOUR;
 
   const areas = new Map();
   const areaOf = (c) => {
     const name = c.area_name || NO_AREA;
-    if (!areas.has(name)) areas.set(name, { name, outNow: 0, overdue: 0, taken: 0, hours: [] });
-    return areas.get(name);
+    const key = (c.building_id || "") + "|" + name; // "Estação 1" de hangares diferentes não se somam
+    if (!areas.has(key)) areas.set(key, { name, building: c.building_id || "", outNow: 0, overdue: 0, taken: 0, hours: [] });
+    return areas.get(key);
   };
   for (const c of open) {
     const a = areaOf(c);
@@ -31,6 +32,12 @@ export function indicators({ checkouts = [], replenish = [], closings = [], now 
   for (const c of returned) areaOf(c).hours.push(outHours(c));
 
   const done = replenish.filter((r) => r.status === "atendido" && t(r.delivered_at || r.updated_at) >= since);
+  // tempo até repor: só pedidos (recorrentes e a baixa do carrinho já nascem atendidos; a entrega
+  // calculada do carrinho pode ficar antes do registro, e essa duração negativa não vale)
+  const waits = done
+    .filter((r) => (r.source ?? "pedido") === "pedido")
+    .map((r) => (t(r.delivered_at || r.updated_at) - t(r.created_at)) / HOUR)
+    .filter((h) => h >= 0);
   const inPeriod = closings.filter((c) => t(c.closed_at) >= since).sort((a, b) => t(b.closed_at) - t(a.closed_at));
   return {
     tools: {
@@ -42,12 +49,12 @@ export function indicators({ checkouts = [], replenish = [], closings = [], now 
     replenish: {
       openNow: replenish.filter((r) => OPEN.has(r.status)).length,
       done: done.length,
-      avgHours: avg(done.map((r) => (t(r.delivered_at || r.updated_at) - t(r.created_at)) / HOUR)),
+      avgHours: avg(waits),
     },
     closings: { count: inPeriod.length, clean: inPeriod.filter((c) => !c.out_count).length, last: inPeriod[0] || null },
     byArea: [...areas.values()]
       .map(({ hours, ...a }) => ({ ...a, avgOutHours: avg(hours) }))
-      .sort((a, b) => b.outNow - a.outNow || b.taken - a.taken || a.name.localeCompare(b.name, "pt-BR")),
+      .sort((a, b) => b.outNow - a.outNow || b.taken - a.taken || a.name.localeCompare(b.name, "pt-BR") || a.building.localeCompare(b.building)),
   };
 }
 

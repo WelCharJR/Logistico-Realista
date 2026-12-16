@@ -25,14 +25,16 @@ export function createClosingApi(sb) {
     async close(fields) {
       const { data, error } = await table().insert({ ...fields, factory_id: FACTORY }).select(COLS).single().abortSignal(deadline());
       if (error?.code === "42501") return { denied: true };
+      if (error?.code === "23514") return { invalid: true }; // passou de um limite da tabela
       if (error) fail(error);
       return { ok: true, row: data };
     },
-    subscribe(onRow) {
+    // onReady: canal (re)conectado; quem usa relê a lista (fechamentos feitos durante a queda)
+    subscribe(onRow, onReady = () => {}) {
       const channel = sb
         .channel("fechamentos-" + ++channelSeq)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "shift_closings" }, (p) => p.new?.id && onRow(p.new))
-        .subscribe();
+        .subscribe((status) => status === "SUBSCRIBED" && onReady());
       return () => sb.removeChannel(channel);
     },
   };

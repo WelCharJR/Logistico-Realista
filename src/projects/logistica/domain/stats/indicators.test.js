@@ -64,3 +64,26 @@ test("hoursText: média legível", () => {
   assert.equal(hoursText(5.6), "6 h");
   assert.equal(hoursText(50), "2 dias");
 });
+
+test("indicators: tempo até repor conta só pedidos (recorrente e baixa do carrinho nascem atendidos) e ignora durações negativas", () => {
+  const r = indicators({
+    replenish: [
+      { ...rep(8, "atendido", 2), source: "pedido" },
+      { ...rep(1, "atendido", 3), source: "pedido" }, // entrega calculada antes do registro: negativa
+      { ...rep(0, "atendido", 0), source: "recorrente" },
+    ],
+    now: NOW,
+    days: 7,
+  });
+  assert.equal(r.replenish.done, 3, "atendidas no período: todas");
+  assert.equal(r.replenish.avgHours, 6);
+});
+
+test("indicators: 12 h exatas ainda não é atrasada (como no painel FOD)", () => {
+  assert.equal(indicators({ checkouts: [co(12, null)], now: NOW, days: 7 }).tools.overdueNow, 0);
+});
+
+test("indicators: áreas de mesmo nome em hangares diferentes ficam separadas", () => {
+  const r = indicators({ checkouts: [{ ...co(2, null, "Estação 1"), building_id: "H-01" }, { ...co(3, null, "Estação 1"), building_id: "H-02" }], now: NOW, days: 7 });
+  assert.deepEqual(r.byArea.map((a) => [a.name, a.building]).sort(), [["Estação 1", "H-01"], ["Estação 1", "H-02"]]);
+});

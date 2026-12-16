@@ -17,13 +17,24 @@ create table public.shift_closings (
 
 create index shift_closings_recentes on public.shift_closings (factory_id, closed_at desc);
 
--- quem e quando vêm do servidor (private.checkout_name: nome da conta, senão o usuário)
+-- quem e quando vêm do servidor (private.checkout_name: nome da conta, senão o usuário). As contagens
+-- nunca ficam abaixo do que a tabela de retiradas tem aberto naquele hangar: ninguém grava "tudo no
+-- lugar" com ferramenta fora (as marcações antigas do layout só o app conhece, por isso o maior dos dois).
 create or replace function private.stamp_shift_closing() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  open_now integer;
+  late_now integer;
 begin
+  select count(*), count(*) filter (where c.taken_at < now() - interval '12 hours')
+    into open_now, late_now
+    from public.tool_checkouts c
+   where c.factory_id = new.factory_id and c.building_id = new.building_id and c.returned_at is null;
   new.closed_by := auth.uid();
   new.closed_by_name := private.checkout_name();
   new.closed_at := now();
+  new.out_count := greatest(coalesce(new.out_count, 0), open_now);
+  new.overdue_count := least(greatest(coalesce(new.overdue_count, 0), late_now), new.out_count);
   return new;
 end;
 $$;

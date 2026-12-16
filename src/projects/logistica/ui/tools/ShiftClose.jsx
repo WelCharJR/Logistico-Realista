@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ClipboardCheck, History } from "lucide-react";
 import { useCheckouts } from "./checkoutContext.js";
 import { useBusy } from "./useBusy.js";
@@ -16,7 +16,10 @@ export default function ShiftClose({ groups }) {
   const [step, setStep] = useState(null); // null | "form" | "history"
   const [note, setNote] = useState("");
   const cl = co?.closings;
+  const hangar = co?.activeId;
+  useEffect(() => (setStep(null), setNote("")), [hangar]); // trocou de hangar: a observação era do outro
   if (!cl || cl.status === "off") return null;
+  const canClose = cl.status === "ready" || cl.status === "error";
   const last = cl.list[0];
   const out = groups.reduce((n, g) => n + g.items.length, 0);
   const confirm = () =>
@@ -30,7 +33,9 @@ export default function ShiftClose({ groups }) {
           Último fechamento: <b>{last.byName}</b> · {ago(last.at, co.now)} · {closingText(last)}
         </p>
       ) : (
-        <p className="log-shift-last">{cl.status === "loading" ? "Carregando os fechamentos…" : "Nenhum turno fechado neste hangar ainda."}</p>
+        <p className="log-shift-last">
+          {cl.status === "loading" ? "Carregando os fechamentos…" : cl.status === "error" ? "Sem conexão: os últimos fechamentos não carregaram." : "Nenhum turno fechado neste hangar ainda."}
+        </p>
       )}
       {step === "form" ? (
         <div className="log-shift-form">
@@ -40,7 +45,7 @@ export default function ShiftClose({ groups }) {
             <button className="log-btn ghost" onClick={() => setStep(null)} disabled={busy}>
               Cancelar
             </button>
-            <button className="log-btn primary" onClick={confirm} disabled={busy || cl.status !== "ready"}>
+            <button className="log-btn primary" onClick={confirm} disabled={busy || !canClose}>
               <ClipboardCheck size={15} /> Confirmar fechamento
             </button>
           </div>
@@ -52,7 +57,7 @@ export default function ShiftClose({ groups }) {
               <History size={15} /> Últimos
             </button>
           )}
-          <button className="log-btn primary" onClick={() => setStep("form")} disabled={cl.status !== "ready"}>
+          <button className="log-btn primary" onClick={() => setStep("form")} disabled={!canClose}>
             <ClipboardCheck size={15} /> Fechar turno
           </button>
         </div>
