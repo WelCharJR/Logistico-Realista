@@ -86,8 +86,8 @@ export default function SiteScreen({ store, setNotice, viewRef, cameBack = false
   const restoringRef = useRef(false);
   const restoreDefault = async () => {
     if (!onRestoreDefault) return;
-    restoringRef.current = true; // antes: a fábrica nova pode chegar à cena logo depois da troca
-    if (!(await onRestoreDefault())) return void (restoringRef.current = false); // cancelou: nada muda
+    if (!(await onRestoreDefault())) return; // cancelou: nada muda
+    restoringRef.current = true; // a fábrica nova chega à cena no próximo render: aí enquadra
     road.cancel();
     setSelected(null);
     setNotice("Planta padrão restaurada.");

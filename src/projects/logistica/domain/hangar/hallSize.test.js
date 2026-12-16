@@ -125,3 +125,10 @@ test("minHallFor cobre gaveteiros, brocários no chão e pescadores (encolher n�
 test("minHallFor aguenta área ou caminho sem pontos", () => {
   assert.doesNotThrow(() => minHallFor({ kanbans: [], areas: [{ id: "A-1" }], paths: [{ id: "C-1" }] }));
 });
+
+test("minHallFor: móvel encostado na parede ainda cabe no galpão atual (a conta usa os cantos de verdade)", () => {
+  const base = { kanbans: [], areas: [], paths: [] };
+  assert.equal(minHallFor({ ...base, kanbans: [{ id: "K-01", x: 27, z: 0 }] }).width, 60, "kanban continua com 3 m de folga");
+  assert.equal(minHallFor({ ...base, cabinets: [{ id: "G-01", x: 29.4, z: 0, rotation: 0 }] }).width, 60);
+  assert.ok(minHallFor({ ...base, cabinets: [{ id: "G-01", x: 29.4, z: 0, rotation: 45 }] }).width > 60, "girado ocupa mais");
+});

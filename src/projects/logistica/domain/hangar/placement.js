@@ -2,21 +2,9 @@
 // aviso de colisão (em cima de outro kanban, de uma estação ou de um caminho). Sem Three.js.
 import { stationObstacles } from "../stations/stations.js";
 import { asOriented, roomObstacles } from "../rooms/roomPlacement.js";
-import { PLACE, floorItems, halfOf } from "./floorItems.js";
+import { PLACE, corners, floorItems, halfOf } from "./floorItems.js";
 
-export { HALF, PLACE, floorItems, halfOf } from "./floorItems.js";
-
-// Cantos do retângulo (graus no mesmo sentido do rotation.y das estantes).
-export function corners({ x, z, rotation = 0, halfX = PLACE.rackHalfX, halfZ = PLACE.rackHalfZ }) {
-  const r = (rotation * Math.PI) / 180,
-    cos = Math.cos(r),
-    sin = Math.sin(r);
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
-    const lx = a * halfX,
-      lz = b * halfZ;
-    return { x: x + lx * cos + lz * sin, z: z - lx * sin + lz * cos };
-  });
-}
+export { HALF, PLACE, corners, floorItems, halfOf } from "./floorItems.js";
 
 // Retângulos orientados se sobrepõem? (eixos separadores)
 export function rectsOverlap(a, b) {

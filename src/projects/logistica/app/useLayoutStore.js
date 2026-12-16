@@ -67,6 +67,8 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
   factoryNowRef.current = factory;
   const layoutNowRef = useRef(layout);
   layoutNowRef.current = layout;
+  const activeNowRef = useRef(activeId); // para quem guarda a função de um render antigo (baixa do carrinho)
+  activeNowRef.current = activeId;
 
   // ---------- histórico de cada hangar ----------
   // Toda mudança do layout entra no histórico do hangar ativo (mudanças seguidas e rápidas viram um
@@ -232,11 +234,18 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
   const setLayoutGuarded = guardedRef.current;
   // Muda vários hangares de uma vez sem passar pelo histórico (baixa do carrinho): o aberto pelo
   // layout da tela; os outros direto na fábrica guardada, sempre a partir do estado mais novo.
+  // O hangar aberto vem dos refs: a função pode ter sido guardada antes de a pessoa trocar de hangar.
   const updateBuildings = (fns) => {
     if (readOnlyRef.current) return;
-    const own = fns.get(activeId);
-    if (own) loadLayout(own(layoutNowRef.current)); // carregado: não vira um passo do Ctrl+Z de quem está editando
-    const others = [...fns].filter(([id]) => id !== activeId);
+    const open = activeNowRef.current;
+    const own = fns.get(open);
+    if (own) {
+      loadLayout(own(layoutNowRef.current));
+      // o histórico guarda fotos inteiras: um Ctrl+Z voltaria a uma foto sem a baixa e a desfaria calado
+      historiesRef.current.delete(open);
+      bumpHistory((n) => n + 1);
+    }
+    const others = [...fns].filter(([id]) => id !== open);
     if (others.length)
       setBase((prev) => others.reduce((f, [id, fn]) => {
         const b = f.buildings.find((x) => x.id === id);

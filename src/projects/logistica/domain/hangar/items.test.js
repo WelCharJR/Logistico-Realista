@@ -64,7 +64,7 @@ test("salas: adicionar e apagar como os outros itens", async () => {
 
 test("addKanbanAt: id é o menor número livre, nunca repete um existente", () => {
   const layout = { kanbans: [{ id: "K-01" }, { id: "K-02" }, { id: "K-04" }] };
-  assert.equal(addKanbanAt(layout, { x: 0, z: 0 }).id, "K-03");
+  assert.equal(addKanbanAt(layout, { x: 0, z: 0 }).id, "K-05", "depois do maior: um kanban apagado não empresta o id (pedidos antigos não ressuscitam)");
   let l = { kanbans: [] };
   const ids = new Set();
   for (let i = 0; i < 150; i++) {

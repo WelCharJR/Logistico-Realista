@@ -1,5 +1,4 @@
 import { dropFrom } from "../tools/brocario.js";
-import { nextCabinetId } from "../tools/cabinet.js";
 import { emptySlots } from "./layout.js";
 import { addCabinet } from "../tools/cabinetEdits.js";
 import { addBrocario } from "../tools/brocarioEdits.js";
@@ -20,8 +19,12 @@ export function removeItem(layout, id, { force = false } = {}) {
   return { ...layout, [key]: layout[key].filter((o) => o.id !== id), ...brocarios };
 }
 
-// Menor número livre: o id antigo (4 dígitos do relógio) podia repetir e um kanban mexia no outro.
-export const nextKanbanId = (kanbans) => nextCabinetId(kanbans, "K-");
+// Depois do maior número em uso: o id antigo (4 dígitos do relógio) podia repetir e um kanban mexia
+// no outro; e o menor livre devolveria o id de um kanban apagado aos pedidos de reposição dele.
+export function nextKanbanId(kanbans) {
+  const top = Math.max(0, ...(kanbans || []).map((k) => Number(/^K-(\d+)$/.exec(k.id)?.[1] || 0)));
+  return "K-" + String(top + 1).padStart(2, "0");
+}
 
 export function addKanbanAt(layout, { x, z }) {
   const id = nextKanbanId(layout.kanbans);

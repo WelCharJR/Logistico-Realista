@@ -1,6 +1,6 @@
 // Tamanho do galpão: valores padrão, limites, predefinições e geometria derivada (bordas e docas).
 // Altura das paredes (beiral) em passos de 0,5 m; sem altura (fábricas antigas) fica 8,5 m.
-import { floorItems, halfOf } from "./floorItems.js";
+import { corners, floorItems, halfOf } from "./floorItems.js";
 
 export const HALL_DEFAULT = { width: 60, depth: 44, height: 8.5 };
 export const HALL_LIMITS = { width: [40, 300], depth: [30, 200], height: [6, 30] };
@@ -80,15 +80,21 @@ export function wallCutaway(side, dx, dz) {
 }
 
 // Menor galpão que ainda contém tudo o que foi posicionado (com folga para a estante e o contorno).
-// Móveis: a meia-diagonal cobre qualquer giro.
+// Kanban com 3 m de folga (como sempre); os outros móveis pelos cantos de verdade, com o giro.
 export function minHallFor(layout) {
   let x = 0,
     z = 0;
   floorItems(layout).forEach(([kind, o]) => {
-    const h = halfOf(kind, o);
-    const reach = Math.hypot(h.halfX, h.halfZ) + 0.1;
-    x = Math.max(x, Math.abs(Number(o.x) || 0) + reach);
-    z = Math.max(z, Math.abs(Number(o.z) || 0) + reach);
+    const at = { x: Number(o.x) || 0, z: Number(o.z) || 0 };
+    if (kind === "kanban") {
+      x = Math.max(x, Math.abs(at.x) + 3);
+      z = Math.max(z, Math.abs(at.z) + 3);
+      return;
+    }
+    corners({ ...at, rotation: Number(o.rotation) || 0, ...halfOf(kind, o) }).forEach((c) => {
+      x = Math.max(x, Math.abs(c.x));
+      z = Math.max(z, Math.abs(c.z));
+    });
   });
   [...(layout.areas || []), ...(layout.paths || [])].forEach((shape) =>
     (shape.points || []).forEach((p) => {

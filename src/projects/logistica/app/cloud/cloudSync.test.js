@@ -389,3 +389,20 @@ test("mudança feita durante o próprio envio não vira conflito consigo mesmo d
   assert.equal(server.rows.get("H-01").data.name, "ab");
   a.sync.dispose();
 });
+
+test("pátio: mudança feita durante o próprio envio também não vira conflito consigo mesmo", async () => {
+  const { server, a, f0 } = await seeded();
+  const s1 = { ...f0, site: { ...f0.site, ground: "asphalt" } };
+  const s2 = { ...f0, site: { ...f0.site, ground: "concrete" } };
+  a.sync.change(f0, s1);
+  const sending = a.sync.flush();
+  a.sync.change(s1, s2);
+  await sending;
+  server.down = true;
+  await a.sync.flush();
+  server.down = false;
+  await a.sync.setOnline(true);
+  assert.deepEqual(a.events.conflict, []);
+  assert.match(JSON.stringify(server.site.data), /concrete/);
+  a.sync.dispose();
+});

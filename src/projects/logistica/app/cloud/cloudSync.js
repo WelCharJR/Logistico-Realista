@@ -89,8 +89,9 @@ export function createCloudSync({ api, storage, sessionId, delayMs = 800, loadTi
     if (id === SITE_ID) {
       const res = await api.saveSite(parts.site, { expectRev: p.offline ? p.baseRev : null });
       if (res.conflict && res.remote) return conflict(id, parts.site, res.remote);
-      if (res.ok) revs.set(id, res.rev);
-      return;
+      if (!res.ok) return;
+      revs.set(id, res.rev);
+      return true;
     }
     if (p.delete || !parts.buildings.some((r) => r.id === id)) {
       if (known.has(id)) await api.deleteBuilding(id);

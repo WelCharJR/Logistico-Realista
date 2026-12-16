@@ -6,6 +6,18 @@ import { PESCADOR } from "../pescador/pescador.js";
 
 export const PLACE = { rackHalfX: 2.8, rackHalfZ: 0.85, snap: 0.35, gap: 0.1 };
 
+// Cantos do retângulo (graus no mesmo sentido do rotation.y das estantes).
+export function corners({ x, z, rotation = 0, halfX = PLACE.rackHalfX, halfZ = PLACE.rackHalfZ }) {
+  const r = (rotation * Math.PI) / 180,
+    cos = Math.cos(r),
+    sin = Math.sin(r);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+    const lx = a * halfX,
+      lz = b * halfZ;
+    return { x: x + lx * cos + lz * sin, z: z - lx * sin + lz * cos };
+  });
+}
+
 // Meia-medida de cada tipo de objeto no chão do hangar.
 export const HALF = {
   kanban: { halfX: PLACE.rackHalfX, halfZ: PLACE.rackHalfZ },
