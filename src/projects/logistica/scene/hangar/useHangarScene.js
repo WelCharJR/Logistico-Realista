@@ -16,10 +16,10 @@ import { createTapMovePreview } from "./tapMovePreview.js";
 import { createSearchFocus } from "./searchFocus.js";
 import { createFurniture, useFurnitureSync } from "./furniture.js";
 import { createDrawLoop } from "./drawLoop.js";
-import { entryView } from "../site/flyIn.js";
+import { roofView } from "../site/flyIn.js";
 import { createWarmup } from "./warmup.js";
 import { drawnLimits, sliceDrawn } from "./drawnChunks.js";
-import { toWorld, viewToLocal } from "../../domain/factory/pose.js";
+import { viewToLocal, viewToWorld } from "../../domain/factory/pose.js";
 import { hasEntrances } from "../../domain/rooms/entrances.js";
 
 // Cena Three.js do hangar: câmera, luzes, galpão, kanbans, áreas, caminhos e mouse.
@@ -205,14 +205,13 @@ export function useHangarScene({
     };
     const run = () => renderer.setAnimationLoop(activeRef.current ? frame : stage.builder.done() ? null : buildOnly);
     run();
-    // Saída pelo portão mais perto da câmera: voa até lá (raio 18, olhando para dentro) e chama
-    // onDone(vista no pátio).
+    // Saída pelo teto: sobe até a vista em cima do hangar (no ângulo atual) e chama onDone(vista no pátio).
     if (doorRef) {
       doorRef.current = {
         depart(onDone) {
           const b = factoryRef.current?.buildings.find((o) => o.id === activeId);
           if (!b) return onDone(null);
-          const world = entryView(b, toWorld(b, { x: camera.position.x, z: camera.position.z }));
+          const world = roofView(b, viewToWorld(b, rig.view()).angle);
           rig.depart(viewToLocal(b, world), () => onDone(world));
         },
       };

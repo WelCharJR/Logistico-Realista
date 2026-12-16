@@ -12,12 +12,12 @@ const mark = (name) => MEASURE && performance.mark?.(name);
 const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Entrar e sair dos hangares com a câmera voando, e o último hangar visitado guardado.
-//   phase: "site" | "entering" (pátio voando até o portão) | "hangar" | "leaving" (hangar voltando ao portão)
+//   phase: "site" | "entering" (pátio voando até em cima do teto) | "hangar" | "leaving" (hangar subindo para cima do teto)
 //   enter(id): carrega o hangar e monta a tela dele escondida (a montagem pesa: acontece no clique,
 //     antes de a câmera andar, e as estantes são montadas durante o voo); o pátio voa até a abertura
-//     (flyIn); no fim mostra o hangar, que começa no portão (arriveRef, vista local) e completa o voo
+//     (flyIn); no fim mostra o hangar, que começa em cima do teto (arriveRef, vista local) e completa o voo
 //     até a vista padrão.
-//   leave(): o hangar volta ao portão (doorRef); o pátio abre ali (viewRef) e recua até a vista
+//   leave(): o hangar sobe para cima do teto (doorRef); o pátio abre ali (viewRef) e recua até a vista
 //     anterior com o telhado voltando (returnRef).
 //   hop(id, vista local): duplo clique noutro prédio visto de dentro: o novo hangar parte da câmera atual.
 //   visit(id): entrar vindo de qualquer lugar (busca): do pátio é enter; de outro hangar, sai
@@ -80,7 +80,7 @@ export function useHangarTransition({ store, siteViewRef }) {
       store.openHangar(id);
       return true;
     }
-    // no fim: o hangar começa na vista do portão (convertida para o local) e aparece
+    // no fim: o hangar começa na vista em cima do teto (convertida para o local) e aparece
     const open = (viewWorld) => {
       mark("logistico:swap");
       refs.arriveRef.current = viewWorld ? viewToLocal(b, viewWorld) : {};
@@ -100,7 +100,7 @@ export function useHangarTransition({ store, siteViewRef }) {
     const id = store.activeId;
     const show = (viewWorld) => {
       if (viewWorld) {
-        siteViewRef.current = viewWorld; // o pátio abre no portão...
+        siteViewRef.current = viewWorld; // o pátio abre em cima do teto...
         refs.returnRef.current = { id, to: backViewRef.current }; // ...e recua até a vista anterior
       } else if (backViewRef.current) siteViewRef.current = backViewRef.current;
       setFlight(null);
