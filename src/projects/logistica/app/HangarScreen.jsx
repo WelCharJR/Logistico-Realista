@@ -158,7 +158,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
     if (focusedSlotId) document.getElementById("slot-" + focusedSlotId)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [focusedSlotId, inspectedKanban]);
   const detail = { onRenameKanban: renameKanban, onRotateKanban: rotateKanban, onPathWidth: setPathWidth, onUpdateArea: updateArea, onRotateArea: rotateAreaBy, onFitArea: fitArea,
-    onRouteToArea: (id) => openNav(id), timelapse, onTimelapse: startTimelapse, onStopTimelapse: stopTimelapse, onRemove: removeSelected, showHelp: helpOpen, onCloseHelp: closeHelp };
+    onRouteToArea: (id) => openNav(id), timelapse, onTimelapse: startTimelapse, onStopTimelapse: stopTimelapse, onRemove: removeSelected, showHelp: helpOpen, onCloseHelp: closeHelp, stations: { add: drawing.addStation, update: drawing.updateStation, rotate: rotateStationBy, pick: setSelected } };
   const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }} />;
   const navCard = navOpen && (
     <NavCard

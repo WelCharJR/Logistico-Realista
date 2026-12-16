@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, X } from "lucide-react";
 import { pathTypes } from "../../domain/constants.js";
-import { AIRCRAFT, AREA_TYPES, hasModel, hasStage, sanitizeArea } from "../../domain/hangar/stationLayout.js";
-import { STATION_STATUS, stationState } from "../../domain/stations/stationStatus.js";
+import { AIRCRAFT, AREA_TYPES, sanitizeArea } from "../../domain/hangar/stationLayout.js";
+import { STATION_STATUS } from "../../domain/stations/stationStatus.js";
+import { areaSummary } from "../../domain/stations/stations.js";
 import { filledCount } from "../../domain/pescador/pescadorEdits.js";
 import { ROOM_TYPES } from "../../domain/rooms/room.js";
 
@@ -72,16 +73,17 @@ export default function ListCard({ layout, selected, onPick, onClose, embedded =
     });
   if (tab === "areas")
     rows = layout.areas.map((raw) => {
-      // estação: tipo, aeronave, progresso e a situação (cor do andon) no selo
+      // área com estações: tipo, quantas (ou a aeronave e o progresso da única) e a pior situação no selo
       const a = sanitizeArea(raw);
-      if (!hasModel(a.type)) return { id: a.id, name: a.name, sub: `${a.points.length} vértices`, pill: "Área", tone: "area" };
-      const st = stationState(a, layout.kanbans, Date.now(), layout.pescadores || []);
+      const sum = areaSummary(raw, layout.kanbans, Date.now(), layout.pescadores || []);
+      if (!sum.count) return { id: a.id, name: a.name, sub: `${a.points.length} vértices`, pill: "Área", tone: "area" };
+      const detail = sum.count > 1 ? sum.count + " estações" : (sum.aircraft ? AIRCRAFT[sum.aircraft].label : "") + (sum.progress != null ? " · " + Math.round(sum.progress) + "%" : "");
       return {
         id: a.id,
         name: a.name,
-        sub: AREA_TYPES[a.type].label + " · " + AIRCRAFT[a.aircraft].label + (hasStage(a.type) ? " · " + Math.round(a.progress) + "%" : ""),
-        pill: STATION_STATUS[st.status].label,
-        tone: "st-" + STATION_STATUS[st.status].tone,
+        sub: AREA_TYPES[a.type].label + " · " + detail,
+        pill: STATION_STATUS[sum.status].label,
+        tone: "st-" + STATION_STATUS[sum.status].tone,
       };
     });
   if (tab === "pescadores")

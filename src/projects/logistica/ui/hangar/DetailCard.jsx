@@ -1,6 +1,9 @@
 import { Maximize2, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 import { pathTypes } from "../../domain/constants.js";
 import AreaCard from "./AreaCard.jsx";
+import StationCard from "./StationCard.jsx";
+import { findStation, stationArea } from "../../domain/stations/stations.js";
+import { stationProblem } from "../../domain/stations/stationEdits.js";
 import AreaTag from "./AreaTag.jsx";
 import { areaOfItem, itemsInArea } from "../../domain/hangar/areaMembers.js";
 import HoldButton from "../common/HoldButton.jsx";
@@ -27,6 +30,8 @@ export default function DetailCard({
   onTimelapse = () => {},
   onStopTimelapse = () => {},
   onPickItem = () => {},
+  // estações: { add(areaId, type, aircraft), update(id, patch), rotate(id, graus), pick(id) }
+  stations = { add: () => {}, update: () => {}, rotate: () => {}, pick: () => {} },
   onRemove,
   showHelp = false,
   onCloseHelp = () => {},
@@ -34,6 +39,29 @@ export default function DetailCard({
   const kanban = layout.kanbans.find((k) => k.id === selected);
   const path = layout.paths.find((p) => p.id === selected);
   const area = layout.areas.find((a) => a.id === selected);
+  const hit = !area && findStation(layout, selected);
+
+  if (hit) {
+    return (
+      <StationCard
+        station={stationArea(hit.area, hit.station)}
+        area={hit.area}
+        outside={stationProblem(layout, hit.area.id, hit.station)?.kind === "outside"}
+        kanbans={layout.kanbans}
+        pescadores={layout.pescadores || []}
+        viewOnly={viewOnly}
+        onClose={onClose}
+        onUpdate={stations.update}
+        onRotate={stations.rotate}
+        onPickArea={stations.pick}
+        onRoute={onRouteToArea}
+        timelapse={timelapse?.id === hit.station.id ? timelapse : null}
+        onTimelapse={onTimelapse}
+        onStopTimelapse={onStopTimelapse}
+        onRemove={onRemove}
+      />
+    );
+  }
 
   if (kanban) {
     const used = occupancy(kanban);
@@ -137,9 +165,8 @@ export default function DetailCard({
         onRotate={onRotateArea}
         onFit={onFitArea}
         onRoute={onRouteToArea}
-        timelapse={timelapse?.id === area.id ? timelapse : null}
-        onTimelapse={onTimelapse}
-        onStopTimelapse={onStopTimelapse}
+        onPickStation={stations.pick}
+        onAddStation={stations.add}
         items={itemsInArea(layout, area.id)}
         onPickItem={onPickItem}
         onRemove={onRemove}
