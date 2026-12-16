@@ -118,7 +118,7 @@ export function orientedRect(points) {
   };
 }
 
-const MARGIN = 0.6; // folga entre a estação e a borda (faixa zebrada)
+export const MARGIN = 0.6; // folga entre a estação e a borda (faixa zebrada)
 
 // Escala para a estação caber na área: nunca maior que o tamanho real; a montagem final do
 // KC-390 (36 m) vira uma maquete numa área pequena.
