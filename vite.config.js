@@ -1,6 +1,6 @@
 import { readdirSync, rmdirSync, rmSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import vitePwa from "./scripts/pwa/vitePwa.mjs";
 
@@ -48,8 +48,15 @@ function vendorChunk(id) {
   return m ? VENDORS[m[1]] : undefined;
 }
 
-export default defineConfig({
+// Só estas variáveis VITE_ vão para o navegador. O e-mail do dono (VITE_DEV_EMAIL) fica de fora:
+// o código que lê import.meta.env inteiro (import.meta.env?.X) faz o Vite copiar o objeto todo para
+// o site publicado. Ele chega só no modo de desenvolvimento, por __DEV_EMAIL__.
+export const PUBLIC_ENV = ["VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY", "VITE_PERF"];
+
+export default defineConfig(({ mode }) => ({
   plugins: [react(), dropTestModels(), vitePwa()],
   base: "./",
+  envPrefix: PUBLIC_ENV,
+  define: { __DEV_EMAIL__: JSON.stringify(mode === "development" ? loadEnv(mode, process.cwd(), "VITE_").VITE_DEV_EMAIL || "" : "") },
   build: { rollupOptions: { output: { manualChunks: vendorChunk } } },
-});
+}));

@@ -1,3 +1,4 @@
+/* global __DEV_EMAIL__ */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import "../styles/index.css";
 import { devDataset } from "../dev/worstCase.js";
@@ -98,7 +99,7 @@ export default function Logistica() {
     dev: import.meta.env.DEV,
     cloud: Boolean(client),
     email: auth.email,
-    owner: import.meta.env.DEV ? import.meta.env.VITE_DEV_EMAIL : "", // fora do dev o e-mail não entra no site publicado
+    owner: typeof __DEV_EMAIL__ === "string" ? __DEV_EMAIL__ : "", // vem do vite.config só no dev: o e-mail não entra no site publicado
   });
   const devToggle = devAllowed ? (
     <DevDataToggle current={devData?.key || null} />
