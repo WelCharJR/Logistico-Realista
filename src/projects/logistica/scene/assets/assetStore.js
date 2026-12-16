@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { trackLoad } from "../core/loadTracker.js";
 
 // Recursos CC0 baixados pelo `npm run recursos` para public/recursos/ (fora do git). Tudo é
 // opcional: o que não carregar volta nulo e a cena fica com o visual de antes. Um único aviso no
@@ -157,10 +158,11 @@ export function getAssetStore() {
   const hdr = lazy(() => import("three/examples/jsm/loaders/HDRLoader.js").then((m) => new m.HDRLoader()));
   const gltf = lazy(() => import("three/examples/jsm/loaders/GLTFLoader.js").then((m) => new m.GLTFLoader()));
   shared = createAssetStore({
-    loadTexture: (url) => texLoader.loadAsync(url),
-    loadHdr: (url) => hdr().then((l) => l.loadAsync(url)),
-    loadGltf: (url) => gltf().then((l) => l.loadAsync(url)).then((g) => g.scene),
-    loadJson: (url) => fetch(url).then((r) => (r.ok ? r.json() : null)), // página no lugar do JSON: json() falha e vira null
+    // tudo conta para a tela de carregamento da abertura
+    loadTexture: (url) => trackLoad(texLoader.loadAsync(url)),
+    loadHdr: (url) => trackLoad(hdr().then((l) => l.loadAsync(url))),
+    loadGltf: (url) => trackLoad(gltf().then((l) => l.loadAsync(url)).then((g) => g.scene)),
+    loadJson: (url) => trackLoad(fetch(url).then((r) => (r.ok ? r.json() : null))), // página no lugar do JSON: json() falha e vira null
   });
   return shared;
 }

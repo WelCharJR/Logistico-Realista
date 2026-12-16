@@ -5,6 +5,7 @@ import { hangarsOf, isHangar } from "../domain/factory/buildingTypes.js";
 import { layoutFitsHall } from "../domain/rooms/roomPlacement.js";
 import { hangarParam, parseHangarParam, withoutHangarParam } from "../domain/search/searchFactory.js";
 import { loadFactory, saveFactory, STORAGE_WARN_CHARS } from "./factoryStorage.js";
+import { rememberHangar, startHangar } from "../domain/ui/lastHangar.js";
 import { emptyHistory, record as recordHistory, redo as redoHistory, undo as undoHistory } from "../domain/history/history.js";
 import { guardedUpdate } from "./cloud/readOnly.js";
 
@@ -59,9 +60,14 @@ export function useLayoutStore({ devData, setNotice, readOnly = false }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Ao abrir: o hangar do link; sem link, pátio se houver mais de um prédio (de qualquer tipo); com
   // um só, direto no hangar. O hangar ativo é sempre um hangar (o primeiro, sem link).
-  const [mode, setMode] = useState(() => (link.id ? "hangar" : link.asked || base.buildings.length > 1 ? "site" : "hangar"));
-  const [activeId, setActiveId] = useState(() => link.id || hangarsOf(base)[0].id);
-  const [layout, setLayout] = useState(() => (link.id ? layoutOf(base.buildings.find((b) => b.id === link.id)) : devData?.layout || layoutOf(hangarsOf(base)[0])));
+  // Sem link, começa no último hangar em que a pessoa estava (lastHangar), se ainda existe.
+  const [start] = useState(() => link.id || (link.asked || devData ? null : startHangar(safeStorage(), base)));
+  const [mode, setMode] = useState(() => (start ? "hangar" : link.asked || base.buildings.length > 1 ? "site" : "hangar"));
+  const [activeId, setActiveId] = useState(() => start || hangarsOf(base)[0].id);
+  const [layout, setLayout] = useState(() => (start ? layoutOf(base.buildings.find((b) => b.id === start)) : devData?.layout || layoutOf(hangarsOf(base)[0])));
+  useEffect(() => {
+    if (mode === "hangar" && !devData) rememberHangar(safeStorage(), activeId);
+  }, [mode, activeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const factory = useMemo(() => withLayout(base, activeId, layout), [base, activeId, layout]);
   const factoryNowRef = useRef(factory);
   factoryNowRef.current = factory;

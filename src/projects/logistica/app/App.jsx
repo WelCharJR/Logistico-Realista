@@ -31,8 +31,12 @@ import DialogHost from "../ui/common/DialogHost.jsx";
 import { askConfirm } from "../ui/common/dialogs.js";
 
 // celular e PC baixam só a própria tela (pedaços separados no build)
-const MobileApp = lazy(() => import("./MobileApp.jsx"));
-const PcScreens = lazy(() => import("./PcScreens.jsx"));
+import BootLoading from "./BootLoading.jsx";
+import { trackLoad } from "../scene/core/loadTracker.js";
+
+// o código das telas também conta para a tela de carregamento da abertura
+const MobileApp = lazy(() => trackLoad(import("./MobileApp.jsx")));
+const PcScreens = lazy(() => trackLoad(import("./PcScreens.jsx")));
 
 // Raiz do app: fábrica salva (useLayoutStore), mensagem da barra de cima e a tela do modo atual
 // (pátio ou hangar), com o voo entre elas (useHangarTransition). O último hangar visitado fica
@@ -151,6 +155,7 @@ export default function Logistica() {
     if (pick.buildingId === store.activeId) setPickTick((n) => n + 1);
     else store.openHangar(pick.buildingId);
   };
+  const bootWhere = store.mode === "hangar" ? "o " + store.activeId : "a fábrica";
   // nuvem ligada: ninguém vê a fábrica sem uma conta aprovada (PC e celular)
   if (onCloud && !auth.ready) return null;
   if (onCloud && editing === "viewer") return <EntryScreen auth={auth} />;
@@ -178,6 +183,7 @@ export default function Logistica() {
           </ChunkError>
           </CheckoutRoot>
         </ReplenishRoot>
+        <BootLoading where={bootWhere} />
         {update}
         <Notices theme={theme.theme} mobile />
         <DialogHost />
@@ -235,6 +241,7 @@ export default function Logistica() {
       </ChunkError>
       </CheckoutRoot>
       </ReplenishRoot>
+      <BootLoading where={bootWhere} />
       {update}
       <Notices theme={theme.theme} />
       <DialogHost />

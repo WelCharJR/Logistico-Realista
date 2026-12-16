@@ -46,3 +46,20 @@ test("replay com reduzir movimento: não mexe em nada", () => {
   assert.equal(stage.area.position.y, 0);
   assert.equal(stage.rack.visible, true);
 });
+
+test("abertura espera a tela de carregamento sair: as peças ficam escondidas e o relógio só começa depois", async () => {
+  const { setBooting } = await import("../core/loadTracker.js");
+  const stage = fakeStage();
+  const intro = createIntro(stage);
+  intro.replay();
+  setBooting(true);
+  intro.update(1000);
+  intro.update(1000 + LATER); // muito tempo atrás da tela
+  assert.equal(stage.rack.visible, false, "não tocou escondida");
+  assert.equal(stage.area.position.y, INTRO.riseFrom);
+  setBooting(false);
+  intro.update(2000 + LATER);
+  assert.equal(stage.rack.visible, false, "começa agora, do início");
+  intro.update(2000 + 2 * LATER);
+  assert.equal(stage.rack.visible, true);
+});

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { INTRO, introDelays, introDropY, introOrder, introRiseY } from "../motion/liftMotion.js";
+import { isBooting } from "../core/loadTracker.js";
 
 // A abertura (áreas sobem, kanbans caem) toca uma vez por carregamento da página: não repete quando
 // a cena é refeita (kanban novo, tamanho do hangar). Marcada no primeiro quadro desenhado, para o
@@ -31,6 +32,7 @@ export function createIntro(stage) {
   const update = (time) => {
     if (!intro) return;
     if (intro.start === null) {
+      if (isBooting()) return; // atrás da tela de carregamento: as peças esperam escondidas
       introPlayed = true;
       intro.start = time + 120;
     }
