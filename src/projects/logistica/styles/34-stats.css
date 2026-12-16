@@ -1,0 +1,17 @@
+/* Indicadores (ui/stats/IndicatorsDialog.jsx): período, cartões e a tabela por área. */
+.log-stats-period { display: flex; gap: 6px; }
+.log-stats-period .log-btn { height: 30px; font-size: 13px; }
+.log-stats-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.log-stats-cards .log-kpi small + b + small { color: var(--muted); }
+.log-stats-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.log-stats-table th, .log-stats-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+.log-stats-table th:first-child { text-align: left; font-weight: 600; overflow-wrap: anywhere; }
+.log-stats-table thead th { color: var(--muted); font-size: 12px; font-weight: 500; }
+.log-stats-table tr.out td:nth-child(2) { color: var(--yellow); font-weight: 600; }
+.log-stats-table tr.late td:nth-child(2) { color: var(--red); font-weight: 600; }
+.log-stats-table small { color: var(--muted); font-weight: 400; }
+@media (max-width: 720px) {
+  .log-stats-cards { grid-template-columns: 1fr 1fr; }
+  .log-stats-table { font-size: 12.5px; }
+  .log-stats-table th, .log-stats-table td { padding: 6px 4px; }
+}

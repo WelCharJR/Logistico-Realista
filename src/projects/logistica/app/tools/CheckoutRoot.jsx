@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useToolCheckouts } from "./useToolCheckouts.js";
+import { useShiftClosings } from "./useShiftClosings.js";
 import { CheckoutContext } from "../../ui/tools/checkoutContext.js";
 import { useReplenishCtx } from "../../ui/replenish/replenishContext.js";
 import { fodByArea, fodSummary } from "../../domain/tools/checkouts.js";
@@ -16,6 +17,7 @@ export default function CheckoutRoot({ args, children }) {
   const open = activeId ? co.open(activeId, store.layout) : null;
   const summary = useMemo(() => (open ? fodSummary(fodByArea(store.layout, activeId, open, co.now)) : null), [open, store.layout, activeId, co.now]);
   const hangarName = (store.factory?.buildings || []).find((b) => b.id === activeId)?.name || "";
+  const closings = useShiftClosings({ ...args, activeId: co.mode === "cloud" ? activeId : null }); // fechamento de turno (só na nuvem)
   useEffect(() => {
     if (rep?.panelOpen) setPanelOpen(false);
   }, [rep?.panelOpen]);
@@ -23,6 +25,6 @@ export default function CheckoutRoot({ args, children }) {
     if (!panelOpen && rep?.panelOpen) rep.togglePanel();
     setPanelOpen((v) => !v);
   };
-  const value = { ...co, activeId, hangarName, summary, panelOpen: panelOpen && !!activeId, togglePanel, closePanel: () => setPanelOpen(false) };
+  const value = { ...co, activeId, hangarName, summary, closings, panelOpen: panelOpen && !!activeId, togglePanel, closePanel: () => setPanelOpen(false) };
   return <CheckoutContext.Provider value={value}>{children}</CheckoutContext.Provider>;
 }

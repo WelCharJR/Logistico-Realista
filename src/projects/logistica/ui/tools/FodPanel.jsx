@@ -1,6 +1,7 @@
 import { ShieldCheck, X } from "lucide-react";
 import { useCheckouts } from "./checkoutContext.js";
 import { useBusy } from "./useBusy.js";
+import ShiftClose from "./ShiftClose.jsx";
 import { AREA_TYPES } from "../../domain/hangar/stationLayout.js";
 import { canGiveBack, durationText, fodByArea, fodSummary } from "../../domain/tools/checkouts.js";
 
@@ -76,6 +77,7 @@ export default function FodPanel({ layout, onPick }) {
         ))}
         {groups.length === 0 && <small className="log-empty">Nenhuma área neste hangar e nenhuma ferramenta fora.</small>}
       </div>
+      <ShiftClose groups={groups} />
     </aside>
   );
 }

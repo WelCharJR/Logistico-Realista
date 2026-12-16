@@ -1,0 +1,15 @@
+/* Fechamento de turno no rodapé da Conferência FOD (ui/tools/ShiftClose.jsx). */
+.log-shift { flex: none; display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.log-shift-last { margin: 0; font-size: 12.5px; color: var(--muted); }
+.log-shift-last b { color: var(--ink); font-weight: 600; }
+.log-shift-last.ok { color: var(--green); }
+.log-shift-last.out { color: var(--yellow); }
+.log-shift-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.log-shift-form { display: grid; gap: 8px; }
+.log-shift-form > b { font-size: 13.5px; }
+.log-shift-form textarea { width: 100%; min-height: 54px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 13px; resize: vertical; }
+.log-shift-history { display: grid; gap: 4px; max-height: 32vh; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.log-shift-history li { display: grid; gap: 2px; padding: 6px 8px; border-left: 3px solid var(--green); border-radius: 6px; background: var(--green-soft); font-size: 12.5px; }
+.log-shift-history li.out { border-left-color: var(--yellow); background: var(--warn-soft); }
+.log-shift-history small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.log-shift-note { font-style: italic; }
