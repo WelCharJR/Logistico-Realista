@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { pathTypes } from "../domain/constants.js";
+import { createCursorStore } from "./cursorStore.js";
 import { AIRCRAFT, AREA_TYPES, orientedRect, presetSize, rectPoints } from "../domain/hangar/stationLayout.js";
 import { stationDefaults } from "../domain/stations/stationStatus.js";
 import { areaTypeProblem, nextStationId } from "../domain/stations/stationEdits.js";
@@ -13,7 +14,9 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
   const pathTypeRef = useRef("pedestrian");
   const [draft, setDraft] = useState([]);
   const [cursorWorld, setCursorWorld] = useState(null);
-  const [cursorScreen, setCursorScreen] = useState(null);
+  const cursorScreen = useRef(null);
+  cursorScreen.current ??= createCursorStore(); // a mira assina; a tela não re-renderiza a cada movimento
+  const setCursorScreen = cursorScreen.current.set;
   const [snapToGrid, setSnapToGrid] = useState(false);
   const snapRef = useRef(false);
   const clearPreviewRef = useRef(() => {});
@@ -194,7 +197,7 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
     draftRef,
     cursorWorld,
     setCursorWorld,
-    cursorScreen,
+    cursorScreen: cursorScreen.current,
     setCursorScreen,
     snapToGrid,
     snapRef,

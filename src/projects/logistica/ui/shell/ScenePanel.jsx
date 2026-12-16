@@ -1,4 +1,5 @@
 import { Check, Home, Magnet, MousePointer2, Redo2, Spline, Square, Undo2, X } from "lucide-react";
+import Crosshair from "./Crosshair.jsx";
 
 // Área da cena: canvas 3D, barra de ferramentas de desenho, controles de câmera e cursor.
 export default function ScenePanel({
@@ -101,14 +102,7 @@ export default function ScenePanel({
 
       {showKeyHelp && <div className="log-key-help">R girar · WASD mover · Shift passo maior</div>}
 
-      {drawing && cursorScreen && (
-        <div className="log-crosshair" style={{ left: cursorScreen.x, top: cursorScreen.y }}>
-          <i />
-          <span>
-            X {cursorWorld?.x.toFixed(1)} · Z {cursorWorld?.z.toFixed(1)} m
-          </span>
-        </div>
-      )}
+      {drawing && cursorScreen && <Crosshair store={cursorScreen} world={cursorWorld} />}
     </section>
   );
 }
