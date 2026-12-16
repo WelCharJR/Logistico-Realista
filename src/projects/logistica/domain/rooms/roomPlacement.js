@@ -3,7 +3,7 @@
 import { ROOM } from "./room.js";
 import { entranceZones, hallBounds, minHallFor } from "../hangar/hallSize.js";
 import { halfOf, rectsOverlap } from "../hangar/placement.js";
-import { hasModel, stationObstacle } from "../hangar/stationLayout.js";
+import { stationObstacles } from "../stations/stations.js";
 import { overlap, roomRect } from "./rect.js";
 import { upperAccess } from "./corridor.js";
 import { blockGrowth, setWallDepthWith, wallBlocks } from "./block.js";
@@ -55,11 +55,7 @@ function groundBlock(rect, layout) {
   const box = asOriented(rect);
   const lists = [["kanban", layout.kanbans], ["cabinet", layout.cabinets], ["pescador", layout.pescadores]];
   for (const [kind, list] of lists) for (const o of list || []) if (rectsOverlap(box, { x: o.x, z: o.z, rotation: o.rotation || 0, ...halfOf(kind, o) })) return { kind, id: o.id };
-  for (const area of layout.areas || []) {
-    if (!hasModel(area.type)) continue;
-    const ob = stationObstacle(area);
-    if (ob && rectsOverlap(box, ob)) return { kind: "area", id: area.id };
-  }
+  for (const ob of stationObstacles(layout)) if (rectsOverlap(box, ob)) return { kind: "station", id: ob.id };
   return null;
 }
 

@@ -65,7 +65,7 @@ export function useKeyboardShortcuts({ enabled = true, layout, setLayout, setNot
       // não deixa o teclado pôr o kanban em cima de outro, de uma estação ou de um caminho
       const blocked = collisionAt({ ...kanban, x: kanban.x + move[0], z: kanban.z + move[1] }, layout);
       if (blocked) {
-        const names = { kanban: "em cima do", area: "dentro da estação", path: "bloqueando o caminho" };
+        const names = { kanban: "em cima do", station: "dentro da estação", path: "bloqueando o caminho" };
         return setNotice(`Não cabe ali (${names[blocked.kind]} ${blocked.id}).`);
       }
       setLayout((previous) => ({

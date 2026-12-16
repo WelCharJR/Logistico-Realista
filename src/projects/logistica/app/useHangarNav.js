@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pathTypes } from "../domain/constants.js";
 import { hallBounds, sanitizeHall } from "../domain/hangar/hallSize.js";
-import { orientedRect, stationObstacle } from "../domain/hangar/stationLayout.js";
+import { orientedRect } from "../domain/hangar/stationLayout.js";
+import { stationObstacles } from "../domain/stations/stations.js";
 import { STATUS } from "../domain/stock/stock.js";
 import { samplePath } from "../scene/hangar/buildDrawn.js";
 import { ROUTE, buildGrid, rankKanbans, routeSteps } from "../scene/nav/route.js";
@@ -23,14 +24,14 @@ export function useHangarNav({ layout, kanbanPositions, query, searchGroups, pic
   const navRef = useRef({});
   const hall = sanitizeHall(layout.hall);
   // Estradas de pessoas: o GPS prefere andar nelas (as rotas logísticas são das empilhadeiras).
-  const stationsKey = JSON.stringify(layout.areas.map((a) => [a.points, a.type, a.aircraft]));
+  const stationsKey = JSON.stringify(stationObstacles(layout));
   const roadsKey = JSON.stringify(layout.paths.filter((p) => p.type === "pedestrian").map((p) => [p.points, p.width]));
   const grid = useMemo(() => {
     const roads = layout.paths
       .filter((p) => p.type === "pedestrian" && p.points?.length >= 2)
       .map((p) => ({ points: samplePath(p.points).map(({ x, z }) => ({ x, z })), width: p.width || pathTypes.pedestrian.width }));
     // estações (gabarito + peça) também são obstáculos: o GPS contorna
-    const stations = layout.areas.map(stationObstacle).filter(Boolean);
+    const stations = stationObstacles(layout);
     return buildGrid(hallBounds(hall), [...layout.kanbans, ...stations], roads);
   }, [kanbanPositions, roadsKey, stationsKey, hall.width, hall.depth]); // eslint-disable-line react-hooks/exhaustive-deps
   // Com uma busca ativa, o destino é o kanban mais perto que tem o material.

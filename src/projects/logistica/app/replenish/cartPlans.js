@@ -1,6 +1,6 @@
 import { pathTypes } from "../../domain/constants.js";
 import { hallBounds } from "../../domain/hangar/hallSize.js";
-import { stationObstacle } from "../../domain/hangar/stationLayout.js";
+import { stationObstacles } from "../../domain/stations/stations.js";
 import { cartDuration, cartRounds, normalizeCart } from "../../domain/replenish/cart.js";
 import { samplePath } from "../../scene/hangar/buildDrawn.js";
 import { buildGrid } from "../../scene/nav/route.js";
@@ -40,7 +40,7 @@ function gridOf(building) {
   const roads = (l.paths || [])
     .filter((p) => p.points?.length >= 2)
     .map((p) => ({ points: samplePath(p.points).map(({ x, z }) => ({ x, z })), width: p.width || pathTypes[p.type]?.width || 1 }));
-  return { bounds, grid: buildGrid(bounds, [...(l.kanbans || []), ...(l.areas || []).map(stationObstacle).filter(Boolean)], roads) };
+  return { bounds, grid: buildGrid(bounds, [...(l.kanbans || []), ...stationObstacles(l)], roads) };
 }
 
 // O cálculo da rota é caro (centenas de ms com várias paradas): fica guardado pela geometria do

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { rectPoints, stationFit } from "../hangar/stationLayout.js";
+import { flowLinks } from "./stationStatus.js";
 import { STATION_TYPES, allStations, areaStations, areaSummary, findStation, materialize, stationArea, stationObstacles, stationScale } from "./stations.js";
 
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != ${b}`);
@@ -74,4 +75,15 @@ test("várias estações: busca, obstáculos e resumo (pior situação)", () => 
   assert.equal(one.aircraft, "kc390");
   assert.equal(one.progress, 40);
   assert.deepEqual(areaSummary({ id: "A-0", type: "generic", points: rectPoints(0, 0, 5, 5) }), { count: 0, status: "idle", andon: "off", aircraft: null, progress: null });
+});
+
+test("fluxo entre estações: asa e fuselagem da mesma célula vão para a montagem final", () => {
+  const layout = { areas: [
+    { id: "A-1", type: "generic", points: rectPoints(0, 0, 60, 30), stations: [
+      { id: "E-01", type: "wing", aircraft: "tucano", x: -15, z: 0, rotation: 0 },
+      { id: "E-02", type: "fuselage", aircraft: "tucano", x: 10, z: 0, rotation: 0 },
+    ] },
+    { id: "A-2", type: "final", aircraft: "tucano", points: rectPoints(80, 0, 15, 15) },
+  ] };
+  assert.deepEqual(flowLinks(allStations(layout).map((s) => s.virtual)).map((l) => l.from + ">" + l.to), ["E-01>E-A-2", "E-02>E-A-2"]);
 });

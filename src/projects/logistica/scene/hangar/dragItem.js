@@ -8,7 +8,7 @@ import { fitWalls, placeOnWall } from "../../domain/rooms/block.js";
 // dos outros, aviso de colisão e, ao soltar, volta ao último lugar livre se não couber.
 // O estado fica em controls (dragging = id, dragKind, lastValid, blocked), que o resto da cena lê.
 const LIST = { kanban: "kanbans", cabinet: "cabinets", brocario: "brocarios", pescador: "pescadores", room: "rooms" };
-const NAMES = { kanban: "em cima do", cabinet: "em cima do", brocario: "em cima do", pescador: "em cima do", room: "dentro da sala", area: "dentro da estação", path: "bloqueando o caminho" };
+const NAMES = { kanban: "em cima do", cabinet: "em cima do", brocario: "em cima do", pescador: "em cima do", room: "dentro da sala", station: "dentro da estação", path: "bloqueando o caminho" };
 
 export function createItemDrag(stage, controls, { layoutRef, setLayout, setNotice }) {
   const { kanbanMeshes, cabinetMeshes, pescadorMeshes, dragFx, lifts, reducedMotion } = stage;

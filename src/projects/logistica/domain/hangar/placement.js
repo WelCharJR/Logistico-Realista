@@ -1,6 +1,6 @@
 // Arrastar kanban: guias de alinhamento (encaixa no centro de outro kanban quando chega perto) e
 // aviso de colisão (em cima de outro kanban, de uma estação ou de um caminho). Sem Three.js.
-import { hasModel, stationObstacle } from "./stationLayout.js";
+import { stationObstacles } from "../stations/stations.js";
 import { BOARD, CABINET, isBoard } from "../tools/cabinet.js";
 import { BROCARIO, sizeOf } from "../tools/brocario.js";
 import { PESCADOR } from "../pescador/pescador.js";
@@ -103,11 +103,8 @@ export function collisionAt(item, layout, kind = "kanban") {
   const rack = { x: item.x, z: item.z, rotation: item.rotation || 0, halfX: h.halfX - PLACE.gap, halfZ: h.halfZ - PLACE.gap };
   const hit = itemCollision(rack, layout, { kind, id: item.id });
   if (hit) return hit;
-  for (const area of layout.areas || []) {
-    if (!hasModel(area.type)) continue; // área comum pode guardar kanbans
-    const ob = stationObstacle(area);
-    if (ob && rectsOverlap(rack, ob)) return { kind: "area", id: area.id };
-  }
+  // estações (de qualquer área); o resto da área pode guardar kanbans
+  for (const ob of stationObstacles(layout)) if (rectsOverlap(rack, ob)) return { kind: "station", id: ob.id };
   for (const path of layout.paths || []) {
     const pts = path.points || [],
       half = (path.width || 2.4) / 2;

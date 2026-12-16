@@ -29,7 +29,7 @@ test("colisão: outro kanban, estação e caminho; área comum e kanban encostad
   assert.deepEqual(collisionAt({ id: "K-9", x: 3, z: 0.5 }, layout), { kind: "kanban", id: "K-1" });
   assert.equal(collisionAt({ id: "K-1", x: 0, z: 0 }, layout), null, "não colide consigo mesmo");
   assert.equal(collisionAt({ id: "K-9", x: 0, z: 2 }, layout), null, "fileira paralela, corredor de 0,3 m");
-  assert.deepEqual(collisionAt({ id: "K-9", x: 26, z: 23 }, layout), { kind: "area", id: "A-st" });
+  assert.deepEqual(collisionAt({ id: "K-9", x: 26, z: 23 }, layout), { kind: "station", id: "E-A-st" });
   assert.equal(collisionAt({ id: "K-9", x: -25, z: 25 }, layout), null, "área comum pode guardar kanbans");
   assert.deepEqual(collisionAt({ id: "K-9", x: 10, z: -10.5 }, layout), { kind: "path", id: "P-1" });
   assert.equal(collisionAt({ id: "K-9", x: 10, z: -12.5 }, layout), null, "ao lado do caminho, sem invadir");
@@ -68,4 +68,14 @@ test("pescador: kanban em cima dele colide; ele colide com o kanban", () => {
   assert.deepEqual(collisionAt({ id: "K-9", x: 10, z: 10 }, layout, "kanban"), { kind: "pescador", id: "PE-01" });
   assert.deepEqual(collisionAt({ id: "PE-01", x: 20, z: 20 }, layout, "pescador"), { kind: "kanban", id: "K-1" });
   assert.equal(collisionAt({ id: "PE-01", x: 10, z: 10 }, layout, "pescador"), null);
+});
+
+test("colisão: estação numa área genérica também barra o kanban", () => {
+  const layout = {
+    kanbans: [],
+    areas: [{ id: "A-g", type: "generic", points: rect(-20, -10, 20, 10), stations: [{ id: "E-01", type: "leading", aircraft: "tucano", x: 5, z: 0, rotation: 0 }] }],
+    paths: [],
+  };
+  assert.deepEqual(collisionAt({ id: "K-9", x: 5, z: 0 }, layout), { kind: "station", id: "E-01" });
+  assert.equal(collisionAt({ id: "K-9", x: -12, z: 0 }, layout), null, "longe da estação, dentro da área genérica");
 });
