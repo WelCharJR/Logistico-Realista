@@ -18,3 +18,15 @@ test("cursorStore: avisa só quem assina e só quando a posição muda (a tela d
   store.set({ x: 1, y: 1 });
   assert.equal(calls, 2);
 });
+
+test("cursorStore: aceita função (como o setState) e compara x/z do ponto no chão", () => {
+  const store = createCursorStore();
+  let calls = 0;
+  store.subscribe(() => calls++);
+  store.set({ x: 1, z: 2 });
+  store.set((prev) => (prev ? { x: 1, z: 2 } : null));
+  assert.equal(calls, 1);
+  store.set((prev) => ({ ...prev, z: 3 }));
+  assert.deepEqual(store.get(), { x: 1, z: 3 });
+  assert.equal(calls, 2);
+});

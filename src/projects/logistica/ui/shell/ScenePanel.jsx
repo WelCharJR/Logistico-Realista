@@ -102,7 +102,7 @@ export default function ScenePanel({
 
       {showKeyHelp && <div className="log-key-help">R girar · WASD mover · Shift passo maior</div>}
 
-      {drawing && cursorScreen && <Crosshair store={cursorScreen} world={cursorWorld} />}
+      {drawing && cursorScreen && <Crosshair store={cursorScreen} worldStore={cursorWorld} />}
     </section>
   );
 }

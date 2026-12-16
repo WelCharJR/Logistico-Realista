@@ -79,3 +79,9 @@ test("diffFactory: prédio e pátio intocados (mesma referência) nem são seria
   assert.deepEqual(diffFactory(prev, next), { site: false, upserts: ["H-02"], deletes: [] });
   assert.equal(serialized, 0);
 });
+
+test("diffFactory: pátio que trocou uma chave vazia por outra conta como mudança", () => {
+  const prev = { version: 2, site: { ground: "grass", old: undefined }, buildings: [] };
+  const next = { version: 2, site: { ground: "grass", novo: 1 }, buildings: [] };
+  assert.equal(diffFactory(prev, next).site, true);
+});

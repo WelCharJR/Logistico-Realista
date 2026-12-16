@@ -13,7 +13,9 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
   const [pathType, setPathType] = useState("pedestrian");
   const pathTypeRef = useRef("pedestrian");
   const [draft, setDraft] = useState([]);
-  const [cursorWorld, setCursorWorld] = useState(null);
+  const cursorWorld = useRef(null);
+  cursorWorld.current ??= createCursorStore(); // o ponto no chão sob o mouse: também só a mira lê
+  const setCursorWorld = cursorWorld.current.set;
   const cursorScreen = useRef(null);
   cursorScreen.current ??= createCursorStore(); // a mira assina; a tela não re-renderiza a cada movimento
   const setCursorScreen = cursorScreen.current.set;
@@ -195,7 +197,7 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
     draft,
     setDraft,
     draftRef,
-    cursorWorld,
+    cursorWorld: cursorWorld.current,
     setCursorWorld,
     cursorScreen: cursorScreen.current,
     setCursorScreen,

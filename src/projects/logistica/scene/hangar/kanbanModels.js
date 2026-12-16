@@ -12,6 +12,8 @@ import { refreshFar } from "./rackLod.js";
 
 let frame = null; // [{ geometry, material }] da estante do Blender
 let pending = null;
+let binVersion = 0; // sobe quando a caixa do Blender chega (a geometria compartilhada muda no lugar)
+export const kanbanBinVersion = () => binVersion;
 
 function defaultLoad(url) {
   return import("three/examples/jsm/loaders/GLTFLoader.js")
@@ -52,6 +54,7 @@ function adoptBin(root) {
   target.boundingBox = null;
   target.computeBoundingBox();
   target.computeBoundingSphere();
+  binVersion++;
 }
 
 // estrutura: uma malha por material (como a do código, fundida)
@@ -85,7 +88,9 @@ export const kanbanFrame = () => frame;
 // Estante montada antes dos modelos chegarem: troca a estrutura e refaz a versão de longe (que
 // junta as caixas, agora com a geometria nova).
 export function applyKanbanModels(rack) {
-  if (rack.userData.frameModel) return; // já nasceu (ou já foi trocada) com o modelo: refundir era trabalho jogado fora
+  // já tem a estrutura e a caixa de agora: refundir a versão de longe seria trabalho jogado fora
+  if (rack.userData.frameModel && rack.userData.binVersion === binVersion) return;
+  rack.userData.binVersion = binVersion;
   if (frame) {
     for (const mesh of rack.children.filter((o) => o.userData.frame)) rack.remove(mesh);
     for (const { geometry, material } of frame) rack.add(frameMesh(geometry, material));
@@ -107,4 +112,5 @@ export function frameMesh(geometry, material) {
 export function resetKanbanModels() {
   frame = null;
   pending = null;
+  binVersion++; // a caixa volta a ser a do código
 }

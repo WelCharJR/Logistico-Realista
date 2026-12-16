@@ -4,7 +4,7 @@ import { COLORS, addBox, mat, roundedBox, textTexture } from "../core/theme.js";
 import { BIN, CONTENTS_LAYER, INSIDE, binGeometry, contentKind, contentsGeometry, contentsMaterial } from "./binModel.js";
 import { slotStatus } from "../../domain/stock/stock.js";
 import { meshesOf, mergeByMaterial, refreshFar } from "./rackLod.js";
-import { frameMesh, kanbanFrame } from "./kanbanModels.js";
+import { frameMesh, kanbanBinVersion, kanbanFrame } from "./kanbanModels.js";
 
 // Materiais das caixas: azul forte = ocupada, azul claro = vazia.
 export const binMaterials = {
@@ -158,6 +158,7 @@ export function buildKanban(k) {
   if (!model) frameParts ??= mergeByMaterial(meshesOf(frame)).children.map((m) => ((m.geometry.userData.shared = true), { geometry: m.geometry, material: m.material }));
   for (const { geometry, material } of model ?? frameParts) group.add(frameMesh(geometry, material)); // ~25 peças viram 4
   group.userData.frameModel = !!model;
+  group.userData.binVersion = kanbanBinVersion(); // a caixa com que as peças foram montadas
   // Versão de longe das caixas (montada sob demanda na primeira vez que a estante fica longe)
   const far = new THREE.Group();
   far.visible = false;

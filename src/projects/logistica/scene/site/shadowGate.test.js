@@ -35,3 +35,14 @@ test("shadowKey: igual com tudo parado; muda quando quem faz sombra mexe, some o
   sun.position.x = 11; // enquadrou outra parte do pátio
   assert.notEqual(shadowKey(scene, sun), k2);
 });
+
+test("shadowKey: casca refeita no mesmo lugar (outra altura, outras docas) muda a chave", () => {
+  const { scene, shell, sun } = setup();
+  const k0 = shadowKey(scene, sun);
+  scene.remove(shell);
+  const rebuilt = new THREE.Mesh(new THREE.BoxGeometry(1, 3, 1), shell.material);
+  rebuilt.castShadow = true;
+  scene.add(rebuilt);
+  scene.updateMatrixWorld();
+  assert.notEqual(shadowKey(scene, sun), k0);
+});

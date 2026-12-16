@@ -33,6 +33,9 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
   let cooldownMs = COOLDOWN_MS;
   let disposed = false;
   let lastShadow = null; // chave de quem faz sombra no último desenho do mapa (null: desenhar)
+  // contexto da placa perdido e restaurado: o mapa de sombra volta vazio, então desenha de novo
+  const restored = () => (lastShadow = null);
+  renderer.domElement?.addEventListener?.("webglcontextrestored", restored);
   Promise.resolve(layer.ready).then(() => {
     if (disposed) return;
     measuring = true;
@@ -127,6 +130,7 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
     stats: () => ({ level: quality.level, avgMs: lastAvg }),
     dispose() {
       disposed = true;
+      renderer.domElement?.removeEventListener?.("webglcontextrestored", restored);
       listeners.clear();
       fx.dispose();
     },

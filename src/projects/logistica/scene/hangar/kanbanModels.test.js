@@ -67,3 +67,20 @@ test("caixa não projeta sombra (a prateleira já faz; ~1.400 desenhos a menos n
   assert.ok(crates.length > 0);
   assert.ok(crates.every((c) => c.castShadow === false && c.receiveShadow === true));
 });
+
+test("estante que nasceu com a estrutura do Blender antes de a caixa chegar: refaz a versão de longe quando a caixa chega", async () => {
+  resetKanbanModels();
+  let releaseBin;
+  const binLate = new Promise((r) => (releaseBin = r));
+  const slowLoad = (url) => (url.endsWith("caixa-bin.glb") ? binLate.then(binModel) : Promise.resolve(frameModel()));
+  const loading = loadKanbanModels({ load: slowLoad });
+  await new Promise((r) => setTimeout(r, 0)); // a estrutura chegou; a caixa ainda não
+  const rack = buildKanban({ id: "K-1", x: 0, z: 0, slots: [] });
+  assert.equal(rack.userData.frameModel, true);
+  Object.assign(rack.userData, { farDirty: false, fadeDirty: false });
+  releaseBin();
+  await loading;
+  applyKanbanModels(rack);
+  assert.equal(rack.userData.farDirty, true, "a versão de longe juntou a caixa antiga");
+  resetKanbanModels();
+});

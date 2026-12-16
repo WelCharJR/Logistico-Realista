@@ -10,8 +10,9 @@ export function shadowKey(scene, sun) {
     const e = o.matrixWorld.elements;
     n++;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
-    const opacity = mats.reduce((s, m) => s + (m?.opacity ?? 1) + (m?.transparent ? 0.5 : 0), 0);
-    key += n * (e[0] * 1.1 + e[1] * 1.3 + e[2] * 1.7 + e[5] * 1.9 + e[12] * 2.3 + e[13] * 2.9 + e[14] * 3.1 + opacity * 3.7);
+    const opacity = mats.reduce((s, m) => s + (m?.opacity ?? 1) + (m?.transparent ? 0.5 : 0) + (m?.id ?? 0) * 0.017, 0);
+    // a geometria entra pela identidade: casca refeita no mesmo lugar (outra altura, docas) tem outra
+    key += n * ((o.geometry?.id ?? 0) * 0.013 + e[0] * 1.1 + e[1] * 1.3 + e[2] * 1.7 + e[5] * 1.9 + e[12] * 2.3 + e[13] * 2.9 + e[14] * 3.1 + opacity * 3.7);
     if (o.isInstancedMesh) key += n * (o.count * 4.1 + o.instanceMatrix.version * 4.3);
   });
   const s = sun.position;

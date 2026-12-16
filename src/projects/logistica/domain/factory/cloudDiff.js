@@ -21,7 +21,7 @@ const key = canonical;
 // Mesmas chaves apontando para os mesmos objetos: nada mudou (as edições trocam só o que mexem).
 const sameRefs = (a, b) => {
   const ka = Object.keys(a);
-  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+  return ka.length === Object.keys(b).length && ka.every((k) => k in b && a[k] === b[k]);
 };
 
 // O que mudou de prev para next: o pátio, os prédios novos ou alterados (inclusive de posição na
