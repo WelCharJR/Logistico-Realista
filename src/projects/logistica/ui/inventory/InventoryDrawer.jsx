@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { ChevronRight, Download, FlaskConical, LayoutGrid, Package, Plane, Search, Upload, X } from "lucide-react";
 import { boxesByHangar, groupInventory } from "../../domain/stock/inventoryGroups.js";
+import { useModalKeys } from "../common/useModalKeys.js";
 
 // Gaveta "Materiais": cadastro de itens, backup e estoque agrupado por material (as caixas de cada
 // material só aparecem ao abrir o grupo). Com a fábrica (factory), o estoque é o de todos os hangares
@@ -10,6 +11,7 @@ import { boxesByHangar, groupInventory } from "../../domain/stock/inventoryGroup
 export default function InventoryDrawer({ layout, factory = null, activeId = null, viewOnly, onClose, onAddItem, onRemoveItem, onExportBackup, onImportBackup, onDemoStock, onDemoContents, onDemoAreas, onOpenKanban }) {
   // Botões de exemplo pedem um segundo clique: "stock" | "contents" | null
   const [confirmDemo, setConfirmDemo] = useState(null);
+  const boxRef = useModalKeys(onClose);
   // Linhas saindo: encolhem (200 ms) e só então o item é removido, para a lista não pular.
   const [leaving, setLeaving] = useState(() => new Set());
   const pending = useRef(new Map()); // chave -> timer de garantia
@@ -118,7 +120,7 @@ export default function InventoryDrawer({ layout, factory = null, activeId = nul
 
   return (
     <div className="log-drawer-backdrop" onClick={onClose}>
-      <aside className="log-drawer" onClick={(e) => e.stopPropagation()} aria-label="Materiais">
+      <aside ref={boxRef} className="log-drawer" role="dialog" aria-modal="true" tabIndex={-1} onClick={(e) => e.stopPropagation()} aria-label="Materiais">
         <header>
           <div>
             <span className="log-eyebrow">{viewOnly ? "Somente leitura" : "Gerenciar"}</span>

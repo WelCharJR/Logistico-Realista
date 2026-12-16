@@ -2,6 +2,7 @@ import { ClipboardCheck } from "lucide-react";
 import CheckPartButton from "../parts/CheckPartButton.jsx";
 import ReplenishBox from "../replenish/ReplenishBox.jsx";
 import { STATUS, capacityOf, checkedText, minOf, slotStatus } from "../../domain/stock/stock.js";
+import { useModalKeys } from "../common/useModalKeys.js";
 
 // Inspeção de um kanban: grade de caixas (A–F x 1–10) e editor da caixa selecionada.
 export default function KanbanModal({
@@ -16,13 +17,14 @@ export default function KanbanModal({
   const selectedSlot = inspected.slots?.find((s) => s.id === selectedSlotId);
   const now = Date.now();
   const state = selectedSlot ? slotStatus(selectedSlot, now) : null;
+  const boxRef = useModalKeys(onClose);
   return (
     <div className="kanban-backdrop" onClick={onClose}>
-      <div className="kanban-modal" onClick={(e) => e.stopPropagation()}>
+      <div ref={boxRef} className="kanban-modal" role="dialog" aria-modal="true" aria-labelledby="kanban-modal-title" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <header>
           <div>
             <span className="log-eyebrow">Kanban <span className="log-code">{inspected.id}</span></span>
-            <h2>{inspected.name}</h2>
+            <h2 id="kanban-modal-title">{inspected.name}</h2>
             <small>
               Fileiras A–F · posições 1–10 · {inspected.slots.filter((s) => s.code).length} caixas
               ocupadas

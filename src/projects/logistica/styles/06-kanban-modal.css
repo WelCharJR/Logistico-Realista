@@ -44,4 +44,5 @@
 .kanban-slot-editor input:focus { outline: none; border-color: var(--blue); box-shadow: var(--focus-ring); }
 .kanban-slot-editor input:disabled { background: var(--hover); color: var(--muted); }
 .kanban-slot-editor > small { margin-top: auto; color: var(--muted); font-size: 11px; line-height: 1.5; }
-
+/* janela recebe o foco ao abrir (Esc e Tab presos nela): sem contorno na caixa inteira */
+.kanban-modal:focus, .log-drawer:focus { outline: none; }
