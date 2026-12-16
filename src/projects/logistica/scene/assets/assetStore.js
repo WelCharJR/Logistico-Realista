@@ -57,7 +57,15 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
   const notes = []; // avisos além da falta (ex.: árvore pesada demais), entram no mesmo aviso
   let pending = 0;
   let installed = null;
-  const info = () => (installed ??= settle(loadJson(`${base}recursos-instalados.json`)).then((j) => j ?? {}));
+  // A lista que o `npm run recursos` grava. Sem ela (o site publicado não leva public/recursos),
+  // nada é pedido: seriam ~30 pedidos que só dão erro a cada abertura.
+  const manifest = () => (installed ??= settle(loadJson(`${base}recursos-instalados.json`)).then((j) => (j && typeof j === "object" ? j : null)));
+  const info = () => manifest().then((j) => j ?? {});
+  const absent = async (id) => {
+    if (await manifest()) return false;
+    missing.add(id);
+    return true;
+  };
 
   const flush = () => {
     if (pending > 0) return;
@@ -83,6 +91,7 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
   return {
     texture(id) {
       return track(id, async () => {
+        if (await absent(id)) return null;
         const p = assetPaths(id, base);
         // ao.jpg fica no disco mas não é pedido: a sombra de contato vem do GTAO (evita 404 à toa)
         const [cor, normal, aspereza] = await Promise.all([p.cor, p.normal, p.aspereza].map((u) => settle(loadTexture(u))));
@@ -95,6 +104,7 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
     },
     sky() {
       return track("ceu", async () => {
+        if (await absent("ceu")) return null;
         const [texture, json] = await Promise.all([settle(loadHdr(assetPaths("ceu", base).hdr)), info()]);
         if (!texture) {
           missing.add("ceu");
@@ -106,6 +116,7 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
     },
     trees() {
       return track("arvores", async () => {
+        if (await absent("arvores")) return [];
         const models = await Promise.all(
           TREE_IDS.map(async (id) => {
             const { glb, gltf } = assetPaths(id, base);
@@ -149,7 +160,7 @@ export function getAssetStore() {
     loadTexture: (url) => texLoader.loadAsync(url),
     loadHdr: (url) => hdr().then((l) => l.loadAsync(url)),
     loadGltf: (url) => gltf().then((l) => l.loadAsync(url)).then((g) => g.scene),
-    loadJson: (url) => fetch(url).then((r) => (r.ok ? r.json() : {})),
+    loadJson: (url) => fetch(url).then((r) => (r.ok ? r.json() : null)), // página no lugar do JSON: json() falha e vira null
   });
   return shared;
 }

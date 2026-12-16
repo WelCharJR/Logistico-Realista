@@ -61,7 +61,7 @@ test('nomeDestino mapeia apenas mapas PBR reconhecidos', () => {
   assert.equal(nomeDestino('Grass001_2K-JPG_NormalGL.jpg'), 'normal.jpg');
   assert.equal(nomeDestino('Grass001_2K-JPG_Color.jpg'), 'cor.jpg');
   assert.equal(nomeDestino('Grass001_2K-JPG_Roughness.jpg'), 'aspereza.jpg');
-  assert.equal(nomeDestino('Grass001_2K-JPG_AmbientOcclusion.jpg'), 'ao.jpg');
+  assert.equal(nomeDestino('Grass001_2K-JPG_AmbientOcclusion.jpg'), null, 'o app não usa o ao (a sombra de contato vem do GTAO)');
   assert.equal(nomeDestino('Grass001_2K-JPG_Displacement.jpg'), null);
 });
 
@@ -233,14 +233,16 @@ test('fonte trocada e download falhou: o recurso antigo continua funcionando', a
   assert.deepEqual((await readdir(pasta)).filter((n) => n.includes('.tmp')), [], 'sem pasta temporária sobrando');
 });
 
-test('ambientcg pulado mantém o ao.jpg que ele mesmo extraiu', async (t) => {
+test('ambientcg não extrai mais o ao.jpg, mas mantém o que já estava na pasta', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-ao-'));
   t.after(() => rm(pasta, { recursive: true, force: true }));
   const z = zip([['x_Color.jpg', Buffer.from('c')], ['x_NormalGL.jpg', Buffer.from('n')], ['x_Roughness.jpg', Buffer.from('r')], ['x_AmbientOcclusion.jpg', Buffer.from('a')]]);
   const fetch = async () => response(z);
   const lista = [{ id: 'piso', tipo: 'ambientcg', fonte: 'Concrete034', licenca: 'CC0' }];
   await baixarTudo(lista, { pasta, fetch });
+  const { readdir, writeFile } = await import('node:fs/promises');
+  assert.ok(!(await readdir(join(pasta, 'piso'))).includes('ao.jpg'), 'não extraído');
+  await writeFile(join(pasta, 'piso', 'ao.jpg'), 'antigo');
   await baixarTudo(lista, { pasta, fetch });
-  const { readdir } = await import('node:fs/promises');
-  assert.ok((await readdir(join(pasta, 'piso'))).includes('ao.jpg'));
+  assert.ok((await readdir(join(pasta, 'piso'))).includes('ao.jpg'), 'o de uma instalação antiga não é apagado');
 });

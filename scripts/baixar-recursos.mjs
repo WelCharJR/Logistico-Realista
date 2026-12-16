@@ -32,7 +32,7 @@ export function nomeDestino(nome) {
   if (/_Color\.(?:jpe?g)$/i.test(file)) return 'cor.jpg';
   if (/_NormalGL\.(?:jpe?g)$/i.test(file)) return 'normal.jpg';
   if (/_Roughness\.(?:jpe?g)$/i.test(file)) return 'aspereza.jpg';
-  if (/_AmbientOcclusion\.(?:jpe?g)$/i.test(file)) return 'ao.jpg';
+  // AmbientOcclusion fica no ZIP: o app não usa (a sombra de contato vem do GTAO)
   return null;
 }
 
@@ -84,7 +84,7 @@ async function recursoCompleto(item, pasta) {
 
 // Arquivos que cada tipo deixa na pasta (o glTF do Poly Haven traz uma lista variável: não limpa).
 const ARQUIVOS = {
-  ambientcg: ['cor.jpg', 'normal.jpg', 'aspereza.jpg', 'ao.jpg'],
+  ambientcg: ['cor.jpg', 'normal.jpg', 'aspereza.jpg', 'ao.jpg'], // ao.jpg: não baixa mais, mas não apaga o de antes
   'polyhaven-textura': ['cor.jpg', 'normal.jpg', 'aspereza.jpg'],
   hdri: ['ceu.hdr'],
   'glb-url': ['arvore.glb'],

@@ -140,3 +140,13 @@ test("recursos: .glb pesado demais é descartado depois de carregar", async () =
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(warned.some((m) => /arvore-1/.test(m)), warned.join(" | "));
 });
+
+test("recursos: sem a lista recursos-instalados.json (site publicado), não pede textura, céu nem árvore", async () => {
+  const f = fakeLoaders(new Set());
+  const store = createAssetStore({ base: "/r/", ...f, loadJson: (url) => (url.endsWith("recursos-instalados.json") ? Promise.resolve(null) : Promise.resolve({})), warn: () => {} });
+  assert.equal(await store.texture("grama"), null);
+  assert.equal(await store.sky(), null);
+  assert.deepEqual(await store.trees(), []);
+  assert.deepEqual(f.calls, [], "nenhum pedido que só daria erro");
+  assert.ok(store.missing().includes("grama"));
+});
