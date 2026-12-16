@@ -1,5 +1,7 @@
 /* ---- Tela limpa: indicadores, visualização e lista sob demanda ---- */
-.log-top .log-search { flex: 1 1 520px; max-width: 600px; min-width: 260px; }
+.log-top .log-search { flex: 1 4 520px; max-width: 600px; min-width: 260px; }
+@media (max-width: 1600px) { .log-top .log-search { min-width: 150px; } } /* deixa o topo caber no modo editar */
+@media (max-width: 900px) { .log-top .log-search { min-width: 90px; } }
 .log-top .log-notice { flex: 0 1 240px; }
 .log-pop-anchor { position: relative; flex: none; }
 .log-badge { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; font-size: 12.5px; font-weight: 500; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out); }

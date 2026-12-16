@@ -65,7 +65,7 @@ export default function AreaCard({ area: rawArea, kanbans, pescadores = [], view
         </label>
       </div>
 
-      <AreaStations area={rawArea} kanbans={kanbans} pescadores={pescadores} viewOnly={viewOnly} onPick={onPickStation} onAdd={onAddStation} />
+      <AreaStations key={rawArea.id} area={rawArea} kanbans={kanbans} pescadores={pescadores} viewOnly={viewOnly} onPick={onPickStation} onAdd={onAddStation} />
 
       <dl className="log-facts">
         <div>

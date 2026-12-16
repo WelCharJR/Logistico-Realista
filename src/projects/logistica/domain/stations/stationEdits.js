@@ -1,6 +1,6 @@
 // Edições das estações dentro da área: criar num espaço livre, arrastar, girar, trocar dados, remover,
 // e mover/girar a área levando as estações junto. Tudo puro; devolve { layout } ou { problem }.
-import { orientedRect, moveArea, rotateArea, turnDelta } from "../hangar/stationLayout.js";
+import { clampCenter, orientedRect, moveArea, presetSize, rectPoints, rotateArea, turnDelta } from "../hangar/stationLayout.js";
 import { pointInPolygon } from "../hangar/areaMembers.js";
 import { corners, itemCollision, rectsOverlap } from "../hangar/placement.js";
 import { stationDefaults } from "./stationStatus.js";
@@ -10,6 +10,7 @@ import { stationObstacle } from "../hangar/stationLayout.js";
 const STEP = 0.5; // grade da busca de espaço livre (m)
 const cm = (v) => Math.round(v * 100) / 100;
 const deg = (rad) => (rad * 180) / Math.PI;
+const turn360 = (d) => ((d % 360) + 360) % 360;
 
 export function nextStationId(layout) {
   const used = new Set((layout.areas || []).flatMap((a) => areaStations(a).map((s) => s.id)));
@@ -101,11 +102,26 @@ export function restoreArea(layout, area) {
   return { ...layout, areas: layout.areas.map((a) => (a.id === area.id ? area : a)) };
 }
 
+// Ponto de recolha não recebe estação: com estações, a troca de tipo é recusada (texto) — null se pode.
+export function areaTypeProblem(area, type) {
+  return type === "pickup" && areaStations(area).length ? "Tire as estações antes de virar Ponto de recolha" : null;
+}
+
+// "Ajustar ao tamanho da estação" (só com uma): a área vira o retângulo pronto em volta dela, preso
+// dentro do hangar; se precisar empurrar, a estação vai junto. null se não dá para ajustar.
+export function fittedArea(area, bounds) {
+  const list = areaStations(area), size = list.length === 1 && presetSize(list[0].type, list[0].aircraft);
+  if (!size) return null;
+  const [st] = list, angle = (-(st.rotation || 0) * Math.PI) / 180;
+  const c = clampCenter(st.x, st.z, size[0], size[1], angle, bounds);
+  return { ...area, points: rectPoints(c.x, c.z, size[0], size[1], angle), stations: [{ ...st, x: cm(c.x), z: cm(c.z) }] };
+}
+
 export function poseStation(layout, id, { x, z, rotation }) {
   const hit = findStation(layout, id);
   if (!hit) return { layout };
   const problem = stationProblem(layout, hit.area.id, { ...hit.station, x, z, rotation });
-  return problem ? { problem } : { layout: changeStation(layout, id, (s) => ({ ...s, x, z, rotation })) };
+  return problem ? { problem } : { layout: changeStation(layout, id, (s) => ({ ...s, x: cm(x), z: cm(z), rotation: turn360(rotation) })) };
 }
 
 export function removeStation(layout, id) {
@@ -146,7 +162,7 @@ export function turnAreaBy(layout, areaId, step) {
   return shiftArea(layout, areaId, rotateArea(area.points, d), (st) => {
     const dx = st.x - cx,
       dz = st.z - cz;
-    return { ...st, x: cm(cx + dx * c - dz * s), z: cm(cz + dx * s + dz * c), rotation: (st.rotation || 0) - d };
+    return { ...st, x: cm(cx + dx * c - dz * s), z: cm(cz + dx * s + dz * c), rotation: turn360((st.rotation || 0) - d) };
   });
 }
 

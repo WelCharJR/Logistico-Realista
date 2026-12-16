@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import { hallBounds } from "../domain/hangar/hallSize.js";
-import { clampCenter, orientedRect, presetSize, rectPoints } from "../domain/hangar/stationLayout.js";
-import { addStation, moveAreaBy, poseStation, problemText, removeStation, stationChangeProblem, turnAreaBy, updateStation } from "../domain/stations/stationEdits.js";
-import { areaStations, findStation } from "../domain/stations/stations.js";
+import { clampCenter, orientedRect } from "../domain/hangar/stationLayout.js";
+import { addStation, fittedArea, moveAreaBy, poseStation, problemText, removeStation, stationChangeProblem, turnAreaBy, updateStation } from "../domain/stations/stationEdits.js";
+import { findStation, materialize } from "../domain/stations/stations.js";
 
 // Ações das estações dentro da área e da área com as estações (mover/girar leva tudo junto).
 // Quando não cabe, avisa e não grava. opsRef: o que a cena 3D chama no fim de um arrasto.
@@ -42,13 +42,9 @@ export function useStationEdits({ layout, setLayout, setNotice, viewOnly, setSel
   const fitArea = (id) => {
     const l = layoutRef.current;
     const area = !viewOnly && l.areas.find((a) => a.id === id);
-    const list = area ? areaStations(area) : [];
-    if (list.length !== 1) return;
-    const [st] = list;
-    const size = presetSize(st.type, st.aircraft);
-    if (!size) return;
-    const points = rectPoints(st.x, st.z, size[0], size[1], (-(st.rotation || 0) * Math.PI) / 180);
-    setLayout({ ...l, areas: l.areas.map((a) => (a.id === id ? { ...a, points } : a)) });
+    const fit = area && fittedArea(materialize(area), hallBounds(l.hall));
+    if (!fit) return;
+    setLayout((p) => ({ ...p, areas: p.areas.map((a) => (a.id === id ? fit : a)) }));
     setNotice("Área ajustada ao tamanho da estação.");
   };
   const station = (id) => findStation(layoutRef.current, id)?.station;

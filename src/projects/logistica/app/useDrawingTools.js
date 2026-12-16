@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { pathTypes } from "../domain/constants.js";
 import { AIRCRAFT, AREA_TYPES, orientedRect, presetSize, rectPoints } from "../domain/hangar/stationLayout.js";
 import { stationDefaults } from "../domain/stations/stationStatus.js";
-import { nextStationId } from "../domain/stations/stationEdits.js";
+import { areaTypeProblem, nextStationId } from "../domain/stations/stationEdits.js";
 import { areaStations, findStation, materialize, stationArea } from "../domain/stations/stations.js";
 import { useStationEdits } from "./useStationEdits.js";
 
@@ -30,6 +30,9 @@ export function useDrawingTools({ layout, setLayout, setNotice, viewOnly, select
   // apaga estações — a área antiga é gravada com a lista de estações antes de mudar).
   const updateArea = (id, patch) => {
     if (viewOnly) return;
+    const area = layout.areas.find((a) => a.id === id);
+    const refused = area && patch.type && areaTypeProblem(area, patch.type);
+    if (refused) return setNotice(refused + ".");
     setLayout((p) => ({
       ...p,
       areas: p.areas.map((a) => {

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { orientedRect, rectPoints } from "../hangar/stationLayout.js";
 import { areaStations, findStation } from "./stations.js";
-import { addStation, moveAreaBy, nextStationId, poseStation, problemText, removeStation, restoreArea, stationChangeProblem, stationProblem, turnAreaBy, updateStation } from "./stationEdits.js";
+import { addStation, moveAreaBy, nextStationId, poseStation, problemText, removeStation, restoreArea, areaTypeProblem, fittedArea, stationChangeProblem, stationProblem, turnAreaBy, updateStation } from "./stationEdits.js";
 
 const NOW = Date.parse("2026-12-15T12:00:00Z");
 const cell = (extra = {}) => ({ id: "A-1", name: "Célula", type: "generic", points: rectPoints(0, 0, 40, 20, 0), stations: [], ...extra });
@@ -136,4 +136,29 @@ test("desfazer o apagar não duplica id de estação reaproveitado", () => {
   assert.ok(restoreArea(l, before));
   const reused = addStation(l, "A-2", "wing", "tucano", NOW).layout; // o "+ Estação" reaproveita E-01
   assert.equal(restoreArea(reused, before), null);
+});
+
+test("arrastar grava a estação em centímetros e o giro entre 0 e 359", () => {
+  const l = addStation(base([cell()]), "A-1", "leading", "tucano", NOW).layout;
+  const s = findStation(poseStation(l, "E-01", { x: 1.23456, z: -2.98765, rotation: -15 }).layout, "E-01").station;
+  assert.deepEqual([s.x, s.z, s.rotation], [1.23, -2.99, 345]);
+  const t = findStation(turnAreaBy(l, "A-1", -15).layout, "E-01").station;
+  assert.ok(t.rotation >= 0 && t.rotation < 360, String(t.rotation));
+});
+
+test("área com estações não vira Ponto de recolha", () => {
+  const l = addStation(base([cell()]), "A-1", "leading", "tucano", NOW).layout;
+  assert.equal(areaTypeProblem(l.areas[0], "pickup"), "Tire as estações antes de virar Ponto de recolha");
+  assert.equal(areaTypeProblem(l.areas[0], "wing"), null);
+  assert.equal(areaTypeProblem(cell(), "pickup"), null);
+});
+
+test("ajustar ao tamanho da estação: retângulo em volta dela, preso dentro do hangar", () => {
+  const bounds = { minX: -20, maxX: 20, minZ: -10, maxZ: 10 };
+  const area = cell({ points: rectPoints(0, 0, 40, 20), stations: [{ id: "E-01", type: "wing", aircraft: "kc390", x: 18, z: 0, rotation: 0 }] });
+  const fit = fittedArea(area, bounds);
+  for (const p of fit.points) assert.ok(p.x <= 19.5 + 1e-6 && p.x >= -19.5 - 1e-6, "dentro: " + p.x);
+  const r = orientedRect(fit.points), [st] = fit.stations;
+  assert.ok(Math.abs(r.cx - st.x) < 0.01 && Math.abs(r.cz - st.z) < 0.01, "a estação vai junto, no centro");
+  assert.equal(fittedArea(cell(), bounds), null, "sem estação não ajusta");
 });

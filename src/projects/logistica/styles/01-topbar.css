@@ -1,6 +1,7 @@
 /* ---------- barra superior ---------- */
 .log-top { position: absolute; z-index: 10; top: var(--gap); left: var(--gap); right: var(--gap); height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 16px; background: var(--card); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-.log-brand { display: flex; align-items: center; gap: 10px; flex: none; }
+.log-brand { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 210px; } /* a busca encolhe primeiro; depois o nome do hangar (reticências), antes de o topo transbordar */
+.log-brand > div { min-width: 0; }
 .log-brand b { display: block; font-size: 15px; font-weight: 600; letter-spacing: var(--display-track); }
 .log-brand small { display: block; font-size: 11px; color: var(--muted); }
 .log-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--on-accent); background: var(--blue); }
