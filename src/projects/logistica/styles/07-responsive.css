@@ -67,7 +67,7 @@
   .kanban-inspect-body { grid-template-columns: minmax(0, 1fr); }
   .kanban-rack { max-height: 43svh; }
   .kanban-slot-editor { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
-  .kanban-inspect-body > .kanban-slot-editor { position: static; max-height: none; overflow: visible; }
+  .kanban-field-pair { grid-column: 1 / -1; }
   .kanban-slot-editor > .log-eyebrow, .kanban-slot-editor h3, .kanban-slot-editor > small { grid-column: 1 / -1; }
 }
 @media (max-width: 420px) {

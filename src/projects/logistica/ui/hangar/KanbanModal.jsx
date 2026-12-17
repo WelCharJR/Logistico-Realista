@@ -62,8 +62,10 @@ export default function KanbanModal({
           <aside className="kanban-slot-editor">
             {selectedSlot ? (
               <>
-                {viewOnly && <span className="log-eyebrow">Modo visualização, somente leitura</span>}
-                <span className="log-eyebrow">Caixa <span className="log-code">{selectedSlot.id}</span></span>
+                <span className="log-eyebrow">
+                  Caixa <span className="log-code">{selectedSlot.id}</span>
+                  {viewOnly && <span className="kanban-readonly"> · somente leitura</span>}
+                </span>
                 <h3>{selectedSlot.code || "Nova caixa"}</h3>
                 {selectedSlot.code && <CheckPartButton code={selectedSlot.code} name={selectedSlot.name} />}
                 {selectedSlot.code && (
@@ -96,47 +98,51 @@ export default function KanbanModal({
                     placeholder="Ex.: Rebite escareado"
                   />
                 </label>
-                <label>
-                  Quantidade
-                  <input
-                    type="number"
-                    min="0"
-                    disabled={viewOnly}
-                    value={selectedSlot.qty}
-                    onChange={(e) => onUpdateSlot("qty", e.target.value)}
-                  />
-                </label>
-                <label>
-                  Capacidade da caixa
-                  <input
-                    type="number"
-                    min="1"
-                    disabled={viewOnly}
-                    value={selectedSlot.capacity ?? ""}
-                    placeholder={String(capacityOf(selectedSlot))}
-                    onChange={(e) => onUpdateSlot("capacity", e.target.value)}
-                  />
-                </label>
-                <label>
-                  Mínimo (avisa "acabando")
-                  <input
-                    type="number"
-                    min="0"
-                    disabled={viewOnly}
-                    value={selectedSlot.min ?? ""}
-                    placeholder={String(minOf(selectedSlot))}
-                    onChange={(e) => onUpdateSlot("min", e.target.value)}
-                  />
-                </label>
-                <label>
-                  Unidade
-                  <input
-                    disabled={viewOnly}
-                    value={selectedSlot.unit}
-                    onChange={(e) => onUpdateSlot("unit", e.target.value)}
-                    placeholder="un"
-                  />
-                </label>
+                <div className="kanban-field-pair">
+                  <label>
+                    Quantidade
+                    <input
+                      type="number"
+                      min="0"
+                      disabled={viewOnly}
+                      value={selectedSlot.qty}
+                      onChange={(e) => onUpdateSlot("qty", e.target.value)}
+                    />
+                  </label>
+                  <label title="Capacidade da caixa">
+                    Capacidade
+                    <input
+                      type="number"
+                      min="1"
+                      disabled={viewOnly}
+                      value={selectedSlot.capacity ?? ""}
+                      placeholder={String(capacityOf(selectedSlot))}
+                      onChange={(e) => onUpdateSlot("capacity", e.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="kanban-field-pair">
+                  <label title='Abaixo disso a caixa avisa "acabando"'>
+                    Mínimo
+                    <input
+                      type="number"
+                      min="0"
+                      disabled={viewOnly}
+                      value={selectedSlot.min ?? ""}
+                      placeholder={String(minOf(selectedSlot))}
+                      onChange={(e) => onUpdateSlot("min", e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Unidade
+                    <input
+                      disabled={viewOnly}
+                      value={selectedSlot.unit}
+                      onChange={(e) => onUpdateSlot("unit", e.target.value)}
+                      placeholder="un"
+                    />
+                  </label>
+                </div>
                 <small>
                   Identificação no kanban: {inspected.id} · {selectedSlot.id}
                 </small>

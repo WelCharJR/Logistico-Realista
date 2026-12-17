@@ -9,8 +9,11 @@
 .kanban-modal > header button:active { border-color: var(--blue); color: var(--blue); }
 @media (hover: hover) and (pointer: fine) { .kanban-modal > header button:hover { border-color: var(--blue); color: var(--blue); } }
 .kanban-inspect-body { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; gap: 16px; padding: 18px; }
-/* o painel da caixa não estica a estante nem a janela: cabe na tela e rola por dentro */
-.kanban-inspect-body > .kanban-slot-editor { position: sticky; top: 0; max-height: calc(100svh - 200px); overflow: auto; overscroll-behavior: contain; }
+/* painel da caixa compacto (campos numéricos em pares): cabe ao lado da estante sem rolar */
+.kanban-inspect-body > .kanban-slot-editor { gap: 8px; }
+.kanban-inspect-body > .kanban-slot-editor input { height: 34px; }
+.kanban-field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kanban-readonly { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--faint); }
 .kanban-rack { min-width: 0; overflow: auto; padding: 14px; border-radius: 14px; background: var(--hover); border: 1px solid var(--line); }
 .kanban-columns { display: grid; grid-template-columns: repeat(10, minmax(56px, 1fr)); gap: 7px; min-width: 650px; perspective: 900px; }
 .kanban-bin { min-width: 0; min-height: 78px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 7px 6px; background: var(--bin); color: var(--on-bin); border: 1px solid var(--bin); border-radius: 8px; box-shadow: var(--shadow); text-align: left; transform: translateY(0) rotateX(0); transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease; }
