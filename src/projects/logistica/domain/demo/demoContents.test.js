@@ -52,12 +52,14 @@ test("materiais: nome do kanban puxa o tipo, há repetidos e todos têm peça de
   }
   // todo material do catálogo tem um tipo de peça definido (não cai no sorteio)
   {
-    const sorteio = CATALOG.filter((m) => !/NAS1149|AN960|NAS1611|MS2104|AN365|AN310|HL7|NAS1097|MS20470|MS20426|CR32|CL-|NAS6|AN3|MS2469|MS2703|HL1|DR-/.test(m.code));
+    const sorteio = CATALOG.filter((m) => !/NAS1149|AN960|NAS1611|MS2104|AN365|AN310|HL7|NAS1097|MS20470|MS20426|MS2060|MS2061|CR32|CL-|NAS6|AN3|MS2469|MS2703|HL1|DR-/.test(m.code));
     assert.deepEqual(sorteio, []);
     assert.equal(contentKind("NAS1611-012"), "washers");
     assert.equal(contentKind("HL70-6"), "nuts");
     assert.equal(contentKind("HL10-6-4"), "bolts");
     assert.equal(contentKind("CL-532"), "rivets");
+    assert.equal(contentKind("MS20613-4P6"), "rivets");
+    assert.equal(contentKind("MS20601AD4W2"), "rivets");
   }
 });
 

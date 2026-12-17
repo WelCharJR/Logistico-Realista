@@ -65,7 +65,6 @@ function Finish({ state }) {
 // (calibrado com um cartão), com as medidas em mm e o acabamento.
 export default function PartViewer({ check }) {
   const { state } = check;
-  const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const stageRef = useRef(null);
   const [mode, setMode] = useState("orbit");
@@ -79,7 +78,11 @@ export default function PartViewer({ check }) {
   const upright = uprightChoice ?? defaultUpright(box);
 
   useEffect(() => {
-    const stage = createPartStage(canvasRef.current, { pixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
+    // canvas novo a cada montagem: o dispose() derruba o contexto WebGL do canvas de propósito, e o
+    // StrictMode (dev) monta duas vezes — reaproveitar o canvas dava um contexto já perdido
+    const canvas = document.createElement("canvas");
+    wrapRef.current.prepend(canvas);
+    const stage = createPartStage(canvas, { pixelRatio: Math.min(window.devicePixelRatio || 1, 2) });
     stageRef.current = stage;
     const ro = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect;
@@ -98,6 +101,7 @@ export default function PartViewer({ check }) {
       ro.disconnect();
       window.removeEventListener("keydown", onKey, true);
       stage.dispose();
+      canvas.remove();
       stageRef.current = null;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -158,7 +162,6 @@ export default function PartViewer({ check }) {
               )}
             </div>
             <div className="log-part-canvas" ref={wrapRef}>
-              <canvas ref={canvasRef} />
               {!hasPart && <p className="log-part-empty">{state.status === "loading" ? "Abrindo o modelo…" : message}</p>}
               {calibrating && mode === "real" && <CalibrationCard initial={ppm ?? 6} onSave={saveCalib} onCancel={ppm ? () => setCalibrating(false) : () => { setCalibrating(false); setMode("orbit"); }} />}
             </div>

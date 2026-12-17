@@ -57,3 +57,45 @@ test("letra de material desconhecida → acabamento não identificado", () => {
   assert.equal(s.status, "ok");
   assert.equal(s.finish.known, false);
 });
+
+test("MS20615-4M6: sólido de monel, cabeça universal, 1/8\" × 3/8\" (ficha Military-Fasteners)", () => {
+  const s = partSpec("MS20615-4M6");
+  assert.equal(s.status, "ok");
+  assert.equal(s.kind, "rivet");
+  assert.equal(s.head, "universal");
+  near(s.dims.diameter, inch(4 / 32));
+  near(s.dims.length, inch(6 / 16));
+  near(s.dims.head, inch(0.262));
+  near(s.dims.headHeight, inch(0.064));
+  assert.match(s.finish.label, /[Mm]onel/);
+  assert.equal(partSpec("MS20615-4X6").finish.known, false);
+});
+
+test("MS20613: sólido de aço, letra C (carbono) e P (inox); 3/16\" com altura aproximada", () => {
+  const c = partSpec("MS20613-6C5");
+  assert.equal(c.kind, "rivet");
+  near(c.dims.head, inch(0.394));
+  assert.ok(c.approx.includes("headHeight"));
+  assert.match(c.finish.label, /carbono/);
+  assert.match(partSpec("MS20613-4P6").finish.label, /inox/i);
+  assert.deepEqual(partSpec("MS20613-4P6").approx, []);
+  assert.equal(partSpec("MS20613-7P6").status, "unknownSize");
+});
+
+test("MS20600 e MS20601: cegos Cherry autotravantes, cabeça universal e escareada, pega em 1/16\"", () => {
+  const u = partSpec("MS20600AD4W2");
+  assert.equal(u.kind, "blindRivet");
+  assert.equal(u.head, "universal");
+  near(u.dims.diameter, inch(4 / 32));
+  near(u.dims.grip, inch(2 / 16));
+  assert.ok(u.approx.includes("head") && u.approx.includes("length"));
+  assert.match(u.label, /serrilhada/);
+  const f = partSpec("MS20601M6K6");
+  assert.equal(f.head, "countersunk");
+  assert.equal(f.lengthIncludesHead, false);
+  assert.match(f.finish.label, /[Mm]onel/);
+  assert.match(f.label, /botão/);
+  near(f.dims.head, inch(0.357));
+  assert.equal(partSpec("MS20600AD9W2").status, "unknownSize");
+  assert.equal(partSpec("MS20600AD4-2").status, "unknown", "sem a letra da haste não é este código");
+});

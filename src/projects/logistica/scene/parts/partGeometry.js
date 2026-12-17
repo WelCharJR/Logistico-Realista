@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { rivetFromTemplates } from "./rivetModels.js";
 
 // Uma unidade da peça padrão a partir da especificação (medidas em mm). Cada forma é montada em mm,
 // em pé no eixo y; no fim a peça é deitada com o maior lado em x, centrada na origem e reduzida a
@@ -145,7 +146,9 @@ export function buildPart(spec) {
   if (!make) throw new Error(`Sem desenho para ${spec.kind}`);
   const mat = spec.kind === "oring" ? rubber(spec.finish.color) : metal(spec.finish.color);
   const inner = new THREE.Group();
-  for (const part of make(spec, mat)) inner.add(part);
+  // rebites: os moldes do Sculta (rivetModels.js) quando já carregados; senão o desenho daqui
+  const modeled = (spec.kind === "rivet" || spec.kind === "blindRivet") && rivetFromTemplates(spec, mat);
+  for (const part of modeled || make(spec, mat)) inner.add(part);
   const g = layDown(inner);
   g.name = spec.label;
   return g;

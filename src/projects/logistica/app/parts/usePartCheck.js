@@ -13,6 +13,7 @@ import {
 } from "../../domain/parts/partSource.js";
 import { buildPart } from "../../scene/parts/partGeometry.js";
 import { loadPartModel } from "../../scene/parts/loadPartModel.js";
+import { loadRivetModels } from "../../scene/parts/rivetModels.js";
 import { partModelsApi } from "./partModelsApi.js";
 import { closedNow } from "../cloud/editState.js";
 
@@ -69,8 +70,14 @@ export function usePartCheck({ client, canEdit, signedIn }) {
     return () => window.removeEventListener("online", refresh);
   }, [refresh]);
 
-  const showNorm = useCallback((code, name, extra = {}) => {
+  // rebites esperam os moldes do Sculta (baixados uma vez; sem eles, o desenho simples)
+  const showNorm = useCallback(async (code, name, extra = {}) => {
     const spec = partSpec(code);
+    if (spec.kind === "rivet" || spec.kind === "blindRivet") {
+      const id = token.current;
+      await loadRivetModels();
+      if (id !== token.current) return;
+    }
     setState({ code, name, source: "norm", status: "ok", spec, group: buildPart(spec), ...extra });
   }, []);
 
