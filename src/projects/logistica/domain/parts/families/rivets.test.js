@@ -112,7 +112,7 @@ test("rebite pop comercial (IFI-114): corpo, diâmetro em 1/32\", pega em 1/16\"
   assert.match(partSpec("SSD44SSBS").finish.label, /inox.*mandril de inox/i);
   assert.match(partSpec("POPAD45BS").finish.label, /mandril de aço/);
   assert.equal(partSpec("AD52").status, "ok", "sem o sufixo do mandril também vale");
-  assert.equal(partSpec("AD92BS").status, "unknownSize");
+  assert.equal(partSpec("AD82BS").status, "unknownSize");
 });
 
 test("MS20604: cego não estrutural de cabeça universal (pop militar), 1/8\" com a cabeça da ficha", () => {
@@ -130,4 +130,11 @@ test("pop: cor do mandril pelo sufixo (ABS alumínio, SSBS inox, BS ou sem sufix
   assert.equal(partSpec("AD42ABS").stemColor, "#cfd2d6");
   assert.equal(partSpec("SSD44SSBS").stemColor, "#b8bcc2");
   assert.equal(partSpec("AD42BS").stemColor, undefined);
+});
+
+test("pop: pega 0 e códigos que não são rebite (SD12, CD9) ficam fora da família", () => {
+  assert.equal(partSpec("AD40").status, "unknown");
+  assert.equal(partSpec("SD12").status, "unknown");
+  assert.equal(partSpec("CD9").status, "unknown");
+  assert.equal(partSpec("AD410BS").status, "ok", "pega de 2 dígitos");
 });

@@ -171,7 +171,7 @@ export const popIfi = {
   id: "IFI-114",
   label: "Rebite pop (cego comercial, cabeça domo)",
   match: (code) => {
-    const m = /^(?:POP)?(AD|SD|SSD|CD)(\d)(\d{1,2})(ABS|BS|SSBS)?$/.exec(code);
+    const m = /^(?:POP)?(AD|SD|SSD|CD)([3-8])([1-9]\d?)(ABS|BS|SSBS)?$/.exec(code);
     return m && { body: m[1], dia: Number(m[2]), grip: Number(m[3]), mandrel: m[4] };
   },
   spec({ body, dia, grip, mandrel }) {

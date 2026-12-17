@@ -73,10 +73,10 @@ export function usePartCheck({ client, canEdit, signedIn }) {
   // rebites esperam os moldes do Sculta (baixados uma vez; sem eles, o desenho simples)
   const showNorm = useCallback(async (code, name, extra = {}) => {
     const spec = partSpec(code);
-    if ((spec.kind === "rivet" || spec.kind === "blindRivet") && !rivetModelsReady()) {
+    if (!rivetModelsReady(spec)) {
       const id = token.current;
       setState({ code, name, source: "norm", status: "loading", spec, ...extra }); // não deixa a peça anterior na tela
-      await loadRivetModels();
+      await loadRivetModels(spec);
       if (id !== token.current) return;
     }
     setState({ code, name, source: "norm", status: "ok", spec, group: buildPart(spec), ...extra });

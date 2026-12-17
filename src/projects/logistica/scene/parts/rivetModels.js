@@ -7,7 +7,6 @@ import * as THREE from "three";
 // para as medidas da norma; as partes do pino têm escala uniforme pelo diâmetro (pino_cabo começa
 // no topo da cabeça, pino_ponta termina na ponta da luva). Sem molde: null (o desenho em código).
 
-const FILES = ["solido", "cego", "pop"];
 const TIMEOUT_MS = 6000;
 const NEEDS = { solido: ["haste", "cabeca"], cego: ["luva", "cabeca_universal", "pino_cabo", "pino_ponta"], pop: ["luva", "cabeca", "pino_cabo", "pino_ponta"] };
 
@@ -16,30 +15,33 @@ function defaultLoad(url) {
 }
 const baseUrl = () => (import.meta.env?.BASE_URL ?? "/") + "models/rebites/";
 
-// Baixa os moldes uma vez; download parado desiste no prazo (o rebite sai com o desenho simples) e,
-// se faltou algum, a próxima abertura tenta de novo (voltou a internet).
+// Qual molde a peça usa (null = não é rebite).
+export function templateFor(spec) {
+  if (spec?.kind === "rivet") return "solido";
+  if (spec?.kind === "blindRivet") return spec.style === "pop" ? "pop" : "cego";
+  return null;
+}
+
+// Baixa cada molde uma vez, só quando uma peça precisa dele; download parado desiste no prazo
+// (o rebite sai com o desenho simples) e, se faltou, a próxima abertura tenta de novo.
 export function createRivetLoader({ load = defaultLoad, base = baseUrl(), timeoutMs = TIMEOUT_MS } = {}) {
   const templates = {};
-  let pending = null;
-  const ready = () => FILES.every((k) => templates[k]);
-  const one = (k) => {
+  const pending = {};
+  const ready = (k) => Boolean(templates[k]);
+  const fetchOne = (k) => {
     let timer;
     const late = new Promise((done) => (timer = setTimeout(done, timeoutMs)));
     const got = load(`${base}${k}.glb`).then((s) => s && (templates[k] = s), () => {});
-    return Promise.race([got, late]).finally(() => clearTimeout(timer));
+    return Promise.race([got, late]).finally(() => {
+      clearTimeout(timer);
+      delete pending[k];
+    });
   };
-  return {
-    templates,
-    ready,
-    load: () =>
-      (pending ??= Promise.all(FILES.filter((k) => !templates[k]).map(one)).then(() => {
-        if (!ready()) pending = null;
-      })),
-  };
+  return { templates, ready, load: (k) => (ready(k) ? Promise.resolve() : (pending[k] ??= fetchOne(k))) };
 }
 const shared = createRivetLoader();
-export const loadRivetModels = () => shared.load();
-export const rivetModelsReady = () => shared.ready();
+export const loadRivetModels = (spec) => (templateFor(spec) ? shared.load(templateFor(spec)) : Promise.resolve());
+export const rivetModelsReady = (spec) => !templateFor(spec) || shared.ready(templateFor(spec));
 
 // geometrias de um molde, por nome, já em +Y para cima e em coordenadas do molde
 function parts(scene, names) {

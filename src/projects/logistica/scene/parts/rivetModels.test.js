@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { createRivetLoader, rivetFromTemplates } from "./rivetModels.js";
+import { createRivetLoader, rivetFromTemplates, templateFor } from "./rivetModels.js";
 
 // moldes falsos no formato do contrato (diâmetro do rebite = 1, eixo para cima)
 const cyl = (name, r, y0, y1) => {
@@ -104,16 +104,23 @@ test("os GLB de verdade (Sculta) têm as partes e montam um rebite do tamanho ce
   near(pb.max.x - pb.min.x, 8, 1e-2);
 });
 
-test("carregar: download parado não prende — desiste no prazo; faltou molde = tenta de novo na próxima", async () => {
-  let calls = 0;
-  const stuck = createRivetLoader({ load: () => (calls++, new Promise(() => {})), timeoutMs: 20 });
-  await stuck.load(); // termina mesmo sem resposta
-  assert.equal(stuck.ready(), false);
-  await stuck.load();
-  assert.equal(calls, 6, "sem os moldes, a segunda abertura baixa de novo");
-  const ok = createRivetLoader({ load: () => Promise.resolve(new THREE.Group()), timeoutMs: 20 });
-  await ok.load();
-  assert.equal(ok.ready(), true);
+test("carregar: cada peça espera só o próprio molde; download parado desiste no prazo e tenta de novo depois", async () => {
+  const asked = [];
+  const loader = createRivetLoader({ load: (url) => (asked.push(url.split("/").pop()), url.endsWith("pop.glb") ? new Promise(() => {}) : Promise.resolve(new THREE.Group())), timeoutMs: 20 });
+  assert.equal(templateFor({ kind: "rivet" }), "solido");
+  assert.equal(templateFor({ kind: "blindRivet" }), "cego");
+  assert.equal(templateFor({ kind: "blindRivet", style: "pop" }), "pop");
+  assert.equal(templateFor({ kind: "nut" }), null);
+  await loader.load("solido");
+  assert.equal(loader.ready("solido"), true);
+  assert.deepEqual(asked, ["solido.glb"], "o sólido não baixa os outros moldes");
+  await loader.load("pop"); // parado: termina no prazo
+  assert.equal(loader.ready("pop"), false);
+  assert.equal(loader.ready("solido"), true, "o pop que falhou não atrapalha o sólido");
+  await loader.load("pop");
+  assert.equal(asked.filter((f) => f === "pop.glb").length, 2, "faltou o molde: a próxima abertura tenta de novo");
+  await loader.load("solido");
+  assert.equal(asked.filter((f) => f === "solido.glb").length, 1, "já carregado: não baixa de novo");
 });
 
 test("pop (cego comercial): usa o molde pop — cabeça domo esticada, mandril liso em cima e a bola embaixo", () => {
