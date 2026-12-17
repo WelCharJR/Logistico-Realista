@@ -1,7 +1,6 @@
 import { List } from "lucide-react";
 import DetailCard from "../ui/hangar/DetailCard.jsx";
 import ListCard from "../ui/hangar/ListCard.jsx";
-import TrackCard from "../ui/hangar/TrackCard.jsx";
 import CabinetCard from "../ui/hangar/CabinetCard.jsx";
 import BrocarioCard from "../ui/hangar/BrocarioCard.jsx";
 import PescadorCard from "../ui/hangar/PescadorCard.jsx";
@@ -27,7 +26,6 @@ export default function HangarCards({ layout, selected, viewOnly, selectedSlotId
       {bro?.brocario && <BrocarioCard key={bro.brocario.id} bro={bro} viewOnly={viewOnly} area={areaOfItem(layout, bro.brocario.id)} onClose={() => setSelected(null)} />}
       {pes?.pescador && <PescadorCard pes={pes} viewOnly={viewOnly} area={areaOfItem(layout, pes.pescador.id)} onClose={() => setSelected(null)} />}
       {rooms?.room && <RoomCard rooms={rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={() => setSelected(null)} />}
-      {layout.kanbans.some((k) => k.id === selected) && <TrackCard layout={layout} selected={selected} selectedSlotId={selectedSlotId} onOpenKanban={openKanban} />}
       {listOpen ? (
         <ListCard layout={layout} selected={selected} onPick={pickFromList} onClose={() => setListOpen(false)} />
       ) : (

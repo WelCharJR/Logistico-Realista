@@ -29,7 +29,6 @@
 .log-list-pill small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
 .log-tabs-close { margin-left: auto; }
 .log-cards:not(:has(.log-list-card)) .log-detail-card { max-height: calc(100% - 2 * var(--gap) - 72px - 70px); }
-.log-cards:not(:has(.log-list-card)) .log-track-card { width: min(760px, calc(100% - 200px - 3 * var(--gap))); }
 @media (max-width: 1180px) { .log-badge span { display: none; } .log-view-btn span, .log-view-btn .log-chev { display: none; } }
 @media (max-width: 760px) {
   .log-list-pill { position: static; justify-self: start; }

@@ -15,8 +15,6 @@
 }
 @media (max-width: 1180px) {
   .log-kpis .log-kpi:nth-child(n + 3):not(:last-child) { display: none; } /* mantém o card de alertas */
-  .log-track-card { width: calc(100% - 380px - 3 * var(--gap)); }
-  .log-track-item { display: none; }
   .log-list-card { width: 380px; height: 196px; }
   .log-row { grid-template-columns: 44px minmax(0, 1fr) auto 16px; }
   .log-row-bar { display: none; }
@@ -57,8 +55,6 @@
   .log-cards { order: 3; display: grid; gap: 10px; padding: 10px calc(var(--gap) + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(var(--gap) + env(safe-area-inset-left, 0px)); }
   .log-card { position: static; width: auto !important; max-height: none !important; height: auto; box-shadow: var(--shadow); }
   .log-list-card { height: auto; max-height: 360px !important; }
-  .log-track-card { flex-direction: column; }
-  .log-track-item { width: auto; }
   .log-drawer, .log-drawer-backdrop, .kanban-backdrop { position: fixed; }
   .log-hall-card { position: fixed !important; top: auto; left: 0; right: 0; bottom: 0; width: auto !important; border-radius: 20px 20px 0 0; z-index: 26; }
   .log-preset-card { position: fixed !important; top: auto; left: 0; right: 0; bottom: 0; width: auto !important; border-radius: 20px 20px 0 0; z-index: 26; }
@@ -75,7 +71,6 @@
 }
 @media (max-width: 420px) {
   .log-brand small { display: none; }
-  .log-steps small { display: none; }
   .kanban-slot-editor { grid-template-columns: 1fr; }
 }
 /* Reduzir movimento: some o deslocamento, fica o fade (e as cores). Não é "zero animação". */

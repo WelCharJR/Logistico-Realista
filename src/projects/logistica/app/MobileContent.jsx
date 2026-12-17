@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import DetailCard from "../ui/hangar/DetailCard.jsx";
-import TrackCard from "../ui/hangar/TrackCard.jsx";
 import CabinetCard from "../ui/hangar/CabinetCard.jsx";
 import BrocarioCard from "../ui/hangar/BrocarioCard.jsx";
 import PescadorCard from "../ui/hangar/PescadorCard.jsx";
@@ -63,12 +62,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
         </div>
       }
     >
-      {content.type === "kanban" && (
-        <>
-          {detail}
-          <TrackCard layout={layout} selected={content.id} selectedSlotId={selectedSlotId} onOpenKanban={actions.openKanban} />
-        </>
-      )}
+      {content.type === "kanban" && detail}
       {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} viewOnly={viewOnly} area={areaOfItem(layout, h.cab.cabinet.id)} onClose={onClose} />}
       {content.type === "brocario" && h.bro.brocario && <BrocarioCard key={h.bro.brocario.id} bro={h.bro} viewOnly={viewOnly} area={areaOfItem(layout, h.bro.brocario.id)} onClose={onClose} />}
       {content.type === "pescador" && h.pes.pescador && <PescadorCard pes={h.pes} viewOnly={viewOnly} area={areaOfItem(layout, h.pes.pescador.id)} onClose={onClose} />}
