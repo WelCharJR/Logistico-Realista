@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { rivetFromTemplates } from "./rivetModels.js";
+import { createRivetLoader, rivetFromTemplates } from "./rivetModels.js";
 
 // moldes falsos no formato do contrato (diâmetro do rebite = 1, eixo para cima)
 const cyl = (name, r, y0, y1) => {
@@ -44,9 +44,13 @@ test("sólido universal: haste no diâmetro e comprimento, cabeça em cima com o
 });
 
 test("molde com Z para cima também serve (gira para Y)", () => {
-  const b = box(rivetFromTemplates(solid, mat, { solido: zUp(solido()) }));
+  const parts = rivetFromTemplates(solid, mat, { solido: zUp(solido()) });
+  const b = box(parts);
   near(b.min.y, 0);
   near(b.max.y, 12);
+  const haste = new THREE.Box3().setFromObject(parts.find((p) => p.name === "haste"));
+  near(haste.max.x - haste.min.x, 4, 1e-3);
+  near(haste.max.z - haste.min.z, 4, 1e-3);
 });
 
 test("cego universal: pino sai em cima da cabeça e o bulbo fica embaixo da luva, na escala do diâmetro", () => {
@@ -93,4 +97,16 @@ test("os GLB de verdade (Sculta) têm as partes e montam um rebite do tamanho ce
   const cabo = new THREE.Box3().setFromObject(parts.find((p) => p.name === "pino_cabo"));
   near(cabo.min.y, 12, 1e-4);
   near(cabo.max.y, 12 + 1.8 * 4, 1e-3);
+});
+
+test("carregar: download parado não prende — desiste no prazo; faltou molde = tenta de novo na próxima", async () => {
+  let calls = 0;
+  const stuck = createRivetLoader({ load: () => (calls++, new Promise(() => {})), timeoutMs: 20 });
+  await stuck.load(); // termina mesmo sem resposta
+  assert.equal(stuck.ready(), false);
+  await stuck.load();
+  assert.equal(calls, 4, "sem os moldes, a segunda abertura baixa de novo");
+  const ok = createRivetLoader({ load: () => Promise.resolve(new THREE.Group()), timeoutMs: 20 });
+  await ok.load();
+  assert.equal(ok.ready(), true);
 });

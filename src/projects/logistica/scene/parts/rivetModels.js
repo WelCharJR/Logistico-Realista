@@ -6,9 +6,8 @@ import * as THREE from "three";
 // para as medidas da norma; as partes do pino têm escala uniforme pelo diâmetro (pino_cabo começa
 // no topo da cabeça, pino_ponta termina na ponta da luva). Sem molde: null (o desenho em código).
 
-const templates = {};
-let pending = null;
 const FILES = ["solido", "cego"];
+const TIMEOUT_MS = 6000;
 const NEEDS = { solido: ["haste", "cabeca"], cego: ["luva", "cabeca_universal", "pino_cabo", "pino_ponta"] };
 
 function defaultLoad(url) {
@@ -16,11 +15,30 @@ function defaultLoad(url) {
 }
 const baseUrl = () => (import.meta.env?.BASE_URL ?? "/") + "models/rebites/";
 
-// Uma vez por página; o que não carregar fica sem molde.
-export function loadRivetModels({ load = defaultLoad, base = baseUrl() } = {}) {
-  pending ??= Promise.all(FILES.map((k) => load(`${base}${k}.glb`).then((s) => s && (templates[k] = s), () => {}))).then(() => undefined);
-  return pending;
+// Baixa os moldes uma vez; download parado desiste no prazo (o rebite sai com o desenho simples) e,
+// se faltou algum, a próxima abertura tenta de novo (voltou a internet).
+export function createRivetLoader({ load = defaultLoad, base = baseUrl(), timeoutMs = TIMEOUT_MS } = {}) {
+  const templates = {};
+  let pending = null;
+  const ready = () => FILES.every((k) => templates[k]);
+  const one = (k) => {
+    let timer;
+    const late = new Promise((done) => (timer = setTimeout(done, timeoutMs)));
+    const got = load(`${base}${k}.glb`).then((s) => s && (templates[k] = s), () => {});
+    return Promise.race([got, late]).finally(() => clearTimeout(timer));
+  };
+  return {
+    templates,
+    ready,
+    load: () =>
+      (pending ??= Promise.all(FILES.filter((k) => !templates[k]).map(one)).then(() => {
+        if (!ready()) pending = null;
+      })),
+  };
 }
+const shared = createRivetLoader();
+export const loadRivetModels = () => shared.load();
+export const rivetModelsReady = () => shared.ready();
 
 // geometrias de um molde, por nome, já em +Y para cima e em coordenadas do molde
 function parts(scene, names) {
@@ -32,9 +50,10 @@ function parts(scene, names) {
     if (o.isMesh && name && !found[name]) found[name] = { geometry: o.geometry.clone().applyMatrix4(o.matrixWorld), material: o.material };
   });
   if (!names.every((n) => found[n])) return null;
-  // eixo de cima: o mais comprido do cabo do pino (ou da haste), Z vira Y
-  const tall = new THREE.Box3().setFromBufferAttribute((found.pino_cabo || found.haste).geometry.attributes.position).getSize(new THREE.Vector3());
-  if (names.includes("pino_cabo") ? tall.z > tall.y : false) for (const p of Object.values(found)) p.geometry.rotateX(-Math.PI / 2);
+  // eixo de cima: o mais comprido do cabo do pino (no sólido, da haste e da cabeça juntas), Z vira Y
+  const ref = found.pino_cabo ? [found.pino_cabo] : [found.haste, found.cabeca];
+  const tall = ref.reduce((b, p) => b.union(new THREE.Box3().setFromBufferAttribute(p.geometry.attributes.position)), new THREE.Box3()).getSize(new THREE.Vector3());
+  if (tall.z > tall.y) for (const p of Object.values(found)) p.geometry.rotateX(-Math.PI / 2);
   return found;
 }
 
@@ -52,7 +71,7 @@ const named = (geometry, material, name) => Object.assign(new THREE.Mesh(geometr
 const steel = () => new THREE.MeshStandardMaterial({ color: "#6b7078", metalness: 0.9, roughness: 0.3 });
 
 // spec da norma (mm) → partes; tpl = { solido, cego } (cenas dos GLB)
-export function rivetFromTemplates(spec, mat, tpl = templates) {
+export function rivetFromTemplates(spec, mat, tpl = shared.templates) {
   const { diameter: d, length, head, headHeight: hh } = spec.dims;
   const countersunk = spec.head === "countersunk";
   if (spec.kind === "rivet") {
