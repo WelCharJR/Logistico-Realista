@@ -1,14 +1,15 @@
 import * as THREE from "three";
 
 // Moldes de rebite feitos no Sculta (public/models/rebites/): solido.glb (haste, cabeca) e cego.glb
-// (luva, cabeca_universal, pino_cabo, pino_ponta). Em proporção: diâmetro do rebite = 1, eixo para
+// (luva, cabeca_universal, pino_cabo, pino_ponta) e pop.glb (rebite pop comercial: luva, cabeca em
+// domo, pino_cabo liso, pino_ponta em bola). Em proporção: diâmetro do rebite = 1, eixo para
 // cima (+Y; um molde com +Z para cima é girado). Haste/luva e cabeça vão de 0 a 1 e são esticadas
 // para as medidas da norma; as partes do pino têm escala uniforme pelo diâmetro (pino_cabo começa
 // no topo da cabeça, pino_ponta termina na ponta da luva). Sem molde: null (o desenho em código).
 
-const FILES = ["solido", "cego"];
+const FILES = ["solido", "cego", "pop"];
 const TIMEOUT_MS = 6000;
-const NEEDS = { solido: ["haste", "cabeca"], cego: ["luva", "cabeca_universal", "pino_cabo", "pino_ponta"] };
+const NEEDS = { solido: ["haste", "cabeca"], cego: ["luva", "cabeca_universal", "pino_cabo", "pino_ponta"], pop: ["luva", "cabeca", "pino_cabo", "pino_ponta"] };
 
 function defaultLoad(url) {
   return import("three/examples/jsm/loaders/GLTFLoader.js").then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url)).then((g) => g.scene);
@@ -68,9 +69,9 @@ function fit(geometry, diameter, y0, y1) {
   return geometry;
 }
 const named = (geometry, material, name) => Object.assign(new THREE.Mesh(geometry, material), { name });
-const steel = () => new THREE.MeshStandardMaterial({ color: "#6b7078", metalness: 0.9, roughness: 0.3 });
+const steel = (color = "#6b7078") => new THREE.MeshStandardMaterial({ color, metalness: 0.9, roughness: 0.3 });
 
-// spec da norma (mm) → partes; tpl = { solido, cego } (cenas dos GLB)
+// spec da norma (mm) → partes; tpl = { solido, cego, pop } (cenas dos GLB)
 export function rivetFromTemplates(spec, mat, tpl = shared.templates) {
   const { diameter: d, length, head, headHeight: hh } = spec.dims;
   const countersunk = spec.head === "countersunk";
@@ -79,14 +80,15 @@ export function rivetFromTemplates(spec, mat, tpl = shared.templates) {
     if (!p) return null;
     return [named(fit(p.haste.geometry, d, 0, length), mat, "haste"), named(fit(p.cabeca.geometry, head, length, length + hh), mat, "cabeca")];
   }
-  const p = parts(tpl.cego, NEEDS.cego);
+  const pop = spec.style === "pop";
+  const p = pop ? parts(tpl.pop, NEEDS.pop) : parts(tpl.cego, NEEDS.cego);
   if (!p) return null;
   const sleeve = countersunk && spec.lengthIncludesHead ? length - hh : length;
   const top = sleeve + hh;
   const headMesh = countersunk
     ? named(new THREE.LatheGeometry([new THREE.Vector2(0, sleeve), new THREE.Vector2(d / 2, sleeve), new THREE.Vector2(head / 2, top), new THREE.Vector2(0, top)], 48), mat, "cabeca")
-    : named(fit(p.cabeca_universal.geometry, head, sleeve, top), mat, "cabeca");
-  const pin = steel();
+    : named(fit((p.cabeca_universal || p.cabeca).geometry, head, sleeve, top), mat, "cabeca");
+  const pin = steel(spec.stemColor);
   const unit = (geometry, y) => geometry.scale(d, d, d).translate(0, y, 0);
   return [named(fit(p.luva.geometry, d, 0, sleeve), mat, "luva"), headMesh, named(unit(p.pino_cabo.geometry, top), pin, "pino_cabo"), named(unit(p.pino_ponta.geometry, 0), pin, "pino_ponta")];
 }

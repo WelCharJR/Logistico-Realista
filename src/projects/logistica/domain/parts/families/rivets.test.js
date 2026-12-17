@@ -99,3 +99,35 @@ test("MS20600 e MS20601: cegos Cherry autotravantes, cabeça universal e escarea
   assert.equal(partSpec("MS20600AD9W2").status, "unknownSize");
   assert.equal(partSpec("MS20600AD4-2").status, "unknown", "sem a letra da haste não é este código");
 });
+
+test("rebite pop comercial (IFI-114): corpo, diâmetro em 1/32\", pega em 1/16\", mandril; cabeça domo; desenho pop", () => {
+  const a = partSpec("AD42ABS");
+  assert.equal(a.kind, "blindRivet");
+  assert.equal(a.style, "pop");
+  assert.equal(a.head, "universal");
+  near(a.dims.diameter, inch(4 / 32));
+  near(a.dims.grip, inch(2 / 16));
+  assert.match(a.finish.label, /alumínio.*mandril de alumínio/i);
+  assert.ok(a.approx.includes("head") && a.approx.includes("length"));
+  assert.match(partSpec("SSD44SSBS").finish.label, /inox.*mandril de inox/i);
+  assert.match(partSpec("POPAD45BS").finish.label, /mandril de aço/);
+  assert.equal(partSpec("AD52").status, "ok", "sem o sufixo do mandril também vale");
+  assert.equal(partSpec("AD92BS").status, "unknownSize");
+});
+
+test("MS20604: cego não estrutural de cabeça universal (pop militar), 1/8\" com a cabeça da ficha", () => {
+  const m = partSpec("MS20604B4W2");
+  assert.equal(m.kind, "blindRivet");
+  assert.equal(m.style, "pop");
+  near(m.dims.head, inch(0.25));
+  near(m.dims.length, inch(0.25));
+  assert.ok(!m.approx.includes("head"));
+  assert.ok(partSpec("MS20604B6W4").approx.includes("head"));
+  assert.match(m.finish.label, /5056/);
+});
+
+test("pop: cor do mandril pelo sufixo (ABS alumínio, SSBS inox, BS ou sem sufixo aço)", () => {
+  assert.equal(partSpec("AD42ABS").stemColor, "#cfd2d6");
+  assert.equal(partSpec("SSD44SSBS").stemColor, "#b8bcc2");
+  assert.equal(partSpec("AD42BS").stemColor, undefined);
+});

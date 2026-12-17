@@ -97,6 +97,11 @@ test("os GLB de verdade (Sculta) têm as partes e montam um rebite do tamanho ce
   const cabo = new THREE.Box3().setFromObject(parts.find((p) => p.name === "pino_cabo"));
   near(cabo.min.y, 12, 1e-4);
   near(cabo.max.y, 12 + 1.8 * 4, 1e-3);
+  const pop = rivetFromTemplates({ ...blind, style: "pop" }, mat, { pop: await read("pop") });
+  const pb = box(pop);
+  near(pb.max.y, 12 + 7 * 4, 1e-3);
+  near(pb.min.y, -0.45 * 4, 1e-3);
+  near(pb.max.x - pb.min.x, 8, 1e-2);
 });
 
 test("carregar: download parado não prende — desiste no prazo; faltou molde = tenta de novo na próxima", async () => {
@@ -105,8 +110,31 @@ test("carregar: download parado não prende — desiste no prazo; faltou molde =
   await stuck.load(); // termina mesmo sem resposta
   assert.equal(stuck.ready(), false);
   await stuck.load();
-  assert.equal(calls, 4, "sem os moldes, a segunda abertura baixa de novo");
+  assert.equal(calls, 6, "sem os moldes, a segunda abertura baixa de novo");
   const ok = createRivetLoader({ load: () => Promise.resolve(new THREE.Group()), timeoutMs: 20 });
   await ok.load();
   assert.equal(ok.ready(), true);
+});
+
+test("pop (cego comercial): usa o molde pop — cabeça domo esticada, mandril liso em cima e a bola embaixo", () => {
+  const pop = scene(cyl("luva", 0.5, 0, 1), cyl("cabeca", 0.5, 0, 1), cyl("pino_cabo", 0.3, 0, 7), cyl("pino_ponta", 0.34, -0.45, 0));
+  const spec = { ...blind, style: "pop" };
+  assert.equal(rivetFromTemplates(spec, mat, { cego: cego() }), null, "sem o molde pop, fica o desenho em código");
+  const parts = rivetFromTemplates(spec, mat, { pop });
+  const cab = new THREE.Box3().setFromObject(parts.find((p) => p.name === "cabeca"));
+  near(cab.min.y, 10);
+  near(cab.max.y, 12);
+  near(cab.max.x - cab.min.x, 8, 1e-3);
+  const cabo = new THREE.Box3().setFromObject(parts.find((p) => p.name === "pino_cabo"));
+  near(cabo.min.y, 12);
+  near(cabo.max.y, 12 + 28);
+  near(new THREE.Box3().setFromObject(parts.find((p) => p.name === "pino_ponta")).min.y, -1.8);
+});
+
+test("cor do mandril vem da peça (pop de mandril de alumínio não sai cor de aço)", () => {
+  const pop = scene(cyl("luva", 0.5, 0, 1), cyl("cabeca", 0.5, 0, 1), cyl("pino_cabo", 0.3, 0, 7), cyl("pino_ponta", 0.34, -0.45, 0));
+  const parts = rivetFromTemplates({ ...blind, style: "pop", stemColor: "#cfd2d6" }, mat, { pop });
+  assert.equal(parts.find((p) => p.name === "pino_cabo").material.color.getHexString(), "cfd2d6");
+  const cherry = rivetFromTemplates(blind, mat, { cego: cego() });
+  assert.equal(cherry.find((p) => p.name === "pino_cabo").material.color.getHexString(), "6b7078");
 });

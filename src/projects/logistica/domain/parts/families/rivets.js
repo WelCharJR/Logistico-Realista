@@ -144,3 +144,57 @@ const cherry = (id, label, head) => ({
 });
 export const ms20600 = cherry("MS20600", "Rebite cego Cherry MS20600 (cabeça universal)", "universal");
 export const ms20601 = cherry("MS20601", "Rebite cego Cherry MS20601 (escareado 100°)", "countersunk");
+
+// Rebite pop (cego comercial, ponta aberta, mandril liso que quebra). Código IFI-114:
+// <corpo><diâmetro 1/32"><pega máxima 1/16"><mandril>, ex. AD42ABS, SSD44SSBS, POPAD45BS.
+// Fontes (consulta de 2026-12-17): guia da Calgary Fasteners e ficha da LA Fasteners (letras),
+// Stanley/Zoro AD43BS (exemplo). Cabeça domo ≈ 2× o diâmetro e corpo = pega + diâmetro: estimativas.
+const POP_HEADS = { 4: [0.25, 0.04], 5: [0.312, 0.05], 6: [0.375, 0.06] };
+const POP_BODY = { AD: ["alumínio", "#cfd2d6"], SD: ["aço", "#8a8f96"], SSD: ["inox", "#b8bcc2"], CD: ["cobre", "#b87333"] };
+const POP_MANDREL = { ABS: "alumínio", BS: "aço", SSBS: "inox" };
+const STEM_COLOR = { ABS: "#cfd2d6", SSBS: "#b8bcc2" }; // aço: a cor padrão do pino
+const popSpec = (family, { name, dia, grip, heads, fin, approx, stemColor }) => {
+  const row = heads[dia];
+  if (!row) return unknownSize(family);
+  const gripIn = grip / 16;
+  const spec = okSpec(family, {
+    kind: "blindRivet",
+    name,
+    dims: { diameter: inch(dia / 32), grip: inch(gripIn), length: inch(gripIn + dia / 32), head: inch(row[0]), headHeight: inch(row[1]) },
+    dimLabels: { ...LABELS, grip: "Pega máxima", length: "Comprimento do corpo" },
+    finish: fin,
+    approx,
+  });
+  return { ...spec, head: "universal", style: "pop", lengthIncludesHead: false, ...(stemColor && { stemColor }) };
+};
+export const popIfi = {
+  id: "IFI-114",
+  label: "Rebite pop (cego comercial, cabeça domo)",
+  match: (code) => {
+    const m = /^(?:POP)?(AD|SD|SSD|CD)(\d)(\d{1,2})(ABS|BS|SSBS)?$/.exec(code);
+    return m && { body: m[1], dia: Number(m[2]), grip: Number(m[3]), mandrel: m[4] };
+  },
+  spec({ body, dia, grip, mandrel }) {
+    const [mat, color] = POP_BODY[body];
+    const label = `Corpo de ${mat}${mandrel ? `, mandril de ${POP_MANDREL[mandrel]}` : ""}`;
+    return popSpec(this, { name: this.label, dia, grip, heads: POP_HEADS, fin: finish(label, color), approx: ["length", "head", "headHeight"], stemColor: STEM_COLOR[mandrel] });
+  },
+};
+
+// MS20604: cego não estrutural de cabeça universal (o "pop" militar). MS20604<material><diâmetro 1/32"><W|C><pega 1/16">.
+// Só o 1/8" tem ficha (Military-Fasteners MS20604B4W2: cabeça 0,238–0,262 × 0,054–0,064", comprimento 1/4");
+// os outros diâmetros usam a cabeça do MS20470, marcada como aproximada.
+const MS20604_HEADS = { 4: [0.25, 0.059], 5: HEADS.MS20470[5], 6: [0.394, 0.09] };
+export const ms20604 = {
+  id: "MS20604",
+  label: "Rebite cego não estrutural MS20604 (cabeça universal)",
+  match: (code) => {
+    const m = /^MS20604([A-Z]+?)(\d)([WC])(\d+)$/.exec(code);
+    return m && { letter: m[1], dia: Number(m[2]), grip: Number(m[4]) };
+  },
+  spec({ letter, dia, grip }) {
+    const fin = letter === "B" ? finish("Alumínio 5056 (corpo e mandril)", "#cfd2d6") : unknownFinish();
+    const stemColor = letter === "B" ? "#cfd2d6" : undefined;
+    return popSpec(this, { name: this.label, dia, grip, heads: MS20604_HEADS, fin, approx: dia === 4 ? [] : ["length", "head", "headHeight"], stemColor });
+  },
+};

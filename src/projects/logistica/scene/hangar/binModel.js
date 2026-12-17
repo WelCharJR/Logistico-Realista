@@ -52,7 +52,7 @@ export function contentKind(code = "") {
   // Palavras óbvias primeiro; o resto vai pelo "hash" do código.
   if (/WASHER|ARRUELA|NAS1149|AN960|NAS1611/.test(text)) return "washers"; // NAS1611 = anel O-ring
   if (/NUT|PORCA|MS2104|AN365|AN310|HL7/.test(text)) return "nuts"; // HL70 = colar Hi-Lok
-  if (/RIVET|REBITE|NAS1097|MS20470|MS20426|MS2060|MS2061|CR32|CL-/.test(text)) return "rivets"; // CL- = cleco
+  if (/RIVET|REBITE|NAS1097|MS20470|MS20426|MS2060|MS2061|^(?:POP)?S?[ACS]D\d|CR32|CL-/.test(text)) return "rivets"; // CL- = cleco; AD42ABS = rebite pop
   if (/BOLT|PARAF|SCREW|NAS6|AN3|MS2469|MS2703|HL1|DR-/.test(text)) return "bolts"; // HL10 = pino Hi-Lok; DR- = broca
   let hash = 0;
   for (const ch of text) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
