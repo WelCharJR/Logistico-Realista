@@ -93,8 +93,12 @@ async function limparSobras(item, pasta) {
   const proprios = ARQUIVOS[item.tipo];
   if (!proprios) return;
   const destino = join(pasta, item.id);
-  for (const nome of await readdir(destino)) if (!proprios.includes(nome)) await rm(join(destino, nome), { recursive: true, force: true });
+  for (const nome of await readdir(destino)) if (!proprios.includes(nome)) await rm(join(destino, nome), APAGAR);
 }
+
+// No Windows um arquivo recém-apagado ou renomeado pode ficar alguns ms "pendente" na pasta
+// (antivírus, indexador) e apagar a pasta dá ENOTEMPTY/EBUSY: o rm tenta de novo nesses casos.
+const APAGAR = { recursive: true, force: true, maxRetries: 10, retryDelay: 50 };
 
 async function gravar(arquivo, dados) {
   await mkdir(dirname(arquivo), { recursive: true });
@@ -191,17 +195,17 @@ export async function baixarTudo(lista, { pasta, fetch: fetchFn = globalThis.fet
         // baixa numa pasta temporária e só troca no fim: se falhar, o recurso antigo continua; se der
         // certo, entra limpo (sem sobras de outra fonte, como o .bin de um glTF antigo)
         const tmp = join(pasta, `.tmp-${item.id}`);
-        await rm(tmp, { recursive: true, force: true });
+        await rm(tmp, APAGAR);
         try {
           await instalar(item, tmp, fetchFn);
-          await rm(join(pasta, item.id), { recursive: true, force: true });
+          await rm(join(pasta, item.id), APAGAR);
           await rename(join(tmp, item.id), join(pasta, item.id));
         } catch (error) {
           // falhou: a versão anterior segue no manifesto só se os arquivos dela estão inteiros
           if (instalados[item.id] && !(await recursoCompleto(item, pasta))) delete instalados[item.id];
           throw error;
         } finally {
-          await rm(tmp, { recursive: true, force: true });
+          await rm(tmp, APAGAR);
         }
         result.baixados.push(item.id);
       }
@@ -220,7 +224,7 @@ export async function baixarTudo(lista, { pasta, fetch: fetchFn = globalThis.fet
   for (const id of Object.keys(instalados)) {
     if (ids.has(id)) continue;
     if (!/^[a-z0-9-]+$/.test(id)) continue; // só nomes de recurso; nunca a pasta inteira
-    await rm(caminhoSeguro(pasta, id), { recursive: true, force: true });
+    await rm(caminhoSeguro(pasta, id), APAGAR);
     delete instalados[id];
   }
 

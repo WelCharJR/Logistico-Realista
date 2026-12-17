@@ -48,6 +48,18 @@ function zip(files) {
   return Buffer.concat([...locals, directory, end]);
 }
 
+// No Windows um arquivo apagado pode aparecer por alguns ms como "NOME.tmp" (antivírus/indexador)
+// e some sozinho: a listagem da pasta é conferida até 1 s, até ficar sem esse resto.
+async function listaFica(pasta, filtro = () => true, ms = 1000) {
+  const { readdir } = await import('node:fs/promises');
+  const fim = Date.now() + ms;
+  for (;;) {
+    const nomes = (await readdir(pasta)).filter(filtro);
+    if (!nomes.some((n) => /\.tmp$/i.test(n)) || Date.now() > fim) return nomes;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+
 test('validarLista valida a lista real e rejeita ids e metadados inválidos', () => {
   const lista = JSON.parse(readFileSync(new URL('../recursos.json', import.meta.url)));
   assert.equal(validarLista(lista), true);
@@ -78,7 +90,7 @@ test('lerZip lê entradas guardadas e deflate pelo diretório central', () => {
 
 test('baixarTudo instala texturas, HDRI e glTF uma vez, depois pula', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const lista = [
     { id: 'grama', tipo: 'ambientcg', fonte: 'Grass001', licenca: 'CC0' },
     { id: 'ceu', tipo: 'hdri', fonte: 'autumn_meadow', licenca: 'CC0', sunAzimuthDeg: 40 },
@@ -127,7 +139,7 @@ test('baixarTudo instala texturas, HDRI e glTF uma vez, depois pula', async (t) 
 
 test('uma falha de download não impede os outros recursos', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-parcial-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const lista = [
     { id: 'falha', tipo: 'ambientcg', fonte: 'Missing001', licenca: 'CC0' },
     { id: 'ceu', tipo: 'hdri', fonte: 'autumn_meadow', licenca: 'CC0', sunAzimuthDeg: 40 },
@@ -145,7 +157,7 @@ test('uma falha de download não impede os outros recursos', async (t) => {
 
 test('glb-url: baixa um .glb direto (árvores low-poly) para arvore-N/arvore.glb, uma vez', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-glb-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const glb = Buffer.from('glTF-falso');
   const pedidos = [];
   const fetch = async (url) => (pedidos.push(url), response(glb));
@@ -163,7 +175,7 @@ test('glb-url: baixa um .glb direto (árvores low-poly) para arvore-N/arvore.glb
 
 test('polyhaven-textura: baixa cor, normal e aspereza em 2K e troca quando a fonte muda', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-ph-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const files = (nome) => ({
     Diffuse: { '2k': { jpg: { url: `https://dl.polyhaven.org/${nome}_diff_2k.jpg` } } },
     nor_gl: { '2k': { jpg: { url: `https://dl.polyhaven.org/${nome}_nor_gl_2k.jpg` } } },
@@ -191,7 +203,7 @@ test('polyhaven-textura: baixa cor, normal e aspereza em 2K e troca quando a fon
 
 test('fonte trocada ou recurso tirado da lista: os arquivos antigos saem da pasta', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-sobra-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const { writeFile, mkdir, readdir } = await import('node:fs/promises');
   const fetch = async () => response(Buffer.from('glb'));
   const glb = (id, n) => ({ id, tipo: 'glb-url', fonte: `https://x.test/${n}.glb`, licenca: 'CC0' });
@@ -200,27 +212,27 @@ test('fonte trocada ou recurso tirado da lista: os arquivos antigos saem da past
   await mkdir(join(pasta, 'arvore-1'), { recursive: true });
   await writeFile(join(pasta, 'arvore-1', 'jacaranda_tree.bin'), Buffer.alloc(10));
   await baixarTudo([glb('arvore-1', 'b')], { pasta, fetch });
-  assert.deepEqual(await readdir(join(pasta, 'arvore-1')), ['arvore.glb']);
+  assert.deepEqual(await listaFica(join(pasta, 'arvore-1')), ['arvore.glb']);
   assert.ok(!(await readdir(pasta)).includes('arvore-9'), 'arvore-9 saiu da lista: a pasta dela some');
   assert.ok(!JSON.parse(await readFile(join(pasta, 'recursos-instalados.json'), 'utf8'))['arvore-9']);
 });
 
 test('recurso já instalado (pulado) também perde arquivos que não são dele', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-pulado-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
-  const { writeFile, readdir } = await import('node:fs/promises');
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+  const { writeFile } = await import('node:fs/promises');
   const fetch = async () => response(Buffer.from('glb'));
   const lista = [{ id: 'arvore-1', tipo: 'glb-url', fonte: 'https://x.test/a.glb', licenca: 'CC0' }];
   await baixarTudo(lista, { pasta, fetch });
   await writeFile(join(pasta, 'arvore-1', 'jacaranda_tree.bin'), Buffer.alloc(10));
   const r = await baixarTudo(lista, { pasta, fetch });
   assert.deepEqual(r.pulados, ['arvore-1']);
-  assert.deepEqual(await readdir(join(pasta, 'arvore-1')), ['arvore.glb']);
+  assert.deepEqual(await listaFica(join(pasta, 'arvore-1')), ['arvore.glb']);
 });
 
 test('fonte trocada e download falhou: o recurso antigo continua funcionando', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-falha-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const ok = async () => response(Buffer.from('glb-velho'));
   await baixarTudo([{ id: 'arvore-1', tipo: 'glb-url', fonte: 'https://x.test/a.glb', licenca: 'CC0' }], { pasta, fetch: ok });
   const falha = async () => ({ ok: false, status: 503 });
@@ -229,13 +241,12 @@ test('fonte trocada e download falhou: o recurso antigo continua funcionando', a
   assert.equal(String(await readFile(join(pasta, 'arvore-1', 'arvore.glb'))), 'glb-velho');
   const manifesto = JSON.parse(await readFile(join(pasta, 'recursos-instalados.json'), 'utf8'));
   assert.equal(manifesto['arvore-1']?.fonte, 'https://x.test/a.glb', 'o app continua achando a versão antiga');
-  const { readdir } = await import('node:fs/promises');
-  assert.deepEqual((await readdir(pasta)).filter((n) => n.includes('.tmp')), [], 'sem pasta temporária sobrando');
+  assert.deepEqual(await listaFica(pasta, (n) => n.includes('.tmp')), [], 'sem pasta temporária sobrando');
 });
 
 test('ambientcg não extrai mais o ao.jpg, mas mantém o que já estava na pasta', async (t) => {
   const pasta = await mkdtemp(join(tmpdir(), 'recursos-ao-'));
-  t.after(() => rm(pasta, { recursive: true, force: true }));
+  t.after(() => rm(pasta, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
   const z = zip([['x_Color.jpg', Buffer.from('c')], ['x_NormalGL.jpg', Buffer.from('n')], ['x_Roughness.jpg', Buffer.from('r')], ['x_AmbientOcclusion.jpg', Buffer.from('a')]]);
   const fetch = async () => response(z);
   const lista = [{ id: 'piso', tipo: 'ambientcg', fonte: 'Concrete034', licenca: 'CC0' }];
