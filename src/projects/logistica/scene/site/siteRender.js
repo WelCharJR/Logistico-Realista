@@ -74,11 +74,12 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
       map.needsUpdate = true;
     }
   };
-  // auto: troca feita pelo medidor (não é gravada; só a escolha da pessoa vale entre aberturas)
-  const set = ({ auto = false, ...next }) => {
+  // Grava sempre: a troca do medidor vai com manual: false (a próxima abertura recomeça do alto e
+  // mede de novo; readQuality ignora), mas o pátio do hangar lê o nível medido (lastLevel).
+  const set = (next) => {
     const changed = next.level !== quality.level;
-    quality = next;
-    if (!auto) writeQuality(storage, quality);
+    quality = { level: next.level, manual: !!next.manual };
+    writeQuality(storage, quality);
     apply();
     meter.reset();
     if (changed) listeners.forEach((cb) => cb({ ...quality }));

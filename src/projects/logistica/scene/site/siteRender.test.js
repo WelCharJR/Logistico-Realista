@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createSiteRender } from "./siteRender.js";
-import { QUALITY_KEY } from "./quality.js";
+import { QUALITY_KEY, lastLevel, readQuality } from "./quality.js";
 
 const mem = (init = {}) => {
   const m = new Map(Object.entries(init));
@@ -39,7 +39,7 @@ test("render: abre no nível salvo e aplica pixelRatio, sombra e árvores", () =
   assert.equal(calls.level.at(-1), "ultra");
 });
 
-test("render: automático só mede depois dos recursos, sobe para ultra e não grava o nível", async () => {
+test("render: automático só mede depois dos recursos, sobe para ultra e grava como automático (o hangar segue)", async () => {
   const { r, stage, storage, ready } = setup();
   const seen = [];
   stage.onQuality((q) => seen.push(q.level));
@@ -48,7 +48,9 @@ test("render: automático só mede depois dos recursos, sobe para ultra e não g
   await ready();
   for (let i = 0; i < 20; i++) r.frame(8);
   assert.equal(stage.quality.level, "ultra");
-  assert.equal(storage.getItem(QUALITY_KEY), null, "escolha automática não é gravada");
+  assert.deepEqual(JSON.parse(storage.getItem(QUALITY_KEY)), { level: "ultra", manual: false }, "gravado como automático");
+  assert.deepEqual(readQuality(storage), { level: "alto", manual: false }, "a próxima abertura recomeça do alto");
+  assert.equal(lastLevel(storage), "ultra", "o pátio do hangar segue o nível medido");
   assert.deepEqual(seen, ["ultra"]);
 });
 
