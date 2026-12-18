@@ -1,6 +1,15 @@
 import * as THREE from "three";
 import { createSiteLayer } from "../site/createSiteLayer.js";
 import { toLocal } from "../../domain/factory/pose.js";
+import { QUALITY, lastLevel } from "../site/quality.js";
+
+const storageOf = () => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
 
 // Pátio em volta do hangar: gramado, cascas dos outros prédios e selos, montados num grupo com a
 // pose inversa do hangar ativo. Assim o interior continua na origem (o código do hangar não muda)
@@ -22,7 +31,8 @@ const shown = (o) => {
 
 // assets / reducedMotion: os mesmos do pátio (texturas, árvores de verdade, vento), para a vista de
 // fora do hangar não voltar ao visual antigo. O céu do hangar continua o dele (o dia e noite mexe nele).
-export function createSiteBackdrop(scene, factory, activeId, { assets = null, reducedMotion = false } = {}) {
+// storage: de onde sai o último nível do pátio (liga as folhas de grama nos níveis Alto e Ultra).
+export function createSiteBackdrop(scene, factory, activeId, { assets = null, reducedMotion = false, storage = storageOf() } = {}) {
   const root = new THREE.Group();
   root.name = "site-backdrop";
   scene.add(root);
@@ -33,6 +43,7 @@ export function createSiteBackdrop(scene, factory, activeId, { assets = null, re
   const treeDetail = active ? (p) => Math.hypot(p.x - (active.x || 0), p.z - (active.z || 0)) < near : null;
   const layer = createSiteLayer(root, factory, { assets, reducedMotion, treeDetail });
   layer.setHidden(activeId, true);
+  layer.setGrassBlades(QUALITY[lastLevel(storage)].grassBlades);
   const place = (f) => {
     const active = f.buildings.find((b) => b.id === activeId);
     if (active) placeSiteRoot(root, active);

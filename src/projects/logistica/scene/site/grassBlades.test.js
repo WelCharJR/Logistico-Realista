@@ -86,3 +86,17 @@ test("folhas ficam fora do passo de normal/profundidade do AO (lá não há o sh
   assert.equal(blades.mesh.userData.noAO, true);
   blades.dispose();
 });
+
+test("root deslocado e girado (pátio em volta do hangar): o alvo fica nas coordenadas do root", () => {
+  const root = new THREE.Group();
+  root.position.set(30, 0, -20);
+  root.rotation.y = Math.PI / 3;
+  root.updateMatrixWorld(true);
+  const g = createGrassBlades(root, { wind: createWind() });
+  g.setEnabled(true);
+  g.update(camera(0, 40, 40, [0, 0, 0])); // olha para o ponto (0, 0, 0) do mundo
+  const want = root.worldToLocal(new THREE.Vector3(0, 0, 0));
+  const t = g.target;
+  assert.ok(Math.abs(t.x - want.x) < 1e-6 && Math.abs(t.y - want.z) < 1e-6, `${t.x},${t.y} != ${want.x},${want.z}`);
+  g.dispose();
+});

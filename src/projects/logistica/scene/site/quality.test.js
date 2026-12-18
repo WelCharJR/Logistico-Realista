@@ -65,3 +65,14 @@ test("mapa de sombra no máximo 4096 em todos os níveis", () => {
   for (const [level, q] of Object.entries(QUALITY)) assert.ok(q.shadowMap <= 4096, level + ": " + q.shadowMap);
   assert.equal(QUALITY.ultra.treeShadows, true, "o ultra continua com a sombra das árvores");
 });
+
+test("lastLevel: o último nível do pátio, manual ou automático; sem nada, alto", async () => {
+  const { lastLevel, QUALITY_KEY } = await import("./quality.js");
+  const mem = (v) => ({ getItem: () => v });
+  assert.equal(lastLevel(mem(null)), "alto");
+  assert.equal(lastLevel(mem(JSON.stringify({ level: "padrao", manual: false }))), "padrao");
+  assert.equal(lastLevel(mem(JSON.stringify({ level: "ultra", manual: true }))), "ultra");
+  assert.equal(lastLevel(mem("lixo")), "alto");
+  assert.equal(lastLevel(mem(JSON.stringify({ level: "xx" }))), "alto");
+  assert.equal(typeof QUALITY_KEY, "string");
+});

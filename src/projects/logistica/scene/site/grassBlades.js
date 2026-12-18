@@ -84,8 +84,8 @@ const FRAG_COLOR = `#include <color_fragment>
 const FRAG_NORMAL = `#include <normal_fragment_begin>
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);`;
 
-// O root precisa estar em coordenadas de mundo (alvo, máscara e shader supõem isso): no pátio do
-// hangar o root é deslocado (placeSiteRoot), por isso as folhas ficam desligadas lá.
+// Tudo (alvo, máscara, shader) é nas coordenadas do root: no pátio do hangar o root é deslocado e
+// girado (placeSiteRoot), e a câmera é levada para dentro dele antes de achar o alvo.
 export function createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRadius = 150 } = {}) {
   const n = Math.round(size / spacing);
   const maskSize = size * 1.5; // cobre o alvo ± size/2 enquanto ele anda até size/4 da última máscara
@@ -135,6 +135,7 @@ export function createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRad
   const origin = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const target = new THREE.Vector2();
+  const rootQuat = new THREE.Quaternion();
 
   function refreshMask() {
     texture.image.data = lawnMask(factory, { cx: target.x, cz: target.y, size: maskSize, cells });
@@ -147,6 +148,7 @@ export function createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRad
   return {
     mesh,
     texture,
+    target: uniforms.uGrassTarget.value, // alvo atual (coordenadas do root), para os testes
     // A fábrica mudou: a máscara é refeita no próximo update (se a malha estiver à vista).
     sync(next) {
       factory = next ?? { buildings: [] };
@@ -158,6 +160,8 @@ export function createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRad
       if (!enabled) return;
       camera.getWorldPosition(origin);
       camera.getWorldDirection(dir);
+      root.worldToLocal(origin);
+      dir.applyQuaternion(root.getWorldQuaternion(rootQuat).invert());
       if (dir.y >= -1e-4) return;
       const t = -origin.y / dir.y;
       if (t < 0 || t > maxRadius) return;

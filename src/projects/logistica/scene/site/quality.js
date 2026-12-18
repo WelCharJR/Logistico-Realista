@@ -33,6 +33,18 @@ export function readQuality(storage) {
   return { ...DEFAULT };
 }
 
+// Último nível em que o pátio rodou (manual ou automático); sem nada gravado, o alto. Serve ao
+// pátio em volta do hangar, que não mede quadro: segue o que o pátio achou desta máquina.
+export function lastLevel(storage) {
+  try {
+    const v = JSON.parse(storage?.getItem(QUALITY_KEY) ?? "null");
+    if (isLevel(v?.level)) return v.level;
+  } catch {
+    // valor estranho: alto
+  }
+  return DEFAULT.level;
+}
+
 export function writeQuality(storage, { level, manual }) {
   try {
     storage?.setItem(QUALITY_KEY, JSON.stringify({ level, manual: !!manual }));

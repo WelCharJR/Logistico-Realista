@@ -91,3 +91,20 @@ test("pátio em volta do hangar: mesma grama, terreno, prédios e árvores do p�
   site.update(new THREE.PerspectiveCamera(), 800, 0.1);
   site.dispose();
 });
+
+test("folhas de grama no pátio do hangar seguem o último nível do pátio", () => {
+  const f = twoHangars();
+  const mem = (level) => ({ getItem: () => JSON.stringify({ level, manual: false }) });
+  const blades = (site) => site.root.getObjectByName("grass-blades");
+  const camera = new THREE.PerspectiveCamera(45, 1.5, 0.5, 5000);
+  camera.position.set(0, 40, 60);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  for (const [level, on] of [["alto", true], ["padrao", false]]) {
+    const scene = new THREE.Scene();
+    const site = createSiteBackdrop(scene, f, "H-01", { storage: mem(level) });
+    site.update(camera, 800, 0.016);
+    assert.equal(blades(site).visible, on, level);
+    site.dispose();
+  }
+});
