@@ -1,0 +1,51 @@
+{
+  "grama": {
+    "fonte": "Grass001",
+    "licenca": "CC0"
+  },
+  "asfalto": {
+    "fonte": "Asphalt001",
+    "licenca": "CC0"
+  },
+  "asfalto-pista": {
+    "fonte": "Asphalt004",
+    "licenca": "CC0"
+  },
+  "concreto": {
+    "fonte": "Concrete034",
+    "licenca": "CC0"
+  },
+  "terra": {
+    "fonte": "Ground049B",
+    "licenca": "CC0"
+  },
+  "parede": {
+    "fonte": "Plaster001",
+    "licenca": "CC0"
+  },
+  "plantacao": {
+    "fonte": "Grass003",
+    "licenca": "CC0"
+  },
+  "ceu": {
+    "fonte": "autumn_meadow",
+    "licenca": "CC0",
+    "sunAzimuthDeg": 35.86
+  },
+  "arvore-1": {
+    "fonte": "https://raw.githubusercontent.com/flo-bit/low-poly-asset-packs/61bbdb032e079c7276a6558cbedc3ef1ea8b1575/nature-pack/glb/common_tree_1.glb",
+    "licenca": "CC0"
+  },
+  "arvore-2": {
+    "fonte": "https://raw.githubusercontent.com/flo-bit/low-poly-asset-packs/61bbdb032e079c7276a6558cbedc3ef1ea8b1575/nature-pack/glb/common_tree_2.glb",
+    "licenca": "CC0"
+  },
+  "arvore-3": {
+    "fonte": "https://raw.githubusercontent.com/flo-bit/low-poly-asset-packs/61bbdb032e079c7276a6558cbedc3ef1ea8b1575/nature-pack/glb/common_tree_3.glb",
+    "licenca": "CC0"
+  },
+  "telhado": {
+    "fonte": "corrugated_iron_02",
+    "licenca": "CC0"
+  }
+}

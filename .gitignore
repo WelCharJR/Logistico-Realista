@@ -4,8 +4,17 @@ dist
 .DS_Store
 public/models/_test/
 
-# recursos baixados (npm run recursos)
-public/recursos/
+# recursos CC0 (npm run recursos): no git vão só os que o app usa, já reduzidos para o site
+# (texturas 1024 px, céu 2048 × 1024); o resto do download (AO, glTF antigos) fica de fora
+public/recursos/*
+!public/recursos/*/
+!public/recursos/recursos-instalados.json
+public/recursos/*/*
+!public/recursos/*/cor.jpg
+!public/recursos/*/normal.jpg
+!public/recursos/*/aspereza.jpg
+!public/recursos/*/arvore.glb
+!public/recursos/ceu/ceu.hdr
 
 # configuração local (chaves)
 .env.local

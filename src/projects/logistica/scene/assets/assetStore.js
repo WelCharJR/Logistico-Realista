@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { trackLoad } from "../core/loadTracker.js";
 
-// Recursos CC0 baixados pelo `npm run recursos` para public/recursos/ (fora do git). Tudo é
+// Recursos CC0 em public/recursos/ (no git, já reduzidos para o site; o `npm run recursos` baixa de novo). Tudo é
 // opcional: o que não carregar volta nulo e a cena fica com o visual de antes. Um único aviso no
 // console lista o que faltou (por rodada de carregamento).
 export const TEXTURE_IDS = ["grama", "asfalto", "asfalto-pista", "concreto", "terra", "telhado", "parede", "plantacao"];
@@ -58,7 +58,7 @@ export function createAssetStore({ base = "/recursos/", loadTexture, loadHdr, lo
   const notes = []; // avisos além da falta (ex.: árvore pesada demais), entram no mesmo aviso
   let pending = 0;
   let installed = null;
-  // A lista que o `npm run recursos` grava. Sem ela (o site publicado não leva public/recursos),
+  // A lista que o `npm run recursos` grava (vai no git junto). Sem ela (cópia sem public/recursos),
   // nada é pedido: seriam ~30 pedidos que só dão erro a cada abertura.
   const manifest = () => (installed ??= settle(loadJson(`${base}recursos-instalados.json`)).then((j) => (j && typeof j === "object" ? j : null)));
   const info = () => manifest().then((j) => j ?? {});
