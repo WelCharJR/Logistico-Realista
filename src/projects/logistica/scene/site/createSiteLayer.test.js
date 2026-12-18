@@ -360,13 +360,15 @@ test("recursos: grama e plantações ganham textura quando chegam; sem store, na
   await layer.ready;
   const grass = layer.root.children.find((o) => o.userData.ground);
   assert.match(grass.material.customProgramCacheKey(), /ground:1:1/);
+  assert.match(grass.material.customProgramCacheKey(), /grass-waves/, "textura e ondas convivem na mesma chave");
   const land = layer.root.children.find((o) => o.name === "landscape");
   assert.match(land.material.customProgramCacheKey(), /ground:1:1/, "a paisagem usa a mesma grama, com a mesma variação, para emendar com o pátio");
   layer.dispose();
   const bare = createSiteLayer(new THREE.Scene(), f);
   await bare.ready;
   const g2 = bare.root.children.find((o) => o.userData.ground);
-  assert.equal(g2.material.customProgramCacheKey(), new THREE.MeshStandardMaterial().customProgramCacheKey());
+  assert.doesNotMatch(g2.material.customProgramCacheKey(), /ground:/, "sem textura, só as ondas de vento");
+  assert.match(g2.material.customProgramCacheKey(), /grass-waves/);
   bare.dispose();
 });
 

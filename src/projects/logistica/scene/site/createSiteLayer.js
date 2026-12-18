@@ -6,6 +6,7 @@ import { createSiteMarks } from "./siteMarks.js";
 import { createLandscape, GRASS_COLOR } from "./landscape.js";
 import { createTrees } from "./trees.js";
 import { patchGroundDetail, TILE_M } from "./detailShader.js";
+import { patchGrassWaves } from "./grassWaves.js";
 import { buildingBounds, siteBounds } from "../../domain/factory/site.js";
 import { surfacesOf } from "../../domain/factory/surfaces.js";
 import { defaultModels } from "../models/loadModel.js";
@@ -40,6 +41,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
   const landscape = createLandscape(root, { assets });
   const trees = createTrees(root, { assets, reducedMotion, detailed: treeDetail });
   const grassMat = new THREE.MeshStandardMaterial({ color: GRASS_COLOR, roughness: 0.95 });
+  patchGrassWaves(grassMat, trees.wind); // ondas de vento no gramado, no mesmo vento das árvores
   const grass = new THREE.Mesh(new THREE.BufferGeometry(), grassMat);
   grass.receiveShadow = true;
   grass.userData.ground = true;
@@ -51,7 +53,9 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
   // grama com textura e sem repetição visível (duas escalas e ruído grande), quando chegar
   const grassReady = assets
     ? assets.texture("grama").then((set) => {
-        if (!disposed) patchGroundDetail(grassMat, [set], [TILE_M.grama], { antiTile: true });
+        if (disposed) return;
+        patchGroundDetail(grassMat, [set], [TILE_M.grama], { antiTile: true });
+        patchGrassWaves(grassMat, trees.wind); // o patch do gramado sobrescreve os ganchos: encadeia de novo
       })
     : Promise.resolve();
   let bounds = null;
