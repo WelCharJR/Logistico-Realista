@@ -11,7 +11,7 @@ no mesmo ritmo das árvores, que já balançam.
    direção do vento, no mesmo compasso das rajadas das árvores. Visíveis de qualquer altura,
    custo quase zero (só no shader do chão).
 2. **Folhas de grama (só perto da câmera, níveis Alto e Ultra):** um tapete de folhinhas baixas
-   (≈ 10–18 cm) em volta do ponto que a câmera olha, balançando com a mesma rajada. Só em cima
+   (≈ 18–30 cm; 10–18 cm sumia na câmera do pátio, que fica a 30 m ou mais — ajustado após ver no navegador) em volta do ponto que a câmera olha, balançando com a mesma rajada. Só em cima
    do gramado (nunca em rua, pista, pavimento ou prédio); somem aos poucos com a distância e
    desligam quando a câmera está longe demais para vê-las.
 3. **Movimento reduzido:** com `prefers-reduced-motion`, ondas e folhas param (como as árvores).

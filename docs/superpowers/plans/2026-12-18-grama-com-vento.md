@@ -75,7 +75,7 @@
 - Consumes: `lawnMask` (Task 1), `wind` de `createWind()`.
 - Produces: `createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRadius = 150 }) -> { mesh, sync(factory), update(camera), setEnabled(on), dispose() }`.
   - `update(camera)`: acha o alvo (cruzamento do raio central da câmera com y = 0; sem cruzamento ⇒ esconde), põe o alvo em uniform, esconde se `distância câmera→alvo > maxRadius` ou desligado; refaz a máscara (`lawnMask` com janela centrada no alvo encaixado) quando o alvo andou mais que `size/4` desde a última, ou após `sync`.
-  - Tufo: 3 folhas cruzadas (triângulos finos), altura base 1 (o shader escala para 0,10–0,18 m por instância); atributos por instância: deslocamento na grade, altura, giro, tom.
+  - Tufo: 3 folhas cruzadas (triângulos finos), altura base 1 (o shader escala para 0,18–0,30 m por instância); atributos por instância: deslocamento na grade, altura, giro, tom.
   - Shader: posição de mundo = alvo encaixado na grade + deslocamento com `mod` (grade infinita); amostra a máscara (escala 0 fora do gramado); encolhe para 0 de 70% a 100% de `size/2` do alvo; vento = dobra (h²) × rajada global × `uTreeWind`, mais tremor rápido.
   - Material sem sombra (`castShadow=false`), `frustumCulled = false`, `visible=false` enquanto desligado.
 

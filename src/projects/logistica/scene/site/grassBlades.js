@@ -3,22 +3,22 @@ import { GRASS_COLOR } from "./landscape.js";
 import { lawnMask } from "./lawnMask.js";
 import { WIND } from "./treeWind.js";
 
-// Folhas de grama baixas (10–18 cm) em volta do ponto que a câmera olha, balançando no mesmo vento
+// Folhas de grama baixas (18–30 cm: menos que isso some na câmera do pátio, que fica a 30 m ou mais) em volta do ponto que a câmera olha, balançando no mesmo vento
 // das árvores. Uma InstancedMesh numa grade fixa de size × size metros; quem "segue" o alvo é o
 // vertex shader (cada tufo fica no ponto da grade infinita mais perto do alvo), então a CPU não
 // mexe em nada por quadro. Posição, altura, giro e tom saem de um hash do índice da instância.
 // A máscara do gramado (DataTexture) zera os tufos em cima de ruas, pistas, pavimentos e prédios.
 const MASK_CELL = 0.5; // metros por célula da máscara
-const BLADE_W = 0.025; // meia largura da base da folha (m)
+const BLADE_W = 0.045; // meia largura da base da folha (m)
 
-// Tufo: 3 folhas finas cruzadas a 60°, altura 1 (o shader escala para 10–18 cm), normais para cima.
+// Tufo: 3 folhas finas cruzadas a 60°, altura 1 (o shader escala para 18–30 cm), normais para cima.
 function tuftGeometry() {
   const pos = [];
   for (let i = 0; i < 3; i++) {
     const a = (i * Math.PI) / 3;
     const dx = Math.cos(a);
     const dz = Math.sin(a);
-    pos.push(-BLADE_W * dx, 0, -BLADE_W * dz, BLADE_W * dx, 0, BLADE_W * dz, -0.05 * dz, 1, 0.05 * dx);
+    pos.push(-BLADE_W * dx, 0, -BLADE_W * dz, BLADE_W * dx, 0, BLADE_W * dz, -0.12 * dz, 1, 0.12 * dx);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -57,7 +57,7 @@ const VERT_BODY = `#include <begin_vertex>
   float gfade = 1.0 - smoothstep(0.7, 1.0, length(grel) / (uGrassSize * 0.5));
   float gscale = gmask * gfade;
   float gy = transformed.y;
-  float gh = (0.10 + 0.08 * gh3) * gscale;
+  float gh = (0.18 + 0.12 * gh3) * gscale;
   float ga = gh1 * 6.2831853;
   vec2 grot = vec2(cos(ga) * transformed.x - sin(ga) * transformed.z, sin(ga) * transformed.x + cos(ga) * transformed.z) * gscale;
   // vento: a mesma rajada das árvores, dobra ao quadrado da altura, mais um tremor rápido
@@ -66,7 +66,7 @@ const VERT_BODY = `#include <begin_vertex>
   float gsway = (sin(uTreeTime * 1.1 + gphase) * 0.55 + sin(uTreeTime * 1.9 + gphase * 1.7) * 0.25 + 0.35) * ggust;
   float gk = uTreeWind / ${WIND.strength.toFixed(2)};
   float gbend = gy * gy;
-  vec2 goff = (uTreeDir * gsway + vec2(-uTreeDir.y, uTreeDir.x) * sin(uTreeTime * 1.6 + gphase * 2.3) * 0.25) * gbend * gh * 0.6 * gk;
+  vec2 goff = (uTreeDir * gsway + vec2(-uTreeDir.y, uTreeDir.x) * sin(uTreeTime * 1.6 + gphase * 2.3) * 0.25) * gbend * gh * 0.9 * gk;
   goff += uTreeDir * sin(uTreeTime * 7.0 + gphase * 5.0 + gy * 3.0) * 0.01 * gbend * gk * gscale;
   transformed = vec3(gw.x + grot.x + goff.x, gy * gh, gw.y + grot.y + goff.y);
   vGrassTone = gh2;
@@ -79,7 +79,8 @@ varying float vGrassY;
 `;
 // sombreada como o gramado: normal sempre para cima (a folha fina não tem lado de dentro nem de fora)
 const FRAG_COLOR = `#include <color_fragment>
-  diffuseColor.rgb *= mix(0.7, 1.2, vGrassTone) * mix(0.5, 1.0, vGrassY);`;
+  diffuseColor.rgb *= mix(0.75, 1.15, vGrassTone) * mix(0.55, 1.0, vGrassY);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.4, 1.05), smoothstep(0.55, 1.0, vGrassY)); // ponta clara, puxando para o amarelo`;
 const FRAG_NORMAL = `#include <normal_fragment_begin>
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);`;
 
