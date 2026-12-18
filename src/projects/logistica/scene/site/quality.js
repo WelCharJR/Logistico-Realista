@@ -1,11 +1,11 @@
 // Níveis de qualidade do pátio e escolha automática pela média do tempo de quadro.
 // pixelRatio é o teto (a tela manda até ele); supersample: usa o teto mesmo em tela 1×.
 export const QUALITY = {
-  padrao: { ao: false, smaa: false, shadowMap: 2048, treeShadows: false, pixelRatio: 1.5 }, // placa integrada: menos pixels e sombra menor
-  alto: { ao: true, smaa: true, shadowMap: 4096, treeShadows: false, pixelRatio: 2 },
+  padrao: { ao: false, smaa: false, shadowMap: 2048, treeShadows: false, grassBlades: false, pixelRatio: 1.5 }, // placa integrada: menos pixels e sombra menor
+  alto: { ao: true, smaa: true, shadowMap: 4096, treeShadows: false, grassBlades: true, pixelRatio: 2 },
   // 4096 também no ultra: com as árvores balançando o mapa é redesenhado a cada quadro, e acima de
   // 4096 a RX 6750 XT despenca (8192: 23 ms por quadro; 6144: 17 ms; 4096: 8 ms)
-  ultra: { ao: true, smaa: true, shadowMap: 4096, treeShadows: true, pixelRatio: 2, supersample: true },
+  ultra: { ao: true, smaa: true, shadowMap: 4096, treeShadows: true, grassBlades: true, pixelRatio: 2, supersample: true },
 };
 export const QUALITY_ORDER = ["padrao", "alto", "ultra"];
 export const QUALITY_KEY = "logistico:qualidade";

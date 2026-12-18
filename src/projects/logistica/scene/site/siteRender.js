@@ -58,6 +58,7 @@ export function createSiteRender(stage, layer, { post = null, storage = storageO
       sun.shadow.map = null;
     }
     layer.setTreeShadows?.(q.treeShadows);
+    layer.setGrassBlades?.(q.grassBlades);
     lastShadow = null;
     fx.setLevel(quality.level);
   };

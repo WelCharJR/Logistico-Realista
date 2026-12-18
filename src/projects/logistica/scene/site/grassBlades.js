@@ -120,6 +120,7 @@ export function createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRad
   mesh.castShadow = false;
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
+  mesh.raycast = () => {}; // nunca é alvo de clique (90 mil instâncias custariam caro a cada movimento do mouse)
   mesh.visible = false;
   root.add(mesh);
 

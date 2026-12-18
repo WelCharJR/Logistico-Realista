@@ -10,7 +10,9 @@ const mem = (init = {}) => {
 test("qualidade: três níveis na ordem", () => {
   assert.deepEqual(QUALITY_ORDER, ["padrao", "alto", "ultra"]);
   assert.equal(QUALITY_KEY, "logistico:qualidade");
-  assert.deepEqual(QUALITY.ultra, { ao: true, smaa: true, shadowMap: 4096, treeShadows: true, pixelRatio: 2, supersample: true });
+  assert.deepEqual(QUALITY.ultra, { ao: true, smaa: true, shadowMap: 4096, treeShadows: true, grassBlades: true, pixelRatio: 2, supersample: true });
+  assert.equal(QUALITY.padrao.grassBlades, false, "padrão: sem folhas de grama (placa integrada)");
+  assert.equal(QUALITY.alto.grassBlades, true);
   assert.equal(QUALITY.padrao.pixelRatio, 1.5, "padrão: degrau de verdade para placa integrada");
   assert.equal(QUALITY.padrao.shadowMap, 2048);
   assert.equal(QUALITY.padrao.ao, false);

@@ -120,7 +120,7 @@ const withTerrain = () => {
 };
 const terrainMeshes = (root) => {
   const list = [];
-  root.traverse((o) => o.isMesh && o.receiveShadow && !o.castShadow && !o.userData.ground && list.push(o));
+  root.traverse((o) => o.isMesh && !o.isInstancedMesh && o.receiveShadow && !o.castShadow && !o.userData.ground && list.push(o));
   return list;
 };
 
@@ -434,4 +434,25 @@ test("resetRoofs: voo cortado no meio, todos os telhados voltam ao lugar", () =>
     assert.equal(r.visible, true);
   }
   layer.dispose();
+});
+
+test("folhas de grama: o pátio expõe setGrassBlades, mostra perto com o nível ligado e o dispose não quebra", () => {
+  const scene = new THREE.Scene();
+  const layer = createSiteLayer(scene, twoHangars());
+  const blades = layer.root.children.find((o) => o.name === "grass-blades");
+  assert.ok(blades && blades.visible === false, "começa desligada");
+  const cam = new THREE.PerspectiveCamera(45, 1.5, 0.5, 5000);
+  cam.position.set(0, 40, 40);
+  cam.lookAt(0, 0, 0);
+  cam.updateMatrixWorld();
+  layer.update(cam, 800, 0.016);
+  assert.equal(blades.visible, false, "nível padrão: sem folhas");
+  layer.setGrassBlades(true);
+  layer.update(cam, 800, 0.016);
+  assert.equal(blades.visible, true);
+  layer.setGrassBlades(false);
+  layer.update(cam, 800, 0.016);
+  assert.equal(blades.visible, false);
+  layer.dispose();
+  assert.equal(layer.root.children.includes(blades), false);
 });

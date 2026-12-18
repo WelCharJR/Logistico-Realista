@@ -7,6 +7,7 @@ import { createLandscape, GRASS_COLOR } from "./landscape.js";
 import { createTrees } from "./trees.js";
 import { patchGroundDetail, TILE_M } from "./detailShader.js";
 import { patchGrassWaves } from "./grassWaves.js";
+import { createGrassBlades } from "./grassBlades.js";
 import { buildingBounds, siteBounds } from "../../domain/factory/site.js";
 import { surfacesOf } from "../../domain/factory/surfaces.js";
 import { defaultModels } from "../models/loadModel.js";
@@ -40,6 +41,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
 
   const landscape = createLandscape(root, { assets });
   const trees = createTrees(root, { assets, reducedMotion, detailed: treeDetail });
+  const blades = createGrassBlades(root, { wind: trees.wind }); // folhas de grama perto da câmera (Alto e Ultra)
   const grassMat = new THREE.MeshStandardMaterial({ color: GRASS_COLOR, roughness: 0.95 });
   patchGrassWaves(grassMat, trees.wind); // ondas de vento no gramado, no mesmo vento das árvores
   const grass = new THREE.Mesh(new THREE.BufferGeometry(), grassMat);
@@ -112,6 +114,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
       }
       bounds = nextBounds;
       trees.sync(next);
+      blades.sync(next);
       onlyBuildings = buildingBounds(next);
       surfaces = surfacesOf(next);
       if (surfaceId && !surfaces.some((s) => s.id === surfaceId)) surfaceId = null;
@@ -166,6 +169,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
     dragging: () => draggingId,
     isDragging: () => draggingId !== null || preview !== null,
     setTreeShadows: (on) => trees.setShadows(on),
+    setGrassBlades: (on) => blades.setEnabled(on),
     shells: () => shells.groups(),
     buildingOf: (id) => buildings.get(id) ?? null,
     // Pátio inteiro (prédios e terreno): gramado, câmera e névoa.
@@ -210,6 +214,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
     update(camera, viewportHeight, dt = 0) {
       labels.update(camera, viewportHeight);
       trees.tick(dt);
+      blades.update(camera);
     },
     dispose() {
       disposed = true;
@@ -221,6 +226,7 @@ export function createSiteLayer(scene, factory, { models = defaultModels, showAl
       grassMat.dispose();
       landscape.dispose();
       trees.dispose();
+      blades.dispose();
       scene.remove(root);
     },
   };

@@ -13,7 +13,7 @@ function setup({ stored, dragging = false, maxTex = 16384 } = {}) {
   const renderer = { ratio: 1, shadowMap: { autoUpdate: true, needsUpdate: false }, capabilities: { maxTextureSize: maxTex }, setPixelRatio(r) { this.ratio = r; }, getSize: (v) => v.set(800, 600) };
   const scene = new THREE.Scene();
   const stage = { renderer, scene, lights: { sun }, resize: () => {} };
-  const calls = { level: [], paused: [], render: 0, size: 0, trees: [] };
+  const calls = { level: [], paused: [], render: 0, size: 0, trees: [], grass: [] };
   const post = {
     setLevel: (l) => calls.level.push(l),
     setAoPaused: (v) => calls.paused.push(v),
@@ -23,7 +23,7 @@ function setup({ stored, dragging = false, maxTex = 16384 } = {}) {
     dispose: () => (calls.disposed = true),
   };
   let resolveReady;
-  const layer = { isDragging: () => dragging, setTreeShadows: (v) => calls.trees.push(v), ready: new Promise((r) => (resolveReady = r)) };
+  const layer = { isDragging: () => dragging, setTreeShadows: (v) => calls.trees.push(v), setGrassBlades: (v) => calls.grass.push(v), ready: new Promise((r) => (resolveReady = r)) };
   const storage = mem(stored ? { [QUALITY_KEY]: stored } : {});
   const r = createSiteRender(stage, layer, { post, storage, meter: { windowMs: 100, skip: 0 } });
   return { r, stage, calls, storage, renderer, sun, setDrag: (v) => (dragging = v), ready: async () => { resolveReady(); await layer.ready; } };
@@ -35,6 +35,7 @@ test("render: abre no nível salvo e aplica pixelRatio, sombra e árvores", () =
   assert.equal(renderer.ratio, 2);
   assert.equal(sun.shadow.mapSize.x, 4096); // ultra: 4096 (8192 derrubava o fps com as árvores)
   assert.deepEqual(calls.trees.at(-1), true);
+  assert.deepEqual(calls.grass.at(-1), true, "ultra: folhas de grama ligadas");
   assert.equal(calls.level.at(-1), "ultra");
 });
 
@@ -138,4 +139,13 @@ test("render: sem árvores balançando, a sombra só é redesenhada quando algo 
   stage.setQuality("ultra");
   r.frame(16);
   assert.equal(renderer.shadowMap.autoUpdate, true, "no ultra as árvores balançam: todo quadro");
+});
+
+test("render: folhas de grama ligam no alto, desligam no padrão e voltam ao trocar de nível", () => {
+  const { stage, calls } = setup({ stored: JSON.stringify({ level: "alto", manual: true }) });
+  assert.equal(calls.grass.at(-1), true);
+  stage.setQuality("padrao");
+  assert.equal(calls.grass.at(-1), false);
+  stage.setQuality("ultra");
+  assert.equal(calls.grass.at(-1), true);
 });
