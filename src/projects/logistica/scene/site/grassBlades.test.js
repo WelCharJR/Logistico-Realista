@@ -79,3 +79,10 @@ test("dispose libera geometria, material e textura", () => {
   assert.deepEqual(vistos.sort(), ["geo", "mat", "tex"]);
   assert.equal(root.children.length, 0);
 });
+
+test("folhas ficam fora do passo de normal/profundidade do AO (lá não há o shader que espalha os tufos)", () => {
+  const root = new THREE.Group();
+  const blades = createGrassBlades(root, { wind: createWind() });
+  assert.equal(blades.mesh.userData.noAO, true);
+  blades.dispose();
+});

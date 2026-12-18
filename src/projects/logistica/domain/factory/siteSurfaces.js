@@ -82,6 +82,29 @@ function inRect(s, { x, z }) {
   return Math.abs(dx * c - dz * n) <= s.width / 2 && Math.abs(dx * n + dz * c) <= s.depth / 2;
 }
 
+// Pedaços que uma peça cobre, cada um com a caixa (eixos do mundo) e o teste de ponto, pela mesma
+// regra do surfaceAt: rua = um pedaço por trecho; o resto = o retângulo. Peça de tipo sem camada: nada.
+// Serve para varrer só as células perto de cada pedaço (máscara do gramado).
+export function surfacePieces(s) {
+  if (!SURFACE_LAYERS.some((kinds) => kinds.includes(s.kind))) return [];
+  if (!isRoad(s)) {
+    const r = Math.hypot(s.width, s.depth) / 2;
+    return [{ box: { minX: s.x - r, maxX: s.x + r, minZ: s.z - r, maxZ: s.z + r }, covers: (pt) => inRect(s, pt) }];
+  }
+  const m = s.width / 2 + 2;
+  const pts = s.closed ? [...s.points, s.points[0]] : s.points;
+  const out = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    out.push({
+      box: { minX: Math.min(a[0], b[0]) - m, maxX: Math.max(a[0], b[0]) + m, minZ: Math.min(a[1], b[1]) - m, maxZ: Math.max(a[1], b[1]) + m },
+      covers: ({ x, z }) => distToSegment(x, z, a, b) < m,
+    });
+  }
+  return out;
+}
+
 // Ruas primeiro, depois pista/taxiway/pista de terra/ponto de ônibus, por último pavimento/estacionamento; em cada camada ganha a última da lista.
 export function surfaceAt(factory, pt) {
   const list = surfacesOf(factory);

@@ -36,7 +36,7 @@ uniform vec2 uGrassMaskOrigin;
 uniform float uGrassMaskSize;
 uniform float uGrassSize;
 uniform float uGrassSpacing;
-uniform float uGrassN;
+uniform int uGrassN;
 varying float vGrassTone;
 varying float vGrassY;
 float grassHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -44,8 +44,8 @@ float grassHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
 
 const VERT_BODY = `#include <begin_vertex>
 {
-  float gid = float(gl_InstanceID);
-  vec2 gcell = vec2(mod(gid, uGrassN), floor(gid / uGrassN));
+  // linha e coluna em inteiros (em float, a divisão por recíproco erra perto dos múltiplos de N)
+  vec2 gcell = vec2(gl_InstanceID % uGrassN, gl_InstanceID / uGrassN);
   float gh1 = grassHash(gcell);
   float gh2 = grassHash(gcell + 17.3);
   float gh3 = grassHash(gcell + 41.7);
@@ -84,6 +84,8 @@ const FRAG_COLOR = `#include <color_fragment>
 const FRAG_NORMAL = `#include <normal_fragment_begin>
   normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);`;
 
+// O root precisa estar em coordenadas de mundo (alvo, máscara e shader supõem isso): no pátio do
+// hangar o root é deslocado (placeSiteRoot), por isso as folhas ficam desligadas lá.
 export function createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRadius = 150 } = {}) {
   const n = Math.round(size / spacing);
   const maskSize = size * 1.5; // cobre o alvo ± size/2 enquanto ele anda até size/4 da última máscara
@@ -118,6 +120,7 @@ export function createGrassBlades(root, { wind, size = 90, spacing = 0.3, maxRad
   for (let i = 0; i < n * n; i++) m[i * 16] = m[i * 16 + 5] = m[i * 16 + 10] = m[i * 16 + 15] = 1;
   mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   mesh.name = "grass-blades";
+  mesh.userData.noAO = true; // fora do passo do GTAO (lá não há este shader: sairiam empilhadas na origem)
   mesh.castShadow = false;
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;

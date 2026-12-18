@@ -31,6 +31,25 @@ export class OverlayPass extends RenderPass {
   }
 }
 
+// O GTAO redesenha a cena com um material de normal próprio: o que só existe pelo próprio shader
+// (folhas de grama, espalhadas no vertex shader) sairia errado lá. Quem tem userData.noAO fica de
+// fora desse passo; cache = lista do GTAO que ele mesmo torna visível de novo depois.
+export function hideFromAO(scene, cache) {
+  scene.traverse((o) => {
+    if (o.userData.noAO && o.visible) {
+      o.visible = false;
+      cache.push(o);
+    }
+  });
+}
+
+class SiteGTAOPass extends GTAOPass {
+  _overrideVisibility() {
+    super._overrideVisibility();
+    hideFromAO(this.scene, this._visibilityCache);
+  }
+}
+
 // Sombra de contato em escala de pátio (metros): raio de alguns metros nos cantos dos prédios.
 const GTAO = { radius: 4, distanceExponent: 1.5, thickness: 4, scale: 1, samples: 16, distanceFallOff: 1 };
 
@@ -40,7 +59,7 @@ const GTAO = { radius: 4, distanceExponent: 1.5, thickness: 4, scale: 1, samples
 function defaultPasses(renderer, scene, camera, overlayCamera) {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
   const render = new RenderPass(scene, camera);
-  const gtao = new GTAOPass(scene, camera, size.x, size.y);
+  const gtao = new SiteGTAOPass(scene, camera, size.x, size.y);
   gtao.updateGtaoMaterial(GTAO);
   const overlay = new OverlayPass(scene, overlayCamera);
   const output = new OutputPass();

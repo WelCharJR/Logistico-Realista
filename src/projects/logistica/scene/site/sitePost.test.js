@@ -76,3 +76,21 @@ test("pós: a passada de sobreposição não redesenha o fundo do céu por cima 
   assert.equal(scene.background, bg, "o fundo volta depois");
   assert.equal(renderer.cleared, 1, "limpa a profundidade: o último quad do pós grava profundidade 0 na tela");
 });
+
+test("pós: o GTAO esconde o que tem userData.noAO durante o passo dele e devolve depois", async () => {
+  const { hideFromAO } = await import("./sitePost.js");
+  const THREE = await import("three");
+  const scene = new THREE.Scene();
+  const grama = new THREE.Mesh();
+  grama.userData.noAO = true;
+  const predio = new THREE.Mesh();
+  const escondida = new THREE.Mesh();
+  escondida.userData.noAO = true;
+  escondida.visible = false;
+  scene.add(grama, predio, escondida);
+  const cache = [];
+  hideFromAO(scene, cache);
+  assert.equal(grama.visible, false);
+  assert.equal(predio.visible, true);
+  assert.deepEqual(cache, [grama], "só o que estava visível volta a aparecer depois");
+});
