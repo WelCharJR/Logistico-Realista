@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { textTexture } from "../core/theme.js";
 import { CART, cartSpot } from "../../domain/tools/cartSpot.js";
+import { LID } from "../../domain/tools/toolbox.js";
 import { loadChestModel } from "./chestModel.js";
 import { createToolboxView } from "./toolboxView.js";
 import { toolPose } from "./toolPose.js";
@@ -13,7 +14,7 @@ import { toolPose } from "./toolPose.js";
 //     os dois; devolvendo, com a caixa aberta no celular ou tocando nela, chega perto da caixa (refit);
 //   - no celular a vista sobe o tamanho da barra (setInset);
 //   - o toque na caixa é dela: ouvido antes da cena (captura no host) e não passa adiante;
-//   - frente de uma gaveta tocada: onDrawer(N);
+//   - frente de uma gaveta (ou a tampa: LID) tocada: onDrawer(N);
 // A caixa só é montada na primeira vez que abre.
 
 const SHAKE = { seconds: 0.4, angle: 0.12, turns: 4 };
@@ -95,11 +96,12 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
     const open = state.view !== "fechada";
     const tall = host.clientWidth < host.clientHeight;
     const near = open && (zoomed || state.mode === "devolver" || (tall && state.view === "aberta"));
-    const key = open ? [spotKey, near, host.clientWidth, host.clientHeight].join("|") : null;
+    const y = CART.h + (state.tray === LID ? 0.28 : 0.15); // a tampa aberta sobe: a câmera também
+    const key = open ? [spotKey, near && y, host.clientWidth, host.clientHeight].join("|") : null;
     if (key === asked) return;
     asked = key;
     const angle = THREE.MathUtils.degToRad(spot?.rotation || 0);
-    refit(open ? { angle, pair: spot.pair, near: near ? { x: spot.x + Math.sin(angle) * 0.2, z: spot.z + Math.cos(angle) * 0.2, y: CART.h + 0.15, w: CART.halfX * 2 } : null } : null);
+    refit(open ? { angle, pair: spot.pair, near: near ? { x: spot.x + Math.sin(angle) * 0.2, z: spot.z + Math.cos(angle) * 0.2, y, w: CART.halfX * 2 } : null } : null);
   }
 
   const dropTag = (key) => {

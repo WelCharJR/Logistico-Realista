@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOX, boxItems, boxSummary, isMine, packTrays, trayToShow, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
+import { BOX, LID, boxItems, boxSummary, isMine, packTrays, trayToShow, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
 import { openCheckouts, toolKey } from "./checkouts.js";
 import { TOOL_TYPES } from "./toolTypes.js";
 
@@ -95,6 +95,14 @@ test("packTrays: quem já tinha lugar não se mexe ao entrar ou sair outra", () 
   assert.ok(two.has("d"));
 });
 
+test("packTrays: a nova vai para a que está aberta; cheias as 5 gavetas, usa a tampa antes de crescer", () => {
+  const items = Array.from({ length: 40 }, (_, i) => item("t" + i, "furadeira", "grande"));
+  assert.equal(packTrays(items.slice(0, 1), new Map(), LID).get("t0").tray, LID);
+  assert.equal(packTrays(items.slice(0, 1), new Map(), -1).get("t0").tray, 0, "nenhuma aberta");
+  const order = [...new Set([...packTrays(items).values()].map((s) => s.tray))];
+  assert.deepEqual(order.slice(0, 7), [0, 1, 2, 3, 4, LID, 5]);
+});
+
 test("packTrays: sem espaço abre outra bandeja; 30 ferramentas têm todas um lugar, sem encostar", () => {
   const items = Array.from({ length: 30 }, (_, i) => item("t" + i, ["furadeira", "torquimetro", "alicate-hilok"][i % 3]));
   const spots = [...packTrays(items).values()];
@@ -150,8 +158,8 @@ test("boxSummary devolver: 'Devolver 2 de 4'; a que está indo segue com você a
   const rest = boxSummary({ items: many("comigo", 2), mode: "devolver" });
   assert.deepEqual([rest.primary.enabled, rest.status], [false, null]);
   // nenhuma marcada ainda: em vez de "Devolver 0 de 2", a barra diz o que fazer
-  assert.deepEqual([rest.primary.label, rest.hint], ["Devolver", "Toque na gaveta da caixa em cada ferramenta que vai devolver."]);
-  assert.equal(boxSummary({ items: many("comigo", 1), mode: "devolver" }).hint, "Toque na ferramenta, na gaveta da caixa, para devolver.");
+  assert.deepEqual([rest.primary.label, rest.hint], ["Devolver", "Toque, dentro da caixa, em cada ferramenta que vai devolver."]);
+  assert.equal(boxSummary({ items: many("comigo", 1), mode: "devolver" }).hint, "Toque na ferramenta, dentro da caixa, para devolver.");
   assert.equal(s.hint, null);
   assert.equal(boxSummary({ items: many("devolvendo", 2), mode: "devolver" }).hint, null, "já estão indo");
   assert.equal(boxSummary({ items: many("comigo", 2), mode: "pegar" }).hint, null);
@@ -168,6 +176,8 @@ test("bandeja à mostra: a atual se tem ferramenta; vazia, a primeira que tem; a
   assert.equal(trayToShow(spots, 0), 1);
   assert.equal(trayToShow(spots, 1, "b"), 2);
   assert.equal(trayToShow(new Map(), 3), 0);
+  assert.equal(trayToShow(new Map([...spots, ["c", { tray: LID }]]), 0), 1, "gaveta antes da tampa");
+  assert.equal(trayToShow(new Map([["c", { tray: LID }]]), 0), LID);
 });
 
 test("boxSummary: botão desligado diz o motivo (sem a lista de retiradas; sem o nome no app local)", () => {

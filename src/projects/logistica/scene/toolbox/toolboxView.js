@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { BADGES } from "../../domain/tools/badges.js";
-import { BOX_DRAWERS } from "../../domain/tools/toolbox.js";
+import { BOX_DRAWERS, LID } from "../../domain/tools/toolbox.js";
 import { isSetCase } from "../../domain/tools/rivetSets.js";
 import { toolSize } from "../../domain/tools/toolTypes.js";
 import { dressStampCase } from "../tools/stampCase.js";
@@ -16,7 +16,7 @@ import { FOAM_H, createDrawerFoam } from "./drawerFoam.js";
 
 // A caixa de ferramentas no hangar, num carrinho ao lado do gaveteiro ou do quadro (place), com
 // gavetas. root entra na cena do hangar sem mover: tudo dentro dele está em metros do hangar. Uma só fica aberta (a tray); as outras mostram a frente, com a
-// contagem. Cada ferramenta é um objeto só, solto na cena: ou está no lugar dela na gaveta, ou voando
+// contagem. O compartimento da tampa é mais uma delas (LID). Cada ferramenta é um objeto só, solto na cena: ou está no lugar dela na gaveta, ou voando
 // para lá, ou voltando para o gaveteiro (home). Um alvo novo no meio do voo parte de onde ela está. A
 // "devolvendo" (going) já sai para o gaveteiro, mas só pousa quando deixa a lista (registro feito); se
 // continuar com a pessoa, volta para a gaveta da caixa.
@@ -25,7 +25,7 @@ import { FOAM_H, createDrawerFoam } from "./drawerFoam.js";
 //   caixa fechada (ou na primeira vez, cena refeita) os itens entram e saem sem voo.
 //   latched: todas as gavetas fechadas e as travas batidas; badges: conta das chapinhas (badgeUse).
 
-const DRAWER = { seconds: 0.35, latch: 0.15 };
+const DRAWER = { seconds: 0.35, lid: 0.5, latch: 0.15 };
 const CART_MOVE = 0.6; // de um gaveteiro para outro (s)
 const POP = 0.85; // tamanho com que o carrinho começa a aparecer
 const RAISED = 0.02; // a marcada para devolver fica um pouco levantada
@@ -40,7 +40,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
   cart.group.visible = false;
   scene.add(cart.group);
   let chest = null;
-  let opens = []; // abertura de cada gaveta (0 a 1)
+  let opens = new Map(); // gaveta (ou LID) -> abertura (0 a 1)
   let latchT = 0;
   const foams = new Map(); // gaveta -> espuma
 
@@ -124,14 +124,14 @@ export function createToolboxView({ models, reducedMotion = false }) {
       if (env) chest.setEnvironment(env);
       chest.group.visible = false;
       scene.add(chest.group);
-      opens = chest.drawers.map((_, i) => opens[i] || 0);
+      opens = new Map([LID, ...chest.drawers.keys()].map((i) => [i, opens.get(i) || 0]));
       for (const [i, foam] of foams) {
-        if (chest.drawers[i]) chest.drawers[i].content.add(foam.group);
+        if (chest.content(i)) chest.content(i).add(foam.group);
         else foam.dispose(), foams.delete(i);
       }
       if (old) scene.remove(old.group), old.dispose();
     }
-    chest.setCounts(chest.drawers.map((_, i) => trays.filter((t) => t === i).length));
+    chest.setCounts(chest.drawers.map((_, i) => trays.filter((t) => t === i).length), trays.filter((t) => t === LID).length);
     const { own = 0, used = 0 } = state.badges || {};
     const mine = Math.min(own, used);
     chest.setBadges({ free: BADGES - used, drafts: used - mine, mine });
@@ -140,12 +140,13 @@ export function createToolboxView({ models, reducedMotion = false }) {
   // Uma gaveta por vez: a nova só começa a sair com a outra já a meio caminho de volta.
   function moveDrawers(dt) {
     const target = state.latched ? -1 : state.tray;
-    opens = opens.map((t, i) => {
-      const goal = i === target && !opens.some((o, j) => j !== i && o > 0.5) ? 1 : i === target ? t : 0;
-      return reducedMotion ? Number(i === target) : toward(t, goal, dt / DRAWER.seconds);
-    });
-    opens.forEach((t, i) => chest.setOpen(i, smooth(t)));
-    const shut = state.latched && opens.every((t) => t === 0) ? 1 : 0;
+    const blocked = [...opens].some(([i, t]) => i !== target && t > 0.5);
+    for (const [i, t] of opens) {
+      const goal = i !== target ? 0 : blocked ? t : 1;
+      opens.set(i, reducedMotion ? Number(i === target) : toward(t, goal, dt / (i === LID ? DRAWER.lid : DRAWER.seconds)));
+      chest.setOpen(i, smooth(opens.get(i)));
+    }
+    const shut = state.latched && [...opens.values()].every((t) => t === 0) ? 1 : 0;
     latchT = reducedMotion ? shut : toward(latchT, shut, dt / DRAWER.latch);
     chest.setLatch(smooth(latchT));
   }
@@ -153,7 +154,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
   // espuma das gavetas à mostra
   function dressFoams() {
     opens.forEach((t, i) => {
-      if (t > 0 && !foams.has(i)) foams.set(i, createDrawerFoam()), chest.drawers[i].content.add(foams.get(i).group);
+      if (t > 0 && !foams.has(i)) foams.set(i, createDrawerFoam()), chest.content(i).add(foams.get(i).group);
       const foam = foams.get(i);
       if (!foam) return;
       foam.group.visible = t > 0;
@@ -163,7 +164,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
 
   const inSight = (o) => !o || (o.visible && inSight(o.parent));
   const slotPose = (e) => {
-    const { content } = chest.drawers[e.spot.tray];
+    const content = chest.content(e.spot.tray);
     const y = (e.floorY ?? FOAM_H) + (e.state === "marcada" ? RAISED : 0);
     return { position: content.localToWorld(new THREE.Vector3(e.spot.x, y, e.spot.z)), quaternion: content.getWorldQuaternion(new THREE.Quaternion()), scale: chest.group.scale.x };
   };
@@ -210,7 +211,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
       e.wrap.position.copy(pose.position);
       e.wrap.quaternion.copy(pose.quaternion);
       e.wrap.scale.setScalar(pose.scale);
-      e.wrap.visible = Boolean(e.holder) && (Boolean(e.flight) || e.going || e.home || (shown > 0 && opens[e.spot.tray] > 0));
+      e.wrap.visible = Boolean(e.holder) && (Boolean(e.flight) || e.going || e.home || (shown > 0 && opens.get(e.spot.tray) > 0));
     }
   }
 
@@ -230,7 +231,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
     // ferramentas voltando para a gaveta (o modelo de lá fica escondido até elas pousarem)
     homing: () => [...entries.values()].filter((e) => e.home).map((e) => e.ref),
     slotPoint: (key) => slotPose(entries.get(key)).position,
-    // chave da ferramenta (ou do recorte) no ponto da tela, "gaveta:N" na frente de uma gaveta,
+    // chave da ferramenta (ou do recorte) no ponto da tela, "gaveta:N" na frente de uma gaveta (LID na tampa),
     // "caixa" no resto dela e no carrinho, null fora
     pick(ndc, camera) {
       if (shown < 0.5) return null;

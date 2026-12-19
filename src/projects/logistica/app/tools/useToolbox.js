@@ -72,7 +72,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
   const items = useMemo(() => boxItems({ layout, open, me, draft, checked, returning }), [layout, open, me, draft, checked, returning]);
   const spotsRef = useRef(new Map());
   const keys = items.map((i) => i.key).join(",");
-  const spots = useMemo(() => (spotsRef.current = packTrays(items, spotsRef.current)), [keys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const spots = useMemo(() => (spotsRef.current = packTrays(items, spotsRef.current, tray)), [keys]); // eslint-disable-line react-hooks/exhaustive-deps
   const trays = Math.max(BOX_DRAWERS, ...[...spots.values()].map((s) => s.tray + 1));
   const mineCount = items.filter((i) => i.state !== "separada").length;
   const mode = wanted === "devolver" && mineCount ? "devolver" : "pegar"; // devolveu tudo: volta a pegar

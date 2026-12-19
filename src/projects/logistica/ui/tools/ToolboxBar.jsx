@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { BADGES } from "../../domain/tools/badges.js";
-import { toolLabel } from "../../domain/tools/toolbox.js";
+import { LID, toolLabel } from "../../domain/tools/toolbox.js";
 import { areaTitle } from "../../domain/hangar/areaMembers.js";
 
 const STATE_TEXT = { separada: "separada", comigo: "com você", marcada: "marcada para devolver", devolvendo: "registrando devolução" };
@@ -27,7 +27,7 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
   const { summary, mode, busy, items, areas, trays } = toolbox;
   const strip = mobile && toolbox.view === "faixa";
   const giving = mode === "devolver";
-  const perDrawer = Array.from({ length: trays }, (_, i) => [...toolbox.spots.values()].filter((s) => s.tray === i).length);
+  const places = [LID, ...Array(trays).keys()].map((tray) => ({ tray, n: [...toolbox.spots.values()].filter((s) => s.tray === tray).length }));
   const primary = (
     <button className="log-btn primary log-toolbox-go" disabled={busy || !summary.primary.enabled} onClick={giving ? toolbox.giveBack : toolbox.take}>
       {summary.primary.label}
@@ -55,11 +55,11 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
 
   return (
     <section ref={ref} className={"log-toolbox-bar" + (mobile ? " mobile" : "") + (strip ? " strip" : "")} aria-label="Caixa de ferramentas">
-      <ul className="log-toolbox-list" aria-label="Gavetas e ferramentas da caixa">
-        {perDrawer.map((n, i) => (
-          <li key={"gaveta-" + i}>
-            <button onClick={() => toolbox.setTray(i)} aria-current={i === toolbox.tray ? "true" : undefined}>
-              Gaveta {i + 1} <em>{n} {n === 1 ? "ferramenta" : "ferramentas"}</em>
+      <ul className="log-toolbox-list" aria-label="Tampa, gavetas e ferramentas da caixa">
+        {places.map(({ tray, n }) => (
+          <li key={"gaveta-" + tray}>
+            <button onClick={() => toolbox.setTray(tray)} aria-current={tray === toolbox.tray ? "true" : undefined}>
+              {tray === LID ? "Tampa" : `Gaveta ${tray + 1}`} <em>{n} {n === 1 ? "ferramenta" : "ferramentas"}</em>
             </button>
           </li>
         ))}

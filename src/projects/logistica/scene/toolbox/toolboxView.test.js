@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createToolboxView } from "./toolboxView.js";
-import { packTrays } from "../../domain/tools/toolbox.js";
+import { LID, packTrays } from "../../domain/tools/toolbox.js";
 
 const geo = new THREE.BoxGeometry(1, 1, 1);
 const material = new THREE.MeshBasicMaterial();
@@ -244,7 +244,7 @@ test("sexta gaveta: a caixa cresce sem mexer nas ferramentas e depois volta ao n
   const items = many(30);
   const few = items.slice(0, 2);
   const view = await opened(few);
-  const drawers = () => { const s = new Set(); view.root.traverse((o) => o.userData.drawer !== undefined && s.add(o.userData.drawer)); return s.size; };
+  const drawers = () => { const s = new Set(); view.root.traverse((o) => o.userData.drawer >= 0 && s.add(o.userData.drawer)); return s.size; };
   assert.equal(drawers(), 5);
   view.sync(stateOf(items), { poseOf });
   await settle();
@@ -255,6 +255,23 @@ test("sexta gaveta: a caixa cresce sem mexer nas ferramentas e depois volta ao n
   run(view, 3);
   assert.equal(drawers(), 5);
   assert.equal(at(view, 1).visible, true);
+});
+
+test("tampa: abre no lugar da gaveta, mostra as ferramentas dela e o toque nela a encontra", async () => {
+  const view = await opened(many(2));
+  kept = packTrays([...many(2), item(50)], kept, LID);
+  const items = [...many(2), item(50)];
+  view.sync(stateOf(items, { tray: LID }), { poseOf });
+  await settle();
+  run(view, 3);
+  assert.deepEqual(toolsIn(view).filter((o) => o.visible).map((o) => o.userData.boxKey), ["G-01|50"]);
+  assert.equal(view.pick(ndcOf(view, at(view, 50).position)), "G-01|50");
+  view.sync(stateOf(items, { tray: 0 }), { poseOf });
+  run(view, 2);
+  assert.equal(at(view, 50).visible, false);
+  let lid;
+  view.root.traverse((o) => o.userData.drawer === LID && (lid = o));
+  assert.equal(view.pick(ndcOf(view, lid.localToWorld(new THREE.Vector3(0.2, 0.02, 0.2)))), "gaveta:" + LID);
 });
 
 test("toque: frente de gaveta diz qual é; com as travas batidas nada fica aberto", async () => {

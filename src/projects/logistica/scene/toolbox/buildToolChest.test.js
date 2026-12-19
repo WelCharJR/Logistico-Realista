@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { BOX } from "../../domain/tools/toolbox.js";
+import { BOX, LID } from "../../domain/tools/toolbox.js";
 import { COLORS } from "../core/theme.js";
 import { buildToolChest as build } from "./buildToolChest.js";
 import { BASE, FRONT_FACE, FRONT_Z, PITCH } from "./chestDims.js";
@@ -55,13 +55,13 @@ const shoot = (chest, cam, target) => new THREE.Raycaster(cam.position, target.c
 for (const [look, model] of [["código", null], ["modelo do Blender", chestModel()]]) {
   const buildToolChest = (opts) => build({ ...opts, model });
 
-  test(look + ": com a gaveta aberta o vão BOX está livre de vértices e os raios de dentro batem fora dele", () => {
+  test(look + ": com a gaveta (ou a tampa) aberta o vão BOX está livre de vértices e os raios de dentro batem fora dele", () => {
     const chest = buildToolChest();
     const vao = new THREE.Box3(new THREE.Vector3(-BOX.w / 2, 0.0005, -BOX.d / 2), new THREE.Vector3(BOX.w / 2, BOX.h, BOX.d / 2));
-    for (let i = 0; i < 5; i++) {
+    for (const i of [0, 1, 2, 3, 4, LID]) {
       chest.setOpen(i, 1);
       chest.group.updateMatrixWorld(true);
-      const content = chest.drawers[i].content;
+      const content = chest.content(i);
       const inv = content.matrixWorld.clone().invert();
       worldVertices(chest.group, (p, m) => {
         assert.ok(!vao.containsPoint(p.clone().applyMatrix4(inv)), `vértice de ${m.name || "mesh"} dentro do vão da gaveta ${i}`);
@@ -113,6 +113,23 @@ for (const [look, model] of [["código", null], ["modelo do Blender", chestModel
     chest.dispose();
   });
 
+  test(look + ": tampa aberta vai para trás, sem tapar gavetas nem chapinhas, e fechada volta ao lugar", () => {
+    const chest = buildToolChest();
+    const box = () => (chest.group.updateMatrixWorld(true), new THREE.Box3().setFromObject(chest.group));
+    const shut = box();
+    chest.setOpen(LID, 1);
+    const open = box();
+    assert.ok(open.max.y > shut.max.y + 0.3 && open.min.z < shut.min.z - 0.02);
+    const cam = camera(chest);
+    chest.drawers.forEach(({ front }, j) => assert.equal(drawerOf(shoot(chest, cam, front.localToWorld(new THREE.Vector3(0, 0.01, FRONT_FACE)))?.object), j));
+    const bay = chest.content(LID).getWorldPosition(new THREE.Vector3());
+    assert.ok(shoot(chest, cam, bay).point.distanceTo(bay) < 0.02, "o fundo aparece de cima");
+    chest.setOpen(LID, 0);
+    box();
+    assert.equal(drawerOf(shoot(chest, cam, bay.setY(bay.y + 0.09))?.object), LID, "fechada, a tampa cobre");
+    chest.dispose();
+  });
+
   test(look + ": tudo fechado: nenhum vértice de gaveta fica mais de 2 cm à frente da frente fechada", () => {
     const chest = buildToolChest();
     chest.group.updateMatrixWorld(true);
@@ -123,14 +140,14 @@ for (const [look, model] of [["código", null], ["modelo do Blender", chestModel
     chest.dispose();
   });
 
-  test(look + ": setBadges: 6 de metal, 2 amarelas, 7 só com o gancho; sobra vira livre e excesso é cortado", () => {
+  test(look + ": setBadges: 6 azuis, 2 amarelas, 7 só com o gancho; sobra vira livre e excesso é cortado", () => {
     const chest = buildToolChest();
     const count = () => {
       const r = { free: 0, draft: 0, mine: 0 };
       for (const d of discs(chest)) {
         if (!d.visible) r.mine++;
         else if (hex(d.material.color) === hex(COLORS.yellow)) r.draft++;
-        else r.free++;
+        else assert.equal(hex(d.material.color), hex(COLORS.blue)), r.free++;
       }
       return r;
     };
@@ -148,7 +165,10 @@ for (const [look, model] of [["código", null], ["modelo do Blender", chestModel
     const chest = buildToolChest();
     const before = meshesOf(chest.group).length;
     chest.setCounts([3, 0, 12, 1, 0]);
-    chest.setCounts([0, 0, 0, 0, 0]);
+    const seal = chest.group.getObjectByName("lidCount");
+    assert.equal(seal.visible, false, "tampa vazia: sem selo");
+    chest.setCounts([0, 0, 0, 0, 0], 2);
+    assert.equal(seal.visible, true);
     assert.equal(meshesOf(chest.group).length, before);
     chest.dispose();
   });
@@ -253,7 +273,7 @@ test("modelo do Blender: só os metais recebem o reflexo do ambiente", () => {
   const env = new THREE.Texture();
   c.setEnvironment(env);
   const lit = new Set(meshesOf(c.group).filter((m) => m.material.envMap === env).map((m) => m.material.name));
-  assert.ok(lit.has("cromado") && lit.has("aluminio_escovado") && lit.has("metal_chapinha"));
+  assert.ok(lit.has("cromado") && lit.has("aluminio_escovado"));
   assert.ok(!lit.has("chapa_vermelha") && !lit.has("plastico_preto"));
   c.setEnvironment(null);
   c.dispose();

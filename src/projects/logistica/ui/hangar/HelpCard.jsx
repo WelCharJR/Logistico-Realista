@@ -42,9 +42,9 @@ export default function HelpCard({ onClose }) {
         <h4>Caixa de ferramentas</h4>
         <ol>
           <li>Clique num gaveteiro ou quadro e em <b>Abrir caixa</b>.</li>
-          <li>Toque nas ferramentas que vai usar: elas vão para a caixa.</li>
+          <li>Toque nas ferramentas que vai usar: elas vão para a gaveta aberta da caixa. A tampa também abre e guarda ferramentas.</li>
           <li><b>Levar</b> registra a retirada no seu nome. Antes disso, ninguém sabe que estão com você.</li>
-          <li>Para devolver: <b>Devolver</b>, toque em cada uma na gaveta da caixa e confirme.</li>
+          <li>Para devolver: <b>Devolver</b>, toque em cada uma dentro da caixa e confirme.</li>
         </ol>
       </section>
     </aside>

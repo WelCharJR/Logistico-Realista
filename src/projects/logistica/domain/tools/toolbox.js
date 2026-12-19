@@ -13,6 +13,7 @@ import { toolSize } from "./toolTypes.js";
 export const BOX = { w: 0.6, d: 0.36, h: 0.08 }; // medida de dentro de uma bandeja (m)
 
 export const BOX_DRAWERS = 5; // gavetas da caixa; se as ferramentas pedem mais, ela ganha outra
+export const LID = -2; // o compartimento debaixo da tampa, no lugar do número da gaveta (-1: nenhuma aberta)
 
 // ref = { cabinetId, toolId }; draft = lista de refs na ordem em que foram tocadas
 export const refKey = (ref) => `${ref.cabinetId}|${ref.toolId}`;
@@ -73,9 +74,12 @@ export function boxItems({ layout, open, me, draft, checked = NONE, returning = 
 
 const EDGE = 0.012; // espuma entre a ferramenta e a borda da caixa (m)
 // Lugar de cada ferramenta na espuma: quem já tinha lugar fica onde está; a nova vai para o primeiro
-// espaço livre da primeira bandeja que tiver um (sem espaço em nenhuma, abre outra).
-export function packTrays(items, kept = new Map()) {
+// espaço livre da bandeja aberta (first) ou, sem espaço nela, da primeira que tiver um: as gavetas, a
+// tampa e, com tudo cheio, outra gaveta.
+export function packTrays(items, kept = new Map(), first = 0) {
   const spots = new Map();
+  const drawers = Array.from({ length: BOX_DRAWERS + items.length }, (_, i) => i);
+  const order = [...new Set([...(first === LID || first >= 0 ? [first] : []), ...drawers.slice(0, BOX_DRAWERS), LID, ...drawers])];
   for (const { key, tool } of items) {
     const had = kept.get(key);
     const { w, d, h } = toolSize(tool);
@@ -84,7 +88,7 @@ export function packTrays(items, kept = new Map()) {
   for (const { key, tool } of items) {
     if (spots.has(key)) continue;
     const { w, d, h } = toolSize(tool);
-    for (let tray = 0; tray <= items.length; tray++) {
+    for (const tray of order) {
       const placed = [...spots.values()].filter((s) => s.tray === tray);
       const s = freeSpot(BOX, { w, d, h }, placed, EDGE);
       if (s) {
@@ -101,7 +105,8 @@ export function packTrays(items, kept = new Map()) {
 export function trayToShow(spots, tray, key = null) {
   if (spots.has(key)) return spots.get(key).tray;
   const used = [...spots.values()].map((s) => s.tray);
-  return used.includes(tray) ? tray : used.length ? Math.min(...used) : 0;
+  const drawers = used.filter((t) => t >= 0);
+  return used.includes(tray) ? tray : drawers.length ? Math.min(...drawers) : used.length ? LID : 0;
 }
 
 export const suggestedArea = (layout, draft) => (draft.length ? areaOfItem(layout, draft[0].cabinetId) || null : null);
@@ -131,7 +136,7 @@ export function boxSummary({ items, mode, waiting = false, busy = false, needNam
     text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : waiting ? "Caixa" : "Vazia", // sem a lista não se sabe o que está com a pessoa
     reason: blockedReason({ waiting, needName: name }),
     // nada marcado ainda: a barra diz como escolher (o botão fica esperando)
-    hint: mode !== "devolver" || checked || mine === going ? null : mine - going === 1 ? "Toque na ferramenta, na gaveta da caixa, para devolver." : "Toque na gaveta da caixa em cada ferramenta que vai devolver.",
+    hint: mode !== "devolver" || checked || mine === going ? null : mine - going === 1 ? "Toque na ferramenta, dentro da caixa, para devolver." : "Toque, dentro da caixa, em cada ferramenta que vai devolver.",
     primary: mode === "devolver" ? { label: checked ? `Devolver ${checked} de ${mine - going}` : "Devolver", enabled: ready && checked > 0 } : { label: drafts ? `Levar ${drafts}` : "Levar", enabled: ready && drafts > 0 && !needName },
   };
 }

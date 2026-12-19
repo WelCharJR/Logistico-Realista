@@ -71,7 +71,7 @@ function codeBadges(kit, parent) {
     kit.add(parent, markGeo, markMat, x, y, z + 0.0008).name = "mark"; // o lugar vazio aparece de longe
     return { hook: kit.add(parent, hookGeo, hookMat, x, y + HOLE_DY, z + 0.005), disc: kit.add(parent, discGeo, metal, x, y, z + 0.002) };
   };
-  return { hooked, metal };
+  return { hooked };
 }
 
 function modelBadges(parent, { disc, hook }) {
@@ -82,14 +82,15 @@ function modelBadges(parent, { disc, hook }) {
     parent.add(mesh);
     return mesh;
   };
-  return { metal: disc.material, hooked: (x, y, z) => ({ hook: put(hook, x, y + HOLE_DY, z), disc: put(disc, x, y, z + 0.002) }) };
+  return { hooked: (x, y, z) => ({ hook: put(hook, x, y + HOLE_DY, z), disc: put(disc, x, y, z + 0.002) }) };
 }
 
-// 15 lugares: marca escura e gancho sempre; chapinha de metal (livre) ou amarela (separada) ou nada (com você).
+// 15 lugares: marca escura e gancho sempre; chapinha azul (livre) ou amarela (separada) ou nada (com você).
 // Origem no centro do painel, z na face do painel. model = { disc, hook } do Blender (as marcas escuras já vêm no
 // corpo dele); sem ele, desenho em código.
 export function createBadges(kit, parent, x, y, z, model = null) {
-  const { hooked, metal } = model ? modelBadges(parent, model) : codeBadges(kit, parent);
+  const { hooked } = model ? modelBadges(parent, model) : codeBadges(kit, parent);
+  const blue = kit.mat(COLORS.blue, 0.35, 0.15);
   const yellow = kit.mat(COLORS.yellow, 0.5, 0.1);
   const places = placeSpots().map(([dx, dy], p) => {
     const { hook, disc } = hooked(x + dx, y + dy, z);
@@ -106,7 +107,7 @@ export function createBadges(kit, parent, x, y, z, model = null) {
       places.forEach((disc, p) => {
         const k = kinds[p];
         disc.visible = k !== "mine";
-        disc.material = k === "draft" ? yellow : metal;
+        disc.material = k === "draft" ? yellow : blue;
         disc.userData.badge = k;
       });
     },

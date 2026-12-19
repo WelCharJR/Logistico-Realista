@@ -8,6 +8,7 @@ import { FRONT_FACE, PITCH } from "./chestDims.js";
 
 const DRAWERS = 5; // gavetas do corpo modelado
 const CUT_Y = 0.2; // entre dois rebaixos da lateral: daqui para cima sobe quando há mais gavetas
+const BAY = { x: 0.327, z: [-0.187, 0.18], y: [0.362, 0.395], floor: 0.36 }; // divisórias baixas debaixo da tampa, no modelo
 const PARTS = ["corpo", "tampa", "trava_E_base", "trava_D_base", "gaveta", "chapinha", "gancho"];
 let template = null;
 let pending = null;
@@ -30,9 +31,22 @@ export function loadChestModel({ load = defaultLoad, base = baseUrl() } = {}) {
         o.geometry.userData.shared = o.material.userData.shared = true;
         o.castShadow = o.receiveShadow = true;
       });
+      clearBay(loaded.getObjectByName("corpo"));
       template = loaded;
     })
     .catch(() => {}));
+}
+
+// o compartimento da tampa leva espuma, como as gavetas: as divisórias do modelo descem até o fundo
+function clearBay(body) {
+  body.traverse((o) => {
+    if (!o.isMesh || o.material.name !== "plastico_preto") return;
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      if (Math.abs(x) < BAY.x && z > BAY.z[0] && z < BAY.z[1] && y > BAY.y[0] && y < BAY.y[1]) p.setY(i, BAY.floor);
+    }
+  });
 }
 
 export const chestModel = () => template;
@@ -65,7 +79,7 @@ export function modelChest(kit, model) {
     const top = ["tampa", "trava_E_base", "trava_D_base"].map(part);
     for (const o of top) o.position.y += dy;
     group.add(body, ...top);
-    return ["trava_E", "trava_D"].map((name) => group.getObjectByName(name));
+    return { levers: ["trava_E", "trava_D"].map((name) => group.getObjectByName(name)), lid: top[0] }; // a origem da tampa é a dobradiça
   }
 
   function drawer(g, front) {
@@ -82,6 +96,7 @@ export function modelChest(kit, model) {
     shell,
     drawer,
     badge: { disc: only("chapinha"), hook: only("gancho") },
+    lidTop: 0.02,
     sealZ: FRONT_FACE + 0.0012, // o selo da frente já vem no modelo: o número fica sobre ele
     // só os metais refletem o ambiente: sem ele, metal de verdade fica preto
     setEnvironment(texture) {

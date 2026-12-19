@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { LID } from "../../domain/tools/toolbox.js";
 
 // A caixa de verdade (useToolbox + useToolCheckouts no React) com um servidor de mentira e uma
 // página mínima: os hooks não desenham nada, só precisam de um lugar para montar.
@@ -304,14 +305,20 @@ test("a cena recebe os toques da caixa: ferramenta separada sai, frente de gavet
   assert.equal(app.box.summary.drafts, 11);
 });
 
-test("frente de gaveta vazia abre a própria gaveta, não outra", async (t) => {
+test("gaveta vazia ou tampa aberta no toque: a próxima ferramenta vai para ela", async (t) => {
   const app = await open(t, { draft: ["T1"] });
   app.box.onDrawer(4);
   await wait();
   assert.equal(app.box.tray, 4);
   app.box.tap(T("T2"));
   await wait();
-  assert.equal(app.box.tray, 0, "chegou uma ferramenta: abre a gaveta dela");
+  assert.equal(app.box.tray, 4);
+  app.box.onDrawer(LID);
+  await wait();
+  app.box.tap(T("T3"));
+  await wait();
+  assert.equal(app.box.tray, LID);
+  assert.deepEqual(["T1", "T2", "T3"].map((k) => app.box.spots.get("G-01|" + k).tray), [0, 4, LID]);
 });
 
 test("chapinha: levaram uma das primeiras com a pergunta na tela, a que agora cabe nas 15 vai com a própria", async (t) => {

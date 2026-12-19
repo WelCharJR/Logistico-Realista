@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { COLORS } from "../core/theme.js";
-import { BASE, D, FRONT_FACE, FRONT_H, FRONT_LOW, HZ, IN_X, OUT, PANEL_H, TRAY_BACK, TRAY_X, W, WALL, WALL_UP, panelBase } from "./chestDims.js";
+import { BASE, D, FRONT_FACE, FRONT_H, FRONT_LOW, HZ, IN_X, LID_FLOOR, LID_Z, OUT, PANEL_H, TRAY_BACK, TRAY_X, W, WALL, WALL_UP, panelBase } from "./chestDims.js";
 
 // A caixa desenhada em código: usada enquanto o modelo do Blender (chestModel.js) não chega, ou se faltar.
 // Corpo: laterais e tampa pretas, frente vermelha com painel (travas e 15 chapinhas) e as frentes
@@ -32,7 +32,7 @@ export function codeChest(kit) {
   const handleGeo = new RoundedBoxGeometry(0.628, 0.012, 0.014, 1, 0.004);
   const trayMid = (TRAY_BACK + FRONT_FACE) / 2;
 
-  // tudo menos gavetas e chapinhas; devolve as alavancas das travas
+  // tudo menos gavetas e chapinhas; devolve as alavancas das travas e a tampa, que gira na dobradiça de trás
   function shell(group, n) {
     const panelY = panelBase(n);
     const H = panelY + PANEL_H; // altura do corpo
@@ -46,10 +46,13 @@ export function codeChest(kit) {
       kit.box(group, WALL - OUT, H, D, black, sx * (IN_X + (WALL - OUT) / 2), H / 2, 0);
     }
     wallGeo.dispose();
-    // tampa e alça
-    kit.add(group, new RoundedBoxGeometry(W + 0.012, 0.03, D + 0.02, 2, 0.008), black, 0, lidY, 0).name = "lid";
-    for (const sx of [-1, 1]) kit.box(group, 0.022, 0.016, 0.034, black, sx * 0.09, lidY + 0.022, 0);
-    kit.add(group, new RoundedBoxGeometry(0.22, 0.014, 0.034, 1, 0.005), black, 0, lidY + 0.037, 0);
+    kit.box(group, IN_X * 2, 0.006, D - 0.034, black, 0, panelY + LID_FLOOR - 0.003, LID_Z); // fundo do compartimento da tampa
+    const lid = new THREE.Group();
+    lid.position.set(0, lidY, -HZ);
+    group.add(lid);
+    kit.add(lid, new RoundedBoxGeometry(W + 0.012, 0.03, D + 0.02, 2, 0.008), black, 0, 0, HZ).name = "lid";
+    for (const sx of [-1, 1]) kit.box(lid, 0.022, 0.016, 0.034, black, sx * 0.09, 0.022, HZ);
+    kit.add(lid, new RoundedBoxGeometry(0.22, 0.014, 0.034, 1, 0.005), black, 0, 0.037, HZ);
     // frente vermelha: colunas laterais, painel com moldura
     for (const sx of [-1, 1]) kit.box(group, 0.012, panelY - BASE, 0.02, red, sx * (IN_X - 0.006), BASE + (panelY - BASE) / 2, HZ - 0.01);
     const panel = kit.box(group, IN_X * 2, PANEL_H, 0.02, red, 0, panelY + PANEL_H / 2, HZ - 0.01);
@@ -58,7 +61,7 @@ export function codeChest(kit) {
     for (const dy of [-1, 1]) kit.box(group, IN_X * 2, 0.008, 0.004, red, 0, cy + dy * (PANEL_H / 2 - 0.004), HZ + 0.002);
     for (const sx of [-1, 1]) kit.box(group, 0.008, PANEL_H - 0.016, 0.004, red, sx * (IN_X - 0.004), cy, HZ + 0.002);
     // travas cromadas nas pontas: a alça gira em x (0 = batida, solta = para fora)
-    return [-1, 1].map((sx) => {
+    const levers = [-1, 1].map((sx) => {
       kit.box(group, 0.034, 0.058, 0.004, chrome, sx * 0.285, cy, HZ + 0.006);
       kit.box(group, 0.024, 0.01, 0.01, chrome, sx * 0.285, lidY - 0.02, HZ + 0.006);
       const pivot = new THREE.Group();
@@ -68,6 +71,7 @@ export function codeChest(kit) {
       kit.box(pivot, 0.022, 0.006, 0.012, chrome, 0, 0.003, 0.004);
       return pivot;
     });
+    return { levers, lid };
   }
 
   function drawer(g, front) {
@@ -82,5 +86,5 @@ export function codeChest(kit) {
     kit.add(front, handleGeo, alu, 0, WALL_UP - 0.006, FRONT_FACE + 0.007).name = "handle";
   }
 
-  return { shell, drawer, badge: null, sealZ: FRONT_FACE, setEnvironment() {} };
+  return { shell, drawer, badge: null, lidTop: 0.015, sealZ: FRONT_FACE, setEnvironment() {} };
 }
