@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cloudOpen } from "../cloud/editState.js";
 import { checkIn, checkOut } from "../../domain/tools/cabinetEdits.js";
-import { checkoutMode, historyByTool, mergeRows, openCheckouts, ownConflict, toolKey } from "../../domain/tools/checkouts.js";
+import { checkoutMode, fromRow, historyByTool, mergeRows, openCheckouts, ownConflict, toolKey } from "../../domain/tools/checkouts.js";
 import { areaTitle } from "../../domain/hangar/areaMembers.js";
+import { badgeNames } from "../../domain/tools/badges.js";
+import { isMine, refKey } from "../../domain/tools/toolbox.js";
 import { createCheckoutApi } from "./checkoutApi.js";
 import { batchNotice, giveBackBatch, takeBatch } from "./checkoutBatch.js";
 
 const MINUTE = 60000;
 const OFFLINE = "Não foi possível registrar (sem conexão?).";
 const DENIED = "Sem permissão para isso nas retiradas de ferramentas.";
-const fieldsOf = (buildingId, cabinetId, tool, area) => ({ building_id: buildingId, cabinet_id: cabinetId, tool_id: tool.id, tool_label: label(tool), area_id: area?.id || null, area_name: area ? areaTitle(area).slice(0, 120) : null });
+// badge: de quem é a chapinha emprestada (null: a própria, e o campo nem vai)
+const fieldsOf = (buildingId, cabinetId, tool, area, badge = null) => ({ building_id: buildingId, cabinet_id: cabinetId, tool_id: tool.id, tool_label: label(tool), area_id: area?.id || null, area_name: area ? areaTitle(area).slice(0, 120) : null, ...(badge === null ? {} : { badge_owner_name: badge.trim().slice(0, 120) }) });
 const label = (tool) => [tool.code, tool.name].filter(Boolean).join(" ").slice(0, 200) || tool.id;
 
 // Retiradas do app. Na nuvem: tabela tool_checkouts (retira e devolve no nome da conta, nunca
@@ -100,22 +103,28 @@ export function useToolCheckouts({ client, state, uid, onCloud, store, setNotice
     open,
     // últimas retiradas da ferramenta (a mais nova primeiro), até 5
     history: (buildingId, cabinetId, toolId) => (history.get(toolKey(buildingId, cabinetId, toolId)) || []).slice(0, 5),
+    // retiradas abertas da pessoa, para a conta das chapinhas: na nuvem, de todos os hangares
+    mine: (me, buildingId, layout) => (cloud ? rows.filter((r) => !r.returned_at && r.taken_by === uid).map(fromRow) : [...open(buildingId, layout).values()].filter((c) => isMine(c, me))),
+    // nomes para sugerir em "De quem é a chapinha?"
+    names: () => badgeNames(rows.map(fromRow), rows.find((r) => r.taken_by === uid)?.taken_by_name || ""),
     // area: área do hangar (ou null). Só na nuvem (sem ela o card usa o "Quem pegou?" do layout).
-    take: async (buildingId, cabinet, tool, area) => {
+    take: async (buildingId, cabinet, tool, area, badge = null) => {
       if (!cloud) return false;
-      return call(api.take(fieldsOf(buildingId, cabinet.id, tool, area)), { key: toolKey(buildingId, cabinet.id, tool.id) });
+      return call(api.take(fieldsOf(buildingId, cabinet.id, tool, area, badge)), { key: toolKey(buildingId, cabinet.id, tool.id) });
     },
     giveBack: async (c) => {
       if (c.legacy) return changeLayout(c.buildingId, (l) => checkIn(l, c.cabinetId, c.toolId)), true; // marcação antiga: limpa o `out` do layout
       return call(api.giveBack(c.id), { id: c.id });
     },
     // caixa de ferramentas: várias de uma vez. items: [{ ref: { cabinetId, toolId }, tool }];
+    // badges: Map "gaveteiro|ferramenta" -> dono da chapinha emprestada.
     // devolvem [{ key, status }] (checkoutBatch.js). Sem nuvem: o `out` de todas numa mudança só.
-    takeMany: async (buildingId, items, area, who) => {
-      if (cloud) return settle(await takeBatch(api, items.map((i) => fieldsOf(buildingId, i.ref.cabinetId, i.tool, area)), { uid: myUid }));
+    takeMany: async (buildingId, items, area, who, badges = new Map()) => {
+      const badgeOf = (i) => badges.get(refKey(i.ref)) ?? null;
+      if (cloud) return settle(await takeBatch(api, items.map((i) => fieldsOf(buildingId, i.ref.cabinetId, i.tool, area, badgeOf(i))), { uid: myUid }));
       if (mode !== "local") return items.map((i) => ({ key: toolKey(buildingId, i.ref.cabinetId, i.ref.toolId), status: "offline" }));
       const at = Date.now();
-      changeLayout(buildingId, (l) => items.reduce((acc, i) => checkOut(acc, i.ref.cabinetId, i.ref.toolId, who, at), l));
+      changeLayout(buildingId, (l) => items.reduce((acc, i) => checkOut(acc, i.ref.cabinetId, i.ref.toolId, who, at, badgeOf(i)), l));
       return items.map((i) => ({ key: toolKey(buildingId, i.ref.cabinetId, i.ref.toolId), status: "ok" }));
     },
     giveBackMany: async (buildingId, checkouts) => {

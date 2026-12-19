@@ -33,6 +33,14 @@ export const cancelAnswer = (q) => (q?.kind === "confirm" ? false : null);
 export const askConfirm = (q) => dialogs.ask({ kind: "confirm", confirm: "Confirmar", ...q });
 // texto: { title, label, value = "", placeholder?, confirm = "OK" } → texto (pode ser "") | null (cancelou)
 export const askText = (q) => dialogs.ask({ kind: "text", confirm: "OK", value: "", ...q });
+// vários textos: { title, body?, fields: [{ key, label }], placeholder?, suggestions?, confirm = "OK" } → { [key]: texto } | null
+export const askFields = (q) => dialogs.ask({ kind: "fields", confirm: "OK", ...q });
+// O primeiro campo preenche os que a pessoa ainda não mexeu (touched: os mexidos, já com key).
+export function fillFields(values, fields, key, text, touched) {
+  const next = { ...values, [key]: text };
+  if (key === fields[0].key) for (const f of fields) if (!touched.has(f.key)) next[f.key] = text;
+  return next;
+}
 // opções: { title, body?, options: [{ value, label, tone: "primary" | "ghost" | "danger" }] } → value | null
 export const choiceOn = (store, q) => store.ask({ kind: "choice", ...q });
 export const askChoice = (q) => choiceOn(dialogs, q);

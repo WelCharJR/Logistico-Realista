@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cancelAnswer, choiceOn, createDialogStore } from "./dialogs.js";
+import { cancelAnswer, choiceOn, createDialogStore, fillFields } from "./dialogs.js";
 
 test("pergunta vira promessa: confirmar, cancelar e texto", async () => {
   const s = createDialogStore();
@@ -39,4 +39,14 @@ test("pergunta com opções: devolve o valor escolhido; cancelar devolve null", 
   assert.equal(await b, null);
   assert.equal(cancelAnswer({ kind: "text" }), null);
   assert.equal(cancelAnswer({ kind: "confirm" }), false);
+});
+
+test("pergunta com campos: o primeiro preenche os que a pessoa ainda não mexeu; cancelar devolve null", () => {
+  const fields = [{ key: "a" }, { key: "b" }, { key: "c" }];
+  let v = fillFields({}, fields, "a", "An", new Set(["a"]));
+  assert.deepEqual(v, { a: "An", b: "An", c: "An" });
+  v = fillFields(v, fields, "b", "Bia", new Set(["a", "b"]));
+  assert.deepEqual(v, { a: "An", b: "Bia", c: "An" });
+  assert.deepEqual(fillFields(v, fields, "a", "Ana", new Set(["a", "b"])), { a: "Ana", b: "Bia", c: "Ana" });
+  assert.equal(cancelAnswer({ kind: "fields" }), null);
 });

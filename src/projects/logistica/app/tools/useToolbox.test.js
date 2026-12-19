@@ -63,10 +63,11 @@ function fakeServer() {
   return s;
 }
 
-async function open(t, { draft = [], first = layout, loaded = true } = {}) {
+async function open(t, { draft = [], first = layout, loaded = true, rows = [] } = {}) {
   saved.clear();
   if (draft.length) saved.set(KEY, JSON.stringify(draft.map(T)));
   const server = fakeServer();
+  server.rows.push(...rows);
   const app = { server, notices: [] };
   const say = (text) => text && app.notices.push(text);
   const store = { updateBuildings() {} };
@@ -231,4 +232,59 @@ test("a devolução não gravou: a ferramenta continua com você, ainda marcada"
   await wait();
   assert.deepEqual([stateOf(app, "T1"), stateOf(app, "T2"), stateOf(app, "T3")], ["marcada", undefined, "comigo"]);
   assert.match(app.notices.at(-1), /1 não registrada/);
+});
+
+// 14 retiradas abertas no meu nome em outro hangar: sobra uma chapinha
+const fourteen = () => Array.from({ length: 14 }, (_, i) => ({ id: "x" + i, building_id: "H-03", cabinet_id: "G-09", tool_id: "X" + i, tool_label: "X", taken_by: "u1", taken_by_name: "Eu", taken_at: "2026-12-18T10:00:00Z", returned_at: null }));
+const ownerOf = (app) => Object.fromEntries(app.server.rows.filter((r) => r.building_id === "H-02").map((r) => [r.tool_id, r.badge_owner_name]));
+
+test("passou das 15: pergunta de quem é a chapinha das últimas e grava o dono", async (t) => {
+  const app = await open(t, { draft: ["T1", "T2", "T3"], rows: fourteen() });
+  assert.equal(app.box.summary.badges, "15 de 15 chapinhas · 2 acima das suas 15");
+  const done = app.box.take();
+  await wait();
+  const q = dialogs.current();
+  assert.deepEqual([q.kind, q.fields.map((f) => f.key)], ["fields", ["G-01|T2", "G-01|T3"]]);
+  assert.equal(app.server.rows.length, 14, "nada gravado antes da resposta");
+  dialogs.answer({ "G-01|T2": "  Ana ", "G-01|T3": "" });
+  await done;
+  await wait();
+  assert.deepEqual(ownerOf(app), { T1: undefined, T2: "Ana", T3: "" });
+  assert.equal(app.box.badges.own, 15, "as emprestadas não ocupam as minhas");
+});
+
+test("chapinha: cancelar a pergunta não leva nada, e dá para tentar de novo", async (t) => {
+  const app = await open(t, { draft: ["T1", "T2"], rows: fourteen() });
+  for (const answer of [null, { "G-01|T2": "Ana" }]) {
+    const done = app.box.take();
+    await wait();
+    dialogs.answer(answer);
+    await done;
+    await wait();
+    assert.equal(Object.keys(ownerOf(app)).length, answer ? 2 : 0);
+    assert.equal(draftIds().length, answer ? 0 : 2);
+  }
+});
+
+test("chapinha: levaram uma com a pergunta na tela, as outras vão, com um aviso só", async (t) => {
+  const app = await open(t, { draft: ["T1", "T2", "T3"], rows: fourteen() });
+  const done = app.box.take();
+  await wait();
+  const row = { id: "z", building_id: "H-02", cabinet_id: "G-01", tool_id: "T3", tool_label: "T3", taken_by: "u2", taken_by_name: "Ana", taken_at: new Date().toISOString(), returned_at: null };
+  app.server.rows.push(row);
+  app.server.onRow({ new: row });
+  await wait();
+  dialogs.answer({ "G-01|T2": "Bia", "G-01|T3": "Bia" });
+  await done;
+  await wait();
+  assert.deepEqual(app.server.rows.filter((r) => r.building_id === "H-02" && r.taken_by === "u1").map((r) => r.tool_id), ["T1", "T2"]);
+  assert.equal(app.notices.filter((n) => /Ana/.test(n)).length, 1);
+});
+
+test("chapinha: dentro das 15 não pergunta nada", async (t) => {
+  const app = await open(t, { draft: ["T1", "T2"] });
+  assert.equal(app.box.summary.badges, "2 de 15 chapinhas");
+  await app.box.take();
+  assert.equal(dialogs.current(), null);
+  assert.deepEqual(ownerOf(app), { T1: undefined, T2: undefined });
 });

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { LogIn, LogOut } from "lucide-react";
 import { useCheckouts } from "./checkoutContext.js";
 import { useBusy } from "./useBusy.js";
+import { askBadges } from "./askBadges.js";
+import { badgeUse } from "../../domain/tools/badges.js";
 import { areaOfItem, areaTitle } from "../../domain/hangar/areaMembers.js";
 import { canGiveBack, durationText, outInfo, takeProblem, toolKey } from "../../domain/tools/checkouts.js";
 
@@ -75,6 +77,12 @@ export default function ToolCheckout({ tool, cabinet, cab, viewOnly }) {
   } else {
     const problem = takeProblem(tool, open, key, co.now);
     const area = (layout.areas || []).find((a) => a.id === areaId) || null;
+    // passou das 15 chapinhas: pergunta de quem é a emprestada
+    const take = async () => {
+      if (!badgeUse(co.mine(null, cab.buildingId, layout), 1).over) return co.take(cab.buildingId, cabinet, tool, area);
+      const owners = await askBadges([{ key, tool }], co.names(), "Retirar");
+      return owners && co.take(cab.buildingId, cabinet, tool, area, owners.get(key));
+    };
     now = (
       <div className="log-checkout-take">
         <label>
@@ -88,7 +96,7 @@ export default function ToolCheckout({ tool, cabinet, cab, viewOnly }) {
             ))}
           </select>
         </label>
-        <button className="log-btn primary" disabled={busy || !!problem} onClick={() => run(() => co.take(cab.buildingId, cabinet, tool, area))}>
+        <button className="log-btn primary" disabled={busy || !!problem} onClick={() => run(take)}>
           <LogOut size={15} /> Retirar
         </button>
         {problem && <small className="log-checkout-problem">{problem}</small>}
