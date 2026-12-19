@@ -9,6 +9,8 @@ import { createPescadorLayer } from "./pescadorLayer.js";
 import { createPescadorControl } from "./pescadorControl.js";
 import { createRoomLayer } from "./roomLayer.js";
 import { createPickupLayer } from "./pickupLayer.js";
+import { createToolboxControl } from "../toolbox/toolboxControl.js";
+import { sharedToolModels } from "../tools/toolModels.js";
 import { propsKeepOut, signHeight } from "../../domain/rooms/roomPlacement.js";
 
 // Móveis com gavetas/caixas do hangar (gaveteiros e armários pescador): camadas na cena, a gaveta
@@ -49,6 +51,9 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     pescador.highlight(refs.cellRef.current);
   }
   brocario.sync(refs.selectedIdRef?.current ?? null); // cena refeita com um brocário selecionado
+  // caixa de ferramentas na frente da câmera (toolboxRef: o que o app quer mostrar nela)
+  const toolbox = createToolboxControl(stage, { models: sharedToolModels(), onTap: (key) => refs.toolboxRef?.current?.onTap?.(key), setInset: (px) => stage.setBoxInset?.(px) });
+  if (refs.toolboxRef?.current) toolbox.sync(refs.toolboxRef.current);
   const skipOf = (kind) => (controls.dragKind === kind ? controls.dragging : state.tapMoving);
   return {
     drawer,
@@ -58,9 +63,11 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
     input: {
       ...drawer,
       hover: (tool) => (drawer.hover(tool), lift.hover(stage.raycaster)),
-      update: (dt) => (drawer.update(dt), pescador.update(dt), brocarios.follow(skipOf("brocario")), brocario.update(dt), lift.update(dt)),
+      update: (dt) => (drawer.update(dt), pescador.update(dt), brocarios.follow(skipOf("brocario")), brocario.update(dt), lift.update(dt), toolbox.update(dt)),
+      render: (renderer) => toolbox.render(renderer), // por cima do quadro já desenhado
     },
     lift,
+    toolbox,
     setStampSlot: (slot) => (stage.stampSlot = slot),
     syncCabinets: (list) => cabinets.sync(list, { skip: skipOf("cabinet") }),
     syncBrocarios: (list) => brocarios.sync(list, { skip: skipOf("brocario") }),
@@ -75,6 +82,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
       stage.hall.setSign(signHeight(layout.rooms, stage.bounds));
     },
     dispose() {
+      toolbox.dispose();
       drawer.dispose();
       pescador.dispose();
       cabinets.dispose();
@@ -89,7 +97,12 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   };
 }
 
-export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole = null, stampSlot = null, away = NO_AWAY }) {
+export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole = null, stampSlot = null, away = NO_AWAY, toolbox = null }) {
+  const toolboxRef = useRef(toolbox);
+  toolboxRef.current = toolbox;
+  useEffect(() => {
+    if (toolbox) api()?.toolbox.sync(toolbox);
+  }, [toolbox?.view, toolbox?.barPx, toolbox?.items, toolbox?.spots, toolbox?.tray, toolbox?.lid, toolbox?.shake]); // eslint-disable-line react-hooks/exhaustive-deps
   const awayRef = useRef(away);
   awayRef.current = away;
   const liftedHoleRef = useRef(liftedHole);
@@ -166,5 +179,5 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   useEffect(() => {
     api()?.syncAway(layoutRef.current, awayRef.current);
   }, [awayKey, areasKey, pescadoresKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef, selectedIdRef, liftedHoleRef, stampSlotRef };
+  return { openRef, selectedToolRef, openBoxRef, cellRef, awayRef, selectedIdRef, liftedHoleRef, stampSlotRef, toolboxRef };
 }

@@ -39,6 +39,7 @@ export function useHangarScene({
   selectedCellId = null,
   liftedHole = null, // furo escolhido no cartão do brocário (a broca dele fica levantada)
   stampSlot = null, // posição escolhida no cartão da caixa de estampos (marcada na caixa aberta)
+  toolbox = null, // caixa de ferramentas: { view, barPx, items, spots, tray, lid, shake, onTap } (useToolbox)
   away = undefined, // Map("PE-01:3" → status): caixas de pescador fora do lugar (fila de reposição)
   showStructure,
   showGrid,
@@ -89,7 +90,7 @@ export function useHangarScene({
     sceneApiRef.current?.placeKanbans(layout.kanbans);
   }, [kanbanPositions]); // eslint-disable-line react-hooks/exhaustive-deps
   // Gaveteiros e armários pescador (camadas, gaveta/caixa aberta): furniture.js
-  const furnitureRefs = useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole, stampSlot, away });
+  const furnitureRefs = useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, selectedToolId, openBox, selectedCellId, selectedId, liftedHole, stampSlot, away, toolbox });
   // Área selecionada: linhas de abastecimento dos kanbans que têm os materiais dela.
   // Também os anéis dos itens dentro dela: acompanham gaveteiros, brocários e pescadores movidos.
   const furniturePositions = [...(layout.cabinets || []), ...(layout.brocarios || []), ...(layout.pescadores || [])].map((o) => `${o.id}:${o.x},${o.z},${o.on || ""}`).join("|");
@@ -218,7 +219,9 @@ export function useHangarScene({
     }
     // Só para medir (desenvolvimento ou VITE_PERF=1): números do renderizador para medir desempenho (window.__hangar).
     if (stage.measure) window.__hangar = { renderer, scene, camera, stats: () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }), build: () => ({ ...stage.builder.stats }), warm: () => ({ ...warm.stats }), perf: () => ({ ...stage.perf }), opened: () => hoverFx.opened()?.userData.slotId || null, hovered: () => state.hoveredSlot ? state.hoveredSlot.userData.kanbanId + ' ' + state.hoveredSlot.userData.slotId + (state.hoveredSlot.userData.pullDirection < 0 ? ' (verso)' : '') : null };
-    let inset = refs.insetRef?.current || 0; // altura (px) da folha do celular por cima da cena
+    let sheetInset = refs.insetRef?.current || 0; // altura (px) da folha do celular por cima da cena
+    let boxInset = 0; // e a da caixa de ferramentas
+    let inset = sheetInset;
     stage.state.inset = inset; // a câmera usa para aproximar sem cortar (fitRadius)
     const resize = () => {
       const w = host.clientWidth;
@@ -234,11 +237,12 @@ export function useHangarScene({
     window.addEventListener("resize", resize);
     if (inset) resize(); // cena refeita com a folha aberta: já nasce centralizada acima dela
     // folha do celular por cima: o alvo fica no meio da área livre acima dela
-    if (refs.insetFnRef) refs.insetFnRef.current = (px) => {
-      inset = px;
-      stage.state.inset = px;
+    const covered = () => {
+      inset = stage.state.inset = Math.max(sheetInset, boxInset);
       if (host.clientWidth && host.clientHeight) applyViewInset(camera, host.clientWidth, host.clientHeight, inset);
     };
+    if (refs.insetFnRef) refs.insetFnRef.current = (px) => ((sheetInset = px), covered());
+    stage.setBoxInset = (px) => ((boxInset = px), covered());
     // escondida, a tela não acompanhou o tamanho da janela
     loopRef.current = { run, showNow: () => {
         if (stage.perf) stage.perf.showAt = performance.now();
