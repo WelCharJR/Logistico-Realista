@@ -6,6 +6,7 @@ import * as THREE from "three";
 // spots: [{ toolId, x, z, w, d, h }] · cutDepth(spot) = profundidade do recorte.
 // outlines: Map toolId -> contorno [[x, z], ...] da ferramenta (toolSilhouette), relativo ao centro
 // do recorte; sem contorno, o recorte é o retângulo arredondado.
+// floorColor(spot): outra cor para o fundo de um recorte (caixa de ferramentas), ou null = amarelo.
 // Tudo o que é criado aqui é da gaveta aberta: dispose() libera.
 
 const TOP = "#24272d";
@@ -30,10 +31,11 @@ const outlinePath = (path, s, poly) => {
   return path;
 };
 
-export function buildFoam({ w, d, thickness, spots, cutDepth, outlines = new Map() }) {
+export function buildFoam({ w, d, thickness, spots, cutDepth, outlines = new Map(), floorColor = () => null }) {
   const group = new THREE.Group();
   const top = new THREE.MeshStandardMaterial({ color: TOP, roughness: 0.95 });
   const floor = new THREE.MeshStandardMaterial({ color: FLOOR, roughness: 0.9 });
+  const tinted = []; // materiais dos recortes com outra cor
   const maxCut = Math.min(thickness - 0.004, Math.max(0.004, ...spots.map(cutDepth)));
   // camada de baixo (amarela) e a de cima (escura) com os furos
   const base = new THREE.Mesh(new THREE.BoxGeometry(w, thickness - maxCut, d), floor);
@@ -58,7 +60,10 @@ export function buildFoam({ w, d, thickness, spots, cutDepth, outlines = new Map
     const fill = Math.max(0.002, maxCut - cut);
     // fundo no mesmo formato do recorte (forma centrada no recorte, posição no centro dele)
     const local = holeShape({ ...s, x: 0, z: 0 }, new THREE.Shape());
-    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(local, { depth: fill, bevelEnabled: false, curveSegments: 3 }), floor);
+    const color = floorColor(s);
+    const material = color ? floor.clone() : floor;
+    if (color) tinted.push(material), material.color.set(color);
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(local, { depth: fill, bevelEnabled: false, curveSegments: 3 }), material);
     m.rotation.x = -Math.PI / 2;
     m.position.set(s.x, thickness - maxCut, s.z);
     m.userData = { toolId: s.toolId, hole: true, floorY: thickness - maxCut + fill }; // topo do fundo do recorte
@@ -73,6 +78,7 @@ export function buildFoam({ w, d, thickness, spots, cutDepth, outlines = new Map
       group.traverse((o) => o.geometry?.dispose());
       top.dispose();
       floor.dispose();
+      tinted.forEach((m) => m.dispose());
     },
   };
 }
