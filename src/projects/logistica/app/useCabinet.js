@@ -16,8 +16,9 @@ const WHY = {
 // Gaveteiro selecionado, gaveta aberta e ferramenta destacada, e as edições (adicionar, editar,
 // saída/devolução, calibração). selected é o id selecionado na tela (kanban, área ou gaveteiro).
 // openTool({ cabinetId, drawerId, toolId }): abre a gaveta e destaca a ferramenta (busca).
+// toolbox: caixa de ferramentas (useToolbox); com ela aberta, o toque na ferramenta a põe na caixa.
 // buildingId: o hangar aberto (retiradas de ferramentas: não remove o que está fora).
-export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId = null }) {
+export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId = null, toolbox = null }) {
   const checkouts = useCheckouts();
   const [openDrawer, setOpenDrawer] = useState(null); // { cabinetId, drawerId }
   const [toolId, setToolId] = useState(null);
@@ -34,6 +35,12 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
     }
   }, [cabinet?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // caixa aberta: nenhuma ferramenta fica escolhida (o cartão dela e a câmera de perto saem)
+  const boxOpen = Boolean(toolbox) && toolbox.view !== "fechada";
+  useEffect(() => {
+    if (boxOpen) setToolId(null);
+  }, [boxOpen]);
+
   const open = (cabinetId, drawerId, tool = null) => {
     setSelected(cabinetId);
     setOpenDrawer({ cabinetId, drawerId });
@@ -46,6 +53,10 @@ export function useCabinet({ layout, setLayout, viewOnly, selected, setSelected,
   // clique no 3D: na gaveta aberta escolhe a ferramenta; noutra gaveta, abre essa
   const onOpenDrawerRef = useRef(null);
   onOpenDrawerRef.current = (cabinetId, drawerId, tool) => {
+    if (tool && boxOpen) {
+      if (openDrawer?.cabinetId !== cabinetId || openDrawer.drawerId !== drawerId) open(cabinetId, drawerId); // quadro: à vista com a área fechada
+      return toolbox.tap({ cabinetId, toolId: tool });
+    }
     if (openDrawer?.cabinetId === cabinetId && openDrawer.drawerId === drawerId) return tool && setToolId(tool);
     // no quadro as ferramentas já estão à vista: o clique abre a área com a ferramenta escolhida
     const board = (layout.cabinets || []).find((c) => c.id === cabinetId)?.model === "quadro";

@@ -11,6 +11,7 @@ import { useDrawingTools } from "./useDrawingTools.js";
 import { useReplenishCtx } from "../ui/replenish/replenishContext.js";
 import { cartState } from "./replenish/cartView.js";
 import { useSceneLayout } from "./tools/useSceneLayout.js";
+import { useToolbox } from "./tools/useToolbox.js";
 
 // O miolo do hangar, igual no PC (HangarScreen) e no celular (useMobileHangar): móveis, salas,
 // busca, rota, ações, desenho, carrinho e o que a cena 3D precisa saber (marcas, posições).
@@ -25,7 +26,8 @@ export function useHangarCore({ store, setNotice, cloud, screen, search: searchO
   const marksRef = useRef(new Set());
   const openSlotRef = useRef(null); // caixa pedida pela busca; a cena atende no próximo quadro
   const selectedRef = useRef(null); // kanban selecionado: a cena nunca esmaece essa estante
-  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId: store.activeId });
+  const toolbox = useToolbox({ layout, buildingId: store.activeId, viewOnly, setNotice }); // caixa de ferramentas
+  const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId: store.activeId, toolbox });
   const bro = useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const rooms = useRooms({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
@@ -55,5 +57,5 @@ export function useHangarCore({ store, setNotice, cloud, screen, search: searchO
   cartRef.current = cartState(rep, store.activeId, Date.now()); // carrinho no 3D (muda a cada minuto)
   const sceneLayout = useSceneLayout(layout, store.activeId); // retiradas: "Falta" na gaveta
   const away = rep?.available ? rep.outFor(store.activeId) : undefined;
-  return { cab, bro, pes, rooms, goToRoom, onOpenDrawerRef, search, nav, actions, drawing, kanbanPositions, marksRef, openSlotRef, selectedRef, cartRef, sceneLayout, away };
+  return { toolbox, cab, bro, pes, rooms, goToRoom, onOpenDrawerRef, search, nav, actions, drawing, kanbanPositions, marksRef, openSlotRef, selectedRef, cartRef, sceneLayout, away };
 }

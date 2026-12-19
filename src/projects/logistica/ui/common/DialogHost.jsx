@@ -1,8 +1,8 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { useEffect, useRef, useState } from "react";
-import { dialogs } from "./dialogs.js";
+import { cancelAnswer, dialogs } from "./dialogs.js";
 
-// Janela das perguntas do app (askConfirm/askText): foco preso dentro, Esc cancela, leitor de tela
+// Janela das perguntas do app (askConfirm/askText/askChoice): foco preso dentro, Esc cancela, leitor de tela
 // anuncia como alerta. Uma montada no app inteiro.
 export default function DialogHost() {
   const [q, setQ] = useState(dialogs.current());
@@ -19,9 +19,10 @@ export default function DialogHost() {
   );
   if (q) last.current = q;
   const shown = q || last.current;
-  const cancel = () => dialogs.answer(shown?.kind === "text" ? null : false);
+  const cancel = () => dialogs.answer(cancelAnswer(shown));
   const ok = (e) => {
     e?.preventDefault();
+    if (shown.kind === "choice") return; // só os botões de opção respondem
     dialogs.answer(shown.kind === "text" ? text : true);
   };
   return (
@@ -40,12 +41,22 @@ export default function DialogHost() {
                 </label>
               )}
               <div className="log-dialog-actions">
-                <button type="button" className="log-btn ghost" onClick={cancel}>
-                  Cancelar
-                </button>
-                <button type="submit" className={"log-btn " + (shown.danger ? "danger" : "primary")}>
-                  {shown.confirm}
-                </button>
+                {shown.kind === "choice" ? (
+                  shown.options.map((o) => (
+                    <button key={o.value} type="button" className={"log-btn " + (o.tone || "ghost")} onClick={() => dialogs.answer(o.value)}>
+                      {o.label}
+                    </button>
+                  ))
+                ) : (
+                  <>
+                    <button type="button" className="log-btn ghost" onClick={cancel}>
+                      Cancelar
+                    </button>
+                    <button type="submit" className={"log-btn " + (shown.danger ? "danger" : "primary")}>
+                      {shown.confirm}
+                    </button>
+                  </>
+                )}
               </div>
             </form>
           )}

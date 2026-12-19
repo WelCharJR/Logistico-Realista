@@ -26,7 +26,13 @@ export function createDialogStore() {
 
 export const dialogs = createDialogStore();
 
+// resposta de quem desiste (Esc, Cancelar): confirmar = false; texto e opções = null
+export const cancelAnswer = (q) => (q?.kind === "confirm" ? false : null);
+
 // confirmar: { title, body?, confirm = "Confirmar", danger } → true | false
 export const askConfirm = (q) => dialogs.ask({ kind: "confirm", confirm: "Confirmar", ...q });
 // texto: { title, label, value = "", placeholder?, confirm = "OK" } → texto (pode ser "") | null (cancelou)
 export const askText = (q) => dialogs.ask({ kind: "text", confirm: "OK", value: "", ...q });
+// opções: { title, body?, options: [{ value, label, tone: "primary" | "ghost" | "danger" }] } → value | null
+export const choiceOn = (store, q) => store.ask({ kind: "choice", ...q });
+export const askChoice = (q) => choiceOn(dialogs, q);

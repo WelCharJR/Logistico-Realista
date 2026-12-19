@@ -1,0 +1,213 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useCheckouts } from "../../ui/tools/checkoutContext.js";
+import { askChoice } from "../../ui/common/dialogs.js";
+import { boxItems, boxSummary, findTool, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft } from "../../domain/tools/toolbox.js";
+import { takeProblem, toolKey } from "../../domain/tools/checkouts.js";
+import { loadDraft, saveDraft } from "./draftStore.js";
+
+const WHO_KEY = "logistico:caixa:quem"; // app local: o último nome digitado
+const SEAL_MS = 900; // a tampa fecha (350 ms) e fica um instante antes de a caixa sair
+const NO_OPEN = new Map();
+const storage = () => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+};
+const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const without = (set, keys) => new Set([...set].filter((k) => !keys.has(k)));
+
+// Caixa de ferramentas do hangar aberto: as separadas (neste aparelho), o que está comigo (lido das
+// retiradas) e as ações. Regras em domain/tools/toolbox.js.
+//   view: "fechada" | "faixa" (celular: só a barra, a caixa sobe quando chega algo) | "aberta"
+//   mode: "pegar" | "devolver"
+export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
+  const co = useCheckouts();
+  const local = co?.mode === "local";
+  const uid = local ? "local" : co?.uid || null;
+  const [who, setWhoState] = useState(() => storage()?.getItem(WHO_KEY) || "");
+  const [draft, setDraftState] = useState(() => loadDraft(storage(), uid, buildingId));
+  const [view, setView] = useState("fechada");
+  const [wanted, setWanted] = useState("pegar");
+  const [checked, setChecked] = useState(() => new Set());
+  const [missing, setMissing] = useState(() => new Set());
+  const [lid, setLid] = useState("fechada");
+  const [tray, setTray] = useState(0);
+  const [areaChoice, setAreaChoice] = useState(undefined); // undefined: a sugerida
+  const [shake, setShake] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const sealRef = useRef(null);
+  const quietRef = useRef(new Set()); // recusadas que o lote já avisou: a limpeza não avisa de novo
+
+  // outra conta no mesmo aparelho (ou o controle passou de local para nuvem): a lista dela
+  const ownerRef = useRef(uid);
+  useEffect(() => {
+    if (ownerRef.current === uid) return;
+    ownerRef.current = uid;
+    setDraftState(loadDraft(storage(), uid, buildingId));
+  }, [uid, buildingId]);
+  const setDraft = (fn) =>
+    setDraftState((old) => {
+      const next = fn(old);
+      if (next !== old) saveDraft(storage(), uid, buildingId, next);
+      return next;
+    });
+
+  const open = co ? co.open(buildingId, layout) : NO_OPEN;
+  const me = useMemo(() => ({ uid, who }), [uid, who]);
+  const items = useMemo(() => boxItems({ layout, open, me, draft, checked, missing }), [layout, open, me, draft, checked, missing]);
+  const spotsRef = useRef(new Map());
+  const keys = items.map((i) => i.key).join(",");
+  const spots = useMemo(() => (spotsRef.current = packTrays(items, spotsRef.current)), [keys]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trays = Math.max(1, ...[...spots.values()].map((s) => s.tray + 1));
+  const mineCount = items.filter((i) => i.state !== "separada").length;
+  const mode = wanted === "devolver" && mineCount ? "devolver" : "pegar"; // devolveu tudo: volta a pegar
+  const waiting = !co || co.mode === "wait";
+  const needName = local && !who.trim();
+  const summary = boxSummary({ items, mode, waiting, busy, needName });
+  const suggested = suggestedArea(layout, draft);
+  const areas = layout.areas || [];
+  const area = areaChoice === undefined ? suggested : areas.find((a) => a.id === areaChoice) || null;
+
+  // chegou uma ferramenta: mostra a bandeja dela
+  const seenRef = useRef(null);
+  useEffect(() => {
+    const seen = seenRef.current;
+    const fresh = seen && items.filter((i) => !seen.has(i.key)).at(-1);
+    seenRef.current = new Set(items.map((i) => i.key));
+    if (fresh && spots.has(fresh.key)) setTray(spots.get(fresh.key).tray);
+  }, [keys]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // separadas que alguém levou, venceram ou foram apagadas saem, com aviso (sem a lista, nada muda)
+  useEffect(() => {
+    if (waiting || !draft.length) return;
+    const r = pruneDraft(draft, { layout, buildingId, open, me, now: co.now });
+    if (r.draft === draft) return;
+    setDraft(() => r.draft);
+    const told = r.dropped.filter((d) => !quietRef.current.has(refKey(d.ref))).map((d) => d.text);
+    if (told.length) setNotice(told.join(" "));
+  }, [draft, layout, open, me, waiting, co?.now]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const keepOpen = () => (clearTimeout(sealRef.current), setLid("aberta"));
+  const close = () => {
+    clearTimeout(sealRef.current);
+    setView("fechada");
+    setLid("fechada");
+    setWanted("pegar");
+    setChecked(new Set());
+    setMissing(new Set());
+  };
+  const seal = () => {
+    clearTimeout(sealRef.current);
+    setLid("fechada");
+    sealRef.current = setTimeout(close, reduced() ? 0 : SEAL_MS);
+  };
+  useEffect(() => () => clearTimeout(sealRef.current), []);
+  // no modo editar o toque na gaveta edita: a caixa fecha (as separadas ficam)
+  useEffect(() => {
+    if (!viewOnly) close();
+  }, [viewOnly]);
+
+  const run = async (fn) => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      return await fn();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const take = () =>
+    run(async () => {
+      const sent = items.filter((i) => i.state === "separada");
+      if (!sent.length || waiting || needName) return false;
+      quietRef.current = new Set(sent.map((i) => i.key));
+      const results = await co.takeMany(buildingId, sent, area, who.trim());
+      const status = new Map(sent.map((i, n) => [i.key, results[n].status]));
+      quietRef.current = new Set([...status].filter(([, s]) => s === "taken").map(([k]) => k));
+      setAreaChoice(undefined);
+      const done = results.every((r) => r.status === "ok");
+      if (done) seal();
+      return done;
+    });
+
+  const giveBack = () =>
+    run(async () => {
+      const mine = items.filter((i) => i.checkout);
+      const sent = mine.filter((i) => i.state === "marcada");
+      if (!sent.length || waiting) return false;
+      const results = await co.giveBackMany(buildingId, sent.map((i) => i.checkout));
+      const ok = new Set(sent.filter((_, n) => results[n].status === "ok" || results[n].status === "returned").map((i) => i.key));
+      setChecked((old) => without(old, ok));
+      setMissing(new Set(mine.filter((i) => i.state !== "marcada").map((i) => i.key)));
+      const done = ok.size === mine.length;
+      if (done && !draft.length) seal();
+      return done;
+    });
+
+  // ferramenta tocada na gaveta ou no quadro, com a caixa aberta
+  const tap = (ref) => {
+    keepOpen();
+    if (mode === "devolver") return setNotice("Você está devolvendo: toque nas ferramentas dentro da caixa.");
+    const key = refKey(ref);
+    if (items.some((i) => i.key === key && i.checkout)) return setNotice("Já está com você. Para devolver, use Devolver.");
+    const tool = findTool(layout, ref);
+    const problem = tool && !draft.some((r) => refKey(r) === key) ? takeProblem(tool, open, toolKey(buildingId, ref.cabinetId, ref.toolId), co?.now) : null;
+    if (problem) {
+      setShake((s) => ({ ref, n: (s?.n || 0) + 1 }));
+      return setNotice(problem);
+    }
+    quietRef.current.delete(key);
+    if (tool) setDraft((d) => toggleDraft(d, ref));
+  };
+  // ferramenta tocada dentro da caixa
+  const tapInBox = (key) => {
+    const item = items.find((i) => i.key === key);
+    if (!item || busyRef.current) return;
+    keepOpen();
+    if (item.state === "separada") return setDraft((d) => toggleDraft(d, item.ref));
+    if (mode !== "devolver") return setNotice("Já está com você. Para devolver, use Devolver.");
+    setChecked((old) => (old.has(key) ? without(old, new Set([key])) : new Set([...old, key])));
+  };
+  const empty = () => setDraft((d) => (d.length ? [] : d));
+
+  // sair do hangar com separadas: true = pode sair
+  const guardLeave = async () => {
+    if (!draft.length) return true;
+    const answer = await askChoice({
+      title: draft.length === 1 ? "1 ferramenta ainda não registrada" : `${draft.length} ferramentas ainda não registradas`,
+      body: "Elas estão separadas na sua caixa, mas ninguém sabe que estão com você.",
+      options: [
+        ...(waiting || needName ? [] : [{ value: "levar", label: "Levar agora", tone: "primary" }]),
+        { value: "esvaziar", label: "Esvaziar", tone: "ghost" },
+        { value: "depois", label: "Continuar depois", tone: "ghost" },
+      ],
+    });
+    if (answer === "levar") return (await take()) === true;
+    if (answer === "esvaziar") empty();
+    return answer !== null;
+  };
+
+  return {
+    view, mode, items, spots, tray: Math.min(tray, trays - 1), trays, setTray, lid, shake, summary, busy, waiting,
+    areas, areaId: area?.id || "", setAreaId: (id) => setAreaChoice(id || null),
+    asksName: local, who, setWho: (name) => {
+      setWhoState(name);
+      try { storage()?.setItem(WHO_KEY, name); } catch { /* sem armazenamento */ }
+    },
+    available: viewOnly && Boolean(co),
+    open: (next = "aberta") => {
+      if (!viewOnly) return setNotice("Saia do modo editar para usar a caixa.");
+      keepOpen();
+      setView(next);
+    },
+    close,
+    setMode: (m) => (keepOpen(), setMissing(new Set()), setChecked(new Set()), setWanted(m)),
+    tap, tapInBox, take, giveBack, empty, guardLeave,
+  };
+}

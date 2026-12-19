@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOX, boxItems, isMine, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
+import { BOX, boxItems, boxSummary, findTool, isMine, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
 import { openCheckouts, toolKey } from "./checkouts.js";
 import { TOOL_TYPES } from "./toolTypes.js";
 
@@ -127,4 +127,30 @@ test("suggestedArea: a área do gaveteiro da primeira separada; sem separadas, n
 
 test("refKey não se confunde com a chave do hangar", () => {
   assert.equal(toolKey("H-02", A.cabinetId, A.toolId), "H-02|" + refKey(A));
+});
+
+const many = (state, n, from = 1) => Array.from({ length: n }, (_, i) => ({ key: "G-01|" + state + (from + i), state, tool: tool(state + (from + i)) }));
+
+test("boxSummary: separadas sem registro avisam em âmbar; sem elas, quantas estão com você", () => {
+  const s = boxSummary({ items: [...many("separada", 5), ...many("comigo", 2)], mode: "pegar" });
+  assert.deepEqual([s.drafts, s.mine, s.tone, s.text], [5, 2, "aviso", "5 ainda não registradas"]);
+  assert.equal(boxSummary({ items: many("separada", 1), mode: "pegar" }).text, "1 ainda não registrada");
+  const c = boxSummary({ items: many("comigo", 2), mode: "pegar" });
+  assert.deepEqual([c.tone, c.text], ["calmo", "2 com você"]);
+  assert.equal(boxSummary({ items: [], mode: "pegar" }).text, "Vazia");
+});
+
+test("boxSummary pegar: 'Levar 5'; sem separadas, esperando, gravando ou sem nome, desligado", () => {
+  const items = many("separada", 5);
+  assert.deepEqual(boxSummary({ items, mode: "pegar" }).primary, { label: "Levar 5", enabled: true });
+  for (const off of [{ waiting: true }, { busy: true }, { needName: true }]) assert.equal(boxSummary({ items, mode: "pegar", ...off }).primary.enabled, false);
+  assert.deepEqual(boxSummary({ items: many("comigo", 2), mode: "pegar" }).primary, { label: "Levar", enabled: false });
+});
+
+test("boxSummary devolver: 'Devolver 4 de 5' e os nomes das que faltam", () => {
+  const items = [...many("marcada", 4), { key: "G-01|1-03", state: "falta", tool: findTool(layout, C) }, ...many("separada", 1)];
+  const s = boxSummary({ items, mode: "devolver" });
+  assert.deepEqual(s.primary, { label: "Devolver 4 de 5", enabled: true });
+  assert.deepEqual(s.missing, ["FER-1-03 Torquímetro"]);
+  assert.equal(boxSummary({ items: many("comigo", 2), mode: "devolver" }).primary.enabled, false);
 });

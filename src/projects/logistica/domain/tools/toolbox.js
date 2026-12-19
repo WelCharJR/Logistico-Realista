@@ -91,3 +91,24 @@ export function packTrays(items, kept = new Map()) {
 }
 
 export const suggestedArea = (layout, draft) => (draft.length ? areaOfItem(layout, draft[0].cabinetId) || null : null);
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// Resumo para a barra e o botão. mode: "pegar" | "devolver"; waiting: sem a lista de retiradas;
+// busy: gravando; needName: app local sem "Quem está pegando?".
+export function boxSummary({ items, mode, waiting = false, busy = false, needName = false }) {
+  const count = (state) => items.filter((i) => i.state === state).length;
+  const drafts = count("separada");
+  const checked = count("marcada");
+  const mine = items.length - drafts;
+  const ready = !waiting && !busy;
+  return {
+    drafts,
+    mine,
+    checked,
+    missing: items.filter((i) => i.state === "falta").map((i) => toolLabel(i.tool)),
+    tone: drafts ? "aviso" : "calmo",
+    text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : "Vazia",
+    primary: mode === "devolver" ? { label: `Devolver ${checked} de ${mine}`, enabled: ready && checked > 0 } : { label: drafts ? `Levar ${drafts}` : "Levar", enabled: ready && drafts > 0 && !needName },
+  };
+}
