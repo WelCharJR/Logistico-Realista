@@ -1,11 +1,13 @@
 // Fechamento de turno contra FOD: a pessoa confere o painel e confirma; fica salvo quem, quando e o
 // que estava fora naquela hora (uma foto, não muda depois). Sem React, para testar no Node.
+import { badgeText } from "./badges.js";
+
 export const NOTE_MAX = 500;
 const ITEMS_MAX = 200;
 
 // groups = fodByArea(...) do hangar aberto
 export function closingRow({ buildingId, buildingName = "", groups, note = "" }) {
-  const items = groups.flatMap((g) => g.items.map((i) => ({ tool: i.checkout.toolLabel, area: g.name, by: i.checkout.takenByName || "", hours: i.hours })));
+  const items = groups.flatMap((g) => g.items.map((i) => ({ tool: i.checkout.toolLabel, area: g.name, by: i.checkout.takenByName || "", hours: i.hours, ...(badgeText(i.checkout) && { badge: badgeText(i.checkout) }) })));
   const text = (note || "").trim().slice(0, NOTE_MAX);
   return {
     building_id: buildingId,

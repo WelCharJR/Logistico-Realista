@@ -26,6 +26,7 @@ export function fromRow(r) {
     takenAt: r.taken_at,
     returnedAt: r.returned_at || null,
     returnedByName: r.returned_by_name || "",
+    badgeOwner: r.badge_owner_name ?? null, // chapinha emprestada (badges.js)
     legacy: false,
   };
 }
@@ -39,7 +40,7 @@ export function legacyCheckouts(layout, buildingId) {
     .map(({ cabinet, tool }) => {
       const area = areaOfItem(layout, cabinet.id);
       const key = toolKey(buildingId, cabinet.id, tool.id);
-      return { id: "antigo:" + key, key, buildingId, cabinetId: cabinet.id, toolId: tool.id, toolLabel: labelOf(tool), areaId: area?.id || null, areaName: area ? areaTitle(area) : "", takenBy: null, takenByName: tool.out.who, takenAt: tool.out.since, returnedAt: null, returnedByName: "", legacy: true };
+      return { id: "antigo:" + key, key, buildingId, cabinetId: cabinet.id, toolId: tool.id, toolLabel: labelOf(tool), areaId: area?.id || null, areaName: area ? areaTitle(area) : "", takenBy: null, takenByName: tool.out.who, takenAt: tool.out.since, returnedAt: null, returnedByName: "", badgeOwner: tool.out.badge ?? null, legacy: true };
     });
 }
 

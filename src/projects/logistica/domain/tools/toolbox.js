@@ -5,6 +5,7 @@
 // gaveta; segue no nome dela até o servidor registrar).
 // Sem React e sem Three.js, para testar no Node.
 import { areaOfItem } from "../hangar/areaMembers.js";
+import { BADGES } from "./badges.js";
 import { takeProblem, toolKey } from "./checkouts.js";
 import { freeSpot } from "./drawerLayout.js";
 import { toolSize } from "./toolTypes.js";
@@ -109,8 +110,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export const blockedReason = ({ waiting, needName }) => (waiting ? "Aguardando a lista de retiradas (sem conexão?)." : needName ? "Diga na caixa quem está pegando." : null);
 
 // Resumo para a barra e o botão. mode: "pegar" | "devolver"; waiting: sem a lista de retiradas;
-// busy: gravando; needName: app local sem "Quem está pegando?".
-export function boxSummary({ items, mode, waiting = false, busy = false, needName = false }) {
+// badges: a conta das chapinhas (badgeUse); busy: gravando; needName: app local sem "Quem está pegando?".
+export function boxSummary({ items, mode, waiting = false, busy = false, needName = false, badges = null }) {
   const count = (state) => items.filter((i) => i.state === state).length;
   const drafts = count("separada");
   const checked = count("marcada");
@@ -122,6 +123,7 @@ export function boxSummary({ items, mode, waiting = false, busy = false, needNam
     drafts,
     mine,
     checked,
+    badges: badges && `${badges.used} de ${BADGES} chapinhas` + (badges.over ? ` · ${badges.over} acima das suas ${BADGES}` : ""),
     status: going ? `Registrando ${plural(going, "devolução", "devoluções")}…` : null,
     tone: drafts ? "aviso" : "calmo",
     text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : waiting ? "Caixa" : "Vazia", // sem a lista não se sabe o que está com a pessoa

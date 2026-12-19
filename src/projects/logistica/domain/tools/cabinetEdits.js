@@ -83,10 +83,11 @@ export const removeTool = (layout, cabinetId, toolId) =>
     return { ...d, tools: arrange(d, tools) || tools };
   });
 
-export function checkOut(layout, cabinetId, toolId, who, now = Date.now()) {
+// badge: de quem é a chapinha emprestada (badges.js); null = a própria
+export function checkOut(layout, cabinetId, toolId, who, now = Date.now(), badge = null) {
   const name = String(who || "").trim();
   if (!name) return layout;
-  return withTool(layout, cabinetId, toolId, (t) => ({ ...t, out: { who: name, since: new Date(now).toISOString() } }));
+  return withTool(layout, cabinetId, toolId, (t) => ({ ...t, out: { who: name, since: new Date(now).toISOString(), ...(badge === null ? {} : { badge }) } }));
 }
 export const checkIn = (layout, cabinetId, toolId) => withTool(layout, cabinetId, toolId, (t) => ({ ...t, out: null }));
 export const calibrate = (layout, cabinetId, toolId, now = Date.now()) =>

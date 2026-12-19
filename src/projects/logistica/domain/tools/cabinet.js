@@ -1,6 +1,6 @@
 // Gaveteiro de ferramentas: medidas, criação, normalização e validação (dados crus de backup).
 // Estrutura: { id: "G-NN", name, x, z, rotation, drawers: [{ id: "1".."7", depth, tools: [tool] }] }
-// tool: { id: "<gaveta>-NN", type, size?, code, name, out: null|{ who, since }, calibratedAt, calibrationDays }
+// tool: { id: "<gaveta>-NN", type, size?, code, name, out: null|{ who, since, badge? }, calibratedAt, calibrationDays }
 // (caixa de estampos: + stamps, um estampo por posição; ver rivetSets.js)
 // Quadro de ferramentas (model: "quadro", id "Q-NN"): o mesmo dado, com duas áreas no lugar das
 // gavetas: "quadro" (ferramentas penduradas em ganchos, na frente da sombra) e "prateleira" (a bandeja
@@ -73,7 +73,7 @@ function normalizeTool(t) {
     type: text(t.type),
     code: text(t.code),
     name: text(t.name),
-    out: t.out && typeof t.out.who === "string" && t.out.who ? { who: t.out.who, since: text(t.out.since) } : null,
+    out: t.out && typeof t.out.who === "string" && t.out.who ? { who: t.out.who, since: text(t.out.since), ...(typeof t.out.badge === "string" ? { badge: t.out.badge } : {}) } : null,
     calibratedAt: typeof t.calibratedAt === "string" ? t.calibratedAt : null,
     calibrationDays: Number(t.calibrationDays) > 0 ? Number(t.calibrationDays) : null,
     ...(isSetCase(t.type) ? { stamps: stampsOf(t) } : {}),
