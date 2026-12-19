@@ -69,10 +69,10 @@ Medida: 200 sorteios de 15 ferramentas entre os 17 tamanhos que existem no app.
 
 - São 15 por pessoa. Cada ferramenta separada ou com você ocupa uma, e devolver a libera. Na barra:
   **"9 de 15 chapinhas"**.
-- No painel: livre = chapinha de metal; separada, ainda não registrada = amarela; com você = gancho vazio.
+- No painel: livre = chapinha de metal; separada, ainda não registrada = amarela; com você = lugar vazio, escuro, só com o gancho.
 - Contam todas as retiradas abertas da conta, também as de outro hangar, porque as 15 são da pessoa. No app
   local (sem nuvem), contam as do hangar aberto.
-- **Passou de 15:** o aviso aparece ao separar ("2 acima das suas 15"). Ao levar, uma janela lista as que
+- **Passou de 15:** o aviso aparece ao separar ("15 de 15 chapinhas · faltam 2"). Ao levar, uma janela lista as que
   passaram (as últimas separadas) com o campo "Chapinha de quem?" em cada uma. O primeiro nome preenche os
   outros, e cada um pode ser trocado. Sugere nomes já vistos nas retiradas.
 - O nome pode ficar em branco: grava como "chapinha emprestada, sem nome". Cancelar a janela não leva nada.

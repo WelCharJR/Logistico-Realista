@@ -22,6 +22,8 @@ export const COLORS = {
   glass: "#9fb6e8",
   leaf: "#7cc27a",
   green: "#2fb36b",
+  red: "#c62828",
+  black: "#1b1d21",
 };
 
 // Materiais compartilhados: criados sob demanda e reaproveitados em toda a cena.

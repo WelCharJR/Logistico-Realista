@@ -123,7 +123,7 @@ export function boxSummary({ items, mode, waiting = false, busy = false, needNam
     drafts,
     mine,
     checked,
-    badges: badges && `${badges.used} de ${BADGES} chapinhas` + (badges.over ? ` · ${badges.over} acima das suas ${BADGES}` : ""),
+    badges: badges && `${badges.used} de ${BADGES} chapinhas` + (badges.over ? (badges.over === 1 ? " · falta 1" : ` · faltam ${badges.over}`) : ""),
     status: going ? `Registrando ${plural(going, "devolução", "devoluções")}…` : null,
     tone: drafts ? "aviso" : "calmo",
     text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : waiting ? "Caixa" : "Vazia", // sem a lista não se sabe o que está com a pessoa

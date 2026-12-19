@@ -3,7 +3,7 @@ import { LogIn, LogOut } from "lucide-react";
 import { useCheckouts } from "./checkoutContext.js";
 import { useBusy } from "./useBusy.js";
 import { askBadges } from "./askBadges.js";
-import { badgeUse } from "../../domain/tools/badges.js";
+import { badgeText, badgeUse } from "../../domain/tools/badges.js";
 import { areaOfItem, areaTitle } from "../../domain/hangar/areaMembers.js";
 import { canGiveBack, durationText, outInfo, takeProblem, toolKey } from "../../domain/tools/checkouts.js";
 
@@ -66,6 +66,7 @@ export default function ToolCheckout({ tool, cabinet, cab, viewOnly }) {
           {info.areaName || "Sem área"} · há {durationText(info.hours)}
           {info.overdue && " · atrasada"}
         </span>
+        {badgeText(c) && <small>{badgeText(c)}</small>}
         {c.legacy && <small>Registro antigo{canGiveBack(c, co) ? "" : " — um editor devolve"}</small>}
         {canGiveBack(c, co) && (
           <button className="log-btn" disabled={busy} onClick={() => run(() => co.giveBack(c))}>

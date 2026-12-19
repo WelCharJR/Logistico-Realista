@@ -63,6 +63,7 @@ test("fechamento de turno guarda a chapinha emprestada", () => {
 
 test("boxSummary: quantas das 15, e quantas passaram", () => {
   assert.equal(boxSummary({ items: [], mode: "pegar", badges: badgeUse(own(7), 2) }).badges, "9 de 15 chapinhas");
-  assert.equal(boxSummary({ items: [], mode: "pegar", badges: badgeUse(own(14), 3) }).badges, "15 de 15 chapinhas · 2 acima das suas 15");
+  assert.equal(boxSummary({ items: [], mode: "pegar", badges: badgeUse(own(14), 3) }).badges, "15 de 15 chapinhas · faltam 2");
+  assert.equal(boxSummary({ items: [], mode: "pegar", badges: badgeUse(own(14), 2) }).badges, "15 de 15 chapinhas · falta 1");
   assert.equal(boxSummary({ items: [], mode: "pegar" }).badges, null);
 });

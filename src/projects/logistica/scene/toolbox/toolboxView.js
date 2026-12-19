@@ -1,31 +1,30 @@
 import * as THREE from "three";
-import { BOX } from "../../domain/tools/toolbox.js";
+import { BADGES } from "../../domain/tools/badges.js";
 import { isSetCase } from "../../domain/tools/rivetSets.js";
 import { toolSize } from "../../domain/tools/toolTypes.js";
-import { COLORS } from "../core/theme.js";
-import { buildFoam } from "../hangar/foam.js";
 import { dressStampCase } from "../tools/stampCase.js";
 import { loadStampModels } from "../tools/stampModels.js";
 import { fitScale } from "../tools/toolFit.js";
 import { toolSilhouette } from "../tools/toolSilhouette.js";
 import { FLIGHT, flightPose } from "./boxFlight.js";
 import { BOX_VIEW, frameBox } from "./boxFrame.js";
-import { buildToolbox } from "./buildToolbox.js";
+import { CHEST_TILT, buildToolChest } from "./buildToolChest.js";
+import { FOAM_H, createDrawerFoam } from "./drawerFoam.js";
 
 // A caixa de ferramentas na frente da câmera: cena e câmera próprias (desenhada por cima do hangar,
-// toolboxControl.js), com a espuma recortada e as ferramentas. Cada ferramenta é um objeto só, solto
-// na cena: ou está no lugar dela na bandeja, ou voando para lá, ou voltando para a gaveta (home). Um
-// alvo novo no meio do voo parte de onde ela está. A "devolvendo" (going) já sai para a gaveta, mas
-// só pousa quando deixa a lista (registro feito); se continuar com a pessoa, volta para a bandeja.
-//   sync(state, { poseOf }): state = { view, barPx, barArea, items, spots, tray, lid }; poseOf(ref) = pose da
-//   ferramenta na gaveta, já na câmera da caixa (boxFlight.screenPose). Com a caixa fechada (ou na
-//   primeira vez, cena refeita) os itens entram e saem sem voo.
+// toolboxControl.js), com gavetas. Uma só fica aberta (a tray); as outras mostram a frente, com a
+// contagem. Cada ferramenta é um objeto só, solto na cena: ou está no lugar dela na gaveta, ou voando
+// para lá, ou voltando para o gaveteiro (home). Um alvo novo no meio do voo parte de onde ela está. A
+// "devolvendo" (going) já sai para o gaveteiro, mas só pousa quando deixa a lista (registro feito); se
+// continuar com a pessoa, volta para a gaveta da caixa.
+//   sync(state, { poseOf }): state = { view, barPx, barArea, items, spots, tray, latched, badges };
+//   poseOf(ref) = pose da ferramenta no gaveteiro, já na câmera da caixa (boxFlight.screenPose). Com a
+//   caixa fechada (ou na primeira vez, cena refeita) os itens entram e saem sem voo.
+//   latched: todas as gavetas fechadas e as travas batidas; badges: conta das chapinhas (badgeUse).
 
-const CUT = 0.7; // quanto da ferramenta entra na espuma
-const FOAM_H = BOX.h * 0.85;
+const MIN_DRAWERS = 5; // se as ferramentas pedem mais, a caixa ganha outra
+const DRAWER = { seconds: 0.35, latch: 0.15 };
 const RAISED = 0.02; // a marcada para devolver fica um pouco levantada
-const RING = { separada: COLORS.yellow, marcada: COLORS.green };
-const FLOOR = { marcada: COLORS.green };
 const WAIT = { lift: 0.06, land: 0.15 }; // a "devolvendo" espera o registro acima do lugar dela; registrada, desce (s)
 const toward = (v, goal, step) => (v < goal ? Math.min(goal, v + step) : Math.max(goal, v - step));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -36,17 +35,10 @@ export function createToolboxView({ models, reducedMotion = false }) {
   const sun = new THREE.DirectionalLight(0xffffff, 2.4);
   sun.position.set(-2, 5, 4);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xc4cee0, 2), sun);
-  const box = buildToolbox();
-  box.group.rotation.x = BOX_VIEW.tilt;
-  box.group.visible = false;
-  scene.add(box.group);
-  const closed = new THREE.Box3();
-  box.setLid(0);
-  box.group.rotation.x = 0;
-  closed.setFromObject(box.group);
-  box.group.rotation.x = BOX_VIEW.tilt;
-  const size = closed.getSize(new THREE.Vector3());
-  const outer = { w: size.x, h: size.y, d: size.z };
+  let chest = null;
+  let opens = []; // abertura de cada gaveta (0 a 1)
+  let latchT = 0;
+  const foams = new Map(); // gaveta -> espuma
 
   const entries = new Map(); // key -> { wrap, holder, spot, state, ref, home, flight }
   const outlines = new Map(); // "tipo|medidas" -> contorno
@@ -56,11 +48,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
   let screen = { w: 1, h: 1 };
   let shift = 0; // px: a imagem vai para o meio da barra
   let shown = 0; // 0 abaixo da tela, 1 à vista
-  let lidT = 0;
   let peek = 0; // na faixa: segundos que a caixa ainda fica à vista
-  let foam = null;
-  let foamKey = null;
-  let rings = [];
   let alive = true;
 
   const currentPose = (e) => ({ position: e.wrap.position.clone(), quaternion: e.wrap.quaternion.clone(), scale: e.wrap.scale.x });
@@ -85,7 +73,6 @@ export function createToolboxView({ models, reducedMotion = false }) {
       e.holder.add(model);
       e.holder.scale.set(...scale);
       wrap.add(e.holder);
-      foamKey = null; // agora o recorte tem o formato dela
     }, () => {});
     return e;
   }
@@ -95,6 +82,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
     const still = reducedMotion || !state || state.view === "fechada";
     state = next;
     poseOf = opts.poseOf;
+    fitChest();
     const wanted = new Set();
     let wave = 0;
     let back = 0;
@@ -122,38 +110,57 @@ export function createToolboxView({ models, reducedMotion = false }) {
     }
   }
 
-  const clearFoam = () => {
-    foam?.dispose();
-    if (foam) box.content.remove(foam.group);
-    rings.forEach((r) => (box.content.remove(r), r.geometry.dispose(), r.material.dispose()));
-    rings = [];
-    foam = null;
-  };
-  // espuma da bandeja atual: refeita só quando muda um recorte (lugar, formato ou cor)
-  function dressFoam() {
-    const here = [...entries].filter(([, e]) => !e.home && e.spot.tray === state.tray);
-    const key = state.tray + ":" + here.map(([k, e]) => [k, e.spot.x, e.spot.z, e.state, !!e.holder].join()).join(";");
-    if (key === foamKey) return;
-    foamKey = key;
-    clearFoam();
-    const spots = here.map(([k, e]) => ({ ...e.spot, toolId: k }));
-    foam = buildFoam({ w: BOX.w, d: BOX.d, thickness: FOAM_H, spots, cutDepth: (s) => s.h * CUT, outlines: new Map(here.map(([k, e]) => [k, e.outline])), floorColor: (s) => FLOOR[entries.get(s.toolId).state] || null });
-    box.content.add(foam.group);
-    for (const [k, e] of here) {
-      e.floorY = foam.floors.find((f) => f.userData.toolId === k).userData.floorY;
-      if (!RING[e.state]) continue;
-      const { x, z, w, d } = e.spot;
-      const pts = (e.outline || [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]).map(([px, pz]) => new THREE.Vector3(x + px, FOAM_H + 0.002, z + pz));
-      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: RING[e.state] }));
-      ring.raycast = () => {};
-      rings.push(ring);
-      box.content.add(ring);
+  // quantas gavetas as ferramentas pedem; mudou, a caixa é refeita com as mesmas abertas e espumas
+  function fitChest() {
+    const trays = [...state.spots.values()].map((s) => s.tray);
+    const need = Math.max(MIN_DRAWERS, ...trays.map((t) => t + 1));
+    if (chest?.drawers.length !== need) {
+      const old = chest;
+      chest = buildToolChest({ drawers: need });
+      chest.group.rotation.x = CHEST_TILT;
+      chest.group.visible = false;
+      scene.add(chest.group);
+      opens = chest.drawers.map((_, i) => opens[i] || 0);
+      for (const [i, foam] of foams) {
+        if (chest.drawers[i]) chest.drawers[i].content.add(foam.group);
+        else foam.dispose(), foams.delete(i);
+      }
+      if (old) scene.remove(old.group), old.dispose();
     }
+    chest.setCounts(chest.drawers.map((_, i) => trays.filter((t) => t === i).length));
+    const { own = 0, used = 0 } = state.badges || {};
+    const mine = Math.min(own, used);
+    chest.setBadges({ free: BADGES - used, drafts: used - mine, mine });
+  }
+
+  // Uma gaveta por vez: a nova só começa a sair com a outra já a meio caminho de volta.
+  function moveDrawers(dt) {
+    const target = state.latched ? -1 : state.tray;
+    opens = opens.map((t, i) => {
+      const goal = i === target && !opens.some((o, j) => j !== i && o > 0.5) ? 1 : i === target ? t : 0;
+      return reducedMotion ? Number(i === target) : toward(t, goal, dt / DRAWER.seconds);
+    });
+    opens.forEach((t, i) => chest.setOpen(i, smooth(t)));
+    const shut = state.latched && opens.every((t) => t === 0) ? 1 : 0;
+    latchT = reducedMotion ? shut : toward(latchT, shut, dt / DRAWER.latch);
+    chest.setLatch(smooth(latchT));
+  }
+
+  // espuma das gavetas à mostra
+  function dressFoams() {
+    opens.forEach((t, i) => {
+      if (t > 0 && !foams.has(i)) foams.set(i, createDrawerFoam()), chest.drawers[i].content.add(foams.get(i).group);
+      const foam = foams.get(i);
+      if (!foam) return;
+      foam.group.visible = t > 0;
+      if (t > 0) foam.dress([...entries].filter(([, e]) => !e.home && e.spot.tray === i));
+    });
   }
 
   const slotPose = (e) => {
+    const { content } = chest.drawers[e.spot.tray];
     const y = (e.floorY ?? FOAM_H) + (e.state === "marcada" ? RAISED : 0);
-    return { position: box.content.localToWorld(new THREE.Vector3(e.spot.x, y, e.spot.z)), quaternion: box.content.getWorldQuaternion(new THREE.Quaternion()), scale: box.group.scale.x };
+    return { position: content.localToWorld(new THREE.Vector3(e.spot.x, y, e.spot.z)), quaternion: content.getWorldQuaternion(new THREE.Quaternion()), scale: chest.group.scale.x };
   };
 
   const goal = () => (!state || state.view === "fechada" ? 0 : state.view === "aberta" || peek > 0 ? 1 : 0);
@@ -163,18 +170,17 @@ export function createToolboxView({ models, reducedMotion = false }) {
     if (!state) return;
     peek = Math.max(0, peek - dt);
     shown = reducedMotion ? goal() : toward(shown, goal(), dt / FLIGHT.reveal);
-    lidT = reducedMotion ? (state.lid === "aberta" ? 1 : 0) : toward(lidT, state.lid === "aberta" ? 1 : 0, dt / FLIGHT.lid);
-    box.setLid(smooth(lidT));
-    const f = frameBox({ ...screen, barPx: state.barPx, area: state.barArea, reveal: smooth(shown), size: outer });
+    moveDrawers(dt);
+    const f = frameBox({ ...screen, barPx: state.barPx, area: state.barArea, reveal: smooth(shown), size: chest.size });
     if (f.shiftPx !== shift) {
       shift = f.shiftPx;
       camera.setViewOffset(screen.w, screen.h, -shift, 0, screen.w, screen.h);
     }
-    box.group.visible = shown > 0;
-    box.group.position.set(f.x, f.y, f.z);
-    box.group.scale.setScalar(f.scale);
-    box.group.updateMatrixWorld(true);
-    dressFoam();
+    chest.group.visible = shown > 0;
+    chest.group.position.set(f.x, f.y, f.z);
+    chest.group.scale.setScalar(f.scale);
+    chest.group.updateMatrixWorld(true);
+    dressFoams();
     for (const [key, e] of entries) {
       let pose = e.home || e.going ? poseOf(e.ref) : slotPose(e);
       if (!pose && e.going) Object.assign(e, { going: false, lift: 0, flight: null }), (pose = slotPose(e)); // o gaveteiro sumiu: espera na caixa
@@ -198,7 +204,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
       e.wrap.position.copy(pose.position);
       e.wrap.quaternion.copy(pose.quaternion);
       e.wrap.scale.setScalar(pose.scale);
-      e.wrap.visible = Boolean(e.holder) && (Boolean(e.flight) || e.going || e.home || (shown > 0 && e.spot.tray === state.tray));
+      e.wrap.visible = Boolean(e.holder) && (Boolean(e.flight) || e.going || e.home || (shown > 0 && opens[e.spot.tray] > 0));
     }
   }
 
@@ -214,27 +220,29 @@ export function createToolboxView({ models, reducedMotion = false }) {
     },
     active: () => shown > 0 || goal() > 0 || flying(),
     reveal: () => shown,
-    topPx: () => frameBox({ ...screen, barPx: state?.barPx || 0, area: state?.barArea, size: outer }).topPx,
+    topPx: () => (chest ? frameBox({ ...screen, barPx: state.barPx || 0, area: state.barArea, size: chest.size }).topPx : 0),
     // ferramentas voltando para a gaveta (o modelo de lá fica escondido até elas pousarem)
     homing: () => [...entries.values()].filter((e) => e.home).map((e) => e.ref),
     slotPoint: (key) => slotPose(entries.get(key)).position,
-    // chave da ferramenta (ou do recorte) no ponto da tela, "caixa" no resto dela, null fora
+    // chave da ferramenta (ou do recorte) no ponto da tela, "gaveta:N" na frente de uma fechada,
+    // "caixa" no resto dela, null fora
     pick(ndc) {
       if (shown < 0.5) return null;
       scene.updateMatrixWorld();
       ray.setFromCamera(ndc, camera);
-      const targets = [box.group, ...[...entries.values()].filter((e) => e.wrap.visible && !e.home && !e.going).map((e) => e.wrap)];
+      const targets = [chest.group, ...[...entries.values()].filter((e) => e.wrap.visible && !e.home && !e.going).map((e) => e.wrap)];
       const hit = ray.intersectObjects(targets, true)[0];
       if (!hit) return null;
       let o = hit.object;
-      while (o && !o.userData.boxKey && !o.userData.hole) o = o.parent;
-      return o ? o.userData.boxKey || o.userData.toolId : "caixa";
+      while (o && !o.userData.boxKey && !o.userData.hole && o.userData.drawer === undefined) o = o.parent;
+      if (!o || o.userData.drawer === state.tray) return "caixa";
+      return o.userData.boxKey || o.userData.toolId || "gaveta:" + o.userData.drawer;
     },
     dispose() {
       alive = false;
-      clearFoam();
+      foams.forEach((f) => f.dispose());
       [...entries.keys()].forEach(drop);
-      box.dispose();
+      chest?.dispose();
     },
   };
 }

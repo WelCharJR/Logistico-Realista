@@ -150,7 +150,7 @@ test("ferramenta tocada durante o Levar: a caixa não fecha com ela por registra
   app.box.tap(T("T2"));
   await sent;
   await wait();
-  assert.deepEqual([app.box.lid, app.box.summary.drafts, app.box.summary.mine], ["aberta", 1, 1]);
+  assert.deepEqual([app.box.latched, app.box.summary.drafts, app.box.summary.mine], [false, 1, 1]);
   assert.deepEqual(draftIds(), ["T2"]);
 });
 
@@ -204,7 +204,7 @@ test("devolver uma de três: as outras seguem 'com você', sem virar falta", asy
   await app.box.giveBack();
   await wait();
   assert.deepEqual(app.box.items.map((i) => i.state), ["comigo", "comigo"]);
-  assert.deepEqual([app.box.mode, app.box.lid], ["devolver", "aberta"]);
+  assert.deepEqual([app.box.mode, app.box.latched], ["devolver", false]);
 });
 
 test("servidor lento: a devolvida parte na hora e dá para devolver outra sem esperar; a última fecha a caixa", async (t) => {
@@ -220,7 +220,7 @@ test("servidor lento: a devolvida parte na hora e dá para devolver outra sem es
   assert.equal(stateOf(app, "T2"), "marcada");
   await Promise.all([first, app.box.giveBack()]);
   await wait();
-  assert.deepEqual([app.box.items.length, app.box.lid, app.server.updates], [0, "fechada", 3]);
+  assert.deepEqual([app.box.items.length, app.box.latched, app.server.updates], [0, true, 3]);
 });
 
 test("a devolução não gravou: a ferramenta continua com você, ainda marcada", async (t) => {
@@ -240,7 +240,7 @@ const ownerOf = (app) => Object.fromEntries(app.server.rows.filter((r) => r.buil
 
 test("passou das 15: pergunta de quem é a chapinha das últimas e grava o dono", async (t) => {
   const app = await open(t, { draft: ["T1", "T2", "T3"], rows: fourteen() });
-  assert.equal(app.box.summary.badges, "15 de 15 chapinhas · 2 acima das suas 15");
+  assert.equal(app.box.summary.badges, "15 de 15 chapinhas · faltam 2");
   const done = app.box.take();
   await wait();
   const q = dialogs.current();
@@ -287,4 +287,19 @@ test("chapinha: dentro das 15 não pergunta nada", async (t) => {
   await app.box.take();
   assert.equal(dialogs.current(), null);
   assert.deepEqual(ownerOf(app), { T1: undefined, T2: undefined });
+});
+
+test("a cena recebe os toques da caixa: ferramenta separada sai, frente de gaveta abre a gaveta", async (t) => {
+  const ids = Array.from({ length: 12 }, (_, i) => "T" + (i + 1));
+  const plant = { ...layout, cabinets: [{ id: "G-01", drawers: [{ id: "1", tools: ids.map((id) => ({ id, type: "furadeira", name: id })) }] }] };
+  const app = await open(t, { draft: ids, first: plant });
+  assert.ok(app.box.trays > 1);
+  for (const tray of [1, 0]) {
+    app.box.onDrawer(tray);
+    await wait();
+    assert.equal(app.box.tray, tray);
+  }
+  app.box.onTap("G-01|T1");
+  await wait();
+  assert.equal(app.box.summary.drafts, 11);
 });

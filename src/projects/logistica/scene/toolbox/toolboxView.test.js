@@ -12,7 +12,7 @@ const HOME = { position: new THREE.Vector3(-0.5, 0.7, -8), quaternion: new THREE
 const poseOf = () => HOME;
 const item = (n, state = "separada", type = "chave-mandril") => ({ key: "G-01|" + n, ref: { cabinetId: "G-01", toolId: String(n) }, tool: { id: String(n), type, code: "F" + n }, state });
 let kept = new Map();
-const stateOf = (items, extra = {}) => ({ view: "aberta", barPx: 60, items, spots: (kept = packTrays(items, kept)), tray: 0, lid: "aberta", ...extra });
+const stateOf = (items, extra = {}) => ({ view: "aberta", barPx: 60, items, spots: (kept = packTrays(items, kept)), tray: 0, latched: false, ...extra });
 function make(opts = {}) {
   kept = new Map();
   const view = createToolboxView({ models: models(), ...opts });
@@ -116,7 +116,7 @@ test("movimento reduzido: aparece no lugar na hora e some na hora", async () => 
 
 const ndcOf = (view, point) => new THREE.Vector2().copy(point.clone().project(view.camera));
 
-test("só a bandeja atual aparece; o toque acha a ferramenta, o vazio da caixa e o lado de fora", async () => {
+test("só a gaveta aberta mostra ferramentas; o toque acha a ferramenta, o vazio da caixa e o lado de fora", async () => {
   const items = Array.from({ length: 12 }, (_, i) => item(i + 1, "comigo", "furadeira"));
   const view = await opened(items);
   const first = items.filter((i) => kept.get(i.key).tray === 0).length;
@@ -125,8 +125,9 @@ test("só a bandeja atual aparece; o toque acha a ferramenta, o vazio da caixa e
   assert.equal(view.pick(ndcOf(view, at(view, 1).position)), "G-01|1");
   assert.equal(view.pick(new THREE.Vector2(0, 0.95)), null);
   view.sync(stateOf(items, { tray: 1 }), { poseOf });
-  run(view, 0.1);
+  run(view, 0.8);
   assert.equal(at(view, 1).visible, false);
+  assert.equal(toolsIn(view).filter((o) => o.visible).length, items.filter((i) => kept.get(i.key).tray === 1).length);
 });
 
 test("devolvendo: sai na hora, espera em cima da gaveta e só pousa quando o registro confirma", async () => {
@@ -191,4 +192,75 @@ test("descarte libera o que criou sem tocar nos modelos compartilhados", async (
   view.dispose();
   assert.equal(shared, 0);
   assert.ok(own > 0);
+});
+
+// 12 furadeiras ocupam várias gavetas
+const many = (n = 12) => Array.from({ length: n }, (_, i) => item(i + 1, "comigo", "furadeira"));
+const frontOf = (view, i) => {
+  let front = null;
+  view.scene.traverse((o) => o.userData.drawer === i && (front = o));
+  return new THREE.Box3().setFromObject(front).getCenter(new THREE.Vector3());
+};
+
+test("trocar de gaveta: a ferramenta vai junto com a que fecha e some; a nova traz as dela", async () => {
+  const view = await opened(many());
+  const inside = many().find((i) => kept.get(i.key).tray === 1).key;
+  const from = at(view, 1).position.clone();
+  view.sync(stateOf(many(), { tray: 1 }), { poseOf });
+  run(view, 0.15);
+  assert.ok(at(view, 1).visible && at(view, 1).position.distanceTo(from) > 0.01, "fecha levando a ferramenta");
+  run(view, 1);
+  assert.equal(at(view, 1).visible, false);
+  assert.equal(toolsIn(view).find((o) => o.userData.boxKey === inside).visible, true);
+});
+
+test("trocar 4 vezes seguidas com ferramentas no ar: uma aberta no fim, sem cópia nem salto", async () => {
+  const items = many();
+  const view = await opened(items);
+  const more = [...items, item(20), item(21)];
+  let last = new Map();
+  const step = (seconds) => {
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      view.update(1 / 60);
+      const now = new Map(toolsIn(view).filter((o) => o.visible).map((o) => [o.userData.boxKey, o.position.clone()]));
+      for (const [k, p] of now) if (last.has(k)) assert.ok(p.distanceTo(last.get(k)) < 0.2, k + " saltou " + p.distanceTo(last.get(k)));
+      last = now;
+    }
+  };
+  for (const tray of [1, 0, 2, 1]) {
+    view.sync(stateOf(more, { tray }), { poseOf });
+    await settle();
+    step(0.08);
+  }
+  step(1.5);
+  assert.equal(toolsIn(view).length, more.length);
+  const seen = toolsIn(view).filter((o) => o.visible).map((o) => o.userData.boxKey);
+  assert.deepEqual(seen.sort(), more.filter((i) => kept.get(i.key).tray === 1).map((i) => i.key).sort());
+});
+
+test("sexta gaveta: a caixa cresce sem mexer nas ferramentas e depois volta ao normal", async () => {
+  const items = many(30);
+  const few = items.slice(0, 2);
+  const view = await opened(few);
+  const drawers = () => { const s = new Set(); view.scene.traverse((o) => o.userData.drawer !== undefined && s.add(o.userData.drawer)); return s.size; };
+  assert.equal(drawers(), 5);
+  view.sync(stateOf(items), { poseOf });
+  await settle();
+  run(view, 3);
+  assert.ok(drawers() > 5);
+  assert.ok(at(view, 1).visible && at(view, 1).position.distanceTo(view.slotPoint("G-01|1")) < 1e-6);
+  view.sync(stateOf(few), { poseOf });
+  run(view, 3);
+  assert.equal(drawers(), 5);
+  assert.equal(at(view, 1).visible, true);
+});
+
+test("toque: frente de gaveta fechada diz qual é; com as travas batidas nada fica aberto", async () => {
+  const view = await opened(many(2));
+  for (const i of [1, 2, 3, 4]) assert.equal(view.pick(ndcOf(view, frontOf(view, i))), "gaveta:" + i);
+  assert.equal(view.pick(ndcOf(view, frontOf(view, 0))), "caixa");
+  view.sync(stateOf(many(2), { latched: true }), { poseOf });
+  run(view, 0.6);
+  assert.deepEqual(toolsIn(view).filter((o) => o.visible), []);
+  assert.equal(view.pick(ndcOf(view, frontOf(view, 1))), "gaveta:1");
 });

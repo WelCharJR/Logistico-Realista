@@ -70,7 +70,7 @@ export default function ShiftClose({ groups }) {
                 <b>{c.byName}</b> · {new Date(c.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
               </span>
               <small>{closingText(c)}</small>
-              {c.items.length > 0 && <small>{c.items.map((i) => i.tool).join(", ")}</small>}
+              {c.items.length > 0 && <small>{c.items.map((i) => i.tool + (i.badge ? ` (${i.badge})` : "")).join(", ")}</small>}
               {c.note && <small className="log-shift-note">“{c.note}”</small>}
             </li>
           ))}

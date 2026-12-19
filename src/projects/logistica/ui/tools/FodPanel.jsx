@@ -2,12 +2,14 @@ import { ShieldCheck, X } from "lucide-react";
 import { useCheckouts } from "./checkoutContext.js";
 import { useBusy } from "./useBusy.js";
 import ShiftClose from "./ShiftClose.jsx";
+import { badgeText } from "../../domain/tools/badges.js";
 import { AREA_TYPES } from "../../domain/hangar/stationLayout.js";
 import { canGiveBack, durationText, fodByArea, fodSummary } from "../../domain/tools/checkouts.js";
 
 // Conferência FOD do hangar aberto: cada área (vazias também) com as ferramentas fora, quem está com
 // elas e há quanto tempo. Área sem nada fora = "Tudo de volta".
 // onPick({ cabinet, drawer, tool }): fecha o painel e leva até a ferramenta (a gaveta abre).
+const badgeNote = (c) => (badgeText(c) ? ` (${badgeText(c)})` : "");
 const drawerOf = (cabinet, toolId) => cabinet.drawers.find((d) => d.tools.some((t) => t.id === toolId));
 export default function FodPanel({ layout, onPick }) {
   const co = useCheckouts();
@@ -53,7 +55,7 @@ export default function FodPanel({ layout, onPick }) {
                     {it.removed ? (
                       <div className="log-fod-item">
                         <b>{it.checkout.toolLabel}</b>
-                        <span>Ferramenta removida · com {it.checkout.takenByName || "alguém"}</span>
+                        <span>Ferramenta removida · com {it.checkout.takenByName || "alguém"}{badgeNote(it.checkout)}</span>
                         {canGiveBack(it.checkout, co) && (
                           <button className="log-btn" disabled={busy} onClick={() => run(() => co.giveBack(it.checkout))}>
                             Encerrar registro
@@ -64,7 +66,7 @@ export default function FodPanel({ layout, onPick }) {
                       <button className="log-fod-item" onClick={() => (co.closePanel(), onPick({ cabinet: it.cabinet, drawer: drawerOf(it.cabinet, it.tool.id), tool: it.tool }))}>
                         <b>{it.checkout.toolLabel}</b>
                         <span>
-                          {it.checkout.takenByName || "Alguém"} · há {durationText(it.hours)} · {it.cabinet.id}
+                          {it.checkout.takenByName || "Alguém"}{badgeNote(it.checkout)} · há {durationText(it.hours)} · {it.cabinet.id}
                           {it.checkout.legacy ? " · registro antigo" : ""}
                         </span>
                       </button>

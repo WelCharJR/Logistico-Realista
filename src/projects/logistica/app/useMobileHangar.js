@@ -64,7 +64,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
   useHangarScene({
     canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure: prefs.showStructure, showGrid: prefs.showGrid, factory: null, activeId: store.activeId,
     active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: core.away, touch: true,
-    toolbox: { ...toolbox, ...boxBar, onTap: toolbox.tapInBox },
+    toolbox: { ...toolbox, ...boxBar },
     refs: {
       toolRef: drawing.toolRef, draftRef: drawing.draftRef, pathTypeRef: drawing.pathTypeRef, snapRef: drawing.snapRef, layerRefs: prefs.layerRefs,
       clearPreviewRef: drawing.clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef, marksRef, openSlotRef, navRef: nav.navRef, selectedRef,

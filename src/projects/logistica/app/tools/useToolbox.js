@@ -8,7 +8,7 @@ import { takeProblem, toolKey } from "../../domain/tools/checkouts.js";
 import { loadDraft, saveDraft } from "./draftStore.js";
 
 const WHO_KEY = "logistico:caixa:quem"; // app local: o último nome digitado
-const SEAL_MS = 900; // a tampa fecha (350 ms) e fica um instante antes de a caixa sair
+const SEAL_MS = 900; // a gaveta fecha, as travas batem (500 ms) e fica um instante antes de a caixa sair
 const NO_OPEN = new Map();
 const NO_ITEMS = [];
 const storage = () => {
@@ -39,7 +39,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
   const [returning, setReturning] = useState(() => new Set()); // devolução a caminho do servidor
   const returningRef = useRef(returning);
   const gaveRef = useRef(false); // houve devolução daqui: sem mais nada comigo, a caixa fecha
-  const [lid, setLid] = useState("fechada");
+  const [latched, setLatched] = useState(true); // gavetas fechadas e travas batidas
   const [tray, setTray] = useState(0);
   const [areaChoice, setAreaChoice] = useState(undefined); // undefined: a sugerida
   const [shake, setShake] = useState(null);
@@ -88,7 +88,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
   const areas = layout.areas || [];
   const area = areaChoice === undefined ? suggested : areas.find((a) => a.id === areaChoice) || null;
 
-  // chegou uma ferramenta: mostra a bandeja dela; saíram as da bandeja à mostra: vai para outra
+  // chegou uma ferramenta: abre a gaveta dela; saíram as da gaveta aberta: vai para outra
   const seenRef = useRef(null);
   useEffect(() => {
     const seen = seenRef.current;
@@ -117,17 +117,17 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
     gaveRef.current = false;
   }, [mineKeys]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const keepOpen = () => (clearTimeout(sealRef.current), setLid("aberta"));
+  const keepOpen = () => (clearTimeout(sealRef.current), setLatched(false));
   const close = () => {
     clearTimeout(sealRef.current);
     setView("fechada");
-    setLid("fechada");
+    setLatched(true);
     setWanted("pegar");
     setChecked(new Set());
   };
   const seal = () => {
     clearTimeout(sealRef.current);
-    setLid("fechada");
+    setLatched(true);
     sealRef.current = setTimeout(close, reduced() ? 0 : SEAL_MS);
   };
   useEffect(() => () => clearTimeout(sealRef.current), []);
@@ -245,7 +245,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
 
   return {
     view, mode, items: viewOnly ? items : NO_ITEMS, spots, // editando, a gaveta mostra tudo
-    tray: Math.min(tray, trays - 1), trays, setTray, lid, shake, summary, busy, badges,
+    tray: Math.min(tray, trays - 1), trays, setTray, latched, shake, summary, busy, badges,
     areas, areaId: area?.id || "", setAreaId: (id) => setAreaChoice(id || null),
     asksName: local, who, setWho: (name) => {
       setWhoState(name);
@@ -259,6 +259,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
     },
     close,
     setMode: (m) => (keepOpen(), setChecked(new Set()), setWanted(m)),
+    onTap: tapInBox, onDrawer: setTray, // toques na caixa 3D (a cena recebe isto inteiro, no PC e no celular)
     tap, tapInBox, take, giveBack, empty, leaving,
   };
 }

@@ -52,7 +52,7 @@ export function createFurniture(stage, { rig, controls, layoutRef, focusRef, ref
   }
   brocario.sync(refs.selectedIdRef?.current ?? null); // cena refeita com um brocário selecionado
   // caixa de ferramentas na frente da câmera (toolboxRef: o que o app quer mostrar nela)
-  const toolbox = createToolboxControl(stage, { models: sharedToolModels(), onTap: (key) => refs.toolboxRef?.current?.onTap?.(key), setInset: (px) => stage.setBoxInset?.(px), refit: rig.refit });
+  const toolbox = createToolboxControl(stage, { models: sharedToolModels(), onTap: (key) => refs.toolboxRef?.current?.onTap?.(key), onDrawer: (i) => refs.toolboxRef?.current?.onDrawer?.(i), setInset: (px) => stage.setBoxInset?.(px), refit: rig.refit });
   if (refs.toolboxRef?.current) toolbox.sync(refs.toolboxRef.current);
   const skipOf = (kind) => (controls.dragKind === kind ? controls.dragging : state.tapMoving);
   return {
@@ -102,7 +102,7 @@ export function useFurnitureSync({ sceneApiRef, layout, layoutRef, openDrawer, s
   toolboxRef.current = toolbox;
   useEffect(() => {
     if (toolbox) api()?.toolbox.sync(toolbox);
-  }, [toolbox?.view, toolbox?.barPx, toolbox?.barArea, toolbox?.items, toolbox?.spots, toolbox?.tray, toolbox?.lid, toolbox?.shake]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [toolbox?.view, toolbox?.barPx, toolbox?.barArea, toolbox?.items, toolbox?.spots, toolbox?.tray, toolbox?.latched, toolbox?.badges, toolbox?.shake]); // eslint-disable-line react-hooks/exhaustive-deps
   const awayRef = useRef(away);
   awayRef.current = away;
   const liftedHoleRef = useRef(liftedHole);

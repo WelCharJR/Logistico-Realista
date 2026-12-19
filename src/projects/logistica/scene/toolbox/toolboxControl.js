@@ -10,6 +10,7 @@ import { toolPose } from "./toolPose.js";
 //     deixa o selo "Na sua caixa" no lugar. Revisto a cada quadro: a gaveta pode ser refeita;
 //   - a vista sobe (setInset) para a gaveta não ficar atrás da caixa;
 //   - o toque na caixa é dela: ouvido antes da cena (captura no host) e não passa adiante;
+//   - frente de uma gaveta fechada tocada: onDrawer(N);
 //   - render(renderer): depois do quadro do hangar, por cima de tudo.
 // A caixa só é montada na primeira vez que abre.
 
@@ -27,7 +28,7 @@ function tagSprite(key) {
   return sprite;
 }
 
-export function createToolboxControl(stage, { onTap, setInset = () => {}, refit = () => {}, models }) {
+export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => {}, refit = () => {}, models }) {
   const { host, scene, camera } = stage;
   let view = null;
   let state = null;
@@ -136,7 +137,9 @@ export function createToolboxControl(stage, { onTap, setInset = () => {}, refit 
     const { x, y, key } = press;
     press = null;
     e.stopPropagation();
-    if (key !== "caixa" && Math.hypot(e.clientX - x, e.clientY - y) < TAP_PX) onTap?.(key);
+    if (key === "caixa" || Math.hypot(e.clientX - x, e.clientY - y) >= TAP_PX) return;
+    if (key.startsWith("gaveta:")) onDrawer?.(Number(key.slice(7)));
+    else onTap?.(key);
   };
   const onCancel = (e) => press?.id === e.pointerId && (press = null);
   const onMove = (e) => {

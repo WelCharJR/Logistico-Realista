@@ -46,12 +46,12 @@ async function setup({ reducedMotion = false } = {}) {
   const taps = [];
   const insets = [];
   const refits = [];
-  const control = createToolboxControl(stage, { models, onTap: (k) => taps.push(k), setInset: (px) => insets.push(px), refit: (px) => refits.push(px) });
+  const control = createToolboxControl(stage, { models, onTap: (k) => taps.push(k), onDrawer: (i) => taps.push(i), setInset: (px) => insets.push(px), refit: (px) => refits.push(px) });
   let kept = new Map();
   const sync = (ids, extra = {}) => {
     const items = ids.map((id) => ({ key: "G-01|" + id, ref: { cabinetId: "G-01", toolId: id }, tool: tool(id), state: "separada" }));
     kept = packTrays(items, kept);
-    control.sync({ view: "aberta", barPx: 60, items, spots: kept, tray: 0, lid: "aberta", shake: null, ...extra });
+    control.sync({ view: "aberta", barPx: 60, items, spots: kept, tray: 0, latched: false, shake: null, ...extra });
   };
   const run = (s) => {
     for (let t = 0; t < s; t += 1 / 60) control.update(1 / 60);

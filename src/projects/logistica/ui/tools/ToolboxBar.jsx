@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { BADGES } from "../../domain/tools/badges.js";
 import { toolLabel } from "../../domain/tools/toolbox.js";
 import { areaTitle } from "../../domain/hangar/areaMembers.js";
 
@@ -27,6 +28,7 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
   const { summary, mode, busy, items, areas, trays } = toolbox;
   const strip = mobile && toolbox.view === "faixa";
   const giving = mode === "devolver";
+  const perDrawer = Array.from({ length: trays }, (_, i) => [...toolbox.spots.values()].filter((s) => s.tray === i).length);
   const primary = (
     <button className="log-btn primary log-toolbox-go" disabled={busy || !summary.primary.enabled} onClick={giving ? toolbox.giveBack : toolbox.take}>
       {summary.primary.label}
@@ -40,6 +42,11 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
   const info = (
     <div className={"log-toolbox-info " + summary.tone} aria-live="polite">
       <b>{summary.text}</b>
+      {summary.badges && (
+        <span className={"log-toolbox-badges" + (toolbox.badges.over ? " over" : "")} aria-label={summary.badges}>
+          {strip ? `${toolbox.badges.used}/${BADGES}` : summary.badges}
+        </span>
+      )}
       {summary.reason && <span className="log-toolbox-reason">{summary.reason}</span>}
       {summary.status && <span className="log-toolbox-reason">{summary.status}</span>}
     </div>
@@ -47,7 +54,15 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
 
   return (
     <section ref={ref} className={"log-toolbox-bar" + (mobile ? " mobile" : "") + (strip ? " strip" : "")} aria-label="Caixa de ferramentas">
-      <ul className="log-toolbox-list" aria-label="Ferramentas da caixa">
+      <ul className="log-toolbox-list" aria-label="Gavetas e ferramentas da caixa">
+        {trays > 1 &&
+          perDrawer.map((n, i) => (
+            <li key={"gaveta-" + i}>
+              <button onClick={() => toolbox.setTray(i)} aria-current={i === toolbox.tray ? "true" : undefined}>
+                Gaveta {i + 1} <em>{n} {n === 1 ? "ferramenta" : "ferramentas"}</em>
+              </button>
+            </li>
+          ))}
         {items.map((item) => (
           <li key={item.key}>
             <button disabled={busy} aria-pressed={item.state === "marcada"} onClick={() => toolbox.tapInBox(item.key)}>
@@ -69,13 +84,6 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
         <>
           <div className="log-toolbox-row">
             {info}
-            {trays > 1 && (
-              <div className="log-toolbox-dots">
-                {Array.from({ length: trays }, (_, i) => (
-                  <button key={i} onClick={() => toolbox.setTray(i)} aria-label={`Bandeja ${i + 1} de ${trays}`} aria-current={i === toolbox.tray ? "true" : undefined} />
-                ))}
-              </div>
-            )}
             {!mobile && <Controls toolbox={toolbox} areas={areas} />}
             {mobile && (
               <button className="log-close log-toolbox-x" onClick={() => toolbox.open("faixa")} aria-label="Recolher a caixa">

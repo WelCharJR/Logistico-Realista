@@ -17,6 +17,8 @@
 .log-toolbox-info.aviso b { color: var(--yellow); }
 .log-toolbox-info.calmo b { color: var(--ink); }
 .log-toolbox-reason { min-width: 0; color: var(--muted); font-size: 12.5px; line-height: 1.2; }
+.log-toolbox-badges { min-width: 0; line-height: 1.2; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.log-toolbox-badges.over { color: var(--yellow); font-weight: 600; }
 .log-toolbox-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .log-toolbox-field { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
 .log-toolbox-field span { flex: none; }
@@ -26,23 +28,15 @@
 .log-toolbox-go { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .log-toolbox-go:disabled { opacity: 0.5; }
 
-/* bandejas: pontos */
-.log-toolbox-dots { display: flex; flex: none; }
-.log-toolbox-dots button { display: grid; place-items: center; width: 24px; height: 36px; padding: 0; border: 0; background: none; }
-.log-toolbox-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); transition: background-color 150ms ease, transform 140ms var(--ease-out); }
-.log-toolbox-dots button[aria-current="true"]::before { background: var(--blue); transform: scale(1.25); }
-.log-toolbox-dots button:active::before { transform: scale(0.97); }
-
 /* lista para teclado: escondida até receber foco; aí vira uma faixa legível sobre a barra */
 .log-toolbox-list { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 .log-toolbox-list:focus-within { width: auto; height: auto; overflow: visible; clip-path: none; padding: 8px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .log-toolbox-list button { display: inline-flex; gap: 6px; align-items: baseline; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; }
-.log-toolbox-list button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.log-toolbox-list button:is([aria-pressed="true"], [aria-current="true"]) { border-color: var(--blue); background: var(--blue-soft); }
 .log-toolbox-list button:disabled { opacity: 0.5; }
 .log-toolbox-list em { color: var(--muted); font-style: normal; font-size: 12px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .log-toolbox-dots button:hover::before { background: var(--muted); }
   .log-toolbox-list button:hover:not(:disabled) { background: var(--hover); }
 }
 
@@ -61,7 +55,6 @@
 .log-toolbox-bar.mobile .log-toolbox-field select { width: 100%; max-width: none; }
 .log-toolbox-bar.mobile .log-toolbox-name { flex: 1 1 0; width: auto; }
 .log-toolbox-bar.mobile .log-toolbox-field select, .log-toolbox-bar.mobile .log-toolbox-name { height: 44px; font-size: 16px; }
-.log-toolbox-bar.mobile .log-toolbox-dots button { width: 30px; height: 44px; }
 .log-toolbox-bar.mobile:not(.strip) .log-toolbox-info :is(b, span) { white-space: normal; line-height: 1.2; }
 .log-toolbox-bar.mobile .log-toolbox-go { max-width: 140px; }
 .log-toolbox-bar.strip .log-toolbox-row { gap: 5px; }
