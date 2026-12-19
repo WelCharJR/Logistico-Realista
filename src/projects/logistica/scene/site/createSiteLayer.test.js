@@ -338,15 +338,15 @@ test("alertas nos selos: showAlerts false esconde o número; setShowAlerts liga 
   const texts = () => ["H-01", "H-02"].map((id) => layer.labels.spriteOf(id).userData.text);
   assert.deepEqual(texts(), ["H-01 · Hangar 1", "H-02 · Hangar 2"]);
   layer.setShowAlerts(true);
-  assert.ok(texts().every((t) => t.endsWith("· 1 alerta")), texts().join(" / "));
+  assert.ok(texts().every((t) => t.endsWith("· 1 acabou")), texts().join(" / "));
   layer.sync(f);
-  assert.ok(texts().every((t) => t.endsWith("· 1 alerta")));
+  assert.ok(texts().every((t) => t.endsWith("· 1 acabou")));
   layer.setShowAlerts(false);
   assert.deepEqual(texts(), ["H-01 · Hangar 1", "H-02 · Hangar 2"]);
   layer.dispose();
   // sem a opção (pátio em volta do hangar): como antes, com alertas
   const inside = createSiteLayer(new THREE.Scene(), f);
-  assert.ok(inside.labels.spriteOf("H-01").userData.text.endsWith("· 1 alerta"));
+  assert.ok(inside.labels.spriteOf("H-01").userData.text.endsWith("· 1 acabou"));
   inside.dispose();
 });
 

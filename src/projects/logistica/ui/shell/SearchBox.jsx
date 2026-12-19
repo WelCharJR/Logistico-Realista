@@ -1,21 +1,13 @@
 import { useState } from "react";
 import { areaName } from "../../domain/tools/cabinet.js";
 import { DoorOpen, Wrench, Clock, Package, PackageCheck, PackageX, CircleHelp, Search, Star, TriangleAlert, X } from "lucide-react";
-import { STATUS, checkedText, countStatus } from "../../domain/stock/stock.js";
+import { STATUS, countStatus, stockText } from "../../domain/stock/stock.js";
 import { spreadByHangar } from "../../domain/search/searchFactory.js";
 import { toolBadge } from "../hangar/toolBadge.js";
 import { ROOM_TYPES } from "../../domain/rooms/room.js";
 
 const STATUS_ICON = { full: PackageCheck, ok: PackageCheck, low: TriangleAlert, out: PackageX, unknown: CircleHelp };
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
-
-// Detalhe de um kanban na busca: quanto tem e o aviso quando não dá para confiar no número.
-function stockDetail({ stock, unit }) {
-  if (stock.status === "unknown") return checkedText(stock.lastDays) + " · pode não ter mais";
-  if (stock.status === "out") return "Caixa vazia · " + checkedText(stock.lastDays);
-  const stale = stock.staleBoxes ? " · " + plural(stock.staleBoxes, "caixa sem conferência", "caixas sem conferência") : "";
-  return stock.qty + " " + (unit || "un") + " em " + plural(stock.boxes - stock.staleBoxes, "caixa", "caixas") + stale;
-}
 
 // Busca de material da barra de cima: campo, favoritos, buscas recentes e resultados
 // ("H-02 · K-01" + código; onPickResult(kanban, slot, buildingId)).
@@ -112,8 +104,9 @@ export default function SearchBox({ query, onQuery, searchResults, searchGroups 
                       </b>
                       <span className="log-stock-badge">{status.label}</span>
                     </span>
+                    {g.name && <span className="log-result-name">{g.name}</span>}
                     <small>
-                      {stockDetail(g)}
+                      {stockText(g)}
                       {g.areaName && <em className="log-result-area">{g.areaName}</em>}
                     </small>
                   </span>

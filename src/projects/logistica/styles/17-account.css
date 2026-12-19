@@ -12,7 +12,7 @@
 .log-cloud-status.is-alert small { color: var(--red); }
 /* ponto do estado da nuvem (barra do PC e chip do celular) */
 .log-sync-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
-.log-sync-dot.is-busy { background: var(--blue); animation: log-sync-pulse 1.2s ease-in-out infinite; }
+.log-sync-dot.is-busy { background: var(--accent); animation: log-sync-pulse 1.2s ease-in-out infinite; }
 .log-sync-dot.is-warn { background: var(--yellow); }
 .log-sync-dot.is-alert { background: var(--red); }
 @keyframes log-sync-pulse { 50% { opacity: 0.35; } }

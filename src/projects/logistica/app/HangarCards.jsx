@@ -13,6 +13,7 @@ import FodPanel from "../ui/tools/FodPanel.jsx";
 // hideList: caixa de ferramentas aberta, ela fica no lugar da lista.
 // detail: as props do DetailCard que vêm das ações da tela (onRenameKanban, onRotateKanban, ...).
 export default function HangarCards({ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, hideList = false, listOpen, setListOpen, pickFromList, openKanban, detail }) {
+  const otherCard = cab.cabinet || bro?.brocario || pes?.pescador || rooms?.room; // o "Como usar" não fica atrás dele
   return (
     <>
       <FodPanel
@@ -22,7 +23,7 @@ export default function HangarCards({ layout, selected, viewOnly, selectedSlotId
           cab.openTool({ cabinetId: cabinet.id, drawerId: drawer.id, toolId: tool.id });
         }}
       />
-      <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} onPickItem={pickFromList} {...detail} />
+      <DetailCard layout={layout} selected={selected} viewOnly={viewOnly} selectedSlotId={selectedSlotId} onClose={() => setSelected(null)} onOpenKanban={openKanban} onPickItem={pickFromList} {...detail} showHelp={detail.showHelp && !otherCard} />
       {cab.cabinet && <CabinetCard cab={cab} viewOnly={viewOnly} area={areaOfItem(layout, cab.cabinet.id)} onClose={() => setSelected(null)} />}
       {bro?.brocario && <BrocarioCard key={bro.brocario.id} bro={bro} viewOnly={viewOnly} area={areaOfItem(layout, bro.brocario.id)} onClose={() => setSelected(null)} />}
       {pes?.pescador && <PescadorCard pes={pes} viewOnly={viewOnly} area={areaOfItem(layout, pes.pescador.id)} onClose={() => setSelected(null)} />}

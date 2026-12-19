@@ -6,8 +6,8 @@
 .kanban-modal > header h2 { margin: 4px 0; font-size: 20px; font-weight: 600; }
 .kanban-modal > header small { color: var(--muted); font-size: 12px; }
 .kanban-modal > header button { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel-solid); font-weight: 500; }
-.kanban-modal > header button:active { border-color: var(--blue); color: var(--blue); }
-@media (hover: hover) and (pointer: fine) { .kanban-modal > header button:hover { border-color: var(--blue); color: var(--blue); } }
+.kanban-modal > header button:active { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .kanban-modal > header button:hover { border-color: var(--accent); color: var(--accent); } }
 .kanban-inspect-body { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; gap: 16px; padding: 18px; }
 /* painel da caixa compacto (campos numéricos em pares): cabe ao lado da estante sem rolar */
 .kanban-inspect-body > .kanban-slot-editor { gap: 8px; }
@@ -34,8 +34,8 @@
 .log-stock-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .log-stock-row small { font-size: 11.5px; color: var(--muted); }
 .log-stock-row button { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel-solid); font-size: 12px; font-weight: 500; color: var(--ink); }
-.log-stock-row button:active { border-color: var(--blue); color: var(--blue); }
-@media (hover: hover) and (pointer: fine) { .log-stock-row button:hover { border-color: var(--blue); color: var(--blue); } }
+.log-stock-row button:active { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .log-stock-row button:hover { border-color: var(--accent); color: var(--accent); } }
 .log-stock-badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
 .log-stock-badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .tone-green .log-stock-badge, .log-stock-badge.tone-green { background: var(--green-soft); color: var(--green); }
@@ -43,10 +43,10 @@
 .tone-red .log-stock-badge, .log-stock-badge.tone-red { background: var(--red-soft); color: var(--red); }
 .tone-gray .log-stock-badge, .log-stock-badge.tone-gray { background: var(--hover); color: var(--muted); }
 .kanban-slot-editor { display: flex; flex-direction: column; gap: 11px; padding: 16px; border-radius: 14px; background: var(--hover); }
-.kanban-slot-editor h3 { margin: -2px 0 2px; font-size: 17px; font-weight: 600; color: var(--blue); }
+.kanban-slot-editor h3 { margin: -2px 0 2px; font-size: 17px; font-weight: 600; color: var(--accent); }
 .kanban-slot-editor label { display: grid; gap: 5px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
 .kanban-slot-editor input { width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 13px; }
-.kanban-slot-editor input:focus { outline: none; border-color: var(--blue); box-shadow: var(--focus-ring); }
+.kanban-slot-editor input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 .kanban-slot-editor input:disabled { background: var(--hover); color: var(--muted); }
 .kanban-slot-editor > small { margin-top: auto; color: var(--muted); font-size: 11px; line-height: 1.5; }
 /* janela recebe o foco ao abrir (Esc e Tab presos nela): sem contorno na caixa inteira */

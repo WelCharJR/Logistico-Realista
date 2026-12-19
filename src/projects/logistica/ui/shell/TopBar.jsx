@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Grid3x3, Layers, Moon, Navigation, Package, Pencil, Plus, Ruler, Save, SlidersHorizontal, Sun, SunMoon, TriangleAlert, } from "lucide-react";
+import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Grid3x3, Layers, Moon, Pencil, Plus, Ruler, Save, SlidersHorizontal, Sun, SunMoon, TriangleAlert, } from "lucide-react";
 import SearchBox from "./SearchBox.jsx";
 import ReplenishButton from "../replenish/ReplenishButton.jsx";
-import FodButton from "../tools/FodButton.jsx";
-import ToolboxButton from "../tools/ToolboxButton.jsx";
+import PanelMenu from "./PanelMenu.jsx";
 import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
@@ -21,6 +20,7 @@ const DAY = {
 // outros prédios), busca (na fábrica inteira) e os menus "+ Prédio" e "+ Terreno" (SiteAddMenus:
 // onAddBuilding(type), onAddSurface(kind), onStartRoad()), antes deles o menu "Fábrica"
 // (FactoryMenu: onRestoreDefault(), onExportBackup()).
+// No hangar, rota, materiais, reposição, FOD e caixa de ferramentas ficam no "Menu" (PanelMenu).
 // mode "hangar": caminho "Fábrica › H-01 Nome" (building = { id, name }); "Fábrica" chama onGoSite.
 export default function TopBar({
   mode = "hangar",
@@ -118,7 +118,7 @@ export default function TopBar({
               </button>
               <ChevronRight size={12} aria-hidden="true" />
               {building && (
-                <span className="log-crumb-here" aria-current="page">
+                <span className="log-crumb-here" aria-current="page" title={building.name || undefined}>
                   <span className="log-code">{building.id}</span> <span className="log-crumb-name">{building.name || "Sem nome"}</span>
                 </span>
               )}
@@ -137,7 +137,9 @@ export default function TopBar({
       {!site && (
         <div className="log-pop-anchor" ref={kpiRef}>
           <button className={"log-badge tone-" + badge.tone + (kpiOpen ? " on" : "")} onClick={() => setKpiOpen((o) => !o)} aria-expanded={kpiOpen} title="Indicadores do hangar">
-            <BadgeIcon size={15} /> <span>{badge.label}</span>
+            <BadgeIcon size={15} /> {badge.parts?.length ? badge.parts.map((p) => (
+              <span key={p.label} className={"log-badge-part tone-" + p.tone}><b>{p.n}</b> <span>{p.label}</span></span>
+            )) : <span>{badge.label}</span>}
           </button>
           {kpiOpen && <div className="log-pop log-kpi-pop">{kpiPanel}</div>}
         </div>
@@ -183,15 +185,7 @@ export default function TopBar({
           <button className={"log-icon-btn" + (helpOpen ? " on" : "")} onClick={onToggleHelp} aria-pressed={helpOpen} title="Como usar" aria-label="Como usar">
             <CircleHelp size={17} />
           </button>
-          <button className={"log-btn ghost" + (navOpen ? " on" : "")} onClick={onOpenNav} aria-pressed={navOpen} title="Rota até o kanban mais perto (GPS)">
-            <Navigation size={16} /> <span>Rota</span>
-          </button>
-          <button className="log-btn ghost" onClick={onOpenInventory} title="Materiais">
-            <Package size={16} /> <span>Materiais</span>
-          </button>
-          <ReplenishButton />
-          <FodButton />
-          <ToolboxButton toolbox={toolbox} />
+          <PanelMenu toolbox={toolbox} navOpen={navOpen} onOpenNav={onOpenNav} onOpenInventory={onOpenInventory} />
           {/* consulta é o padrão; quem edita liga aqui e o aparelho lembra (sem login de editor não aparece) */}
           {!cloud?.readOnly && (
             <button className={"log-btn ghost log-edit-btn" + (viewOnly ? "" : " on")} onClick={onToggleViewOnly} aria-pressed={!viewOnly} title={viewOnly ? "Editar o hangar" : "Sair do modo editar"}>

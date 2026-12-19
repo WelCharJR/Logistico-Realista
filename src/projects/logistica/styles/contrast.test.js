@@ -41,7 +41,7 @@ for (const [name, selector] of [["claro", ':root[data-theme="light"]'], ["escuro
       ["green", panel, 3], ["yellow", panel, 3],
     ];
     for (const [k, under, min] of need) assert.ok(ratio(c(k), under) >= min, `${name}: --${k} tem ${ratio(c(k), under).toFixed(2)}:1 (mínimo ${min})`);
-    assert.ok(ratio(c("on-accent"), c("blue")) >= 4.5, `${name}: texto no destaque tem ${ratio(c("on-accent"), c("blue")).toFixed(2)}:1`);
+    assert.ok(ratio(c("on-accent"), c("accent")) >= 4.5, `${name}: texto no destaque tem ${ratio(c("on-accent"), c("accent")).toFixed(2)}:1`);
   });
 }
 

@@ -74,7 +74,9 @@ export function groupResults(results, now = Date.now()) {
     // o mesmo kanban (K-01) existe em vários hangares: o hangar entra na chave
     const key = (buildingId || "") + "|" + kanban.id + "|" + slot.code;
     if (!groups.has(key)) groups.set(key, { kanban, buildingId, buildingName, areaName, code: slot.code, name: slot.name, unit: slot.unit, slots: [] });
-    groups.get(key).slots.push(slot);
+    const g = groups.get(key);
+    g.name ||= slot.name; // a primeira caixa pode estar sem nome
+    g.slots.push(slot);
   }
   return [...groups.values()]
     .map((g) => {
@@ -84,6 +86,22 @@ export function groupResults(results, now = Date.now()) {
       return { ...g, stock, slot: pick };
     })
     .sort((a, b) => STATUS[a.stock.status].order - STATUS[b.stock.status].order || a.kanban.id.localeCompare(b.kanban.id));
+}
+
+// Materiais de um kanban (cartão dele), com a mesma conta da busca: o de mais caixas primeiro;
+// first: código que vem antes de todos (a caixa achada).
+export function kanbanMaterials(kanban, first = null, now = Date.now()) {
+  return groupResults(kanban.slots.filter((slot) => slot.code).map((slot) => ({ kanban, slot })), now).sort((a, b) => (b.code === first) - (a.code === first) || b.stock.boxes - a.stock.boxes);
+}
+
+// Quanto tem de um material num kanban, para a busca e para o cartão: só as caixas conferidas somam;
+// avisa quando não dá para confiar no número. item = { stock: kanbanStock(...), unit }
+const boxes = (n) => n + (n === 1 ? " caixa" : " caixas");
+export function stockText({ stock, unit }) {
+  if (stock.status === "unknown") return checkedText(stock.lastDays) + " · pode não ter mais";
+  const stale = stock.staleBoxes ? " · " + boxes(stock.staleBoxes) + " sem conferência" : "";
+  if (stock.status === "out") return "Caixa vazia · " + checkedText(stock.lastDays) + stale;
+  return stock.qty + " " + (unit || "un") + " em " + boxes(stock.boxes - stock.staleBoxes) + stale;
 }
 
 // Contagem por situação: { full, ok, low, out, unknown }.
@@ -113,12 +131,15 @@ export function stockAlerts(kanbans, now = Date.now()) {
   return countStatus(states, (s) => s.status);
 }
 
-// Selo da barra de cima: alertas (acabando + acabou) com a cor da pior situação.
+// Selo da barra de cima e do pátio: o que acabou (vermelho) separado do que está acabando (amarelo).
+// parts: cada número com a cor dele; label e tone: a pior situação, para quem só mostra uma.
 export function alertBadge({ low = 0, out = 0, unknown = 0 } = {}) {
-  const n = low + out;
-  if (n) return { label: n + (n === 1 ? " alerta" : " alertas"), tone: out ? "red" : "amber" };
-  if (unknown) return { label: unknown + " sem conferência", tone: "gray" };
-  return { label: "Estoque ok", tone: "ok" };
+  const parts = [];
+  if (out) parts.push({ n: out, label: out === 1 ? "acabou" : "acabaram", tone: "red" });
+  if (low) parts.push({ n: low, label: "acabando", tone: "amber" });
+  if (!parts.length && unknown) parts.push({ n: unknown, label: "sem conferência", tone: "gray" });
+  const worst = parts[0];
+  return { label: worst ? worst.n + " " + worst.label : "Estoque ok", tone: worst ? worst.tone : "ok", parts };
 }
 
 // Texto curto da última conferência.

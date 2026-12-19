@@ -42,9 +42,9 @@ function TypeFields({ type, size, onType, onSize, disabled }) {
 }
 
 // Campos da ferramenta escolhida: código, nome, tipo, saída/devolução e calibração.
-export default function ToolEditor({ tool, viewOnly, cab, now }) {
+export default function ToolEditor({ tool, viewOnly, cab, now, inBox = false }) {
   const { calibration } = toolStatus(tool, now);
-  const badge = toolBadge(tool, now);
+  const badge = toolBadge(tool, now, inBox);
   return (
     <div className="kanban-slot-editor log-tool-editor">
       <span className="log-eyebrow">

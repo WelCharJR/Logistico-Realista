@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Plus, RotateCcw, RotateCw, Trash2, Wrench, X
 import { useEffect, useState } from "react";
 import { TOOL_TYPES } from "../../domain/tools/toolTypes.js";
 import { areaName, isBoard } from "../../domain/tools/cabinet.js";
+import { refKey } from "../../domain/tools/toolbox.js";
 import { drawerSummary, toolBadge } from "./toolBadge.js";
 import ToolEditor, { NewToolForm } from "./ToolEditor.jsx";
 
@@ -18,6 +19,9 @@ export default function CabinetCard({ cab, viewOnly, onClose, area, boxView }) {
   const now = Date.now();
   const drawer = openDrawer && cabinet.drawers.find((d) => d.id === openDrawer.drawerId);
   const tool = drawer?.tools.find((t) => t.id === toolId);
+  // separadas na caixa aberta: já saíram da gaveta, mas ainda sem registro
+  const apart = new Set((cab.toolbox?.items || []).filter((i) => i.state === "separada").map((i) => i.key));
+  const inBox = (t) => apart.has(refKey({ cabinetId: cabinet.id, toolId: t.id }));
   useEffect(() => setAdding(false), [drawer?.id]); // outra gaveta: fecha o formulário de nova ferramenta
   const board = isBoard(cabinet); // quadro de ferramentas: áreas "Quadro" e "Prateleira" no lugar das gavetas
   return (
@@ -49,7 +53,7 @@ export default function CabinetCard({ cab, viewOnly, onClose, area, boxView }) {
                   <button onClick={() => cab.openDrawerById(d.id)}>
                     <b>{areaName(d.id)}</b>
                     <small>
-                      {DEPTH[d.depth]} · {drawerSummary(d, now)}
+                      {DEPTH[d.depth]} · {drawerSummary(d, now, inBox)}
                     </small>
                     {problem && <span className="log-drawer-dot" aria-label="tem ferramenta fora ou a calibrar" />}
                     <ChevronRight size={16} />
@@ -79,12 +83,12 @@ export default function CabinetCard({ cab, viewOnly, onClose, area, boxView }) {
               <ChevronLeft size={15} /> {board ? "Quadro" : "Gavetas"}
             </button>
             <span>
-              <b>{areaName(drawer.id)}</b> <small>{DEPTH[drawer.depth]} · {drawerSummary(drawer, now)}</small>
+              <b>{areaName(drawer.id)}</b> <small>{DEPTH[drawer.depth]} · {drawerSummary(drawer, now, inBox)}</small>
             </span>
           </div>
           <ul className="log-tool-list">
             {drawer.tools.map((t) => {
-              const badge = toolBadge(t, now);
+              const badge = toolBadge(t, now, inBox(t));
               return (
                 <li key={t.id}>
                   <button className={"tone-" + badge.tone + (t.id === toolId ? " selected" : "")} onClick={() => cab.pickTool(t.id)}>
@@ -101,7 +105,7 @@ export default function CabinetCard({ cab, viewOnly, onClose, area, boxView }) {
             })}
             {!drawer.tools.length && <small className="log-empty">{board ? "Nada aqui ainda." : "Gaveta vazia."}</small>}
           </ul>
-          {tool && <ToolEditor key={tool.id} tool={tool} viewOnly={viewOnly} cab={cab} now={now} />}
+          {tool && <ToolEditor key={tool.id} tool={tool} viewOnly={viewOnly} cab={cab} now={now} inBox={inBox(tool)} />}
           {!viewOnly &&
             (adding ? (
               <NewToolForm onAdd={(t) => cab.addTool(t) && setAdding(false)} onCancel={() => setAdding(false)} />

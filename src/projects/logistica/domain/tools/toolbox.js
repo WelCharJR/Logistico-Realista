@@ -130,6 +130,8 @@ export function boxSummary({ items, mode, waiting = false, busy = false, needNam
     tone: drafts ? "aviso" : "calmo",
     text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : waiting ? "Caixa" : "Vazia", // sem a lista não se sabe o que está com a pessoa
     reason: blockedReason({ waiting, needName: name }),
-    primary: mode === "devolver" ? { label: `Devolver ${checked} de ${mine - going}`, enabled: ready && checked > 0 } : { label: drafts ? `Levar ${drafts}` : "Levar", enabled: ready && drafts > 0 && !needName },
+    // nada marcado ainda: a barra diz como escolher (o botão fica esperando)
+    hint: mode !== "devolver" || checked || mine === going ? null : mine - going === 1 ? "Toque na ferramenta, na gaveta da caixa, para devolver." : "Toque na gaveta da caixa em cada ferramenta que vai devolver.",
+    primary: mode === "devolver" ? { label: checked ? `Devolver ${checked} de ${mine - going}` : "Devolver", enabled: ready && checked > 0 } : { label: drafts ? `Levar ${drafts}` : "Levar", enabled: ready && drafts > 0 && !needName },
   };
 }

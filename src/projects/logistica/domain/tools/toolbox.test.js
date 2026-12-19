@@ -149,6 +149,12 @@ test("boxSummary devolver: 'Devolver 2 de 4'; a que está indo segue com você a
   assert.equal(boxSummary({ items: many("devolvendo", 2), mode: "devolver" }).status, "Registrando 2 devoluções…");
   const rest = boxSummary({ items: many("comigo", 2), mode: "devolver" });
   assert.deepEqual([rest.primary.enabled, rest.status], [false, null]);
+  // nenhuma marcada ainda: em vez de "Devolver 0 de 2", a barra diz o que fazer
+  assert.deepEqual([rest.primary.label, rest.hint], ["Devolver", "Toque na gaveta da caixa em cada ferramenta que vai devolver."]);
+  assert.equal(boxSummary({ items: many("comigo", 1), mode: "devolver" }).hint, "Toque na ferramenta, na gaveta da caixa, para devolver.");
+  assert.equal(s.hint, null);
+  assert.equal(boxSummary({ items: many("devolvendo", 2), mode: "devolver" }).hint, null, "já estão indo");
+  assert.equal(boxSummary({ items: many("comigo", 2), mode: "pegar" }).hint, null);
 });
 
 test("seis parafusadeiras compactas cabem numa bandeja só", () => {

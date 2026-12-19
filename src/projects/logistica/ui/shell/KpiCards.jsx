@@ -1,4 +1,4 @@
-import { Boxes, Gauge, LayoutGrid, Package, TriangleAlert } from "lucide-react";
+import { Boxes, Gauge, LayoutGrid, Package, PackageX, TriangleAlert } from "lucide-react";
 import { stockAlertsCached } from "../../domain/stock/stock.js";
 
 // Indicadores do hangar calculados a partir do layout salvo.
@@ -15,15 +15,10 @@ export default function KpiCards({ layout, panel = false }) {
     { icon: Package, label: "Materiais", value: materials, sub: units.toLocaleString("pt-BR") + " unidades" },
     { icon: LayoutGrid, label: "Kanbans", value: layout.kanbans.length, sub: `${layout.areas.length} áreas · ${layout.paths.length} caminhos` },
   ];
-  // Alertas por caixa: acabando + acabou; "sem conferência" = ninguém confere há mais de 30 dias.
+  // Alertas por caixa: o que acabou separado do que está acabando; "sem conferência" = ninguém confere há mais de 30 dias.
   const alerts = stockAlertsCached(layout.kanbans);
-  cards.push({
-    icon: TriangleAlert,
-    label: "Alertas de estoque",
-    value: alerts.low + alerts.out,
-    sub: `${alerts.low} acabando · ${alerts.out} acabou · ${alerts.unknown} sem conferência`,
-    tone: alerts.out ? "red" : alerts.low ? "amber" : alerts.unknown ? "gray" : "",
-  });
+  cards.push({ icon: PackageX, label: "Acabou", value: alerts.out, sub: "caixas vazias", tone: alerts.out ? "red" : "" });
+  cards.push({ icon: TriangleAlert, label: "Acabando", value: alerts.low, sub: `no mínimo · ${alerts.unknown} sem conferência`, tone: alerts.low ? "amber" : "" });
   return (
     <div className={panel ? "log-kpis log-kpis-panel" : "log-kpis"}>
       {cards.map(({ icon: Icon, label, value, sub, bar, tone }) => (

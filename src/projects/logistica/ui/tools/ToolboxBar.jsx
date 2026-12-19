@@ -48,6 +48,7 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
           {strip && <span className="log-sr">{summary.badges}</span>}
         </span>
       )}
+      {summary.hint && <span className="log-toolbox-hint">{summary.hint}</span>}
       {summary.reason && <span className="log-toolbox-reason">{summary.reason}</span>}
       {summary.status && <span className="log-toolbox-reason">{summary.status}</span>}
     </div>

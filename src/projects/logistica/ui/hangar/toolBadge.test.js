@@ -19,3 +19,10 @@ test("resumo da gaveta", () => {
   assert.equal(drawerSummary(d, NOW), "3 ferramentas · 1 fora · 1 calibrar");
   assert.equal(drawerSummary({ ...d, tools: [] }, NOW), "Vazia");
 });
+
+test("separada na caixa, ainda sem registro: 'Na caixa', não 'No lugar' (e entra na conta da gaveta)", () => {
+  assert.deepEqual(toolBadge({ type: "furadeira" }, NOW, true), { label: "Na caixa · falta levar", tone: "amber" });
+  assert.equal(toolBadge({ type: "furadeira", out: { who: "Ana", since: ago(0) } }, NOW, true).label, "Fora · Ana desde hoje", "levada por alguém: vale a retirada");
+  const drawer = { tools: [{ id: "1", type: "furadeira" }, { id: "2", type: "furadeira" }] };
+  assert.equal(drawerSummary(drawer, NOW, (t) => t.id === "1"), "2 ferramentas · 1 na caixa");
+});

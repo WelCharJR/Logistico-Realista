@@ -29,6 +29,8 @@ export function fitRadius(radius, { width, height, inset = 0 }) {
 // fica a mesma ao inclinar (a da vista padrão, tilt 0.9), como uma órbita de verdade. Antes ela
 // crescia com a inclinação (até 6× o raio) e passava do alcance da câmera: a cena sumia.
 const BASE = Math.hypot(1, 0.9);
+// Pixels por metro no ponto mirado (fov em graus, h = altura da tela em px).
+export const pxPerMeter = (radius, fov, h) => h / (2 * Math.tan((fov * Math.PI) / 360) * radius * BASE);
 export function cameraOffset(angle, radius, tilt) {
   const k = (radius * BASE) / Math.hypot(1, tilt);
   return [Math.sin(angle) * k, tilt * k, Math.cos(angle) * k];

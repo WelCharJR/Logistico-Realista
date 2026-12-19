@@ -50,3 +50,19 @@ test("com os cards à direita, a caixa fica de frente, deslocada (shiftPx) para 
   assert.ok((f.scale * SIZE.w) / perPx <= 400.01);
   assert.equal(frameBox(base).shiftPx, 0);
 });
+
+test("tela larga: a caixa vai para a direita da barra e sobra um vão à esquerda para o quadro ou a gaveta", () => {
+  for (const [w, h, area] of [[1280, 800, { x: 454, w: 860 }], [1920, 1080, { x: 774, w: 860 }], [1024, 768, { x: 326, w: 624 }]]) {
+    const at = `${w}×${h}`;
+    const f = frameBox({ w, h, barPx: 76, size: SIZE, area });
+    const perPx = (2 * BOX_VIEW.distance * Math.tan(THREE.MathUtils.degToRad(BOX_VIEW.fov / 2))) / h;
+    const width = (f.scale * SIZE.w) / perPx;
+    const center = w / 2 + f.shiftPx;
+    assert.ok(Math.abs(center + width / 2 - (area.x + area.w / 2)) < 1, at + " encosta na direita da barra");
+    assert.ok(width >= 200, at + " caixa legível");
+    assert.ok(f.spot.w >= 330, at + " vão: " + f.spot.w);
+    assert.ok(f.spot.x + f.spot.w / 2 <= center - width / 2, at + " o vão termina antes da caixa");
+    assert.ok(f.spot.x - f.spot.w / 2 >= 0, at);
+  }
+  for (const [w, h, area] of [[375, 812, { x: 187, w: 375 }], [812, 375, { x: 406, w: 812 }]]) assert.equal(frameBox({ w, h, barPx: 76, size: SIZE, area }).spot, null, "celular: em cima da barra, como antes");
+});

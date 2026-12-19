@@ -12,7 +12,7 @@
 .log-tool-list button { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; text-align: left; color: var(--ink); }
 .log-tool-list button:active { background: var(--hover); }
 @media (hover: hover) and (pointer: fine) { .log-tool-list button:hover { background: var(--hover); } }
-.log-tool-list button.selected { border-color: var(--blue); background: var(--blue-soft); }
+.log-tool-list button.selected { border-color: var(--accent); background: var(--accent-soft); }
 .log-tool-list button > svg { flex: none; margin-top: 2px; color: var(--muted); }
 .log-tool-list button > span { display: grid; gap: 4px; min-width: 0; }
 .log-tool-list b { font-size: 13px; font-weight: 600; }
@@ -38,4 +38,4 @@
 .log-brocario-grid.log-stamp-grid.many { grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); gap: 2px; }
 .log-stamp-grid.many .log-brocario-hole { padding: 0; font-size: 10.5px; letter-spacing: -0.3px; }
 .log-stamp-grid.many .log-brocario-hole small { font-size: 10.5px; }
-.log-stamp-case .log-brocario-where { color: var(--blue); font-size: 12.5px; font-weight: 600; }
+.log-stamp-case .log-brocario-where { color: var(--accent); font-size: 12.5px; font-weight: 600; }

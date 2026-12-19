@@ -228,7 +228,8 @@ export function createToolboxView({ models, reducedMotion = false }) {
     },
     active: () => shown > 0 || goal() > 0 || flying(),
     reveal: () => shown,
-    topPx: () => (chest ? frameBox({ ...screen, barPx: state.barPx || 0, area: state.barArea, size: chest.size }).topPx : 0),
+    // com a caixa à vista: { topPx, spot } (boxFrame.js)
+    frame: () => (chest ? frameBox({ ...screen, barPx: state.barPx || 0, area: state.barArea, size: chest.size }) : { topPx: 0, spot: null }),
     // ferramentas voltando para a gaveta (o modelo de lá fica escondido até elas pousarem)
     homing: () => [...entries.values()].filter((e) => e.home).map((e) => e.ref),
     slotPoint: (key) => slotPose(entries.get(key)).position,

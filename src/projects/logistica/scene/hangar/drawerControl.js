@@ -32,7 +32,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
   let drawerLook = null; // { x, z, radius, angle, y } da gaveta ou da área aberta
   let near = null; // id da caixa de estampos com a câmera perto (ou à espera do modelo)
   let nearDone = false;
-  const look = (v) => ((drawerLook = v), focusRef.current(v.x, v.z, v.radius, v.angle, v.y));
+  const look = (v) => ((drawerLook = v), focusRef.current(v.x, v.z, v.radius, v.angle, v.y, { aside: v.aside }));
   const toolOf = (id) => {
     const cab = (layoutRef.current.cabinets || []).find((c) => c.id === cabinetId);
     return cab?.drawers.flatMap((d) => d.tools).find((t) => t.id === id);
@@ -41,7 +41,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     view.highlight(id);
     const stamps = id && key && isSetCase(toolOf(id)?.type) ? id : null;
     if (stamps === near) return;
-    if (!stamps && near && nearDone && drawerLook) focusRef.current(drawerLook.x, drawerLook.z, drawerLook.radius, drawerLook.angle, drawerLook.y); // saiu da caixa: volta a ver a gaveta
+    if (!stamps && near && nearDone && drawerLook) look(drawerLook); // saiu da caixa: volta a ver a gaveta
     near = stamps;
     nearDone = false;
   };
@@ -54,7 +54,7 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     const radius = toolOf(near)?.type === "caixa-squeezer" ? STAMP_VIEW.small : STAMP_VIEW.radius;
     const shift = stage.host.clientWidth > 900 ? radius * 0.17 : 0; // tela larga: a caixa à esquerda do cartão
     const a = drawerLook.angle;
-    focusRef.current(p.x + Math.cos(a) * shift, p.z - Math.sin(a) * shift, radius, a, p.y + STAMP_VIEW.y);
+    focusRef.current(p.x + Math.cos(a) * shift, p.z - Math.sin(a) * shift, radius, a, p.y + STAMP_VIEW.y, { aside: shift });
   };
   const shapeOf = (cabinet, drawerId) => JSON.stringify(cabinet.drawers.find((d) => d.id === drawerId)?.tools.map((t) => [t.id, t.type, t.size, !!t.out, t.stamps ?? null]));
 
@@ -112,16 +112,16 @@ export function createDrawerControl(stage, { focusRef, rig, layoutRef, models = 
     view = board ? boardView : drawerView;
     view.open(group, cabinet, open.drawerId, { instant: !moveCamera });
     if (!moveCamera) return;
+    const aside = stage.host.clientWidth > 900 ? 0.45 : 0; // tela larga: o objeto à esquerda do cartão; estreita: cartão embaixo
     if (board) {
       const f = boardFocus(group, open.drawerId);
       const facing = f.back ? { ...cabinet, rotation: (cabinet.rotation || 0) + 180 } : cabinet; // prateleira: por trás
-      const v = drawerFocus(facing, f, stage.host.clientWidth > 900 ? 0.45 : 0);
-      return look({ ...v, radius: f.back ? 1.6 : BOARD_VIEW.radius });
+      const v = drawerFocus(facing, f, aside);
+      return look({ ...v, aside, radius: f.back ? 1.6 : BOARD_VIEW.radius });
     }
     const drawer = group.userData.drawers.find((d) => d.userData.drawerId === open.drawerId);
     const point = group.localToWorld(new THREE.Vector3(0, drawer.position.y, drawer.userData.closedZ + DRAWER.slide + DRAWER.interiorZ));
-    const v = drawerFocus(cabinet, point, stage.host.clientWidth > 900 ? 0.45 : 0); // estreita: cartão embaixo
-    look(v);
+    look({ ...drawerFocus(cabinet, point, aside), aside });
   }
 
   return {

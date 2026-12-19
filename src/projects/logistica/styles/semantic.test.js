@@ -73,3 +73,14 @@ test("botão de perigo: vermelho sólido só no diálogo de confirmação; fora 
   // a faixa do segurar para remover precisa aparecer sobre o fundo vermelho-claro do botão
   assert.notEqual(val(".log-hold-fill", "background"), val(".log-btn.danger", "background"));
 });
+
+test("azul só nos kanbans: o destaque da tela (botões, ícones, ligados) é neutro nos dois temas", () => {
+  for (const [, name, hex] of tokens.matchAll(/--(accent(?:-2|-soft)?):\s*(#[0-9a-f]{6})/g)) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 8, `--${name} ${hex} tem cor`);
+  }
+  assert.equal(all.filter(([, css]) => /var\(--blue/.test(css)).map(([f]) => f).join(), "", "sem token azul solto");
+  for (const sel of [".log-btn.primary", ".log-update button"]) assert.equal(val(sel, "background"), "var(--accent)", sel);
+  assert.equal(val(".log-kpi-icon", "color"), "var(--muted)");
+  for (const sel of [".sw.filled", ".log-row-bar i"]) assert.equal(val(sel, "background"), "var(--bin)", sel);
+});

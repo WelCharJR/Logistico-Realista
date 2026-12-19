@@ -1,4 +1,4 @@
-import { cameraOffset, clampRadius, fitRadius } from "./zoomLimits.js";
+import { cameraOffset, clampRadius, fitRadius, pxPerMeter } from "./zoomLimits.js";
 import * as THREE from "three";
 import { createFlight } from "../core/cameraFlight.js";
 import { clampTarget, clampTilt } from "../../domain/mobile/gestures.js";
@@ -6,6 +6,11 @@ import { clampTarget, clampTilt } from "../../domain/mobile/gestures.js";
 // Onde termina a chegada: a vista padrão (centro e distância `radius`). Vindo do pátio (start com
 // ângulo), mantém o ângulo de quem chega: num prédio girado a descida não dá meia-volta.
 export const arrivalTarget = (overview, radius, start = {}) => ({ x: overview.x, z: overview.z, radius, angle: start.angle ?? overview.angle });
+
+// Cartão do lado direito no PC (largura + folga, px) e a partir de que largura de tela ele existe.
+const CARD = { w: 372, wide: 900 };
+const LABEL = 1; // metade da etiqueta da caixa achada (m), que também precisa caber
+const SUBJECT = 0.9; // largura do quadro ou da gaveta vistos de perto, em alturas de tela
 
 // Controles da câmera (giro, distância e alvo com metas suavizadas), voo até um ponto e
 // enquadramento do galpão. Também liga os botões de zoom e o "voar até" do app.
@@ -76,20 +81,40 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
   // vale para a tela do PC; numa tela estreita (celular em pé) ou com a folha aberta, afasta o
   // bastante para o objeto caber (fitRadius). A vista do galpão inteiro tem a própria regra.
   const fit = (r, inset = stage.state?.inset || 0) => fitRadius(r, { width: host.clientWidth, height: host.clientHeight, inset });
-  let asked = null; // última vista aproximada pedida: { to, radius (antes do ajuste), goal: onde a câmera deve parar }
-  focusRef.current = (x, z, radius = 10, angle = 0.63, y = 0) => {
+  // Onde a câmera para, para a vista pedida caber na parte livre da tela: o vão ao lado da caixa de
+  // ferramentas (boxSpot), ou à esquerda do cartão quando as caixas achadas (row) vão para os lados.
+  // Sem vão, vale o pedido, só mais longe se for preciso (fit).
+  let boxSpot = null; // { x: centro, w } em px
+  const place = ({ x, z, y, angle, radius, aside, row }, inset) => {
+    const w = host.clientWidth;
+    const spot = boxSpot || (row && w > CARD.wide ? { x: (w - CARD.w) / 2, w: w - CARD.w } : null);
+    if (!spot) return { x, z, y, angle, radius: fit(radius, inset) };
+    const px = pxPerMeter(radius, camera.fov, host.clientHeight);
+    const from = row ? Math.min(row.from, -LABEL) : 0, to = row ? Math.max(row.to, LABEL) : 0;
+    // frente da estante mais perto da câmera que o ponto mirado (1,15), + folga dos lados
+    const need = row ? (to - from + 0.7) * 1.15 * px : SUBJECT * host.clientHeight;
+    const r = radius * Math.max(1, need / spot.w);
+    const side = (row ? (from + to) / 2 : -aside) + (w / 2 - spot.x) / pxPerMeter(r, camera.fov, host.clientHeight);
+    return { x: x + Math.cos(angle) * side, z: z - Math.sin(angle) * side, y: row?.y ?? y, angle, radius: r };
+  };
+  let asked = null; // última vista aproximada pedida: { view (o pedido), to (depois do ajuste), goal: onde a câmera deve parar }
+  // aside: quantos metros à direita do objeto o ponto mirado está; row: caixas achadas (boxRow.js)
+  focusRef.current = (x, z, radius = 10, angle = 0.63, y = 0, { aside = 0, row = null } = {}) => {
     if (controls.flight?.locked) return;
     const wide = y <= 0 && radius === overviewView.radius;
-    const to = { x, z, y, angle, radius: wide ? overview(radius) : fit(radius) };
+    const view = { x, z, y, angle, radius, aside, row };
+    const to = wide ? { x, z, y, angle, radius: overview(radius) } : place(view);
     fly(to);
-    asked = wide ? null : { to, radius, goal: [controls.angleGoal, controls.radiusGoal] };
+    asked = wide ? null : { view, to, goal: [controls.angleGoal, controls.radiusGoal] };
   };
-  // Mudou a altura coberta (caixa de ferramentas abriu ou fechou): a vista aproximada pedida por
+  // Mudou a parte coberta (caixa de ferramentas abriu ou fechou): a vista aproximada pedida por
   // último é refeita para caber, a não ser que alguém já tenha mexido na câmera.
-  const refit = (inset) => {
+  // inset: px cobertos embaixo; spot: o vão livre ao lado da caixa (null: ela está embaixo, ou fechada)
+  const refit = (inset, spot = null) => {
+    boxSpot = spot;
     const { targetGoal, angleGoal, radiusGoal, flight } = controls;
     if (!asked || flight?.locked || targetGoal.x !== asked.to.x || targetGoal.z !== asked.to.z || angleGoal !== asked.goal[0] || radiusGoal !== asked.goal[1]) return;
-    asked.to = { ...asked.to, radius: fit(asked.radius, inset) };
+    asked.to = place(asked.view, inset);
     fly(asked.to);
     asked.goal = [controls.angleGoal, controls.radiusGoal];
   };

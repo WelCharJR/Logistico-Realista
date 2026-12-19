@@ -11,7 +11,7 @@
 .log-chip-star { color: var(--signal-yellow); fill: currentColor; }
 .log-search-results > button.log-recent { grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 7px 8px; font-size: 13px; color: var(--ink); }
 .log-search-results > button.log-recent svg { color: var(--faint); }
-@media (hover: hover) and (pointer: fine) { .log-chip:hover { background: var(--blue-soft); } }
+@media (hover: hover) and (pointer: fine) { .log-chip:hover { background: var(--accent-soft); } }
 .log-rail button:disabled { opacity: 0.35; cursor: default; }
 .log-search .log-chip, .log-search .log-recent { color: var(--ink); }
 

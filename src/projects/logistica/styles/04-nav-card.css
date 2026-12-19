@@ -2,20 +2,20 @@
 .log-nav-card { z-index: 12; top: calc(var(--gap) + 160px); left: calc(var(--gap) + 66px); width: 340px; max-height: calc(100% - 360px); overflow: auto; display: grid; gap: 12px; padding: 16px; background: var(--panel-solid); transform-origin: left top; transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); }
 @starting-style { .log-nav-card { opacity: 0; transform: translateY(6px) scale(0.98); } }
 .log-nav-locating, .log-nav-me, .log-nav-banner { display: flex; align-items: center; gap: 11px; }
-.log-nav-locating { padding: 12px; border-radius: 12px; background: var(--blue-soft); color: var(--blue); }
+.log-nav-locating { padding: 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 .log-nav-locating b, .log-nav-me b, .log-nav-banner b { display: block; font-size: 13px; color: var(--ink); }
 .log-nav-locating small, .log-nav-me small, .log-nav-banner small { font-size: 11.5px; color: var(--muted); }
 .log-spin { animation: log-spin 0.9s linear infinite; flex: none; }
 @keyframes log-spin { to { transform: rotate(360deg); } }
 .log-nav-me > div, .log-nav-banner > div { flex: 1; min-width: 0; }
-.log-nav-dot { position: relative; width: 14px; height: 14px; flex: none; margin: 0 4px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 3px var(--panel-solid), 0 0 0 4px var(--blue-soft); }
-.log-nav-dot::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: var(--blue); opacity: 0.25; animation: log-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+.log-nav-dot { position: relative; width: 14px; height: 14px; flex: none; margin: 0 4px; border-radius: 50%; background: var(--route); box-shadow: 0 0 0 3px var(--panel-solid), 0 0 0 4px var(--accent-soft); }
+.log-nav-dot::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: var(--route); opacity: 0.25; animation: log-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
 @keyframes log-ping { 75%, 100% { transform: scale(2); opacity: 0; } }
-.log-nav-me.picking b { color: var(--blue); }
+.log-nav-me.picking b { color: var(--accent); }
 .log-nav-mini { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel-solid); font-size: 12px; font-weight: 500; color: var(--ink); }
-.log-nav-mini[aria-pressed="true"], .log-nav-mini:active { border-color: var(--blue); color: var(--blue); }
-@media (hover: hover) and (pointer: fine) { .log-nav-mini:hover { border-color: var(--blue); color: var(--blue); } }
-.log-nav-banner { padding: 12px; border-radius: 14px; background: var(--blue); }
+.log-nav-mini[aria-pressed="true"], .log-nav-mini:active { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .log-nav-mini:hover { border-color: var(--accent); color: var(--accent); } }
+.log-nav-banner { padding: 12px; border-radius: 14px; background: var(--accent); }
 .log-nav-banner b { color: var(--on-accent); font-size: 14px; }
 .log-nav-banner small { color: color-mix(in srgb, var(--on-accent) 78%, transparent); }
 .log-nav-turn { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 11px; background: color-mix(in srgb, var(--on-accent) 16%, transparent); color: var(--on-accent); }
@@ -32,23 +32,23 @@
 .log-stock-dot.tone-red { background: var(--supply-out); }
 .log-stock-dot.tone-gray { background: var(--supply-unknown); }
 .log-nav-mixbar { height: 6px; border-radius: 99px; overflow: hidden; background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, var(--line) 6px 10px); }
-.log-nav-mixbar span { display: block; width: 100%; height: 100%; background: var(--blue); border-radius: 99px; transition: clip-path 250ms var(--ease-out); }
+.log-nav-mixbar span { display: block; width: 100%; height: 100%; background: var(--route); border-radius: 99px; transition: clip-path 250ms var(--ease-out); }
 .log-nav-mix small { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
 .log-nav-mix i { width: 14px; height: 6px; border-radius: 3px; margin-left: 4px; }
 .log-nav-mix i:first-child { margin-left: 0; }
-.log-nav-mix i.road { background: var(--blue); }
-.log-nav-mix i.trail { background: repeating-linear-gradient(90deg, var(--blue) 0 3px, var(--blue-soft) 3px 5px); }
+.log-nav-mix i.road { background: var(--route); }
+.log-nav-mix i.trail { background: repeating-linear-gradient(90deg, var(--route) 0 3px, var(--accent-soft) 3px 5px); }
 .log-nav-mix .log-nav-hint { display: block; color: var(--ink); }
 .log-nav-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .log-nav-steps li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink); }
-.log-nav-steps svg { color: var(--blue); flex: none; }
+.log-nav-steps svg { color: var(--accent); flex: none; }
 .log-nav-others { display: grid; gap: 4px; }
 .log-nav-others > small { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
 .log-nav-others button { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-solid); text-align: left; font-size: 12.5px; }
 .log-nav-others button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .log-nav-others button em { font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; }
-.log-nav-others button:active:not(:disabled) { border-color: var(--blue); }
-@media (hover: hover) and (pointer: fine) { .log-nav-others button:hover:not(:disabled) { border-color: var(--blue); } }
-.log-nav-others button.active { border-color: var(--blue); background: var(--blue-soft); }
-.log-nav-others button.active b { color: var(--blue); }
+.log-nav-others button:active:not(:disabled) { border-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .log-nav-others button:hover:not(:disabled) { border-color: var(--accent); } }
+.log-nav-others button.active { border-color: var(--accent); background: var(--accent-soft); }
+.log-nav-others button.active b { color: var(--accent); }
 

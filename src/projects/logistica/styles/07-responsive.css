@@ -8,13 +8,10 @@
   .log-kpi em { display: none; }
 }
 @media (max-width: 1600px) {
-  .log-actions .log-btn.ghost:not(.log-view-btn) span { display: none; } /* Rota, Materiais, Reposição, Adicionar: só o ícone (o title diz o nome) */
-  /* topo no modo editar: o nome do hangar e a busca encolhem e o Kanban fica só ícone, para caber */
-  .log-crumb-name { max-width: 110px; }
-  .log-actions .log-btn:not(.log-view-btn) span { display: none; }
+  .log-actions .log-btn:not(.log-panel-btn, .log-view-btn) > span { display: none; } /* só o ícone (o title diz o nome): a busca fica com o espaço */
 }
 @media (max-width: 1180px) {
-  .log-kpis .log-kpi:nth-child(n + 3):not(:last-child) { display: none; } /* mantém o card de alertas */
+  .log-kpis .log-kpi:nth-child(n + 3):not(:nth-last-child(-n + 2)) { display: none; } /* mantém os dois de alerta */
   .log-list-card { width: 380px; height: 196px; }
   .log-row { grid-template-columns: 44px minmax(0, 1fr) auto 16px; }
   .log-row-bar { display: none; }

@@ -10,7 +10,8 @@ import { toolPose } from "./toolPose.js";
 // Liga a caixa de ferramentas (toolboxView) ao hangar:
 //   - a ferramenta que está na caixa (ou voando de volta) some da gaveta ou do quadro; a separada
 //     deixa o selo "Na sua caixa" no lugar. Revisto a cada quadro: a gaveta pode ser refeita;
-//   - a vista sobe (setInset) para a gaveta não ficar atrás da caixa;
+//   - a gaveta ou o quadro não fica atrás da caixa: na tela larga vai para o vão ao lado dela (refit com
+//     spot); na estreita a vista sobe (setInset);
 //   - o toque na caixa é dela: ouvido antes da cena (captura no host) e não passa adiante;
 //   - frente de uma gaveta fechada tocada: onDrawer(N);
 //   - render(renderer): depois do quadro do hangar, por cima de tudo.
@@ -50,7 +51,7 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
   let shaking = null; // { ref, t }
   let shakeN = 0;
   let inset = 0;
-  let covers = 0; // o que a caixa vai cobrir quando parar
+  let covers = "0"; // o que a caixa vai cobrir quando parar
   let size = "";
 
   const poseOf = (ref) => {
@@ -121,12 +122,16 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
     if (state.items.length || hidden.size || tags.size) dressDrawers();
     if (shaking) shakeStep(dt);
     const base = state.view === "fechada" ? 0 : state.barPx;
-    const px = Math.round(state.view === "faixa" || !view ? base : base + (view.topPx() - base) * view.reveal());
+    const { topPx, spot } = view?.frame() ?? { topPx: 0, spot: null };
+    const px = spot ? 0 : Math.round(state.view === "faixa" || !view ? base : base + (topPx - base) * view.reveal());
     if (px !== inset) setInset((inset = px));
-    const goal = state.view === "aberta" && view ? Math.round(view.topPx()) : base;
-    if (goal !== covers) {
-      covers = goal;
-      if (host.clientWidth > host.clientHeight) refit(goal); // gaveta ou quadro na tela: cabe acima da caixa (em pé, subir basta)
+    const up = state.view === "aberta" && view;
+    const goal = spot ? 0 : up ? Math.round(topPx) : base;
+    const free = up ? spot : null;
+    const key = goal + (free ? `|${Math.round(free.x)}|${Math.round(free.w)}` : "");
+    if (key !== covers) {
+      covers = key;
+      if (host.clientWidth > host.clientHeight) refit(goal, free); // gaveta ou quadro na tela: cabe ao lado ou acima da caixa (em pé, subir basta)
     }
   }
 

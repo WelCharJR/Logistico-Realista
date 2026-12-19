@@ -9,14 +9,14 @@
 .log-mobile .log-m-top .log-rep-btn { position: relative; }
 .log-mobile .log-m-top .log-rep-count { position: absolute; top: -4px; right: -4px; }
 .log-mobile .log-m-edit { transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out); }
-.log-mobile .log-m-edit.on { background: var(--blue); color: var(--on-accent); }
+.log-mobile .log-m-edit.on { background: var(--accent); color: var(--on-accent); }
 .log-mobile .log-m-icon:active { transform: scale(0.96); }
 
 /* modo editar: selo sob o topo e uma borda azul na tela (estado que muda o que o toque faz) */
-.log-mobile .log-m-editing { position: absolute; top: calc(100% - 2px); left: 50%; padding: 4px 10px; border-radius: 99px; background: var(--blue); color: var(--on-accent); font-size: 12px; font-weight: 600; transform: translateX(-50%); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); pointer-events: none; }
+.log-mobile .log-m-editing { position: absolute; top: calc(100% - 2px); left: 50%; padding: 4px 10px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; transform: translateX(-50%); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); pointer-events: none; }
 @starting-style { .log-mobile .log-m-editing { opacity: 0; transform: translate(-50%, -6px); } }
 .log-mobile .log-m-top:has(.log-search:focus-within) .log-m-editing { opacity: 0; }
-.log-mobile:not(.log-view-only)::after { content: ""; position: fixed; inset: 0; z-index: 30; pointer-events: none; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--blue) 75%, transparent); transition: opacity 240ms var(--ease-out); }
+.log-mobile:not(.log-view-only)::after { content: ""; position: fixed; inset: 0; z-index: 30; pointer-events: none; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 75%, transparent); transition: opacity 240ms var(--ease-out); }
 @starting-style { .log-mobile:not(.log-view-only)::after { opacity: 0; } }
 
 /* folha do hangar */
@@ -34,7 +34,7 @@
 .log-mobile .log-hsheet-pick [role="menu"] { display: grid; }
 .log-mobile .log-hsheet-pick [role="menu"] button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-align: left; }
 .log-mobile .log-hsheet-pick [role="menu"] button span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.log-mobile .log-hsheet-pick [aria-checked="true"] { background: var(--blue-soft); color: var(--blue); }
+.log-mobile .log-hsheet-pick [aria-checked="true"] { background: var(--accent-soft); color: var(--accent); }
 /* folha no resumo: só o puxador e o resumo; o conteúdo aparece ao subir */
 .log-mobile .log-sheet-body { transition: opacity 200ms var(--ease-out); }
 .log-mobile .log-sheet[data-snap="low"]:not(.dragging) .log-sheet-body { opacity: 0; pointer-events: none; }

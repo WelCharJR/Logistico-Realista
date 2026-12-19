@@ -11,6 +11,7 @@
   --gap: 14px;
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   --display-track: -0.025em;
+  --route: #2f55e4; /* trajeto e posição no GPS: a cor da linha desenhada no chão da cena */
   --bin: #2f55e4; /* caixas do kanban: sempre azuis (padrão da empresa) */
   --on-bin: #ffffff; /* texto sobre a caixa azul */
   /* cores que a cena 3D pinta (fixas): a legenda e os pontos de estoque usam as mesmas */
@@ -24,7 +25,7 @@
   /* sinais (estrela, lâmpada, faixa de "acabando"): amarelo de verdade, não o amarelo de texto */
   --signal-yellow: #f2b51d;
   --andon-housing: #1d2433; /* caixa do semáforo: escura nos dois temas */
-  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--blue) 25%, transparent);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 :root,
 :root[data-theme="light"] {
@@ -39,9 +40,9 @@
   --ink: #111113;
   --muted: #6b6b74;
   --faint: #a1a1aa;
-  --blue: #2f55e4;
-  --blue-2: #3a63ef;
-  --blue-soft: #edf1fe;
+  --accent: #18181b; /* destaque da tela (botão principal, ligado, foco): neutro; o azul é só dos kanbans (--bin) */
+  --accent-2: #3a3a40;
+  --accent-soft: #e9e9ec;
   --on-accent: #ffffff;
   --green: #18794e;
   --green-soft: #e9f6ef;
@@ -67,9 +68,9 @@
   --ink: #ededee;
   --muted: #8b8b93;
   --faint: #5f5f67;
-  --blue: #6d8bff;
-  --blue-2: #8aa2ff;
-  --blue-soft: rgba(109, 139, 255, 0.14);
+  --accent: #ededee;
+  --accent-2: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.1);
   --on-accent: #0a0a0b;
   --green: #3dd68c;
   --green-soft: rgba(61, 214, 140, 0.12);
@@ -97,28 +98,28 @@
 }
 .log-app button { font: inherit; color: inherit; cursor: pointer; }
 .log-app button:disabled { cursor: not-allowed; opacity: 0.45; }
-.log-app :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.log-app :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .log-eyebrow { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 .log-empty { margin: 0; padding: 12px 4px; color: var(--muted); font-size: 12px; }
 
 /* ---------- botões ---------- */
 .log-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; font-weight: 500; font-size: 13px; letter-spacing: -0.01em; white-space: nowrap; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out); }
 .log-btn:active:not(:disabled), .log-icon-btn:active { transform: scale(0.97); }
-.log-btn.primary { background: var(--blue); color: var(--on-accent); }
-.log-btn.primary:active:not(:disabled) { background: var(--blue-2); }
-@media (hover: hover) and (pointer: fine) { .log-btn.primary:hover:not(:disabled) { background: var(--blue-2); } }
+.log-btn.primary { background: var(--accent); color: var(--on-accent); }
+.log-btn.primary:active:not(:disabled) { background: var(--accent-2); }
+@media (hover: hover) and (pointer: fine) { .log-btn.primary:hover:not(:disabled) { background: var(--accent-2); } }
 .log-btn.ghost { background: var(--field); border-color: var(--line); color: var(--ink); }
-.log-btn.ghost:active { border-color: var(--blue); color: var(--blue); }
-@media (hover: hover) and (pointer: fine) { .log-btn.ghost:hover { border-color: var(--blue); color: var(--blue); } }
+.log-btn.ghost:active { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .log-btn.ghost:hover { border-color: var(--accent); color: var(--accent); } }
 .log-btn.danger { background: var(--red-soft); color: var(--red); border-color: transparent; }
 .log-btn.danger:active { background: color-mix(in srgb, var(--red) 20%, transparent); }
 @media (hover: hover) and (pointer: fine) { .log-btn.danger:hover { background: color-mix(in srgb, var(--red) 20%, transparent); } }
 .log-btn.wide { width: 100%; }
 .log-icon-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--muted); transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 160ms var(--ease-out); }
-.log-icon-btn.on { color: var(--blue); background: var(--blue-soft); border-color: color-mix(in srgb, var(--blue) 35%, transparent); }
+.log-icon-btn.on { color: var(--accent); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
 .log-icon-btn.on.view { color: var(--on-accent); background: var(--green); border-color: var(--green); }
-.log-icon-btn:active { border-color: var(--blue); }
-@media (hover: hover) and (pointer: fine) { .log-icon-btn:hover { border-color: var(--blue); } }
+.log-icon-btn:active { border-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .log-icon-btn:hover { border-color: var(--accent); } }
 .log-close { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--muted); }
 .log-close:active { color: var(--ink); border-color: var(--line-strong); }
 @media (hover: hover) and (pointer: fine) { .log-close:hover { color: var(--ink); border-color: var(--line-strong); } }

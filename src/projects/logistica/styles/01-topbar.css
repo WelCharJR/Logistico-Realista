@@ -1,12 +1,12 @@
 /* ---------- barra superior ---------- */
 .log-top { position: absolute; z-index: 10; top: var(--gap); left: var(--gap); right: var(--gap); height: 60px; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 16px; background: var(--card); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-.log-brand { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 210px; } /* a busca encolhe primeiro; depois o nome do hangar (reticências), antes de o topo transbordar */
+.log-brand { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 210px; } /* a busca cresce com o espaço que sobra; apertou, o nome do hangar vira reticências (inteiro no title) */
 .log-brand > div { min-width: 0; }
 .log-brand b { display: block; font-size: 15px; font-weight: 600; letter-spacing: var(--display-track); }
 .log-brand small { display: block; font-size: 11px; color: var(--muted); }
-.log-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--on-accent); background: var(--blue); }
+.log-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--on-accent); background: var(--accent); }
 .log-search { position: relative; flex: 0 1 380px; min-width: 200px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border-radius: 11px; background: var(--field); border: 1px solid var(--line); color: var(--faint); }
-.log-search:focus-within { background: var(--panel-solid); border-color: var(--blue); box-shadow: var(--focus-ring); }
+.log-search:focus-within { background: var(--panel-solid); border-color: var(--accent); box-shadow: var(--focus-ring); }
 .log-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; outline: none; }
 .log-search input::placeholder { color: var(--faint); }
 .log-search-clear { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 0; background: var(--line); color: var(--muted) !important; }
@@ -14,13 +14,13 @@
 .log-search:not(:focus-within) .log-search-results { display: none; }
 .log-search-results > .log-eyebrow { padding: 0 8px 6px; }
 .log-search-results > button { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 10px; background: transparent; text-align: left; }
-.log-search-results > button:focus-visible, .log-search-results > button:active { background: var(--blue-soft); }
-@media (hover: hover) and (pointer: fine) { .log-search-results > button:hover { background: var(--blue-soft); } }
-.log-search-results > button.log-search-more { display: block; padding: 7px 8px; color: var(--blue); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
-.log-result-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--blue-soft); color: var(--blue); }
+.log-search-results > button:focus-visible, .log-search-results > button:active { background: var(--accent-soft); }
+@media (hover: hover) and (pointer: fine) { .log-search-results > button:hover { background: var(--accent-soft); } }
+.log-search-results > button.log-search-more { display: block; padding: 7px 8px; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
+.log-result-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
 .log-search-results b { display: block; font-size: 13px; color: var(--ink); }
 .log-search-results span small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--muted); }
-.log-search-results em { font-style: normal; text-align: right; font-size: 11.5px; font-weight: 500; color: var(--blue); }
+.log-search-results em { font-style: normal; text-align: right; font-size: 11.5px; font-weight: 500; color: var(--accent); }
 .log-search-results em small { display: block; font-weight: 500; color: var(--muted); }
 .log-search-summary { display: grid; gap: 6px; padding: 0 8px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .log-search-summary .log-eyebrow { padding: 0; }
@@ -33,13 +33,14 @@
 .log-search-results > button.tone-red b, .log-search-results > button.tone-gray b { color: var(--muted); }
 .log-search-results > button span small { white-space: normal; }
 .log-search-results > button[class^="tone-"] { grid-template-columns: 32px minmax(0, 1fr); }
+.log-result-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--ink); }
 .log-result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .log-result-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-result-head .log-stock-badge { flex: none; }
 @media (min-width: 900px) { .log-search-results { min-width: 400px; } }
 /* aviso novo entra de leve (o texto troca bastante: movimento quase imperceptível) */
 .log-site { display: flex; align-items: center; flex: none; padding: 0 4px; }
-.log-site-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--blue); color: var(--on-accent); font-size: 10px; font-weight: 600; }
+.log-site-badge { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 600; }
 .log-site b { display: block; font-size: 12px; }
 .log-site small { display: block; font-size: 10.5px; color: var(--muted); }
 .log-live { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--muted); font-size: 12px; }

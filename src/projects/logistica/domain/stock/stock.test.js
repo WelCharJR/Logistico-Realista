@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { STOCK, checkedText, countStatus, daysSince, demoStock, groupResults, kanbanStock, minOf, slotStatus, stockAlerts, alertBadge, stockAlertsCached } from "./stock.js";
+import { kanbanMaterials, stockText, STOCK, checkedText, countStatus, daysSince, demoStock, groupResults, kanbanStock, minOf, slotStatus, stockAlerts, alertBadge, stockAlertsCached } from "./stock.js";
 
 const NOW = Date.parse("2026-11-26T12:00:00Z");
 const ago = (days) => new Date(NOW - days * 86400000).toISOString();
@@ -92,11 +92,13 @@ test("alertas do hangar e estoque de exemplo", () => {
 });
 
 test("selo de alertas da barra: cor pela pior situação, texto curto", () => {
-  assert.deepEqual(alertBadge({ low: 1, out: 1, unknown: 3 }), { label: "2 alertas", tone: "red" });
-  assert.deepEqual(alertBadge({ low: 1, out: 0, unknown: 0 }), { label: "1 alerta", tone: "amber" });
-  assert.deepEqual(alertBadge({ low: 0, out: 0, unknown: 2 }), { label: "2 sem conferência", tone: "gray" });
-  assert.deepEqual(alertBadge({ low: 0, out: 0, unknown: 0 }), { label: "Estoque ok", tone: "ok" });
-  assert.deepEqual(alertBadge({}), { label: "Estoque ok", tone: "ok" });
+  const red = { n: 76, label: "acabaram", tone: "red" };
+  const amber = { n: 51, label: "acabando", tone: "amber" };
+  assert.deepEqual(alertBadge({ low: 51, out: 76, unknown: 3 }), { label: "76 acabaram", tone: "red", parts: [red, amber] });
+  assert.equal(alertBadge({ low: 0, out: 1 }).label, "1 acabou");
+  assert.deepEqual(alertBadge({ low: 51 }), { label: "51 acabando", tone: "amber", parts: [amber] });
+  assert.deepEqual(alertBadge({ low: 0, out: 0, unknown: 2 }), { label: "2 sem conferência", tone: "gray", parts: [{ n: 2, label: "sem conferência", tone: "gray" }] });
+  for (const none of [{ low: 0, out: 0, unknown: 0 }, {}]) assert.deepEqual(alertBadge(none), { label: "Estoque ok", tone: "ok", parts: [] });
 });
 
 test("alertas com memória por kanban: mesmo resultado, e só o kanban alterado é recalculado", () => {
@@ -111,4 +113,16 @@ test("alertas com memória por kanban: mesmo resultado, e só o kanban alterado 
   // depois de muito tempo, "sem informação" aparece mesmo sem editar
   const later = now + 40 * day;
   assert.deepEqual(stockAlertsCached([k1b, k2], later), stockAlerts([k1b, k2], later));
+});
+
+test("cartão do kanban e busca dizem o mesmo número: só as caixas conferidas somam, as outras são avisadas", () => {
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const box = (id, code, qty, checkedAt, name = "") => ({ id, code, name, qty, unit: "un", capacity: 10, checkedAt });
+  const fresh = "2026-12-18T12:00:00Z";
+  const kanban = { id: "K-01", slots: [box("A-1", "AN3", 8, fresh, "Parafuso"), box("A-2", "MS20615", 10, fresh), box("A-3", "MS20615", 10, fresh, "Rebite de monel"), box("A-4", "MS20615", 20, null), { id: "A-5", code: "" }] };
+  const list = kanbanMaterials(kanban, null, now);
+  assert.deepEqual(list.map((m) => [m.code, m.name]), [["MS20615", "Rebite de monel"], ["AN3", "Parafuso"]], "mais caixas primeiro; nome de qualquer caixa que tenha");
+  assert.equal(stockText(list[0]), "20 un em 2 caixas · 1 caixa sem conferência");
+  assert.equal(kanbanMaterials(kanban, "AN3", now)[0].code, "AN3", "o material achado vem primeiro");
+  assert.equal(stockText(kanbanMaterials({ id: "K", slots: [box("A-1", "X", 5, null)] }, null, now)[0]), "nunca conferida · pode não ter mais");
 });

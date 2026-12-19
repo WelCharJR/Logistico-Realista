@@ -46,7 +46,7 @@ async function setup({ reducedMotion = false } = {}) {
   const taps = [];
   const insets = [];
   const refits = [];
-  const control = createToolboxControl(stage, { models, onTap: (k) => taps.push(k), onDrawer: (i) => taps.push(i), setInset: (px) => insets.push(px), refit: (px) => refits.push(px) });
+  const control = createToolboxControl(stage, { models, onTap: (k) => taps.push(k), onDrawer: (i) => taps.push(i), setInset: (px) => insets.push(px), refit: (px, spot) => refits.push(spot ? [px, spot] : px) });
   let kept = new Map();
   const sync = (ids, extra = {}) => {
     const items = ids.map((id) => ({ key: "G-01|" + id, ref: { cabinetId: "G-01", toolId: id }, tool: tool(id), state: "separada" }));
@@ -141,6 +141,20 @@ test("a gaveta sobe com a caixa à vista; na faixa, só o tamanho da barra; fech
   s.run(0.05);
   assert.equal(s.insets.at(-1), 0);
   assert.deepEqual(s.refits, [s.insets.reduce((a, b) => Math.max(a, b), 0), 60, 0], "a câmera se ajusta uma vez por mudança");
+});
+
+test("tela larga: a caixa fica ao lado; nada sobe, e a câmera recebe o vão livre até a caixa fechar", async () => {
+  const s = await setup({ reducedMotion: true });
+  const barArea = { x: 454, w: 860 };
+  s.sync([], { barArea });
+  s.run(0.05);
+  const [[px, spot]] = s.refits;
+  assert.equal(px, 0);
+  assert.ok(spot.w > 400 && spot.x < 454, JSON.stringify(spot));
+  assert.ok(s.insets.every((v) => v === 0));
+  s.sync([], { barArea, view: "fechada", barPx: 0 });
+  s.run(0.05);
+  assert.deepEqual(s.refits.slice(1), [0]);
 });
 
 test("tremida: balança a ferramenta na gaveta e volta ao lugar", async () => {
