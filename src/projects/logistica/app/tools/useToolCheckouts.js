@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cloudOpen } from "../cloud/editState.js";
-import { checkIn } from "../../domain/tools/cabinetEdits.js";
+import { checkIn, checkOut } from "../../domain/tools/cabinetEdits.js";
 import { checkoutMode, historyByTool, mergeRows, openCheckouts, ownConflict, toolKey } from "../../domain/tools/checkouts.js";
 import { areaTitle } from "../../domain/hangar/areaMembers.js";
 import { createCheckoutApi } from "./checkoutApi.js";
+import { batchNotice, giveBackBatch, takeBatch } from "./checkoutBatch.js";
 
 const MINUTE = 60000;
 const OFFLINE = "Não foi possível registrar (sem conexão?).";
 const DENIED = "Sem permissão para isso nas retiradas de ferramentas.";
+const fieldsOf = (buildingId, cabinetId, tool, area) => ({ building_id: buildingId, cabinet_id: cabinetId, tool_id: tool.id, tool_label: label(tool), area_id: area?.id || null, area_name: area ? areaTitle(area).slice(0, 120) : null });
 const label = (tool) => [tool.code, tool.name].filter(Boolean).join(" ").slice(0, 200) || tool.id;
 
 // Retiradas do app. Na nuvem: tabela tool_checkouts (retira e devolve no nome da conta, nunca
@@ -81,6 +83,12 @@ export function useToolCheckouts({ client, state, uid, onCloud, store, setNotice
     return false;
   };
   const call = (p, mine) => p.then((res) => answer(res, mine), () => (setNotice(OFFLINE), false));
+  // lote: aplica o que o servidor confirmou (e a lista relida, se houve) e dá um aviso só
+  const settle = ({ results, rows: done, list }) => {
+    setRows((old) => mergeRows(mergeRows(old, list || []), done));
+    setNotice(batchNotice(results));
+    return results;
+  };
 
   return {
     mode,
@@ -94,12 +102,26 @@ export function useToolCheckouts({ client, state, uid, onCloud, store, setNotice
     // area: área do hangar (ou null). Só na nuvem (sem ela o card usa o "Quem pegou?" do layout).
     take: async (buildingId, cabinet, tool, area) => {
       if (!cloud) return false;
-      const fields = { building_id: buildingId, cabinet_id: cabinet.id, tool_id: tool.id, tool_label: label(tool), area_id: area?.id || null, area_name: area ? areaTitle(area).slice(0, 120) : null };
-      return call(api.take(fields), { key: toolKey(buildingId, cabinet.id, tool.id) });
+      return call(api.take(fieldsOf(buildingId, cabinet.id, tool, area)), { key: toolKey(buildingId, cabinet.id, tool.id) });
     },
     giveBack: async (c) => {
       if (c.legacy) return changeLayout(c.buildingId, (l) => checkIn(l, c.cabinetId, c.toolId)), true; // marcação antiga: limpa o `out` do layout
       return call(api.giveBack(c.id), { id: c.id });
+    },
+    // caixa de ferramentas: várias de uma vez. items: [{ ref: { cabinetId, toolId }, tool }];
+    // devolvem [{ key, status }] (checkoutBatch.js). Sem nuvem: o `out` de todas numa mudança só.
+    takeMany: async (buildingId, items, area, who) => {
+      if (cloud) return settle(await takeBatch(api, items.map((i) => fieldsOf(buildingId, i.ref.cabinetId, i.tool, area)), { uid: myUid }));
+      if (mode !== "local") return items.map((i) => ({ key: toolKey(buildingId, i.ref.cabinetId, i.ref.toolId), status: "offline" }));
+      const at = Date.now();
+      changeLayout(buildingId, (l) => items.reduce((acc, i) => checkOut(acc, i.ref.cabinetId, i.ref.toolId, who, at), l));
+      return items.map((i) => ({ key: toolKey(buildingId, i.ref.cabinetId, i.ref.toolId), status: "ok" }));
+    },
+    giveBackMany: async (buildingId, checkouts) => {
+      if (cloud) return settle(await giveBackBatch(api, checkouts, { uid: myUid }));
+      if (mode !== "local") return checkouts.map((c) => ({ key: c.key, status: "offline" }));
+      changeLayout(buildingId, (l) => checkouts.reduce((acc, c) => checkIn(acc, c.cabinetId, c.toolId), l));
+      return checkouts.map((c) => ({ key: c.key, status: "ok" }));
     },
   };
 }
