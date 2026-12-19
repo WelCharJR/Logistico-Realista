@@ -6,9 +6,8 @@ import { areaTitle } from "../../domain/hangar/areaMembers.js";
 
 const STATE_TEXT = { separada: "separada", comigo: "com você", marcada: "marcada para devolver", devolvendo: "registrando devolução" };
 
-// Barra da caixa de ferramentas, colada embaixo da tela (a caixa 3D fica logo acima dela).
-// onPlace({ barPx, barArea }): da borda de baixo da tela até o topo da barra, e o trecho { x: centro, w }
-// que ela ocupa, para a cena deixar a caixa acima dela.
+// Barra da caixa de ferramentas, colada embaixo da tela (a caixa 3D fica no hangar).
+// onPlace({ barPx }): da borda de baixo da tela até o topo da barra, para a cena subir a vista.
 export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
   const ref = useRef(null);
   const report = useRef(onPlace);
@@ -17,7 +16,7 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (hidden || !el) return;
-    const send = () => report.current({ barPx: Math.round(el.offsetParent.clientHeight - el.offsetTop), barArea: { x: el.offsetLeft + el.offsetWidth / 2, w: el.offsetWidth } });
+    const send = () => report.current({ barPx: Math.round(el.offsetParent.clientHeight - el.offsetTop) });
     send();
     const ro = new ResizeObserver(send);
     ro.observe(el);

@@ -35,7 +35,7 @@ async function setup({ reducedMotion = false } = {}) {
   const group = buildCabinet(cabinet);
   const scene = new THREE.Scene().add(group);
   const camera = new THREE.PerspectiveCamera(30, 1.6, 0.5, 400);
-  camera.position.set(0, 2, 3);
+  camera.position.set(0, 3, 2.5);
   camera.lookAt(0, 0.8, 0);
   camera.updateMatrixWorld();
   const host = fakeHost();
@@ -46,7 +46,9 @@ async function setup({ reducedMotion = false } = {}) {
   const taps = [];
   const insets = [];
   const refits = [];
-  const control = createToolboxControl(stage, { models, onTap: (k) => taps.push(k), onDrawer: (i) => taps.push(i), setInset: (px) => insets.push(px), refit: (px, spot) => refits.push(spot ? [px, spot] : px) });
+  let inUse = "G-01";
+  const layoutRef = { current: { hall: { width: 40, depth: 40 }, kanbans: [], cabinets: [cabinet], areas: [], paths: [] } };
+  const control = createToolboxControl(stage, { layoutRef, cabinetOf: () => inUse, models, onTap: (k) => taps.push(k), onDrawer: (i) => taps.push(i), setInset: (px) => insets.push(px), refit: (box) => refits.push(box) });
   let kept = new Map();
   const sync = (ids, extra = {}) => {
     const items = ids.map((id) => ({ key: "G-01|" + id, ref: { cabinetId: "G-01", toolId: id }, tool: tool(id), state: "separada" }));
@@ -62,7 +64,7 @@ async function setup({ reducedMotion = false } = {}) {
     return m;
   };
   const tags = () => scene.children.filter((o) => o.userData.boxTag && o.visible).map((o) => o.userData.boxTag);
-  return { stage, host, cabinet, group, drawer, control, taps, insets, refits, sync, run, model, tags };
+  return { use: (id) => (inUse = id), stage, host, cabinet, group, drawer, control, taps, insets, refits, sync, run, model, tags };
 }
 
 test("a separada some da gaveta com o selo, também depois de a gaveta ser refeita; devolvida, só volta ao pousar", async () => {
@@ -93,20 +95,7 @@ test("com a caixa fechada as separadas continuam com o selo, e nada da caixa é 
   s.sync(["1-01"], { view: "fechada" });
   s.run(0.1);
   assert.deepEqual(s.tags(), ["G-01|1-01"]);
-  let draws = 0;
-  s.control.render({ render: () => draws++, clearDepth() {} });
-  assert.equal(draws, 0);
-});
-
-test("desenha por cima sem apagar o quadro e devolve o autoClear", async () => {
-  const s = await setup();
-  s.sync([]);
-  s.run(0.5);
-  const log = [];
-  const renderer = { autoClear: true, clearDepth: () => log.push("depth"), render: () => log.push("render " + renderer.autoClear) };
-  s.control.render(renderer);
-  assert.deepEqual(log, ["depth", "render false"]);
-  assert.equal(renderer.autoClear, true);
+  assert.ok(!s.stage.scene.getObjectByName("toolCart")?.visible);
 });
 
 test("toque na caixa vai para ela e não chega à cena; fora dela, chega", async () => {
@@ -114,7 +103,7 @@ test("toque na caixa vai para ela e não chega à cena; fora dela, chega", async
   s.sync(["1-01"]);
   await settle();
   s.run(0.1);
-  const p = s.control.view().slotPoint("G-01|1-01").clone().project(s.control.view().camera);
+  const p = s.control.view().slotPoint("G-01|1-01").clone().project(s.stage.camera);
   const [x, y] = [((p.x + 1) / 2) * 1280, ((1 - p.y) / 2) * 800];
   const down = event(x, y);
   s.host.on.get("pointerdown")(down);
@@ -124,37 +113,28 @@ test("toque na caixa vai para ela e não chega à cena; fora dela, chega", async
   s.host.on.get("pointerdown")(event(x, y));
   s.host.on.get("pointerup")(event(x + 40, y));
   assert.equal(s.taps.length, 1, "arrastou: não é toque");
-  const outside = event(640, 60);
+  const outside = event(20, 60);
   s.host.on.get("pointerdown")(outside);
   assert.equal(outside.stopped, false);
 });
 
-test("a gaveta sobe com a caixa à vista; na faixa, só o tamanho da barra; fechada, volta", async () => {
+test("a câmera: o gaveteiro com o carrinho; devolvendo, ou tocando no corpo da caixa, perto dela; fechada, nada", async () => {
   const s = await setup({ reducedMotion: true });
-  s.sync([]);
+  s.sync([], { mode: "pegar" });
   s.run(0.05);
-  assert.ok(s.insets.at(-1) > 200);
-  s.sync([], { view: "faixa" });
+  assert.deepEqual(s.insets, []);
+  assert.deepEqual(s.refits.map((r) => r.near), [null]);
+  assert.ok(s.refits[0].pair.w > 1.1);
+  s.sync([], { mode: "devolver" });
   s.run(0.05);
-  assert.equal(s.insets.at(-1), 60);
+  assert.ok(s.refits.at(-1).near.x > 0.9, "carrinho à direita");
+  s.sync([], { mode: "pegar" });
+  s.use(null); // nada escolhido: o carrinho fica onde estava
+  s.run(0.05);
+  assert.equal(s.refits.at(-1).near, null);
   s.sync([], { view: "fechada" });
   s.run(0.05);
-  assert.equal(s.insets.at(-1), 0);
-  assert.deepEqual(s.refits, [s.insets.reduce((a, b) => Math.max(a, b), 0), 60, 0], "a câmera se ajusta uma vez por mudança");
-});
-
-test("tela larga: a caixa fica ao lado; nada sobe, e a câmera recebe o vão livre até a caixa fechar", async () => {
-  const s = await setup({ reducedMotion: true });
-  const barArea = { x: 454, w: 860 };
-  s.sync([], { barArea });
-  s.run(0.05);
-  const [[px, spot]] = s.refits;
-  assert.equal(px, 0);
-  assert.ok(spot.w > 400 && spot.x < 454, JSON.stringify(spot));
-  assert.ok(s.insets.every((v) => v === 0));
-  s.sync([], { barArea, view: "fechada", barPx: 0 });
-  s.run(0.05);
-  assert.deepEqual(s.refits.slice(1), [0]);
+  assert.deepEqual([s.refits.length, s.refits.at(-1)], [4, null], "um pedido por mudança");
 });
 
 test("tremida: balança a ferramenta na gaveta e volta ao lugar", async () => {

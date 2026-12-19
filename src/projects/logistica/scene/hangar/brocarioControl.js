@@ -60,7 +60,7 @@ export function createBrocarioControl(stage, { focusRef = null, rig = null, seco
       restore = setTimeout(() => {
         restore = null;
         if (open || !mem.before || stage.state?.drawerOpen || stage.state?.boxOpen) return;
-        focusRef?.current(mem.before.x, mem.before.z, mem.before.radius, mem.before.angle);
+        focusRef?.current(mem.before.x, mem.before.z, mem.before.radius, mem.before.angle, mem.before.y);
         mem.before = null;
         setCloseUp();
       }, restoreDelay);

@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { textTexture } from "../core/theme.js";
-import { screenPose } from "./boxFlight.js";
-import { BOX_VIEW } from "./boxFrame.js";
+import { CART, cartSpot } from "../../domain/tools/cartSpot.js";
 import { loadChestModel } from "./chestModel.js";
 import { createToolboxView } from "./toolboxView.js";
 import { toolPose } from "./toolPose.js";
@@ -10,15 +9,17 @@ import { toolPose } from "./toolPose.js";
 // Liga a caixa de ferramentas (toolboxView) ao hangar:
 //   - a ferramenta que está na caixa (ou voando de volta) some da gaveta ou do quadro; a separada
 //     deixa o selo "Na sua caixa" no lugar. Revisto a cada quadro: a gaveta pode ser refeita;
-//   - a gaveta ou o quadro não fica atrás da caixa: na tela larga vai para o vão ao lado dela (refit com
-//     spot); na estreita a vista sobe (setInset);
+//   - o carrinho para ao lado do gaveteiro ou quadro em uso (cabinetOf; cartSpot.js) e a câmera mostra
+//     os dois; devolvendo, com a caixa aberta no celular ou tocando nela, chega perto da caixa (refit);
+//   - no celular a vista sobe o tamanho da barra (setInset);
 //   - o toque na caixa é dela: ouvido antes da cena (captura no host) e não passa adiante;
-//   - frente de uma gaveta fechada tocada: onDrawer(N);
-//   - render(renderer): depois do quadro do hangar, por cima de tudo.
+//   - frente de uma gaveta tocada: onDrawer(N);
 // A caixa só é montada na primeira vez que abre.
 
 const SHAKE = { seconds: 0.4, angle: 0.12, turns: 4 };
 const TAP_PX = 8;
+const CARD_SCREEN = 900; // tela de PC (px)
+const AHEAD = { x: 0, z: 0 }; // sem gaveteiro em uso: o carrinho para no ponto que a câmera mira
 const TAG_OFF = 0.06; // selo acima da superfície (m)
 
 function tagSprite(key) {
@@ -40,7 +41,7 @@ function roomReflection(renderer) {
   return target;
 }
 
-export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => {}, refit = () => {}, models }) {
+export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => {}, refit = () => {}, models, layoutRef = { current: {} }, cabinetOf = () => null, lookAt = () => ({ ...AHEAD, angle: 0 }) }) {
   const { host, scene, camera } = stage;
   let view = null;
   let env = null; // sala clara refletida nos metais da caixa
@@ -51,29 +52,54 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
   let shaking = null; // { ref, t }
   let shakeN = 0;
   let inset = 0;
-  let covers = "0"; // o que a caixa vai cobrir quando parar
-  let size = "";
+  let home = null; // gaveteiro em uso (o último, se nenhum está escolhido)
+  let spot = null; // cartSpot: onde o carrinho está
+  let spotKey = null;
+  let zoomed = false; // tocou no corpo da caixa: a câmera chegou perto
+  let asked = null; // o último pedido à câmera
 
-  const poseOf = (ref) => {
-    const p = toolPose(stage, ref);
-    return p && screenPose(p, camera, view.camera, BOX_VIEW.distance);
-  };
+  const poseOf = (ref) => toolPose(stage, ref);
   function sync(next) {
+    if (state?.view !== next.view || state?.mode !== next.mode) zoomed = false;
     state = next;
-    if (!view && next.view !== "fechada") view = createToolboxView({ models, reducedMotion: stage.reducedMotion });
+    if (!view && next.view !== "fechada") view = open();
     if (next.shake && next.shake.n !== shakeN) {
       if (shaking) settle();
       shakeN = next.shake.n;
       if (!stage.reducedMotion) shaking = { ref: next.shake.ref, t: 0 };
     }
-    fitScreen();
-    view?.sync(next, { poseOf });
+    if (view) settleCart(), view.sync(next, { poseOf });
   }
-  function fitScreen() {
-    const now = host.clientWidth + "x" + host.clientHeight;
-    if (!view || now === size || !host.clientWidth || !host.clientHeight) return;
-    size = now;
-    view.resize(host.clientWidth, host.clientHeight);
+  function open() {
+    const v = createToolboxView({ models, reducedMotion: stage.reducedMotion });
+    scene.add(v.root);
+    return v;
+  }
+  // leva o carrinho para o lado do gaveteiro em uso
+  function settleCart() {
+    if (state.view === "fechada") return;
+    home = cabinetOf() ?? home ?? state.items[0]?.ref.cabinetId ?? null;
+    const cabinet = (layoutRef.current.cabinets || []).find((c) => c.id === home);
+    const key = cabinet ? [home, cabinet.x, cabinet.z, cabinet.rotation].join() : "livre";
+    if (key === spotKey) return;
+    spotKey = key;
+    if (cabinet) spot = cartSpot(layoutRef.current, cabinet);
+    else {
+      const { x, z, angle } = lookAt();
+      spot = { x, z, rotation: THREE.MathUtils.radToDeg(angle), pair: { x, z, w: CART.halfX * 2 } };
+    }
+    view.place(spot);
+  }
+  // o que a câmera deve mostrar: null (caixa fechada), o conjunto (pair) ou a caixa de perto (near)
+  function frame() {
+    const open = state.view !== "fechada";
+    const tall = host.clientWidth < host.clientHeight;
+    const near = open && (zoomed || state.mode === "devolver" || (tall && state.view === "aberta"));
+    const key = open ? [spotKey, near, host.clientWidth, host.clientHeight].join("|") : null;
+    if (key === asked) return;
+    asked = key;
+    const angle = THREE.MathUtils.degToRad(spot?.rotation || 0);
+    refit(open ? { angle, pair: spot.pair, near: near ? { x: spot.x + Math.sin(angle) * 0.2, z: spot.z + Math.cos(angle) * 0.2, y: CART.h + 0.15, w: CART.halfX * 2 } : null } : null);
   }
 
   const dropTag = (key) => {
@@ -117,22 +143,13 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
 
   function update(dt) {
     if (!state) return;
-    fitScreen();
+    if (view) settleCart();
     if (view?.active() || state.items.length) view?.update(dt);
     if (state.items.length || hidden.size || tags.size) dressDrawers();
     if (shaking) shakeStep(dt);
-    const base = state.view === "fechada" ? 0 : state.barPx;
-    const { topPx, spot } = view?.frame() ?? { topPx: 0, spot: null };
-    const px = spot ? 0 : Math.round(state.view === "faixa" || !view ? base : base + (topPx - base) * view.reveal());
+    const px = state.view === "fechada" || host.clientWidth > CARD_SCREEN ? 0 : Math.round(state.barPx || 0); // no PC a barra de cima compensa a de baixo
     if (px !== inset) setInset((inset = px));
-    const up = state.view === "aberta" && view;
-    const goal = spot ? 0 : up ? Math.round(topPx) : base;
-    const free = up ? spot : null;
-    const key = goal + (free ? `|${Math.round(free.x)}|${Math.round(free.w)}` : "");
-    if (key !== covers) {
-      covers = key;
-      if (host.clientWidth > host.clientHeight) refit(goal, free); // gaveta ou quadro na tela: cabe ao lado ou acima da caixa (em pé, subir basta)
-    }
+    if (view) frame();
   }
 
   // toque: acertou a caixa, é dela (a cena embaixo não recebe)
@@ -140,7 +157,7 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
   const hit = (e) => {
     if (!view || state?.view === "fechada") return null;
     const r = host.getBoundingClientRect();
-    return view.pick(ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1));
+    return view.pick(ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   };
   let press = null; // { id, x, y, key }
   const onDown = (e) => {
@@ -155,8 +172,9 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
     const { x, y, key } = press;
     press = null;
     e.stopPropagation();
-    if (key === "caixa" || Math.hypot(e.clientX - x, e.clientY - y) >= TAP_PX) return;
-    if (key.startsWith("gaveta:")) onDrawer?.(Number(key.slice(7)));
+    if (Math.hypot(e.clientX - x, e.clientY - y) >= TAP_PX) return;
+    if (key === "caixa") zoomed = !zoomed;
+    else if (key.startsWith("gaveta:")) onDrawer?.(Number(key.slice(7)));
     else onTap?.(key);
   };
   const onCancel = (e) => press?.id === e.pointerId && (press = null);
@@ -166,7 +184,7 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
     const key = hit(e);
     if (!key) return;
     e.stopPropagation();
-    stage.renderer.domElement.style.cursor = key === "caixa" ? "default" : "pointer";
+    stage.renderer.domElement.style.cursor = "pointer";
   };
   const onDouble = (e) => view && state?.view !== "fechada" && e.stopPropagation(); // dois toques rápidos não voam a câmera
   const listeners = [["pointerdown", onDown], ["pointerup", onUp], ["pointercancel", onCancel], ["pointermove", onMove], ["dblclick", onDouble]];
@@ -176,20 +194,16 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
     sync,
     update,
     view: () => view,
+    // antes do primeiro desenho dela: o reflexo dos metais
     render(renderer) {
-      if (!view?.active()) return;
-      if (view.needsEnvironment()) view.setEnvironment((env = roomReflection(renderer)).texture);
-      const auto = renderer.autoClear;
-      renderer.autoClear = false;
-      renderer.clearDepth();
-      renderer.render(view.scene, view.camera);
-      renderer.autoClear = auto;
+      if (view?.active() && view.needsEnvironment()) view.setEnvironment((env = roomReflection(renderer)).texture);
     },
     dispose() {
       listeners.forEach(([type, fn]) => host.removeEventListener(type, fn, true));
       hidden.forEach((m) => (m.visible = true));
       hidden.clear();
       [...tags.keys()].forEach(dropTag);
+      if (view) scene.remove(view.root);
       view?.dispose();
       env?.dispose();
       view = null;

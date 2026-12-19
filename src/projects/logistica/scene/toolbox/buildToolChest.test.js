@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { BOX } from "../../domain/tools/toolbox.js";
 import { COLORS } from "../core/theme.js";
-import { CHEST_TILT, DRAWER_TILT, buildToolChest as build } from "./buildToolChest.js";
+import { buildToolChest as build } from "./buildToolChest.js";
 import { BASE, FRONT_FACE, FRONT_Z, PITCH } from "./chestDims.js";
 import { chestModel, loadChestModel, modelFits, resetChestModel } from "./chestModel.js";
 
@@ -37,16 +37,15 @@ const worldVertices = (root, fn) => {
 const discs = (chest) => meshesOf(chest.group).filter((m) => m.name === "badge");
 const hex = (c) => new THREE.Color(c).getHexString();
 
-// câmera de frente quase ortográfica, caixa girada CHEST_TILT e centrada
+// câmera quase ortográfica, olhando de cima como a do hangar, com a caixa centrada
 function camera(chest) {
-  chest.group.rotation.x = CHEST_TILT;
   chest.group.position.set(0, 0, 0);
   chest.group.updateMatrixWorld(true);
   const c = new THREE.Box3().setFromObject(chest.group).getCenter(new THREE.Vector3());
   chest.group.position.set(-c.x, -c.y, -c.z);
   chest.group.updateMatrixWorld(true);
   const cam = new THREE.PerspectiveCamera(14, 1, 0.1, 50);
-  cam.position.set(0, 0, 8);
+  cam.position.set(0, 5.4, 6);
   cam.lookAt(0, 0, 0);
   cam.updateMatrixWorld(true);
   return cam;
@@ -92,13 +91,13 @@ for (const [look, model] of [["código", null], ["modelo do Blender", chestModel
     chest.dispose();
   });
 
-  test(look + ": de uma câmera de frente (fov 14, 8 m) a gaveta aberta não tapa nenhuma outra frente nem as 15 chapinhas", () => {
+  test(look + ": visto de cima, a gaveta aberta não tapa as frentes de cima nem as 15 chapinhas", () => {
     const chest = buildToolChest();
     for (let i = 0; i < 5; i++) {
       chest.setOpen(i, 1);
       const cam = camera(chest);
       chest.drawers.forEach(({ front }, j) => {
-        if (j === i) return;
+        if (j >= i) return;
         const hit = shoot(chest, cam, front.localToWorld(new THREE.Vector3(0, 0.01, FRONT_FACE)));
         assert.equal(drawerOf(hit?.object), j, `com a gaveta ${i} aberta, a frente ${j} está tapada`);
       });
@@ -160,7 +159,6 @@ for (const [look, model] of [["código", null], ["modelo do Blender", chestModel
     assert.equal(b.drawers.length, 6);
     const height = (c) => new THREE.Box3().setFromObject(c.group).getSize(new THREE.Vector3()).y;
     assert.ok(height(b) > height(a) + 0.05);
-    assert.ok(b.size.tall > a.size.tall + 0.05);
     a.dispose();
     b.dispose();
   });
@@ -191,26 +189,10 @@ for (const [look, model] of [["código", null], ["modelo do Blender", chestModel
     assert.equal(done.size, all.size);
   });
 
-  test(look + ": size confere com a projeção de frente e tall/w <= 1,45", () => {
-    const chest = buildToolChest();
-    chest.group.rotation.x = CHEST_TILT;
-    chest.setOpen(3, 1);
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    worldVertices(chest.group, (p) => {
-      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-    });
-    assert.ok(Math.abs(chest.size.w - (maxX - minX)) < 0.005, `w ${chest.size.w} x ${maxX - minX}`);
-    assert.ok(Math.abs(chest.size.tall - (maxY - minY)) < 0.005, `tall ${chest.size.tall} x ${maxY - minY}`);
-    assert.ok(Math.abs(chest.size.low + minY) < 0.005, `low ${chest.size.low} x ${-minY}`);
-    assert.ok(chest.size.tall / chest.size.w <= 1.45, `tall/w ${chest.size.tall / chest.size.w}`);
-    chest.dispose();
-  });
-
-  test(look + ": setOpen é contínuo: passos de 0,02 nunca movem o content mais de 6 cm; até 0,4 só desliza", () => {
+  test(look + ": setOpen é contínuo e só desliza para a frente, na altura da gaveta", () => {
     const chest = buildToolChest();
     chest.group.updateMatrixWorld(true);
-    chest.drawers.forEach(({ content, front }, i) => {
+    chest.drawers.forEach(({ content }, i) => {
       const at = (t) => {
         chest.setOpen(i, t);
         chest.group.updateMatrixWorld(true);
@@ -221,13 +203,9 @@ for (const [look, model] of [["código", null], ["modelo do Blender", chestModel
       for (let k = 1; k <= 50; k++) {
         const p = at(k * 0.02);
         assert.ok(p.distanceTo(prev) <= 0.06, `salto de ${p.distanceTo(prev)} m na gaveta ${i}, t=${k * 0.02}`);
-        if (k * 0.02 <= 0.4 + 1e-9) {
-          assert.ok(Math.abs(p.y - closed.y) < 1e-9 && Math.abs(front.parent.rotation.x) < 1e-9, "antes de 0,4 só desliza");
-          assert.ok(p.z >= prev.z - 1e-9);
-        }
+        assert.ok(Math.abs(p.y - closed.y) < 1e-9 && p.z >= prev.z - 1e-9);
         prev = p;
       }
-      assert.ok(Math.abs(front.parent.rotation.x - DRAWER_TILT) < 1e-9);
       chest.setOpen(i, 0);
     });
     chest.dispose();

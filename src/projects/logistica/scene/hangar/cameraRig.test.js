@@ -20,26 +20,13 @@ function makeRig() {
   return { stage, rig: createCameraRig(stage, { viewRef: { current: null }, zoomRef, focusRef }), focusRef, zoomRef };
 }
 
-test("caixa de ferramentas cobriu parte da tela: a vista aproximada é refeita para caber, e volta ao fechar", () => {
-  const { rig, focusRef } = makeRig();
-  focusRef.current(4, 5, 3, 1, 0.5);
-  rig.refit(440);
-  const { radiusGoal, targetGoal, angleGoal } = rig.controls;
-  assert.ok(radiusGoal > 3.5, "afastou: " + radiusGoal);
-  assert.deepEqual([targetGoal.x, targetGoal.y, targetGoal.z, angleGoal], [4, 0.5, 5, 1]);
-  rig.refit(0);
-  assert.equal(rig.controls.radiusGoal, 3);
-});
-
 test("quem mexeu na câmera depois, ou está na vista do galpão, não é puxado de volta", () => {
   const { rig, focusRef, zoomRef } = makeRig();
-  rig.refit(440);
-  assert.equal(rig.controls.radiusGoal, 60);
   focusRef.current(4, 5, 12, 1, 0.5);
   rig.controls.flight = null;
   zoomRef.current(2);
   const before = rig.controls.radiusGoal;
-  rig.refit(440);
+  rig.refit({ angle: 1, pair: { x: 4.5, z: 5, w: 2 }, near: null });
   assert.equal(rig.controls.radiusGoal, before);
 });
 
@@ -51,20 +38,47 @@ function screenX(rig, stage, point) {
   return ((point.clone().project(stage.camera).x + 1) / 2) * 1280;
 }
 
-test("caixa de ferramentas ao lado: o quadro aberto vai inteiro para o vão à esquerda dela, e volta ao fechar", () => {
+const PAIR = { angle: 0, pair: { x: 4.6, z: 5, w: 2.2 }, near: null };
+const BOX = { ...PAIR, near: { x: 5.3, z: 5.2, y: 0.7, w: 0.74 } };
+
+test("carrinho da caixa: o quadro e ele cabem à esquerda do cartão; perto da caixa e de volta; fechou, a vista de antes", () => {
   const { rig, focusRef, stage } = makeRig();
-  const board = new THREE.Vector3(4, 0.5, 5);
-  const a = 0.7, aside = 0.45;
-  const at = { x: 4 + Math.cos(a) * aside, z: 5 - Math.sin(a) * aside };
-  focusRef.current(at.x, at.z, 2.9, a, 0.5, { aside });
-  const spot = { x: 290, w: 530 };
-  rig.refit(0, spot);
-  assert.ok(Math.abs(screenX(rig, stage, board) - 290) < 2, "no meio do vão: " + screenX(rig, stage, board));
-  assert.ok(rig.controls.radiusGoal > 2.9, "afastou para caber no vão");
-  focusRef.current(at.x, at.z, 2, a, 0.5, { aside }); // outra gaveta com a caixa já aberta
-  assert.ok(Math.abs(screenX(rig, stage, board) - 290) < 2);
-  rig.refit(0, null);
-  assert.deepEqual([rig.controls.radiusGoal, rig.controls.targetGoal.x], [2, at.x]);
+  focusRef.current(4.45, 5, 2.9, 0, 0.8);
+  const { x } = rig.controls.targetGoal;
+  rig.refit(PAIR);
+  const at = (px) => screenX(rig, stage, new THREE.Vector3(px, 0.8, 5));
+  assert.ok(at(3.5) > 0 && at(5.7) < 1280 - 372, `${at(3.5)} a ${at(5.7)}`);
+  rig.refit(BOX);
+  assert.ok(rig.controls.radiusGoal < 2);
+  assert.ok(Math.abs(screenX(rig, stage, new THREE.Vector3(5.3, 0.7, 5.2)) - 454) < 2, "caixa no meio da parte livre");
+  rig.refit(PAIR);
+  assert.ok(at(3.5) > 0 && at(5.7) < 1280 - 372);
+  rig.refit(null);
+  assert.deepEqual([rig.controls.radiusGoal, rig.controls.targetGoal.x], [2.9, x]);
+});
+
+test("caixa aberta de longe: a câmera vai até ela e, fechada, volta para onde estava", () => {
+  for (const open of [PAIR, BOX]) {
+    const { rig, stage } = makeRig();
+    rig.refit(open);
+    assert.ok(rig.controls.radiusGoal < 5);
+    assert.equal(stage.state.closeUp, true, "zoom de perto liberado");
+    rig.refit(null);
+    assert.deepEqual([rig.controls.radiusGoal, rig.controls.targetGoal.x, stage.state.closeUp], [60, 0, false]);
+  }
+});
+
+test("celular em pé: pegando, a câmera fica no quadro; aberta, chega perto da caixa inteira", () => {
+  const { rig, focusRef, stage } = makeRig();
+  Object.assign(stage.host, { clientWidth: 375, clientHeight: 812 });
+  focusRef.current(4, 5, 2.9, 0, 0.8);
+  const { x } = rig.controls.targetGoal;
+  rig.refit(PAIR);
+  assert.equal(rig.controls.targetGoal.x, x);
+  rig.refit(BOX);
+  assert.equal(rig.controls.targetGoal.x, 5.3);
+  rig.refit(PAIR);
+  assert.equal(rig.controls.targetGoal.x, x);
 });
 
 test("caixas achadas pela busca: todas à esquerda do cartão na tela larga; na estreita, mira na escolhida", () => {

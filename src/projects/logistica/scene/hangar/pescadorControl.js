@@ -201,7 +201,7 @@ export function createPescadorControl(stage, { focusRef, rig, layoutRef, restore
       restore = setTimeout(() => {
         restore = null;
         if (key || !mem.before || otherOpen()) return; // a gaveta aberta agora é dona da vista
-        focusRef.current(mem.before.x, mem.before.z, mem.before.radius, mem.before.angle);
+        focusRef.current(mem.before.x, mem.before.z, mem.before.radius, mem.before.angle, mem.before.y);
         mem.before = null;
         setCloseUp();
       }, restoreDelay);

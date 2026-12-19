@@ -167,7 +167,7 @@ export function createDrawLoop(stage, { drawn, intro, rig, picking, search, draw
     }
     const r0 = perf && performance.now();
     renderer.render(scene, camera);
-    drawer?.render?.(renderer); // caixa de ferramentas, por cima
+    drawer?.render?.(renderer); // caixa de ferramentas: o reflexo dos metais
     if (perf) {
       const ms = performance.now() - r0;
       perf.renderMax = Math.max(perf.renderMax, ms);

@@ -10,7 +10,8 @@ export const arrivalTarget = (overview, radius, start = {}) => ({ x: overview.x,
 // Cartão do lado direito no PC (largura + folga, px) e a partir de que largura de tela ele existe.
 const CARD = { w: 372, wide: 900 };
 const LABEL = 1; // metade da etiqueta da caixa achada (m), que também precisa caber
-const SUBJECT = 0.9; // largura do quadro ou da gaveta vistos de perto, em alturas de tela
+const BOX_NEAR = 1.7; // distância para ver a caixa de ferramentas de perto
+const PAIR = { y: 0.8, radius: 2.9 }; // gaveteiro com o carrinho ao lado, quando a câmera ainda não estava nele
 
 // Controles da câmera (giro, distância e alvo com metas suavizadas), voo até um ponto e
 // enquadramento do galpão. Também liga os botões de zoom e o "voar até" do app.
@@ -50,9 +51,9 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     camera.lookAt(controls.target);
   }
   cameraUpdate();
-  const view = () => ({ angle: controls.angle, radius: controls.radius, x: controls.target.x, z: controls.target.z });
+  const view = () => ({ angle: controls.angle, radius: controls.radius, x: controls.target.x, y: controls.target.y, z: controls.target.z });
   const fly = (to, { onDone = null, locked = false } = {}) => {
-    const from = { ...view(), y: controls.target.y };
+    const from = view();
     controls.flight = createFlight(from, to, performance.now(), { reducedMotion });
     Object.assign(controls.flight, { onDone, locked });
     const end = controls.flight.to;
@@ -81,42 +82,71 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
   // vale para a tela do PC; numa tela estreita (celular em pé) ou com a folha aberta, afasta o
   // bastante para o objeto caber (fitRadius). A vista do galpão inteiro tem a própria regra.
   const fit = (r, inset = stage.state?.inset || 0) => fitRadius(r, { width: host.clientWidth, height: host.clientHeight, inset });
-  // Onde a câmera para, para a vista pedida caber na parte livre da tela: o vão ao lado da caixa de
-  // ferramentas (boxSpot), ou à esquerda do cartão quando as caixas achadas (row) vão para os lados.
-  // Sem vão, vale o pedido, só mais longe se for preciso (fit).
-  let boxSpot = null; // { x: centro, w } em px
-  const place = ({ x, z, y, angle, radius, aside, row }, inset) => {
-    const w = host.clientWidth;
-    const spot = boxSpot || (row && w > CARD.wide ? { x: (w - CARD.w) / 2, w: w - CARD.w } : null);
-    if (!spot) return { x, z, y, angle, radius: fit(radius, inset) };
-    const px = pxPerMeter(radius, camera.fov, host.clientHeight);
-    const from = row ? Math.min(row.from, -LABEL) : 0, to = row ? Math.max(row.to, LABEL) : 0;
-    // frente da estante mais perto da câmera que o ponto mirado (1,15), + folga dos lados
-    const need = row ? (to - from + 0.7) * 1.15 * px : SUBJECT * host.clientHeight;
-    const r = radius * Math.max(1, need / spot.w);
-    const side = (row ? (from + to) / 2 : -aside) + (w / 2 - spot.x) / pxPerMeter(r, camera.fov, host.clientHeight);
-    return { x: x + Math.cos(angle) * side, z: z - Math.sin(angle) * side, y: row?.y ?? y, angle, radius: r };
+  // Onde a câmera para, para a vista pedida caber na parte livre da tela (à esquerda do cartão, no PC):
+  // as caixas achadas que vão para os lados (row), o gaveteiro com o carrinho da caixa de ferramentas
+  // (box.pair) ou a caixa de perto (w). Sem nada disso, vale o pedido, só mais longe se preciso (fit).
+  let box = null; // { angle, pair: { x, z, w }, near: { x, z, y, w } | null }, com a caixa aberta
+  const atPair = (v) => box && !v.solo && Math.hypot(v.x - box.pair.x, v.z - box.pair.z) < 2;
+  const place = ({ x, z, y, angle, radius, row, w: wide = 0, ...rest }, inset) => {
+    const w = host.clientWidth, h = host.clientHeight;
+    const free = w > CARD.wide ? { x: (w - CARD.w) / 2, w: w - CARD.w } : { x: w / 2, w };
+    let width = wide && wide + 0.12; // largura que precisa caber (m)
+    let side = 0; // do ponto pedido até o meio dela
+    if (row && w > CARD.wide) {
+      const from = Math.min(row.from, -LABEL), to = Math.max(row.to, LABEL);
+      width = (to - from + 0.7) * 1.15; // frente da estante mais perto da câmera que o ponto mirado, + folga dos lados
+      side = (from + to) / 2;
+      y = row.y;
+    } else if (w > h && atPair({ x, z, ...rest })) {
+      ({ x, z } = box.pair);
+      width = (box.pair.w + 0.15) * 1.12;
+    }
+    if (!width) return { x, z, y, angle, radius: fit(radius, inset) };
+    const r = radius * Math.max(1, (width * pxPerMeter(radius, camera.fov, h)) / free.w);
+    side += (w / 2 - free.x) / pxPerMeter(r, camera.fov, h);
+    return { x: x + Math.cos(angle) * side, z: z - Math.sin(angle) * side, y, angle, radius: r };
   };
   let asked = null; // última vista aproximada pedida: { view (o pedido), to (depois do ajuste), goal: onde a câmera deve parar }
-  // aside: quantos metros à direita do objeto o ponto mirado está; row: caixas achadas (boxRow.js)
-  focusRef.current = (x, z, radius = 10, angle = 0.63, y = 0, { aside = 0, row = null } = {}) => {
-    if (controls.flight?.locked) return;
-    const wide = y <= 0 && radius === overviewView.radius;
-    const view = { x, z, y, angle, radius, aside, row };
-    const to = wide ? { x, z, y, angle, radius: overview(radius) } : place(view);
+  const goTo = (view, inset) => {
+    const to = place(view, inset);
     fly(to);
-    asked = wide ? null : { view, to, goal: [controls.angleGoal, controls.radiusGoal] };
+    asked = { view, to, goal: [controls.angleGoal, controls.radiusGoal] };
   };
-  // Mudou a parte coberta (caixa de ferramentas abriu ou fechou): a vista aproximada pedida por
-  // último é refeita para caber, a não ser que alguém já tenha mexido na câmera.
-  // inset: px cobertos embaixo; spot: o vão livre ao lado da caixa (null: ela está embaixo, ou fechada)
-  const refit = (inset, spot = null) => {
-    boxSpot = spot;
+  // row: caixas achadas (boxRow.js); solo: vista que ignora o carrinho da caixa (caixa de estampos de perto)
+  focusRef.current = (x, z, radius = 10, angle = 0.63, y = 0, { row = null, solo = false } = {}) => {
+    if (controls.flight?.locked) return;
+    if (y > 0 || radius !== overviewView.radius) return goTo({ x, z, y, angle, radius, row, solo });
+    fly({ x, z, y, angle, radius: overview(radius) });
+    asked = null;
+  };
+  // A caixa de ferramentas abriu, mudou de lugar, pediu para ser vista de perto ou fechou (null): a vista
+  // aproximada pedida por último é refeita, a não ser que alguém já tenha mexido na câmera. Se a câmera
+  // não estava no gaveteiro, vai até ele e, quando a caixa fecha, volta para onde estava.
+  let before = null;
+  const refit = (next) => {
+    const was = box;
+    box = next;
     const { targetGoal, angleGoal, radiusGoal, flight } = controls;
-    if (!asked || flight?.locked || targetGoal.x !== asked.to.x || targetGoal.z !== asked.to.z || angleGoal !== asked.goal[0] || radiusGoal !== asked.goal[1]) return;
-    asked.to = place(asked.view, inset);
-    fly(asked.to);
-    asked.goal = [controls.angleGoal, controls.radiusGoal];
+    if (flight?.locked) return;
+    if (next?.near) {
+      if (!was && !(asked && atPair(asked.view))) before = view();
+      stage.state.closeUp = true;
+      return fly(place({ ...next.near, solo: true, angle: next.angle, radius: BOX_NEAR }));
+    }
+    if (!next && before) {
+      const back = before;
+      before = null;
+      asked = null;
+      stage.state.closeUp = Boolean(stage.closeUpMem?.before);
+      return fly(back);
+    }
+    if (next && !(asked && atPair(asked.view))) {
+      before ??= view();
+      stage.state.closeUp = true;
+      return goTo({ ...next.pair, w: 0, ...PAIR, angle: next.angle });
+    }
+    const still = asked && targetGoal.x === asked.to.x && targetGoal.z === asked.to.z && angleGoal === asked.goal[0] && radiusGoal === asked.goal[1];
+    if (was?.near ? asked : still && host.clientWidth > host.clientHeight) goTo(asked.view); // em pé o carrinho não entra na vista
   };
   // Celular: deslizar pelo chão (preso dentro de bounds) e inclinar (dedos subindo = mais de cima).
   const pan = (dx, dz, bounds) => {

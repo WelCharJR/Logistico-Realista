@@ -24,7 +24,7 @@ const only = (set, keys) => ([...set].every((k) => keys.has(k)) ? set : new Set(
 
 // Caixa de ferramentas do hangar aberto: as separadas (neste aparelho), o que está comigo (lido das
 // retiradas) e as ações. Regras em domain/tools/toolbox.js.
-//   view: "fechada" | "faixa" (celular: só a barra, a caixa sobe quando chega algo) | "aberta"
+//   view: "fechada" | "faixa" (celular: a câmera fica no gaveteiro) | "aberta" (celular: perto da caixa)
 //   mode: "pegar" | "devolver"
 //   loaded: a fábrica da nuvem já está na tela (antes disso nenhuma separada sai por "não existe mais")
 export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = true }) {
@@ -264,7 +264,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
     },
     close,
     setMode: (m) => (keepOpen(), setChecked(new Set()), setWanted(m)),
-    onTap: tapInBox, onDrawer: setTray, // toques na caixa 3D (a cena recebe isto inteiro, no PC e no celular)
+    onTap: tapInBox, onDrawer: (i) => setTray((t) => (t === i ? -1 : i)), // na aberta: fecha, e as de baixo ficam à mostra; toques na caixa 3D (a cena recebe isto inteiro, no PC e no celular)
     tap, tapInBox, take, giveBack, empty, leaving,
   };
 }

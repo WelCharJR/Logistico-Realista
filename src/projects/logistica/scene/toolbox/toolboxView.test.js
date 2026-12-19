@@ -8,7 +8,11 @@ const geo = new THREE.BoxGeometry(1, 1, 1);
 const material = new THREE.MeshBasicMaterial();
 const models = () => ({ get: async () => new THREE.Mesh(geo, material) });
 const settle = () => new Promise((r) => setTimeout(r, 0));
-const HOME = { position: new THREE.Vector3(-0.5, 0.7, -8), quaternion: new THREE.Quaternion(), scale: 2 };
+const HOME = { position: new THREE.Vector3(-1.2, 0.9, 0.2), quaternion: new THREE.Quaternion(), scale: 1 };
+const camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 100);
+camera.position.set(0, 2.2, 1.9);
+camera.lookAt(0, 0.7, 0.2);
+camera.updateMatrixWorld();
 const poseOf = () => HOME;
 const item = (n, state = "separada", type = "chave-mandril") => ({ key: "G-01|" + n, ref: { cabinetId: "G-01", toolId: String(n) }, tool: { id: String(n), type, code: "F" + n }, state });
 let kept = new Map();
@@ -16,13 +20,14 @@ const stateOf = (items, extra = {}) => ({ view: "aberta", barPx: 60, items, spot
 function make(opts = {}) {
   kept = new Map();
   const view = createToolboxView({ models: models(), ...opts });
-  view.resize(1280, 800);
+  view.place({ x: 0, z: 0, rotation: 0 });
+  view.pick = ((pick) => (ndc) => pick(ndc, camera))(view.pick);
   return view;
 }
 const run = (view, seconds, dt = 1 / 60) => {
   for (let t = 0; t < seconds; t += dt) view.update(dt);
 };
-const toolsIn = (view) => view.scene.children.filter((o) => o.userData.boxKey);
+const toolsIn = (view) => view.root.children.filter((o) => o.userData.boxKey);
 const at = (view, n) => toolsIn(view).find((o) => o.userData.boxKey === "G-01|" + n);
 async function opened(items = [], opts) {
   const view = make(opts);
@@ -114,7 +119,7 @@ test("movimento reduzido: aparece no lugar na hora e some na hora", async () => 
   assert.equal(toolsIn(view).length, 0);
 });
 
-const ndcOf = (view, point) => new THREE.Vector2().copy(point.clone().project(view.camera));
+const ndcOf = (view, point) => new THREE.Vector2().copy(point.clone().project(camera));
 
 test("só a gaveta aberta mostra ferramentas; o toque acha a ferramenta, o vazio da caixa e o lado de fora", async () => {
   const items = Array.from({ length: 12 }, (_, i) => item(i + 1, "comigo", "furadeira"));
@@ -159,36 +164,33 @@ test("devolução recusada: a ferramenta volta para o lugar dela na caixa", asyn
   assert.ok(at(view, 1).position.distanceTo(slot) < 1e-6);
 });
 
-test("girar a tela: a caixa continua dentro dela e nada voa", async () => {
+test("outro gaveteiro em uso: o carrinho vai até ele com as ferramentas, sem salto e sem voo", async () => {
   const view = await opened([item(1)]);
-  view.resize(375, 812);
+  const from = at(view, 1).position.clone();
+  view.place({ x: 3, z: 1, rotation: 0 });
   view.update(1 / 60);
-  const p = ndcOf(view, at(view, 1).position);
-  assert.ok(Math.abs(p.x) < 1 && Math.abs(p.y) < 1);
+  assert.ok(at(view, 1).position.distanceTo(from) < 0.2);
+  run(view, 1);
+  assert.ok(at(view, 1).position.distanceTo(from.clone().add(new THREE.Vector3(3, 0, 1))) < 1e-6);
   assert.deepEqual(view.homing(), []);
 });
 
-test("fechada e parada não desenha; na faixa a caixa sobe quando chega algo e desce sozinha", async () => {
+test("fechada não aparece; na faixa (celular) o carrinho fica no hangar", async () => {
   const view = make();
   view.sync(stateOf([], { view: "fechada" }), { poseOf });
   view.update(1 / 60);
   assert.equal(view.active(), false);
   view.sync(stateOf([], { view: "faixa" }), { poseOf });
-  run(view, 0.3);
-  assert.equal(view.active(), false);
-  view.sync(stateOf([item(1)], { view: "faixa" }), { poseOf });
-  await settle();
-  run(view, 0.4);
-  assert.ok(view.reveal() > 0.9);
-  run(view, 2.5);
-  assert.equal(view.active(), false);
+  run(view, 3);
+  assert.equal(view.active(), true);
+  assert.equal(view.root.getObjectByName("toolCart").visible, true);
 });
 
 test("descarte libera o que criou sem tocar nos modelos compartilhados", async () => {
   const view = await opened([item(1)]);
   let shared = 0, own = 0;
   geo.addEventListener("dispose", () => shared++);
-  view.scene.traverse((o) => o.geometry && o.geometry !== geo && !o.geometry.userData.shared && o.geometry.addEventListener("dispose", () => own++));
+  view.root.traverse((o) => o.geometry && o.geometry !== geo && !o.geometry.userData.shared && o.geometry.addEventListener("dispose", () => own++));
   view.dispose();
   assert.equal(shared, 0);
   assert.ok(own > 0);
@@ -198,7 +200,7 @@ test("descarte libera o que criou sem tocar nos modelos compartilhados", async (
 const many = (n = 12) => Array.from({ length: n }, (_, i) => item(i + 1, "comigo", "furadeira"));
 const frontOf = (view, i) => {
   let front = null;
-  view.scene.traverse((o) => o.userData.drawer === i && (front = o));
+  view.root.traverse((o) => o.userData.drawer === i && (front = o));
   return new THREE.Box3().setFromObject(front).getCenter(new THREE.Vector3());
 };
 
@@ -242,7 +244,7 @@ test("sexta gaveta: a caixa cresce sem mexer nas ferramentas e depois volta ao n
   const items = many(30);
   const few = items.slice(0, 2);
   const view = await opened(few);
-  const drawers = () => { const s = new Set(); view.scene.traverse((o) => o.userData.drawer !== undefined && s.add(o.userData.drawer)); return s.size; };
+  const drawers = () => { const s = new Set(); view.root.traverse((o) => o.userData.drawer !== undefined && s.add(o.userData.drawer)); return s.size; };
   assert.equal(drawers(), 5);
   view.sync(stateOf(items), { poseOf });
   await settle();
@@ -255,10 +257,12 @@ test("sexta gaveta: a caixa cresce sem mexer nas ferramentas e depois volta ao n
   assert.equal(at(view, 1).visible, true);
 });
 
-test("toque: frente de gaveta fechada diz qual é; com as travas batidas nada fica aberto", async () => {
+test("toque: frente de gaveta diz qual é; com as travas batidas nada fica aberto", async () => {
   const view = await opened(many(2));
-  for (const i of [1, 2, 3, 4]) assert.equal(view.pick(ndcOf(view, frontOf(view, i))), "gaveta:" + i);
-  assert.equal(view.pick(ndcOf(view, frontOf(view, 0))), "caixa");
+  assert.equal(view.pick(ndcOf(view, frontOf(view, 0))), "gaveta:0");
+  view.sync(stateOf(many(2), { tray: 4 }), { poseOf });
+  run(view, 1);
+  for (const i of [0, 1, 2, 3, 4]) assert.equal(view.pick(ndcOf(view, frontOf(view, i))), "gaveta:" + i, "a de baixo aberta deixa as outras à mostra");
   view.sync(stateOf(many(2), { latched: true }), { poseOf });
   run(view, 0.6);
   assert.deepEqual(toolsIn(view).filter((o) => o.visible), []);
@@ -295,8 +299,8 @@ test("o modelo do Blender chega com a caixa aberta: ela troca sem fechar a gavet
   arrive(scene);
   await settle();
   view.update(1 / 60);
-  assert.ok(view.scene.getObjectByName("trava_E"));
-  assert.equal(view.scene.children.filter((o) => o.name === "toolChest").length, 1);
+  assert.ok(view.root.getObjectByName("trava_E"));
+  assert.equal(view.root.children.filter((o) => o.name === "toolChest").length, 1);
   assert.ok(at(view, 1).position.distanceTo(before) < 0.02, "a ferramenta fica onde estava");
   assert.equal(view.needsEnvironment(), true);
   view.setEnvironment(new THREE.Texture());
