@@ -182,7 +182,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
     if (!draft.length) return true;
     const answer = await askChoice({
       title: draft.length === 1 ? "1 ferramenta ainda não registrada" : `${draft.length} ferramentas ainda não registradas`,
-      body: "Elas estão separadas na sua caixa, mas ninguém sabe que estão com você.",
+      body: draft.length === 1 ? "Ela está separada na sua caixa, mas ninguém sabe que está com você." : "Elas estão separadas na sua caixa, mas ninguém sabe que estão com você.",
       options: [
         ...(waiting || needName ? [] : [{ value: "levar", label: "Levar agora", tone: "primary" }]),
         { value: "esvaziar", label: "Esvaziar", tone: "ghost" },
