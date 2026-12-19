@@ -27,7 +27,7 @@ acrescenta as chapinhas; tudo o que não está aqui continua como naquele desenh
 
 - Bloquear a retirada por causa de chapinha: a regra real permite emprestar, e bloquear faria a pessoa pegar
   sem registrar.
-- Ferramentas menores que hoje a ponto de atrapalhar o toque, ou a caixa tapar a gaveta do hangar.
+- Ferramentas pequenas a ponto de o dedo errar, ou a caixa tapar a gaveta do hangar.
 
 ## Abordagens
 
@@ -47,15 +47,15 @@ Medida: 200 sorteios de 15 ferramentas entre os 17 tamanhos que existem no app.
   compartimento de cima; 5 iguais guardam o mesmo e funcionam todas do mesmo jeito).
 - Cada frente mostra quantas ferramentas tem dentro. Se as 5 não bastarem, aparece mais uma gaveta embaixo.
 
-### Duas vistas
+### Caixa inteira à vista
 
-- **Caixa inteira:** de frente, com todas as gavetas fechadas e as contagens. Tocar numa frente a abre.
-- **Gaveta aberta:** a gaveta sai, desce e se inclina para quem olha, na frente do corpo. Ficam visíveis a
-  gaveta, com a espuma e as ferramentas, e o painel das chapinhas acima dela. As outras frentes ficam atrás;
-  para elas não ficarem escondidas, a barra troca as bolinhas por botões numerados com a contagem (1·3, 2·4…).
-- Mostrar a gaveta e todas as frentes juntas deixaria as ferramentas com cerca de metade do tamanho de hoje.
-  Assim elas ficam perto do tamanho atual.
-- Tocar na frente da gaveta aberta a recolhe e mostra a caixa inteira.
+- O Wel liberou diminuir as ferramentas se precisar. Então a caixa aparece inteira o tempo todo, como na foto:
+  o corpo de frente, com o painel das chapinhas e todas as frentes, e a gaveta aberta embaixo dele, inclinada
+  para quem olha. O vão de onde ela saiu fica escuro.
+- As ferramentas ficam com cerca de 55% a 75% do tamanho de hoje no PC, conforme a altura da tela, e cerca de
+  80% no celular em pé.
+- Tocar numa frente abre a gaveta dela e fecha a outra. Há sempre uma só aberta. As bolinhas da barra saem; pelo
+  teclado, as gavetas ficam na lista escondida que já existe.
 
 ### Pegar, levar e devolver
 
@@ -79,7 +79,8 @@ Medida: 200 sorteios de 15 ferramentas entre os 17 tamanhos que existem no app.
 - A emprestada não ocupa uma das suas 15 e continua emprestada até voltar, mesmo que uma sua fique livre.
 - A ferramenta fica **no nome de quem pegou**, com "chapinha de Fulano" junto: no cartão da ferramenta, na
   Conferência FOD e no fechamento de turno.
-- O botão Retirar do cartão segue a mesma conta e faz a mesma pergunta.
+- Na nuvem, o botão Retirar do cartão segue a mesma conta e faz a mesma pergunta. O "Quem pegou?" do modo
+  editar (sem nuvem) continua como está.
 
 ## Banco (só com o ok do Wel)
 
@@ -87,7 +88,8 @@ Medida: 200 sorteios de 15 ferramentas entre os 17 tamanhos que existem no app.
   própria; texto em branco = emprestada sem nome. As retiradas antigas contam como chapinha própria.
 - Não muda quem pode ler ou gravar. O carimbo do servidor (quem e quando) continua igual e a devolução não
   altera a coluna.
-- Aplicar antes de publicar o app. O app só envia a coluna quando há emprestada.
+- Aplicar antes de publicar o app: a versão nova lê essa coluna, e sem ela a lista de retiradas não carrega. O
+  app antigo continua funcionando com a coluna criada.
 - App local: o mesmo dado vai dentro do campo `out` da ferramenta.
 
 ## Restrições
@@ -106,4 +108,5 @@ Medidas do corpo, curvas e tempos das gavetas, desenho da chapinha, textos curto
 - Separar 15 ferramentas variadas no PC e no celular: cada uma cai na gaveta que abre, e nenhuma se perde.
 - A 16ª pergunta de quem é a chapinha, e o nome aparece na Conferência FOD de outro aparelho.
 - Devolver uma das 15 e pegar outra: sem pergunta.
-- Com a gaveta aberta no PC, a espuma tem pelo menos 85% da largura que tem hoje; no celular, a mesma largura.
+- Numa tela de 1280 × 800, a gaveta aberta tem pelo menos 280 px de largura; no celular em pé (375 × 812),
+  pelo menos 240 px. A gaveta do hangar continua inteira acima da caixa.
