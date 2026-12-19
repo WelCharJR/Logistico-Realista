@@ -43,8 +43,9 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
     <div className={"log-toolbox-info " + summary.tone} aria-live="polite">
       <b>{summary.text}</b>
       {summary.badges && (
-        <span className={"log-toolbox-badges" + (toolbox.badges.over ? " over" : "")} aria-label={summary.badges}>
-          {strip ? `${toolbox.badges.used}/${BADGES}` : summary.badges}
+        <span className={"log-toolbox-badges" + (toolbox.badges.over ? " over" : "")}>
+          {strip ? <span aria-hidden="true">{`${toolbox.badges.used}/${BADGES}`}</span> : summary.badges}
+          {strip && <span className="log-sr">{summary.badges}</span>}
         </span>
       )}
       {summary.reason && <span className="log-toolbox-reason">{summary.reason}</span>}
@@ -55,14 +56,13 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
   return (
     <section ref={ref} className={"log-toolbox-bar" + (mobile ? " mobile" : "") + (strip ? " strip" : "")} aria-label="Caixa de ferramentas">
       <ul className="log-toolbox-list" aria-label="Gavetas e ferramentas da caixa">
-        {trays > 1 &&
-          perDrawer.map((n, i) => (
-            <li key={"gaveta-" + i}>
-              <button onClick={() => toolbox.setTray(i)} aria-current={i === toolbox.tray ? "true" : undefined}>
-                Gaveta {i + 1} <em>{n} {n === 1 ? "ferramenta" : "ferramentas"}</em>
-              </button>
-            </li>
-          ))}
+        {perDrawer.map((n, i) => (
+          <li key={"gaveta-" + i}>
+            <button onClick={() => toolbox.setTray(i)} aria-current={i === toolbox.tray ? "true" : undefined}>
+              Gaveta {i + 1} <em>{n} {n === 1 ? "ferramenta" : "ferramentas"}</em>
+            </button>
+          </li>
+        ))}
         {items.map((item) => (
           <li key={item.key}>
             <button disabled={busy} aria-pressed={item.state === "marcada"} onClick={() => toolbox.tapInBox(item.key)}>

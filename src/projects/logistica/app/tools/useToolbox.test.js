@@ -303,3 +303,27 @@ test("a cena recebe os toques da caixa: ferramenta separada sai, frente de gavet
   await wait();
   assert.equal(app.box.summary.drafts, 11);
 });
+
+test("frente de gaveta vazia abre a própria gaveta, não outra", async (t) => {
+  const app = await open(t, { draft: ["T1"] });
+  app.box.onDrawer(4);
+  await wait();
+  assert.equal(app.box.tray, 4);
+  app.box.tap(T("T2"));
+  await wait();
+  assert.equal(app.box.tray, 0, "chegou uma ferramenta: abre a gaveta dela");
+});
+
+test("chapinha: levaram uma das primeiras com a pergunta na tela, a que agora cabe nas 15 vai com a própria", async (t) => {
+  const app = await open(t, { draft: ["T1", "T2", "T3"], rows: fourteen() });
+  const done = app.box.take();
+  await wait();
+  const row = { id: "z", building_id: "H-02", cabinet_id: "G-01", tool_id: "T1", tool_label: "T1", taken_by: "u2", taken_by_name: "Ana", taken_at: new Date().toISOString(), returned_at: null };
+  app.server.rows.push(row);
+  app.server.onRow({ new: row });
+  await wait();
+  dialogs.answer({ "G-01|T2": "Bia", "G-01|T3": "Bia" });
+  await done;
+  await wait();
+  assert.deepEqual(ownerOf(app), { T1: undefined, T2: undefined, T3: "Bia" });
+});

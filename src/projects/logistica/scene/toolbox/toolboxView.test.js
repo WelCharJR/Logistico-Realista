@@ -264,3 +264,18 @@ test("toque: frente de gaveta fechada diz qual é; com as travas batidas nada fi
   assert.deepEqual(toolsIn(view).filter((o) => o.visible), []);
   assert.equal(view.pick(ndcOf(view, frontOf(view, 1))), "gaveta:1");
 });
+
+test("toque: nunca acerta ferramenta nem recorte de gaveta fechada, mesmo já tendo sido aberta", async () => {
+  const items = many();
+  const view = await opened(items);
+  for (const tray of [1, 2, 0]) {
+    view.sync(stateOf(items, { tray }), { poseOf });
+    run(view, 1);
+  }
+  const ndc = new THREE.Vector2();
+  for (let y = -1; y < 0.4; y += 0.004)
+    for (let x = -0.3; x <= 0.3; x += 0.05) {
+      const key = view.pick(ndc.set(x, y));
+      if (key?.startsWith("G-01|")) assert.equal(kept.get(key).tray, 0, key + " em " + x + ", " + y);
+    }
+});

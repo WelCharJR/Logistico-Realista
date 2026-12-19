@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { BADGES } from "../../domain/tools/badges.js";
+import { BOX_DRAWERS } from "../../domain/tools/toolbox.js";
 import { isSetCase } from "../../domain/tools/rivetSets.js";
 import { toolSize } from "../../domain/tools/toolTypes.js";
 import { dressStampCase } from "../tools/stampCase.js";
@@ -22,7 +23,6 @@ import { FOAM_H, createDrawerFoam } from "./drawerFoam.js";
 //   caixa fechada (ou na primeira vez, cena refeita) os itens entram e saem sem voo.
 //   latched: todas as gavetas fechadas e as travas batidas; badges: conta das chapinhas (badgeUse).
 
-const MIN_DRAWERS = 5; // se as ferramentas pedem mais, a caixa ganha outra
 const DRAWER = { seconds: 0.35, latch: 0.15 };
 const RAISED = 0.02; // a marcada para devolver fica um pouco levantada
 const WAIT = { lift: 0.06, land: 0.15 }; // a "devolvendo" espera o registro acima do lugar dela; registrada, desce (s)
@@ -113,7 +113,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
   // quantas gavetas as ferramentas pedem; mudou, a caixa é refeita com as mesmas abertas e espumas
   function fitChest() {
     const trays = [...state.spots.values()].map((s) => s.tray);
-    const need = Math.max(MIN_DRAWERS, ...trays.map((t) => t + 1));
+    const need = Math.max(BOX_DRAWERS, ...trays.map((t) => t + 1));
     if (chest?.drawers.length !== need) {
       const old = chest;
       chest = buildToolChest({ drawers: need });
@@ -157,6 +157,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
     });
   }
 
+  const inSight = (o) => !o || (o.visible && inSight(o.parent));
   const slotPose = (e) => {
     const { content } = chest.drawers[e.spot.tray];
     const y = (e.floorY ?? FOAM_H) + (e.state === "marcada" ? RAISED : 0);
@@ -231,7 +232,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
       scene.updateMatrixWorld();
       ray.setFromCamera(ndc, camera);
       const targets = [chest.group, ...[...entries.values()].filter((e) => e.wrap.visible && !e.home && !e.going).map((e) => e.wrap)];
-      const hit = ray.intersectObjects(targets, true)[0];
+      const hit = ray.intersectObjects(targets, true).find((i) => inSight(i.object)); // o raio do Three acerta também o escondido
       if (!hit) return null;
       let o = hit.object;
       while (o && !o.userData.boxKey && !o.userData.hole && o.userData.drawer === undefined) o = o.parent;

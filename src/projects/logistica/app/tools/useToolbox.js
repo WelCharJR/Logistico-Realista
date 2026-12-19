@@ -3,7 +3,7 @@ import { useCheckouts } from "../../ui/tools/checkoutContext.js";
 import { askChoice } from "../../ui/common/dialogs.js";
 import { askBadges } from "../../ui/tools/askBadges.js";
 import { badgeUse, borrowedOf } from "../../domain/tools/badges.js";
-import { blockedReason, boxItems, boxSummary, findTool, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft, trayToShow } from "../../domain/tools/toolbox.js";
+import { BOX_DRAWERS, blockedReason, boxItems, boxSummary, findTool, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft, trayToShow } from "../../domain/tools/toolbox.js";
 import { takeProblem, toolKey } from "../../domain/tools/checkouts.js";
 import { loadDraft, saveDraft } from "./draftStore.js";
 
@@ -73,7 +73,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
   const spotsRef = useRef(new Map());
   const keys = items.map((i) => i.key).join(",");
   const spots = useMemo(() => (spotsRef.current = packTrays(items, spotsRef.current)), [keys]); // eslint-disable-line react-hooks/exhaustive-deps
-  const trays = Math.max(1, ...[...spots.values()].map((s) => s.tray + 1));
+  const trays = Math.max(BOX_DRAWERS, ...[...spots.values()].map((s) => s.tray + 1));
   const mineCount = items.filter((i) => i.state !== "separada").length;
   const mode = wanted === "devolver" && mineCount ? "devolver" : "pegar"; // devolveu tudo: volta a pegar
   const modeRef = useRef(mode); // o modo de agora, depois de um await
@@ -83,6 +83,8 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
   const draftCount = items.length - mineCount;
   const use = waiting ? null : badgeUse(co.mine(me, buildingId, layout), draftCount);
   const badges = useMemo(() => use, [use?.own, use?.used, use?.over]); // eslint-disable-line react-hooks/exhaustive-deps
+  const badgesRef = useRef(badges); // a conta de agora, depois de um await
+  badgesRef.current = badges;
   const summary = boxSummary({ items, mode, waiting, busy, needName, badges });
   const suggested = suggestedArea(layout, draft);
   const areas = layout.areas || [];
@@ -156,7 +158,10 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
     askingRef.current = true;
     const owners = await askBadges(borrowedOf(drafts, badges.over), co.names()).finally(() => (askingRef.current = false));
     const still = new Set(draftRef.current.map(refKey)); // alguém pode ter levado uma enquanto isso
-    return owners ? send(drafts.filter((i) => still.has(i.key)), owners) : false;
+    if (!owners) return false;
+    const left = drafts.filter((i) => still.has(i.key));
+    const lent = borrowedOf(left, badgesRef.current?.over ?? owners.size).map((i) => i.key); // sobrou chapinha própria? vai ela
+    return send(left, new Map([...owners].filter(([key]) => lent.includes(key))));
   };
   const send = (sent, owners) =>
     run(async () => {

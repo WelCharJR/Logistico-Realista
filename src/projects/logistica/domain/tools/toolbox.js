@@ -12,6 +12,8 @@ import { toolSize } from "./toolTypes.js";
 
 export const BOX = { w: 0.6, d: 0.36, h: 0.08 }; // medida de dentro de uma bandeja (m)
 
+export const BOX_DRAWERS = 5; // gavetas da caixa; se as ferramentas pedem mais, ela ganha outra
+
 // ref = { cabinetId, toolId }; draft = lista de refs na ordem em que foram tocadas
 export const refKey = (ref) => `${ref.cabinetId}|${ref.toolId}`;
 
