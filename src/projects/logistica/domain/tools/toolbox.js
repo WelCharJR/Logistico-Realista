@@ -1,7 +1,8 @@
 // Caixa de ferramentas: várias ferramentas retiradas (ou devolvidas) de uma vez. Dois estados:
 //   separada — está na caixa, só neste aparelho, ainda sem registro (não reserva nada);
 //   comigo — retirada aberta no meu nome neste hangar (sempre lida das retiradas, nunca copiada).
-// Na devolução, a comigo vira "marcada" (a pessoa tocou: está na mão) ou "falta" (ficou para trás).
+// Na devolução, a comigo vira "marcada" (a pessoa tocou: está na mão) e "devolvendo" (indo para a
+// gaveta; segue no nome dela até o servidor registrar).
 // Sem React e sem Three.js, para testar no Node.
 import { areaOfItem } from "../hangar/areaMembers.js";
 import { takeProblem, toolKey } from "./checkouts.js";
@@ -50,14 +51,14 @@ export function pruneDraft(draft, { layout, buildingId, open, me, now = Date.now
 
 // O que a caixa mostra: as minhas (a mais antiga antes) e depois as separadas, na ordem do toque.
 const NONE = new Set();
-export function boxItems({ layout, open, me, draft, checked = NONE, missing = NONE }) {
+export function boxItems({ layout, open, me, draft, checked = NONE, returning = NONE }) {
   const mine = [...open.values()].filter((c) => isMine(c, me)).sort((a, b) => String(a.takenAt).localeCompare(String(b.takenAt)));
   const items = mine.map((c) => {
     const ref = { cabinetId: c.cabinetId, toolId: c.toolId };
     const key = refKey(ref);
     // apagada do layout com a retirada aberta: aparece como caixa genérica, com o nome guardado
     const tool = findTool(layout, ref) || { id: c.toolId, type: null, code: c.toolLabel, name: "" };
-    return { key, ref, tool, state: checked.has(key) ? "marcada" : missing.has(key) ? "falta" : "comigo", checkout: c };
+    return { key, ref, tool, state: returning.has(key) ? "devolvendo" : checked.has(key) ? "marcada" : "comigo", checkout: c };
   });
   const have = new Set(items.map((i) => i.key));
   for (const ref of draft) {
@@ -113,6 +114,7 @@ export function boxSummary({ items, mode, waiting = false, busy = false, needNam
   const count = (state) => items.filter((i) => i.state === state).length;
   const drafts = count("separada");
   const checked = count("marcada");
+  const going = count("devolvendo");
   const mine = items.length - drafts;
   const ready = !waiting && !busy;
   const name = needName && mode === "pegar" && drafts > 0; // o nome só faz falta para levar
@@ -120,10 +122,10 @@ export function boxSummary({ items, mode, waiting = false, busy = false, needNam
     drafts,
     mine,
     checked,
-    missing: items.filter((i) => i.state === "falta").map((i) => toolLabel(i.tool)),
+    status: going ? `Registrando ${plural(going, "devolução", "devoluções")}…` : null,
     tone: drafts ? "aviso" : "calmo",
     text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : waiting ? "Caixa" : "Vazia", // sem a lista não se sabe o que está com a pessoa
     reason: blockedReason({ waiting, needName: name }),
-    primary: mode === "devolver" ? { label: `Devolver ${checked} de ${mine}`, enabled: ready && checked > 0 } : { label: drafts ? `Levar ${drafts}` : "Levar", enabled: ready && drafts > 0 && !needName },
+    primary: mode === "devolver" ? { label: `Devolver ${checked} de ${mine - going}`, enabled: ready && checked > 0 } : { label: drafts ? `Levar ${drafts}` : "Levar", enabled: ready && drafts > 0 && !needName },
   };
 }

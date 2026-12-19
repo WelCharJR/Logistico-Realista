@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOX, boxItems, boxSummary, findTool, isMine, packTrays, trayToShow, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
+import { BOX, boxItems, boxSummary, isMine, packTrays, trayToShow, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
 import { openCheckouts, toolKey } from "./checkouts.js";
 import { TOOL_TYPES } from "./toolTypes.js";
 
@@ -61,16 +61,11 @@ test("boxItems: minhas primeiro (a mais antiga antes), depois as separadas na or
   assert.equal(items[0].checkout.id, "r-" + refKey(C));
 });
 
-test("boxItems: marcada e falta só valem para as que estão comigo; a devolvida por outro aparelho some", () => {
+test("boxItems: marcada e devolvendo só valem para as que estão comigo; a devolvida por outro aparelho some", () => {
   const rows = [row(A), row(B)];
-  const sets = { draft: [C], checked: new Set([refKey(A), refKey(C)]), missing: new Set([refKey(B)]) };
-  assert.deepEqual(boxItems({ ...ctx(rows), ...sets }).map((i) => i.state), ["marcada", "falta", "separada"]);
+  const sets = { draft: [C], checked: new Set([refKey(A), refKey(C)]), returning: new Set([refKey(B)]) };
+  assert.deepEqual(boxItems({ ...ctx(rows), ...sets }).map((i) => i.state), ["marcada", "devolvendo", "separada"]);
   assert.deepEqual(boxItems({ ...ctx(), ...sets, draft: [] }), []);
-});
-
-test("boxItems: marcada vence falta (achou a que faltava)", () => {
-  const items = boxItems({ ...ctx([row(A)]), draft: [], checked: new Set([refKey(A)]), missing: new Set([refKey(A)]) });
-  assert.equal(items[0].state, "marcada");
 });
 
 test("boxItems: ferramenta minha apagada do layout aparece com o nome guardado", () => {
@@ -147,12 +142,13 @@ test("boxSummary pegar: 'Levar 5'; sem separadas, esperando, gravando ou sem nom
   assert.deepEqual(boxSummary({ items: many("comigo", 2), mode: "pegar" }).primary, { label: "Levar", enabled: false });
 });
 
-test("boxSummary devolver: 'Devolver 4 de 5' e os nomes das que faltam", () => {
-  const items = [...many("marcada", 4), { key: "G-01|1-03", state: "falta", tool: findTool(layout, C) }, ...many("separada", 1)];
-  const s = boxSummary({ items, mode: "devolver" });
-  assert.deepEqual(s.primary, { label: "Devolver 4 de 5", enabled: true });
-  assert.deepEqual(s.missing, ["FER-1-03 Torquímetro"]);
-  assert.equal(boxSummary({ items: many("comigo", 2), mode: "devolver" }).primary.enabled, false);
+test("boxSummary devolver: 'Devolver 2 de 4'; a que está indo segue com você até o registro, e a barra diz", () => {
+  const s = boxSummary({ items: [...many("marcada", 2), ...many("comigo", 2, 3), ...many("devolvendo", 1, 5)], mode: "devolver" });
+  assert.deepEqual(s.primary, { label: "Devolver 2 de 4", enabled: true });
+  assert.deepEqual([s.text, s.status], ["5 com você", "Registrando 1 devolução…"]);
+  assert.equal(boxSummary({ items: many("devolvendo", 2), mode: "devolver" }).status, "Registrando 2 devoluções…");
+  const rest = boxSummary({ items: many("comigo", 2), mode: "devolver" });
+  assert.deepEqual([rest.primary.enabled, rest.status], [false, null]);
 });
 
 test("seis parafusadeiras compactas cabem numa bandeja só", () => {

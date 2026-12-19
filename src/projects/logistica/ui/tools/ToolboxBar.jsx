@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { toolLabel } from "../../domain/tools/toolbox.js";
 import { areaTitle } from "../../domain/hangar/areaMembers.js";
 
-const STATE_TEXT = { separada: "separada", comigo: "com você", marcada: "marcada para devolver", falta: "falta" };
+const STATE_TEXT = { separada: "separada", comigo: "com você", marcada: "marcada para devolver", devolvendo: "registrando devolução" };
 
 // Barra da caixa de ferramentas, colada embaixo da tela (a caixa 3D fica logo acima dela).
 // onPlace({ barPx, barArea }): da borda de baixo da tela até o topo da barra, e o trecho { x: centro, w }
@@ -41,7 +41,7 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
     <div className={"log-toolbox-info " + summary.tone} aria-live="polite">
       <b>{summary.text}</b>
       {summary.reason && <span className="log-toolbox-reason">{summary.reason}</span>}
-      {summary.missing.length > 0 && <span className="log-toolbox-missing">Falta: {summary.missing.join(", ")}</span>}
+      {summary.status && <span className="log-toolbox-reason">{summary.status}</span>}
     </div>
   );
 

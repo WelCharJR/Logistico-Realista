@@ -23,7 +23,7 @@ const layout = { kanbans: [], areas: [{ id: "A-1", name: "Asa" }, { id: "A-2", n
 const draftIds = () => JSON.parse(saved.get(KEY) || "[]").map((r) => r.toolId);
 
 function fakeServer() {
-  const s = { rows: [], fails: () => false, insertMs: 1, listMs: 1, echo: true };
+  const s = { rows: [], fails: () => false, insertMs: 1, updateMs: 1, updates: 0, listMs: 1, echo: true };
   const send = (row) => s.onRow?.({ new: { ...row } });
   s.giveBackAs = (toolId) => {
     const row = s.rows.find((r) => r.tool_id === toolId && !r.returned_at);
@@ -40,14 +40,22 @@ function fakeServer() {
       if (s.echo) send(row);
       return { data: { ...row } };
     }
+    if (q.op === "update") {
+      s.updates++;
+      await wait(s.updateMs);
+      const row = s.rows.find((r) => r.id === q.id && !r.returned_at);
+      if (s.fails(row?.tool_id)) throw new Error("sem rede");
+      if (row) Object.assign(row, { returned_at: new Date().toISOString(), returned_by: "u1", returned_by_name: "Eu" });
+      return { data: row ? [{ ...row }] : [] };
+    }
     const data = s.rows.filter((r) => (q.past ? r.returned_at : !r.returned_at)).map((r) => ({ ...r }));
     await wait(s.listMs);
     return { data };
   };
   const query = () => {
     const q = { op: "list" };
-    const p = { insert: (row) => (Object.assign(q, { op: "insert", row }), p), not: () => ((q.past = true), p), then: (a, b) => run(q).then(a, b) };
-    for (const k of ["select", "eq", "is", "gte", "order", "limit", "abortSignal", "single"]) p[k] = () => p;
+    const p = { insert: (row) => (Object.assign(q, { op: "insert", row }), p), update: () => ((q.op = "update"), p), eq: (k, v) => (k === "id" && (q.id = v), p), not: () => ((q.past = true), p), then: (a, b) => run(q).then(a, b) };
+    for (const k of ["select", "is", "gte", "order", "limit", "abortSignal", "single"]) p[k] = () => p;
     return p;
   };
   const channel = { on: (_a, _b, fn) => ((s.onRow = fn), channel), subscribe: (fn) => ((s.ready = fn), fn("SUBSCRIBED"), channel) };
@@ -173,4 +181,54 @@ test("lista pedida antes do Levar e entregue depois não apaga o que acabou de s
   await app.box.take();
   await wait(100);
   assert.equal(app.box.summary.mine, 1);
+});
+
+const stateOf = (app, id) => app.box.items.find((i) => i.key === "G-01|" + id)?.state;
+async function returning(t) {
+  const app = await open(t, { draft: ["T1", "T2", "T3"] });
+  app.box.open("aberta");
+  await app.box.take();
+  await wait();
+  app.box.open("aberta");
+  await wait();
+  app.box.setMode("devolver");
+  await wait();
+  return app;
+}
+const mark = async (app, id) => (app.box.tapInBox("G-01|" + id), wait());
+
+test("devolver uma de três: as outras seguem 'com você', sem virar falta", async (t) => {
+  const app = await returning(t);
+  await mark(app, "T1");
+  await app.box.giveBack();
+  await wait();
+  assert.deepEqual(app.box.items.map((i) => i.state), ["comigo", "comigo"]);
+  assert.deepEqual([app.box.mode, app.box.lid], ["devolver", "aberta"]);
+});
+
+test("servidor lento: a devolvida parte na hora e dá para devolver outra sem esperar; a última fecha a caixa", async (t) => {
+  const app = await returning(t);
+  app.server.updateMs = 60;
+  await mark(app, "T1");
+  const first = app.box.giveBack();
+  app.box.giveBack(); // dois cliques: uma gravação só
+  await wait();
+  assert.deepEqual([stateOf(app, "T1"), app.server.updates, app.box.summary.mine], ["devolvendo", 1, 3]);
+  await mark(app, "T2");
+  await mark(app, "T3");
+  assert.equal(stateOf(app, "T2"), "marcada");
+  await Promise.all([first, app.box.giveBack()]);
+  await wait();
+  assert.deepEqual([app.box.items.length, app.box.lid, app.server.updates], [0, "fechada", 3]);
+});
+
+test("a devolução não gravou: a ferramenta continua com você, ainda marcada", async (t) => {
+  const app = await returning(t);
+  app.server.fails = (id) => id === "T1";
+  await mark(app, "T1");
+  await mark(app, "T2");
+  await app.box.giveBack();
+  await wait();
+  assert.deepEqual([stateOf(app, "T1"), stateOf(app, "T2"), stateOf(app, "T3")], ["marcada", undefined, "comigo"]);
+  assert.match(app.notices.at(-1), /1 não registrada/);
 });

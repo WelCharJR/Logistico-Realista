@@ -129,10 +129,33 @@ test("só a bandeja atual aparece; o toque acha a ferramenta, o vazio da caixa e
   assert.equal(at(view, 1).visible, false);
 });
 
-test("a que falta vira recorte vazio, mas o toque nele ainda a acha", async () => {
-  const view = await opened([item(1, "falta")]);
-  assert.equal(at(view, 1).visible, false);
-  assert.equal(view.pick(ndcOf(view, view.slotPoint("G-01|1"))), "G-01|1");
+test("devolvendo: sai na hora, espera em cima da gaveta e só pousa quando o registro confirma", async () => {
+  const view = await opened([item(1, "marcada"), item(2, "comigo")]);
+  const slot = at(view, 1).position.clone();
+  const going = [item(1, "devolvendo"), item(2, "comigo")];
+  view.sync(stateOf(going), { poseOf });
+  run(view, 0.15);
+  assert.ok(at(view, 1).position.distanceTo(slot) > 0.02, "já saiu");
+  run(view, 3); // servidor lento
+  const held = at(view, 1).position.clone();
+  assert.ok(at(view, 1).visible && held.distanceTo(HOME.position) > 0.02 && held.distanceTo(HOME.position) < held.distanceTo(slot), "perto da gaveta, sem pousar");
+  assert.deepEqual([view.homing(), at(view, 2).visible], [[], true]);
+  assert.equal(view.pick(ndcOf(view, held)), null); // não rouba o toque da gaveta
+  view.sync(stateOf([item(2, "comigo")]), { poseOf });
+  view.update(1 / 60);
+  assert.ok(at(view, 1).position.distanceTo(held) < 0.2, "continua de onde estava");
+  run(view, 0.3);
+  assert.equal(at(view, 1), undefined);
+});
+
+test("devolução recusada: a ferramenta volta para o lugar dela na caixa", async () => {
+  const view = await opened([item(1, "marcada")]);
+  const slot = at(view, 1).position.clone();
+  view.sync(stateOf([item(1, "devolvendo")]), { poseOf });
+  run(view, 1);
+  view.sync(stateOf([item(1, "marcada")]), { poseOf });
+  run(view, 1);
+  assert.ok(at(view, 1).position.distanceTo(slot) < 1e-6);
 });
 
 test("girar a tela: a caixa continua dentro dela e nada voa", async () => {

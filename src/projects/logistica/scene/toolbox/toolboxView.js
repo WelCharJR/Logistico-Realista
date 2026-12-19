@@ -15,7 +15,8 @@ import { buildToolbox } from "./buildToolbox.js";
 // A caixa de ferramentas na frente da câmera: cena e câmera próprias (desenhada por cima do hangar,
 // toolboxControl.js), com a espuma recortada e as ferramentas. Cada ferramenta é um objeto só, solto
 // na cena: ou está no lugar dela na bandeja, ou voando para lá, ou voltando para a gaveta (home). Um
-// alvo novo no meio do voo parte de onde ela está.
+// alvo novo no meio do voo parte de onde ela está. A "devolvendo" (going) já sai para a gaveta, mas
+// só pousa quando deixa a lista (registro feito); se continuar com a pessoa, volta para a bandeja.
 //   sync(state, { poseOf }): state = { view, barPx, barArea, items, spots, tray, lid }; poseOf(ref) = pose da
 //   ferramenta na gaveta, já na câmera da caixa (boxFlight.screenPose). Com a caixa fechada (ou na
 //   primeira vez, cena refeita) os itens entram e saem sem voo.
@@ -23,8 +24,9 @@ import { buildToolbox } from "./buildToolbox.js";
 const CUT = 0.7; // quanto da ferramenta entra na espuma
 const FOAM_H = BOX.h * 0.85;
 const RAISED = 0.02; // a marcada para devolver fica um pouco levantada
-const RING = { separada: COLORS.yellow, marcada: COLORS.green, falta: "#e5484d" };
-const FLOOR = { marcada: COLORS.green, falta: "#e5484d" };
+const RING = { separada: COLORS.yellow, marcada: COLORS.green };
+const FLOOR = { marcada: COLORS.green };
+const WAIT = { lift: 0.06, land: 0.15 }; // a "devolvendo" espera o registro acima do lugar dela; registrada, desce (s)
 const toward = (v, goal, step) => (v < goal ? Math.min(goal, v + step) : Math.max(goal, v - step));
 const smooth = (t) => t * t * (3 - 2 * t);
 
@@ -69,7 +71,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
     wrap.userData.boxKey = item.key;
     wrap.visible = false;
     scene.add(wrap);
-    const e = { wrap, holder: null, outline: null, spot, state: item.state, ref: item.ref, sig: sigOf(item.tool), home: false, flight: null };
+    const e = { wrap, holder: null, outline: null, spot, state: item.state, ref: item.ref, sig: sigOf(item.tool), home: false, going: false, lift: 0, flight: null };
     entries.set(item.key, e);
     const t = item.tool;
     Promise.all([models.get(t.type || "desconhecida"), isSetCase(t.type) ? loadStampModels() : null]).then(([model]) => {
@@ -95,6 +97,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
     poseOf = opts.poseOf;
     const wanted = new Set();
     let wave = 0;
+    let back = 0;
     for (const item of next.items) {
       const spot = next.spots.get(item.key);
       if (!spot) continue;
@@ -107,12 +110,14 @@ export function createToolboxView({ models, reducedMotion = false }) {
         if (from) e.flight = { from, t: 0, wait: wave++ * FLIGHT.stagger };
         if (!still) peek = FLIGHT.seconds + FLIGHT.peek;
       } else if (e.home) Object.assign(e, { home: false, flight: { from: currentPose(e), t: 0, wait: 0 } });
+      const going = item.state === "devolvendo" && (e.going || Boolean(!still && e.holder && poseOf(e.ref)));
+      if (going !== e.going) Object.assign(e, { going, lift: going ? 1 : 0, flight: still ? null : { from: currentPose(e), t: 0, wait: going ? back++ * FLIGHT.stagger : 0 } });
       Object.assign(e, { spot, state: item.state });
     }
-    let back = 0;
     for (const [key, e] of entries) {
       if (wanted.has(key) || e.home) continue;
       if (still || !e.holder || !poseOf(e.ref)) drop(key);
+      else if (e.going) Object.assign(e, { home: true, going: false }); // registrada: termina o voo e pousa
       else Object.assign(e, { home: true, flight: { from: currentPose(e), t: 0, wait: back++ * FLIGHT.stagger } });
     }
   }
@@ -152,7 +157,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
   };
 
   const goal = () => (!state || state.view === "fechada" ? 0 : state.view === "aberta" || peek > 0 ? 1 : 0);
-  const flying = () => [...entries.values()].some((e) => e.flight);
+  const flying = () => [...entries.values()].some((e) => e.flight || e.going || e.home);
 
   function update(dt) {
     if (!state) return;
@@ -171,11 +176,14 @@ export function createToolboxView({ models, reducedMotion = false }) {
     box.group.updateMatrixWorld(true);
     dressFoam();
     for (const [key, e] of entries) {
-      let pose = e.home ? poseOf(e.ref) : slotPose(e);
+      let pose = e.home || e.going ? poseOf(e.ref) : slotPose(e);
+      if (!pose && e.going) Object.assign(e, { going: false, lift: 0, flight: null }), (pose = slotPose(e)); // o gaveteiro sumiu: espera na caixa
       if (!pose) {
         drop(key); // o gaveteiro sumiu no meio da volta
         continue;
       }
+      if (e.home) e.lift = Math.max(0, e.lift - dt / WAIT.land);
+      if (e.lift) pose = { ...pose, position: pose.position.clone().setY(pose.position.y + WAIT.lift * smooth(e.lift)) };
       if (e.flight && e.holder) {
         const step = Math.max(0, dt - e.flight.wait);
         e.flight.wait = Math.max(0, e.flight.wait - dt);
@@ -183,14 +191,14 @@ export function createToolboxView({ models, reducedMotion = false }) {
         pose = flightPose(e.flight.from, pose, e.flight.t);
         if (e.flight.t >= 1) e.flight = null;
       }
-      if (e.home && !e.flight) {
+      if (e.home && !e.flight && !e.lift) {
         drop(key);
         continue;
       }
       e.wrap.position.copy(pose.position);
       e.wrap.quaternion.copy(pose.quaternion);
       e.wrap.scale.setScalar(pose.scale);
-      e.wrap.visible = Boolean(e.holder) && (Boolean(e.flight) || (shown > 0 && e.spot.tray === state.tray && e.state !== "falta"));
+      e.wrap.visible = Boolean(e.holder) && (Boolean(e.flight) || e.going || e.home || (shown > 0 && e.spot.tray === state.tray));
     }
   }
 
@@ -215,7 +223,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
       if (shown < 0.5) return null;
       scene.updateMatrixWorld();
       ray.setFromCamera(ndc, camera);
-      const targets = [box.group, ...[...entries.values()].filter((e) => e.wrap.visible && !e.home).map((e) => e.wrap)];
+      const targets = [box.group, ...[...entries.values()].filter((e) => e.wrap.visible && !e.home && !e.going).map((e) => e.wrap)];
       const hit = ray.intersectObjects(targets, true)[0];
       if (!hit) return null;
       let o = hit.object;

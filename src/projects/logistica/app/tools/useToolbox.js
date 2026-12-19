@@ -34,7 +34,9 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
   const [view, setView] = useState("fechada");
   const [wanted, setWanted] = useState("pegar");
   const [checked, setChecked] = useState(() => new Set());
-  const [missing, setMissing] = useState(() => new Set());
+  const [returning, setReturning] = useState(() => new Set()); // devolução a caminho do servidor
+  const returningRef = useRef(returning);
+  const gaveRef = useRef(false); // houve devolução daqui: sem mais nada comigo, a caixa fecha
   const [lid, setLid] = useState("fechada");
   const [tray, setTray] = useState(0);
   const [areaChoice, setAreaChoice] = useState(undefined); // undefined: a sugerida
@@ -64,13 +66,15 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
 
   const open = co ? co.open(buildingId, layout) : NO_OPEN;
   const me = useMemo(() => ({ uid, who }), [uid, who]);
-  const items = useMemo(() => boxItems({ layout, open, me, draft, checked, missing }), [layout, open, me, draft, checked, missing]);
+  const items = useMemo(() => boxItems({ layout, open, me, draft, checked, returning }), [layout, open, me, draft, checked, returning]);
   const spotsRef = useRef(new Map());
   const keys = items.map((i) => i.key).join(",");
   const spots = useMemo(() => (spotsRef.current = packTrays(items, spotsRef.current)), [keys]); // eslint-disable-line react-hooks/exhaustive-deps
   const trays = Math.max(1, ...[...spots.values()].map((s) => s.tray + 1));
   const mineCount = items.filter((i) => i.state !== "separada").length;
   const mode = wanted === "devolver" && mineCount ? "devolver" : "pegar"; // devolveu tudo: volta a pegar
+  const modeRef = useRef(mode); // o modo de agora, depois de um await
+  modeRef.current = mode;
   const waiting = !co || co.mode === "wait";
   const needName = local && !who.trim();
   const summary = boxSummary({ items, mode, waiting, busy, needName });
@@ -101,8 +105,10 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
   useEffect(() => {
     const mine = new Set(items.filter((i) => i.checkout).map((i) => i.key));
     setChecked((old) => only(old, mine));
-    setMissing((old) => only(old, mine));
-    if (!mine.size) setWanted("pegar");
+    if (mine.size) return;
+    setWanted("pegar");
+    if (gaveRef.current && !draftRef.current.length) seal();
+    gaveRef.current = false;
   }, [mineKeys]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const keepOpen = () => (clearTimeout(sealRef.current), setLid("aberta"));
@@ -112,7 +118,6 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
     setLid("fechada");
     setWanted("pegar");
     setChecked(new Set());
-    setMissing(new Set());
   };
   const seal = () => {
     clearTimeout(sealRef.current);
@@ -152,19 +157,25 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
       return true;
     });
 
-  const giveBack = () =>
-    run(async () => {
-      const mine = items.filter((i) => i.checkout);
-      const sent = mine.filter((i) => i.state === "marcada");
-      if (!sent.length || waiting) return false;
-      const results = await co.giveBackMany(buildingId, sent.map((i) => i.checkout));
-      const ok = new Set(sent.filter((_, n) => results[n].status === "ok" || results[n].status === "returned").map((i) => i.key));
-      setChecked((old) => without(old, ok));
-      setMissing(new Set(mine.filter((i) => i.state !== "marcada").map((i) => i.key)));
-      const done = ok.size === mine.length;
-      if (done && !draftRef.current.length) seal();
-      return done;
-    });
+  // As marcadas partem na hora para a gaveta e só pousam com o registro feito (toolboxView); enquanto
+  // isso a caixa segue livre para marcar e devolver outras. A que não gravou volta, ainda marcada.
+  const giveBack = async () => {
+    const sent = items.filter((i) => i.state === "marcada" && !returningRef.current.has(i.key));
+    if (!sent.length || waiting) return;
+    keepOpen();
+    const keys = new Set(sent.map((i) => i.key));
+    setReturning((returningRef.current = new Set([...returningRef.current, ...keys])));
+    setChecked((old) => without(old, keys));
+    gaveRef.current = true;
+    let results = [];
+    try {
+      results = await co.giveBackMany(buildingId, sent.map((i) => i.checkout));
+    } finally {
+      setReturning((returningRef.current = without(returningRef.current, keys)));
+    }
+    const failed = sent.filter((_, n) => results[n].status !== "ok" && results[n].status !== "returned").map((i) => i.key);
+    if (failed.length && modeRef.current === "devolver") setChecked((old) => new Set([...old, ...failed]));
+  };
 
   // ferramenta tocada na gaveta ou no quadro, com a caixa aberta
   const tap = (ref) => {
@@ -187,6 +198,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
     if (!item || busyRef.current) return;
     keepOpen();
     if (item.state === "separada") return setDraft((d) => toggleDraft(d, item.ref));
+    if (returningRef.current.has(key)) return;
     if (mode !== "devolver") return setNotice("Já está com você. Para devolver, use Devolver.");
     setChecked((old) => (old.has(key) ? without(old, new Set([key])) : new Set([...old, key])));
   };
@@ -231,7 +243,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = t
       setView(next);
     },
     close,
-    setMode: (m) => (keepOpen(), setMissing(new Set()), setChecked(new Set()), setWanted(m)),
+    setMode: (m) => (keepOpen(), setChecked(new Set()), setWanted(m)),
     tap, tapInBox, take, giveBack, empty, leaving,
   };
 }

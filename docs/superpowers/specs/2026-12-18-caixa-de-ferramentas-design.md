@@ -94,9 +94,10 @@ As entregas 2 e 3 ganham desenho próprio. A 1 funciona sozinha e **não muda o 
 
 - **"Devolver"** abre a caixa com as ferramentas que estão com você. Você **toca em cada uma que está na
   sua mão** e ela fica verde. "Devolver 4 de 5" registra as marcadas.
-- Cada devolução confirmada voa de volta: para a gaveta, se estiver aberta; senão, na direção do gaveteiro.
-- A não marcada continua com você, com o recorte vermelho e o nome dela: "Falta: torquímetro". A caixa não
-  fecha como completa enquanto faltar alguma.
+- A marcada parte na hora (para a gaveta aberta; senão, na direção do gaveteiro), espera logo acima do lugar
+  e só pousa quando o servidor registra. Recusada, volta para a caixa. Enquanto isso dá para devolver outras.
+- A não marcada continua na caixa, à vista, e na conta: "5 com você". A caixa não fecha como completa
+  enquanto sobrar alguma. (Mudança pedida pelo uso: o recorte vermelho de "falta" escondia as outras.)
 - Não há "marcar todas": contra FOD, o toque em cada uma é a conferência.
 
 ### No celular
