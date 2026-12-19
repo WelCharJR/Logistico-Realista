@@ -40,6 +40,7 @@ export default function ToolboxBar({ toolbox, onPlace, mobile = false }) {
   const info = (
     <div className={"log-toolbox-info " + summary.tone} aria-live="polite">
       <b>{summary.text}</b>
+      {summary.reason && <span className="log-toolbox-reason">{summary.reason}</span>}
       {summary.missing.length > 0 && <span className="log-toolbox-missing">Falta: {summary.missing.join(", ")}</span>}
     </div>
   );

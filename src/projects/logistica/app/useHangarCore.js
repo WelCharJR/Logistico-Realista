@@ -26,7 +26,7 @@ export function useHangarCore({ store, setNotice, cloud, screen, search: searchO
   const marksRef = useRef(new Set());
   const openSlotRef = useRef(null); // caixa pedida pela busca; a cena atende no próximo quadro
   const selectedRef = useRef(null); // kanban selecionado: a cena nunca esmaece essa estante
-  const toolbox = useToolbox({ layout, buildingId: store.activeId, viewOnly, setNotice }); // caixa de ferramentas
+  const toolbox = useToolbox({ layout, buildingId: store.activeId, viewOnly, setNotice, loaded: !cloud || cloud.loaded }); // caixa de ferramentas
   const cab = useCabinet({ layout, setLayout, viewOnly, selected, setSelected, setNotice, buildingId: store.activeId, toolbox });
   const bro = useBrocario({ layout, setLayout, viewOnly, selected, setSelected, setNotice });
   const pes = usePescador({ layout, setLayout, viewOnly, selected, setSelected, setNotice });

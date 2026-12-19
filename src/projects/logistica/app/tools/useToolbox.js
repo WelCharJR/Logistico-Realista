@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCheckouts } from "../../ui/tools/checkoutContext.js";
 import { askChoice } from "../../ui/common/dialogs.js";
-import { boxItems, boxSummary, findTool, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft, trayToShow } from "../../domain/tools/toolbox.js";
+import { blockedReason, boxItems, boxSummary, findTool, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft, trayToShow } from "../../domain/tools/toolbox.js";
 import { takeProblem, toolKey } from "../../domain/tools/checkouts.js";
 import { loadDraft, saveDraft } from "./draftStore.js";
 
@@ -18,12 +18,14 @@ const storage = () => {
 };
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const without = (set, keys) => new Set([...set].filter((k) => !keys.has(k)));
+const only = (set, keys) => ([...set].every((k) => keys.has(k)) ? set : new Set([...set].filter((k) => keys.has(k))));
 
 // Caixa de ferramentas do hangar aberto: as separadas (neste aparelho), o que está comigo (lido das
 // retiradas) e as ações. Regras em domain/tools/toolbox.js.
 //   view: "fechada" | "faixa" (celular: só a barra, a caixa sobe quando chega algo) | "aberta"
 //   mode: "pegar" | "devolver"
-export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
+//   loaded: a fábrica da nuvem já está na tela (antes disso nenhuma separada sai por "não existe mais")
+export function useToolbox({ layout, buildingId, viewOnly, setNotice, loaded = true }) {
   const co = useCheckouts();
   const local = co?.mode === "local";
   const uid = local ? "local" : co?.uid || null;
@@ -40,21 +42,25 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const sealRef = useRef(null);
-  const quietRef = useRef(new Set()); // recusadas que o lote já avisou: a limpeza não avisa de novo
+  const sendingRef = useRef(new Set()); // indo no lote agora: o lote avisa delas, e não saem da caixa
+  const draftRef = useRef(draft); // a lista de agora, também depois de um await ou com a tela já fechada
 
   // outra conta no mesmo aparelho (ou o controle passou de local para nuvem): a lista dela
   const ownerRef = useRef(uid);
   useEffect(() => {
     if (ownerRef.current === uid) return;
     ownerRef.current = uid;
-    setDraftState(loadDraft(storage(), uid, buildingId));
+    setDraftState((draftRef.current = loadDraft(storage(), uid, buildingId)));
   }, [uid, buildingId]);
-  const setDraft = (fn) =>
-    setDraftState((old) => {
-      const next = fn(old);
-      if (next !== old) saveDraft(storage(), uid, buildingId, next);
-      return next;
-    });
+  // grava na hora (e não quando o React desenhar): ao trocar de hangar a tela sai logo em seguida
+  const setDraft = (fn) => {
+    const next = fn(draftRef.current);
+    if (next === draftRef.current) return;
+    draftRef.current = next;
+    saveDraft(storage(), uid, buildingId, next);
+    setDraftState(next);
+    if (!next.length) setAreaChoice(undefined); // outra leva: volta a área sugerida
+  };
 
   const open = co ? co.open(buildingId, layout) : NO_OPEN;
   const me = useMemo(() => ({ uid, who }), [uid, who]);
@@ -84,12 +90,20 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
   // separadas que alguém levou, venceram ou foram apagadas saem, com aviso (sem a lista, nada muda)
   useEffect(() => {
     if (waiting || !draft.length) return;
-    const r = pruneDraft(draft, { layout, buildingId, open, me, now: co.now });
+    const r = pruneDraft(draft, { layout, buildingId, open, me, now: co.now, loaded });
     if (r.draft === draft) return;
     setDraft(() => r.draft);
-    const told = r.dropped.filter((d) => !quietRef.current.has(refKey(d.ref))).map((d) => d.text);
+    const told = r.dropped.filter((d) => !sendingRef.current.has(refKey(d.ref))).map((d) => d.text);
     if (told.length) setNotice(told.join(" "));
-  }, [draft, layout, open, me, waiting, co?.now]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draft, layout, open, me, waiting, loaded, co?.now]); // eslint-disable-line react-hooks/exhaustive-deps
+  // devolvida por outro aparelho: a marca dela não fica esperando a próxima retirada
+  const mineKeys = items.filter((i) => i.checkout).map((i) => i.key).join(",");
+  useEffect(() => {
+    const mine = new Set(items.filter((i) => i.checkout).map((i) => i.key));
+    setChecked((old) => only(old, mine));
+    setMissing((old) => only(old, mine));
+    if (!mine.size) setWanted("pegar");
+  }, [mineKeys]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const keepOpen = () => (clearTimeout(sealRef.current), setLid("aberta"));
   const close = () => {
@@ -127,14 +141,15 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
     run(async () => {
       const sent = items.filter((i) => i.state === "separada");
       if (!sent.length || waiting || needName) return false;
-      quietRef.current = new Set(sent.map((i) => i.key));
-      const results = await co.takeMany(buildingId, sent, area, who.trim());
-      const status = new Map(sent.map((i, n) => [i.key, results[n].status]));
-      quietRef.current = new Set([...status].filter(([, s]) => s === "taken").map(([k]) => k));
-      setAreaChoice(undefined);
+      sendingRef.current = new Set(sent.map((i) => i.key));
+      const results = await co.takeMany(buildingId, sent, area, who.trim()).finally(() => (sendingRef.current = new Set()));
+      const gone = new Set(sent.filter((_, n) => results[n].status === "ok" || results[n].status === "taken").map((i) => i.key));
       const done = results.every((r) => r.status === "ok");
-      if (done) seal();
-      return done;
+      setAreaChoice(done ? undefined : area?.id || null); // a nova tentativa vai para a mesma área
+      setDraft((d) => d.filter((r) => !gone.has(refKey(r))));
+      if (draftRef.current.length || !done) return false; // faltou alguma (ou chegou outra no meio)
+      seal();
+      return true;
     });
 
   const giveBack = () =>
@@ -147,7 +162,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
       setChecked((old) => without(old, ok));
       setMissing(new Set(mine.filter((i) => i.state !== "marcada").map((i) => i.key)));
       const done = ok.size === mine.length;
-      if (done && !draft.length) seal();
+      if (done && !draftRef.current.length) seal();
       return done;
     });
 
@@ -156,6 +171,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
     keepOpen();
     if (mode === "devolver") return setNotice("Você está devolvendo: toque nas ferramentas dentro da caixa.");
     const key = refKey(ref);
+    if (sendingRef.current.has(key)) return;
     if (items.some((i) => i.key === key && i.checkout)) return setNotice("Já está com você. Para devolver, use Devolver.");
     const tool = findTool(layout, ref);
     const problem = tool && !draft.some((r) => refKey(r) === key) ? takeProblem(tool, open, toolKey(buildingId, ref.cabinetId, ref.toolId), co?.now) : null;
@@ -163,7 +179,6 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
       setShake((s) => ({ ref, n: (s?.n || 0) + 1 }));
       return setNotice(problem);
     }
-    quietRef.current.delete(key);
     if (tool) setDraft((d) => toggleDraft(d, ref));
   };
   // ferramenta tocada dentro da caixa
@@ -180,11 +195,12 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
   // sair do hangar com separadas: true = pode sair
   const guardLeave = async () => {
     if (!draft.length) return true;
+    const blocked = blockedReason({ waiting, needName });
     const answer = await askChoice({
       title: draft.length === 1 ? "1 ferramenta ainda não registrada" : `${draft.length} ferramentas ainda não registradas`,
-      body: draft.length === 1 ? "Ela está separada na sua caixa, mas ninguém sabe que está com você." : "Elas estão separadas na sua caixa, mas ninguém sabe que estão com você.",
+      body: (draft.length === 1 ? "Ela está separada na sua caixa, mas ninguém sabe que está com você." : "Elas estão separadas na sua caixa, mas ninguém sabe que estão com você.") + (blocked ? ` Agora não dá para levar. ${blocked}` : ""),
       options: [
-        ...(waiting || needName ? [] : [{ value: "levar", label: "Levar agora", tone: "primary" }]),
+        ...(blocked ? [] : [{ value: "levar", label: "Levar agora", tone: "primary" }]),
         { value: "esvaziar", label: "Esvaziar", tone: "ghost" },
         { value: "depois", label: "Continuar depois", tone: "ghost" },
       ],
@@ -202,7 +218,7 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
 
   return {
     view, mode, items: viewOnly ? items : NO_ITEMS, spots, // editando, a gaveta mostra tudo
-    tray: Math.min(tray, trays - 1), trays, setTray, lid, shake, summary, busy, waiting,
+    tray: Math.min(tray, trays - 1), trays, setTray, lid, shake, summary, busy,
     areas, areaId: area?.id || "", setAreaId: (id) => setAreaChoice(id || null),
     asksName: local, who, setWho: (name) => {
       setWhoState(name);

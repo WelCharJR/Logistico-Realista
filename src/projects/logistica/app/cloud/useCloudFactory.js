@@ -57,6 +57,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
   const [conflict, setConflict] = useState(false); // conflito recente (backup baixado): 15 s no indicador
   const conflictTimer = useRef(null);
   const [empty, setEmpty] = useState(false); // nuvem sem fábrica: um editor pode enviar a dele
+  const [loaded, setLoaded] = useState(false); // a fábrica da nuvem já entrou na tela nesta sessão
   const syncRef = useRef(null);
   const prevRef = useRef(store.factory); // última fábrica já conciliada com a nuvem
   const live = useRef({});
@@ -169,6 +170,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
       if (res.empty) return setEmpty(true);
       const merged = mergeBoot(prevRef.current, res, sync.pendingOf);
       if (merged) apply(merged, "*");
+      setLoaded(true);
     });
     const goOnline = () => void sync.setOnline(true);
     const goOffline = () => void sync.setOnline(false);
@@ -178,6 +180,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
     const pulls = createPullTimer({ pull: () => sync.setOnline(true) });
     return () => {
       alive = false;
+      setLoaded(false);
       pulls.dispose();
       clearTimeout(conflictTimer.current);
       window.removeEventListener("online", goOnline);
@@ -221,7 +224,7 @@ export function useCloudFactory({ client, store, devData, setNotice, state, read
     return sync.pendingCount();
   };
   const markLeaving = () => (leavingRef.current = true);
-  if (on && !ready) return { status: null, pending: 0, conflict: false, flush, markLeaving }; // ainda lendo a sessão salva
-  if (on && !open) return { status: "locked", pending: 0, conflict: false, flush, markLeaving };
-  return { status: on ? status : null, pending: on ? pending : 0, conflict: on && conflict, flush, markLeaving };
+  if (on && !ready) return { status: null, loaded: false, pending: 0, conflict: false, flush, markLeaving }; // ainda lendo a sessão salva
+  if (on && !open) return { status: "locked", loaded: false, pending: 0, conflict: false, flush, markLeaving };
+  return { status: on ? status : null, loaded, pending: on ? pending : 0, conflict: on && conflict, flush, markLeaving };
 }

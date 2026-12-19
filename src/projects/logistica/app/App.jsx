@@ -69,7 +69,7 @@ export default function Logistica() {
     setNotice,
     readOnly: onCloud && !canEdit(editing),
   });
-  const { status, pending, conflict, flush, markLeaving } = useCloudFactory({
+  const { status, loaded, pending, conflict, flush, markLeaving } = useCloudFactory({
     client,
     store,
     devData,
@@ -94,6 +94,7 @@ export default function Logistica() {
   const cloud = onCloud
     ? {
         status,
+        loaded,
         sync: { status, pending, conflict },
         readOnly: !canEdit(editing),
         account: <AccountButton auth={{ ...auth, signOut }} state={editing} accounts={accounts} pending={pendingCount} stats={cloudOpen(editing) ? stats : null} />,

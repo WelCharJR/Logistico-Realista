@@ -167,3 +167,21 @@ test("bandeja à mostra: a atual se tem ferramenta; vazia, a primeira que tem; a
   assert.equal(trayToShow(spots, 1, "b"), 2);
   assert.equal(trayToShow(new Map(), 3), 0);
 });
+
+test("boxSummary: botão desligado diz o motivo (sem a lista de retiradas; sem o nome no app local)", () => {
+  const items = many("separada", 1);
+  assert.equal(boxSummary({ items, mode: "pegar" }).reason, null);
+  assert.equal(boxSummary({ items, mode: "pegar", busy: true }).reason, null);
+  assert.equal(boxSummary({ items, mode: "pegar", waiting: true, needName: true }).reason, "Aguardando a lista de retiradas (sem conexão?).");
+  assert.equal(boxSummary({ items, mode: "pegar", needName: true }).reason, "Diga na caixa quem está pegando.");
+  assert.equal(boxSummary({ items: [], mode: "pegar", needName: true }).reason, null);
+  // sem a lista não dá para afirmar que não há nada com a pessoa
+  assert.deepEqual([boxSummary({ items: [], mode: "pegar", waiting: true }).text, boxSummary({ items: [], mode: "pegar", waiting: true }).reason], ["Caixa", "Aguardando a lista de retiradas (sem conexão?)."]);
+});
+
+test("pruneDraft: com a planta ainda por chegar, ferramenta desconhecida fica; levada por outra pessoa sai", () => {
+  const draft = [ref("9-99"), ref("1-01")];
+  const open = new Map();
+  assert.equal(pruneDraft(draft, { layout, buildingId: "H-02", open, me: { uid: "u1" }, now: NOW, loaded: false }).draft, draft);
+  assert.deepEqual(pruneDraft(draft, { layout, buildingId: "H-02", open, me: { uid: "u1" }, now: NOW }).draft, [ref("1-01")]);
+});

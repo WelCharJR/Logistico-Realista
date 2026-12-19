@@ -85,6 +85,7 @@ export function useToolCheckouts({ client, state, uid, onCloud, store, setNotice
   const call = (p, mine) => p.then((res) => answer(res, mine), () => (setNotice(OFFLINE), false));
   // lote: aplica o que o servidor confirmou (e a lista relida, se houve) e dá um aviso só
   const settle = ({ results, rows: done, list }) => {
+    done.forEach((r) => pending.current.rows.set(r.id, r)); // uma lista pedida antes do lote não apaga o que ele gravou
     setRows((old) => mergeRows(mergeRows(old, list || []), done));
     setNotice(batchNotice(results));
     return results;

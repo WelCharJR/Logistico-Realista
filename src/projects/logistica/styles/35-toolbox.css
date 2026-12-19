@@ -17,6 +17,7 @@
 .log-toolbox-info.aviso b { color: var(--yellow); }
 .log-toolbox-info.calmo b { color: var(--ink); }
 .log-toolbox-missing { min-width: 0; color: var(--red); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-toolbox-reason { min-width: 0; color: var(--muted); font-size: 12.5px; line-height: 1.2; }
 .log-toolbox-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .log-toolbox-field { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
 .log-toolbox-field span { flex: none; }
@@ -65,6 +66,7 @@
 .log-toolbox-bar.mobile:not(.strip) .log-toolbox-info :is(b, span) { white-space: normal; line-height: 1.2; }
 .log-toolbox-bar.mobile .log-toolbox-go { max-width: 140px; }
 .log-toolbox-bar.strip .log-toolbox-row { gap: 5px; }
+.log-toolbox-bar.strip .log-toolbox-go, .log-toolbox-bar.strip .log-toolbox-x { flex: none; }
 .log-toolbox-bar.mobile:not(.strip) .log-toolbox-row:last-child { flex-wrap: wrap; }
 .log-toolbox-bar.mobile:not(.strip) .log-toolbox-row:last-child .log-toolbox-actions { margin-left: auto; }
 .log-toolbox-bar.mobile .log-toolbox-list { bottom: calc(100% + 6px); left: 8px; right: 8px; }

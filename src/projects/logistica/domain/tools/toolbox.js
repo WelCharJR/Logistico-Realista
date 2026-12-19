@@ -31,10 +31,12 @@ const sameName = (a, b) => Boolean(a?.trim()) && a.trim().toLocaleLowerCase("pt-
 export const isMine = (c, me) => (me?.uid === "local" ? c.legacy && sameName(c.takenByName, me.who) : !c.legacy && !!me?.uid && c.takenBy === me.uid);
 
 // Separadas que não podem mais ser levadas saem, com o motivo; a que virou minha sai sem aviso.
-export function pruneDraft(draft, { layout, buildingId, open, me, now = Date.now() }) {
+// loaded: a fábrica da nuvem já chegou (antes disso a planta na tela pode ser outra: desconhecida fica).
+export function pruneDraft(draft, { layout, buildingId, open, me, now = Date.now(), loaded = true }) {
   const dropped = [];
   const kept = draft.filter((ref) => {
     const tool = findTool(layout, ref);
+    if (!tool && !loaded) return true;
     if (!tool) return dropped.push({ ref, text: `A ferramenta ${ref.toolId} não existe mais no ${ref.cabinetId}.` }), false;
     const key = toolKey(buildingId, ref.cabinetId, ref.toolId);
     const c = open.get(key);
@@ -102,6 +104,9 @@ export const suggestedArea = (layout, draft) => (draft.length ? areaOfItem(layou
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// Por que não dá para levar agora (null: dá).
+export const blockedReason = ({ waiting, needName }) => (waiting ? "Aguardando a lista de retiradas (sem conexão?)." : needName ? "Diga na caixa quem está pegando." : null);
+
 // Resumo para a barra e o botão. mode: "pegar" | "devolver"; waiting: sem a lista de retiradas;
 // busy: gravando; needName: app local sem "Quem está pegando?".
 export function boxSummary({ items, mode, waiting = false, busy = false, needName = false }) {
@@ -110,13 +115,15 @@ export function boxSummary({ items, mode, waiting = false, busy = false, needNam
   const checked = count("marcada");
   const mine = items.length - drafts;
   const ready = !waiting && !busy;
+  const name = needName && mode === "pegar" && drafts > 0; // o nome só faz falta para levar
   return {
     drafts,
     mine,
     checked,
     missing: items.filter((i) => i.state === "falta").map((i) => toolLabel(i.tool)),
     tone: drafts ? "aviso" : "calmo",
-    text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : "Vazia",
+    text: drafts ? plural(drafts, "ainda não registrada", "ainda não registradas") : mine ? `${mine} com você` : waiting ? "Caixa" : "Vazia", // sem a lista não se sabe o que está com a pessoa
+    reason: blockedReason({ waiting, needName: name }),
     primary: mode === "devolver" ? { label: `Devolver ${checked} de ${mine}`, enabled: ready && checked > 0 } : { label: drafts ? `Levar ${drafts}` : "Levar", enabled: ready && drafts > 0 && !needName },
   };
 }
