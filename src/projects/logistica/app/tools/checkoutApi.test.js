@@ -29,6 +29,14 @@ test("lista: todas as abertas sem corte e, à parte, as devolvidas recentes (mai
   assert.ok(past.some(([k]) => k === "limit"));
 });
 
+test("lista, retirar e devolver leem de quem é a chapinha emprestada", async () => {
+  const c = fakeClient({ data: [{ id: "r1" }], error: null });
+  const api = createCheckoutApi(c);
+  await Promise.all([api.list(), api.take({}), api.giveBack("r1")]);
+  assert.equal(c.calls.length, 4);
+  for (const q of c.calls) assert.match(q.ops.find(([k]) => k === "select")[1], /\bbadge_owner_name\b/);
+});
+
 test("lista sem a tabela criada ainda: null, sem erro", async () => {
   for (const code of ["PGRST205", "42P01"]) assert.equal(await createCheckoutApi(fakeClient({ data: null, error: { code, message: "x" } })).list(), null);
 });

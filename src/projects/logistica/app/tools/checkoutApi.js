@@ -3,7 +3,7 @@
 const FACTORY = "main";
 const RECENT_DAYS = 30; // devolvidas recentes: o histórico do card
 const RECENT_MAX = 500; // só as mais novas (o servidor corta em 1000 linhas por consulta)
-const COLS = "id, building_id, cabinet_id, tool_id, tool_label, area_id, area_name, taken_by, taken_by_name, taken_at, returned_at, returned_by, returned_by_name";
+const COLS = "id, building_id, cabinet_id, tool_id, tool_label, area_id, area_name, taken_by, taken_by_name, taken_at, returned_at, returned_by, returned_by_name, badge_owner_name";
 const TIMEOUT_MS = 15000; // sem resposta nesse tempo: desiste (o botão não fica preso)
 const deadline = () => AbortSignal.timeout(TIMEOUT_MS);
 const MISSING = new Set(["PGRST205", "42P01"]); // tabela ainda não criada no projeto
