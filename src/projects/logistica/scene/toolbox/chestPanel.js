@@ -58,22 +58,41 @@ export function placeSpots() {
   return spots;
 }
 
-// 15 lugares: marca escura e gancho sempre; chapinha de metal (livre) ou amarela (separada) ou nada (com você).
-// Origem no centro do painel, z na face do painel.
-export function createBadges(kit, parent, x, y, z) {
+function codeBadges(kit, parent) {
   const shape = new THREE.Shape().absarc(0, 0, R, 0, Math.PI * 2, false);
   shape.holes.push(new THREE.Path().absarc(0, HOLE_DY, 0.0035, 0, Math.PI * 2, true));
   const discGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.003, bevelEnabled: false, curveSegments: 14 });
   const hookGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.01, 8).rotateX(Math.PI / 2);
   const metal = kit.mat(COLORS.steel, 0.35, 0.15); // sem reflexo do ambiente, metal de verdade ficaria escuro
-  const yellow = kit.mat(COLORS.yellow, 0.5, 0.1);
   const markGeo = new THREE.CircleGeometry(R, 20);
   const markMat = kit.mat(COLORS.black, 0.9, 0);
   const hookMat = kit.mat(COLORS.steel, 0.4, 0.8);
+  const hooked = (x, y, z) => {
+    kit.add(parent, markGeo, markMat, x, y, z + 0.0008).name = "mark"; // o lugar vazio aparece de longe
+    return { hook: kit.add(parent, hookGeo, hookMat, x, y + HOLE_DY, z + 0.005), disc: kit.add(parent, discGeo, metal, x, y, z + 0.002) };
+  };
+  return { hooked, metal };
+}
+
+function modelBadges(parent, { disc, hook }) {
+  const put = (m, x, y, z) => {
+    const mesh = new THREE.Mesh(m.geometry, m.material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  };
+  return { metal: disc.material, hooked: (x, y, z) => ({ hook: put(hook, x, y + HOLE_DY, z), disc: put(disc, x, y, z + 0.002) }) };
+}
+
+// 15 lugares: marca escura e gancho sempre; chapinha de metal (livre) ou amarela (separada) ou nada (com você).
+// Origem no centro do painel, z na face do painel. model = { disc, hook } do Blender (as marcas escuras já vêm no
+// corpo dele); sem ele, desenho em código.
+export function createBadges(kit, parent, x, y, z, model = null) {
+  const { hooked, metal } = model ? modelBadges(parent, model) : codeBadges(kit, parent);
+  const yellow = kit.mat(COLORS.yellow, 0.5, 0.1);
   const places = placeSpots().map(([dx, dy], p) => {
-    const hook = kit.add(parent, hookGeo, hookMat, x + dx, y + dy + HOLE_DY, z + 0.005);
-    const disc = kit.add(parent, discGeo, metal, x + dx, y + dy, z + 0.002);
-    kit.add(parent, markGeo, markMat, x + dx, y + dy, z + 0.0008).name = "mark"; // o lugar vazio aparece de longe
+    const { hook, disc } = hooked(x + dx, y + dy, z);
     hook.name = "hook";
     disc.name = "badge";
     hook.userData.place = disc.userData.place = p;

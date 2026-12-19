@@ -279,3 +279,28 @@ test("toque: nunca acerta ferramenta nem recorte de gaveta fechada, mesmo já te
       if (key?.startsWith("G-01|")) assert.equal(kept.get(key).tray, 0, key + " em " + x + ", " + y);
     }
 });
+
+test("o modelo do Blender chega com a caixa aberta: ela troca sem fechar a gaveta nem mexer nas ferramentas", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+  const { loadChestModel, resetChestModel } = await import("./chestModel.js");
+  const buf = await readFile(new URL("../../../../../public/models/caixa/caixa.glb", import.meta.url));
+  const { scene } = await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), "");
+  resetChestModel();
+  let arrive;
+  loadChestModel({ load: () => new Promise((r) => (arrive = r)) });
+  const view = await opened([item(1)]);
+  assert.equal(view.needsEnvironment(), false);
+  const before = at(view, 1).position.clone();
+  arrive(scene);
+  await settle();
+  view.update(1 / 60);
+  assert.ok(view.scene.getObjectByName("trava_E"));
+  assert.equal(view.scene.children.filter((o) => o.name === "toolChest").length, 1);
+  assert.ok(at(view, 1).position.distanceTo(before) < 0.02, "a ferramenta fica onde estava");
+  assert.equal(view.needsEnvironment(), true);
+  view.setEnvironment(new THREE.Texture());
+  assert.equal(view.needsEnvironment(), false);
+  view.dispose();
+  resetChestModel();
+});

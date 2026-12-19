@@ -1,7 +1,9 @@
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { textTexture } from "../core/theme.js";
 import { screenPose } from "./boxFlight.js";
 import { BOX_VIEW } from "./boxFrame.js";
+import { loadChestModel } from "./chestModel.js";
 import { createToolboxView } from "./toolboxView.js";
 import { toolPose } from "./toolPose.js";
 
@@ -28,9 +30,20 @@ function tagSprite(key) {
   return sprite;
 }
 
+function roomReflection(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const target = pmrem.fromScene(room, 0.04);
+  room.dispose();
+  pmrem.dispose();
+  return target;
+}
+
 export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => {}, refit = () => {}, models }) {
   const { host, scene, camera } = stage;
   let view = null;
+  let env = null; // sala clara refletida nos metais da caixa
+  loadChestModel(); // já fica pronta para a primeira vez que abrir
   let state = null;
   let hidden = new Set(); // modelos escondidos na gaveta ou no quadro
   const tags = new Map(); // key -> selo
@@ -160,6 +173,7 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
     view: () => view,
     render(renderer) {
       if (!view?.active()) return;
+      if (view.needsEnvironment()) view.setEnvironment((env = roomReflection(renderer)).texture);
       const auto = renderer.autoClear;
       renderer.autoClear = false;
       renderer.clearDepth();
@@ -172,6 +186,7 @@ export function createToolboxControl(stage, { onTap, onDrawer, setInset = () => 
       hidden.clear();
       [...tags.keys()].forEach(dropTag);
       view?.dispose();
+      env?.dispose();
       view = null;
       state = null;
     },

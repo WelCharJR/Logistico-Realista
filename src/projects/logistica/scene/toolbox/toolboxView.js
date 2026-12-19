@@ -10,6 +10,7 @@ import { toolSilhouette } from "../tools/toolSilhouette.js";
 import { FLIGHT, flightPose } from "./boxFlight.js";
 import { BOX_VIEW, frameBox } from "./boxFrame.js";
 import { CHEST_TILT, buildToolChest } from "./buildToolChest.js";
+import { chestModel, loadChestModel, modelFits } from "./chestModel.js";
 import { FOAM_H, createDrawerFoam } from "./drawerFoam.js";
 
 // A caixa de ferramentas na frente da câmera: cena e câmera próprias (desenhada por cima do hangar,
@@ -50,6 +51,8 @@ export function createToolboxView({ models, reducedMotion = false }) {
   let shown = 0; // 0 abaixo da tela, 1 à vista
   let peek = 0; // na faixa: segundos que a caixa ainda fica à vista
   let alive = true;
+  let env = null; // reflexo dos metais da caixa
+  loadChestModel().then(() => alive && state && fitChest());
 
   const currentPose = (e) => ({ position: e.wrap.position.clone(), quaternion: e.wrap.quaternion.clone(), scale: e.wrap.scale.x });
   const drop = (key) => (scene.remove(entries.get(key).wrap), entries.delete(key));
@@ -110,13 +113,15 @@ export function createToolboxView({ models, reducedMotion = false }) {
     }
   }
 
-  // quantas gavetas as ferramentas pedem; mudou, a caixa é refeita com as mesmas abertas e espumas
+  // quantas gavetas as ferramentas pedem; mudou (ou o modelo chegou), a caixa é refeita com as mesmas abertas e espumas
   function fitChest() {
     const trays = [...state.spots.values()].map((s) => s.tray);
     const need = Math.max(BOX_DRAWERS, ...trays.map((t) => t + 1));
-    if (chest?.drawers.length !== need) {
+    const model = modelFits(need) ? chestModel() : null;
+    if (chest?.drawers.length !== need || chest.model !== model) {
       const old = chest;
-      chest = buildToolChest({ drawers: need });
+      chest = buildToolChest({ drawers: need, model });
+      if (env) chest.setEnvironment(env);
       chest.group.rotation.x = CHEST_TILT;
       chest.group.visible = false;
       scene.add(chest.group);
@@ -212,6 +217,8 @@ export function createToolboxView({ models, reducedMotion = false }) {
   return {
     scene,
     camera,
+    needsEnvironment: () => !env && Boolean(chest?.model), // só o modelo do Blender tem metal de verdade
+    setEnvironment: (texture) => ((env = texture), chest?.setEnvironment(texture)),
     sync,
     update,
     resize(w, h) {
