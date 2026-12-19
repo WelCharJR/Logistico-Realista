@@ -1,0 +1,93 @@
+// Caixa de ferramentas: várias ferramentas retiradas (ou devolvidas) de uma vez. Dois estados:
+//   separada — está na caixa, só neste aparelho, ainda sem registro (não reserva nada);
+//   comigo — retirada aberta no meu nome neste hangar (sempre lida das retiradas, nunca copiada).
+// Na devolução, a comigo vira "marcada" (a pessoa tocou: está na mão) ou "falta" (ficou para trás).
+// Sem React e sem Three.js, para testar no Node.
+import { areaOfItem } from "../hangar/areaMembers.js";
+import { takeProblem, toolKey } from "./checkouts.js";
+import { freeSpot } from "./drawerLayout.js";
+import { toolSize } from "./toolTypes.js";
+
+export const BOX = { w: 0.6, d: 0.36, h: 0.08 }; // medida de dentro de uma bandeja (m)
+
+// ref = { cabinetId, toolId }; draft = lista de refs na ordem em que foram tocadas
+export const refKey = (ref) => `${ref.cabinetId}|${ref.toolId}`;
+
+export const toggleDraft = (draft, ref) => {
+  const key = refKey(ref);
+  return draft.some((r) => refKey(r) === key) ? draft.filter((r) => refKey(r) !== key) : [...draft, { cabinetId: ref.cabinetId, toolId: ref.toolId }];
+};
+
+export function findTool(layout, ref) {
+  const cabinet = (layout?.cabinets || []).find((c) => c.id === ref.cabinetId);
+  return (cabinet?.drawers || []).flatMap((d) => d.tools || []).find((t) => t.id === ref.toolId) || null;
+}
+
+export const toolLabel = (tool) => [tool?.code, tool?.name].filter(Boolean).join(" ") || tool?.id || "";
+
+const sameName = (a, b) => Boolean(a?.trim()) && a.trim().toLocaleLowerCase("pt-BR") === b?.trim().toLocaleLowerCase("pt-BR");
+
+// me = { uid, who }: a conta (nuvem) ou o nome digitado (app local, uid "local")
+export const isMine = (c, me) => (me?.uid === "local" ? c.legacy && sameName(c.takenByName, me.who) : !c.legacy && !!me?.uid && c.takenBy === me.uid);
+
+// Separadas que não podem mais ser levadas saem, com o motivo; a que virou minha sai sem aviso.
+export function pruneDraft(draft, { layout, buildingId, open, me, now = Date.now() }) {
+  const dropped = [];
+  const kept = draft.filter((ref) => {
+    const tool = findTool(layout, ref);
+    if (!tool) return dropped.push({ ref, text: `A ferramenta ${ref.toolId} não existe mais no ${ref.cabinetId}.` }), false;
+    const key = toolKey(buildingId, ref.cabinetId, ref.toolId);
+    const c = open.get(key);
+    if (c) return isMine(c, me) || dropped.push({ ref, text: `${c.takenByName || "Outra pessoa"} acabou de retirar ${toolLabel(tool)}.` }), false;
+    const problem = takeProblem(tool, open, key, now);
+    if (problem) return dropped.push({ ref, text: `${toolLabel(tool)}: ${problem}` }), false;
+    return true;
+  });
+  return { draft: kept.length === draft.length ? draft : kept, dropped };
+}
+
+// O que a caixa mostra: as minhas (a mais antiga antes) e depois as separadas, na ordem do toque.
+const NONE = new Set();
+export function boxItems({ layout, open, me, draft, checked = NONE, missing = NONE }) {
+  const mine = [...open.values()].filter((c) => isMine(c, me)).sort((a, b) => String(a.takenAt).localeCompare(String(b.takenAt)));
+  const items = mine.map((c) => {
+    const ref = { cabinetId: c.cabinetId, toolId: c.toolId };
+    const key = refKey(ref);
+    // apagada do layout com a retirada aberta: aparece como caixa genérica, com o nome guardado
+    const tool = findTool(layout, ref) || { id: c.toolId, type: null, code: c.toolLabel, name: "" };
+    return { key, ref, tool, state: checked.has(key) ? "marcada" : missing.has(key) ? "falta" : "comigo", checkout: c };
+  });
+  const have = new Set(items.map((i) => i.key));
+  for (const ref of draft) {
+    const tool = findTool(layout, ref);
+    if (tool && !have.has(refKey(ref))) items.push({ key: refKey(ref), ref, tool, state: "separada", checkout: null });
+  }
+  return items;
+}
+
+// Lugar de cada ferramenta na espuma: quem já tinha lugar fica onde está; a nova vai para o primeiro
+// espaço livre da primeira bandeja que tiver um (sem espaço em nenhuma, abre outra).
+export function packTrays(items, kept = new Map()) {
+  const spots = new Map();
+  for (const { key, tool } of items) {
+    const had = kept.get(key);
+    const { w, d, h } = toolSize(tool);
+    if (had && had.w === w && had.d === d && had.h === h) spots.set(key, had);
+  }
+  for (const { key, tool } of items) {
+    if (spots.has(key)) continue;
+    const { w, d, h } = toolSize(tool);
+    for (let tray = 0; tray <= items.length; tray++) {
+      const placed = [...spots.values()].filter((s) => s.tray === tray);
+      const s = freeSpot(BOX, { w, d, h }, placed);
+      if (s) {
+        spots.set(key, { tray, x: s.x, z: s.z, w, d, h });
+        break;
+      }
+      if (!placed.length) break; // nem na bandeja vazia: maior que a caixa (tipo futuro)
+    }
+  }
+  return spots;
+}
+
+export const suggestedArea = (layout, draft) => (draft.length ? areaOfItem(layout, draft[0].cabinetId) || null : null);
