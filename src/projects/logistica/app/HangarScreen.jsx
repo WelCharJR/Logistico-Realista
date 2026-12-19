@@ -18,6 +18,8 @@ import { useKeyboardShortcuts } from "./useKeyboardShortcuts.js";
 import { useScreenPrefs } from "./useScreenPrefs.js";
 import HangarCards from "./HangarCards.jsx";
 import { useHangarCore } from "./useHangarCore.js";
+import { hangarsOf } from "../domain/factory/buildingTypes.js";
+import ToolboxBar from "../ui/tools/ToolboxBar.jsx";
 
 // Tela do hangar: estado da tela, ligação dos hooks (app/use*.js) com a cena 3D e os cards.
 // store: o que vem de useLayoutStore (o hangar ativo); notice/setNotice: a mensagem da barra de cima.
@@ -58,8 +60,10 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const core = useHangarCore({
     store, setNotice, cloud, setHallOpen, setInventoryOpen,
     screen: { selected, setSelected, viewOnly, focusRef, viewRef, resetView, inspectedKanban, setInspectedKanban, selectedSlotId, setSelectedSlotId, setFocusedSlotId },
-    search: { onOtherHangar: (pick) => !flying && onGoToBox?.(pick), active, pickRef, pickTick, arriveRef },
+    search: { onOtherHangar: (pick) => !flying && toolbox.leaving(() => onGoToBox?.(pick)), active, pickRef, pickTick, arriveRef },
   });
+  const toolbox = core.toolbox;
+  const [boxBar, setBoxBar] = useState({ barPx: 0 }); // onde está a barra da caixa de ferramentas
   const { cab, bro, pes, rooms, goToRoom, onOpenDrawerRef, kanbanPositions, marksRef, openSlotRef, selectedRef, cartRef, sceneLayout, drawing } = core;
   const addRoom = (type = "generica") => {
     const r = rooms.add(type);
@@ -81,10 +85,11 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   const onEnterOtherRef = useRef(null);
   onEnterOtherRef.current = (id, view) => {
     if (flying || toolRef.current !== "select") return;
-    if (onEnterOther?.(id, view)) setSelected(null); // prédio que não é hangar: hop devolve false e nada muda
+    if (id === store.activeId || !hangarsOf(factory).some((b) => b.id === id)) return; // prédio que não é hangar: nada muda
+    toolbox.leaving(() => onEnterOther?.(id, view) && setSelected(null));
   };
   useHangarScene({
-    canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: core.away,
+    canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure, showGrid, factory, activeId: store.activeId, active, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: core.away, toolbox: { ...toolbox, ...boxBar, onTap: toolbox.tapInBox },
     refs: {
       toolRef, draftRef, pathTypeRef, snapRef, layerRefs, clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef,
       marksRef, openSlotRef, navRef, selectedRef, presetRef, dayModeRef, timelapseRef, xrayRef, overlayRef, onEnterOtherRef, arriveRef, doorRef, onOpenDrawerRef, onPlaceToolRef: cab.onPlaceToolRef, cartRef, stationOpsRef: drawing.stationOpsRef,
@@ -117,7 +122,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
   }, [focusedSlotId, inspectedKanban]);
   const detail = { onRenameKanban: renameKanban, onRotateKanban: rotateKanban, onPathWidth: setPathWidth, onUpdateArea: updateArea, onRotateArea: rotateAreaBy, onFitArea: fitArea,
     onRouteToArea: (id) => openNav(id), timelapse, onTimelapse: startTimelapse, onStopTimelapse: stopTimelapse, onRemove: removeSelected, showHelp: helpOpen, onCloseHelp: closeHelp, stations: { add: drawing.addStation, update: drawing.updateStation, rotate: rotateStationBy, pick: setSelected } };
-  const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }} />;
+  const cards = <HangarCards {...{ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, hideList: toolbox.view !== "fechada", listOpen, setListOpen, pickFromList, openKanban, detail }} />;
   const navCard = navOpen && (
     <NavCard
       locating={locating}
@@ -145,7 +150,8 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
     <div className={"log-app" + (viewOnly ? " log-view-only" : "") + (flying ? " log-flying" : "")} style={active ? undefined : { display: "none" }} inert={flying ? "" : undefined}>
       <TopBar cloud={cloud /* { status, readOnly, account, confirmShared }: nuvem; readOnly = modo visualização */} theme={theme}
         building={factory.buildings.find((b) => b.id === store.activeId)}
-        onGoSite={onLeave || (() => store.setMode("site"))}
+        onGoSite={() => toolbox.leaving(onLeave || (() => store.setMode("site")))}
+        toolbox={toolbox}
         query={query}
         onQuery={changeQuery}
         searchResults={searchResults}
@@ -199,6 +205,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
       />
       <div className="log-cards">{cards}</div>
       {navCard}
+      <ToolboxBar toolbox={toolbox} onPlace={setBoxBar} />
       {tool === "area" && !viewOnly && (
         <AreaPresetCard
           preset={areaPreset}
@@ -236,7 +243,7 @@ export default function HangarScreen({ store, setNotice, devToggle = null, activ
           onDemoStock={applyDemoStock}
           onOpenKanban={(id, slotId, buildingId = store.activeId) => {
             setInventoryOpen(false);
-            if (buildingId !== store.activeId) return onGoToBox?.({ buildingId, kanbanId: id, slotId });
+            if (buildingId !== store.activeId) return toolbox.leaving(() => onGoToBox?.({ buildingId, kanbanId: id, slotId }));
             openKanban(id, slotId);
           }}
         />

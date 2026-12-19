@@ -24,5 +24,6 @@ export function screenPose(pose, main, box, distance) {
   if (depth < main.near) return { position: new THREE.Vector3(0, -halfH * 1.4, -distance), quaternion, scale: pose.scale };
   v.copy(pose.position).project(main);
   const sameSize = (distance * Math.tan(THREE.MathUtils.degToRad(box.fov / 2))) / (depth * Math.tan(THREE.MathUtils.degToRad(main.fov / 2)));
-  return { position: new THREE.Vector3(v.x * halfH * box.aspect, v.y * halfH, -distance), quaternion, scale: pose.scale * sameSize };
+  const position = v.setZ(0).applyMatrix4(box.projectionMatrixInverse).multiplyScalar(-distance / v.z).clone(); // desfaz também o deslocamento da câmera
+  return { position, quaternion, scale: pose.scale * sameSize };
 }

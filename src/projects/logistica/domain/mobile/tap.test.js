@@ -28,3 +28,10 @@ test("pescador: com ele selecionado, tocar numa caixa abre; sem, só seleciona",
   assert.equal(routeTap(hit, { selected: null, openPescadorId: null }).type, "select");
   assert.equal(routeTap(hit, { selected: "G-01", openCabinetId: "PE-01" }).type, "select"); // o gaveteiro aberto não abre caixa de pescador
 });
+
+test("caixa de ferramentas aberta: a gaveta de qualquer gaveteiro abre no primeiro toque", () => {
+  const hit = { kind: "cabinet", id: "G-02", drawerId: "1", toolId: "1-01" };
+  assert.equal(routeTap(hit, { openCabinetId: "G-01" }).type, "select");
+  assert.deepEqual(routeTap(hit, { openCabinetId: "G-01", boxOpen: true }), { type: "openDrawer", id: "G-02", drawerId: "1", toolId: "1-01" });
+  assert.equal(routeTap({ kind: "cabinet", id: "G-02" }, { boxOpen: true }).type, "select");
+});

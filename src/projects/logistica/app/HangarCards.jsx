@@ -10,8 +10,9 @@ import FodPanel from "../ui/tools/FodPanel.jsx";
 
 // Cards do hangar: o selecionado (detalhe, kanban, gaveteiro) e a lista. No PC ficam flutuando em
 // .log-cards (o celular tem tela própria: MobileApp).
+// hideList: caixa de ferramentas aberta, ela fica no lugar da lista.
 // detail: as props do DetailCard que vêm das ações da tela (onRenameKanban, onRotateKanban, ...).
-export default function HangarCards({ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, listOpen, setListOpen, pickFromList, openKanban, detail }) {
+export default function HangarCards({ layout, selected, viewOnly, selectedSlotId, setSelected, cab, bro, pes, rooms, hideList = false, listOpen, setListOpen, pickFromList, openKanban, detail }) {
   return (
     <>
       <FodPanel
@@ -26,7 +27,7 @@ export default function HangarCards({ layout, selected, viewOnly, selectedSlotId
       {bro?.brocario && <BrocarioCard key={bro.brocario.id} bro={bro} viewOnly={viewOnly} area={areaOfItem(layout, bro.brocario.id)} onClose={() => setSelected(null)} />}
       {pes?.pescador && <PescadorCard pes={pes} viewOnly={viewOnly} area={areaOfItem(layout, pes.pescador.id)} onClose={() => setSelected(null)} />}
       {rooms?.room && <RoomCard rooms={rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={() => setSelected(null)} />}
-      {listOpen ? (
+      {hideList ? null : listOpen ? (
         <ListCard layout={layout} selected={selected} onPick={pickFromList} onClose={() => setListOpen(false)} />
       ) : (
         <button className="log-card log-list-pill" onClick={() => setListOpen(true)} title="Abrir a lista de kanbans, áreas e caminhos">

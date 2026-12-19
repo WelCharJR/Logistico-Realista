@@ -1,4 +1,5 @@
 import AreaTag from "./AreaTag.jsx";
+import ToolboxButton from "../tools/ToolboxButton.jsx";
 import { ChevronLeft, ChevronRight, Plus, RotateCcw, RotateCw, Trash2, Wrench, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { TOOL_TYPES } from "../../domain/tools/toolTypes.js";
@@ -10,7 +11,8 @@ const DEPTH = { rasa: "rasa", funda: "funda", quadro: "nos ganchos", prateleira:
 
 // Cartão do gaveteiro (vista B): lista de gavetas; com uma gaveta aberta, a lista das ferramentas
 // dela (código, nome, estado) e o editor da ferramenta escolhida. cab = o que useCabinet devolve.
-export default function CabinetCard({ cab, viewOnly, onClose, area }) {
+// boxView: como a caixa de ferramentas abre daqui ("faixa" no celular).
+export default function CabinetCard({ cab, viewOnly, onClose, area, boxView }) {
   const { cabinet, openDrawer, toolId } = cab;
   const [adding, setAdding] = useState(false);
   const now = Date.now();
@@ -36,6 +38,7 @@ export default function CabinetCard({ cab, viewOnly, onClose, area }) {
           <X size={16} />
         </button>
       </header>
+      <ToolboxButton toolbox={cab.toolbox} startView={boxView} />
       {!drawer ? (
         <>
           <ol className="log-drawer-list">
@@ -84,7 +87,7 @@ export default function CabinetCard({ cab, viewOnly, onClose, area }) {
               const badge = toolBadge(t, now);
               return (
                 <li key={t.id}>
-                  <button className={"tone-" + badge.tone + (t.id === toolId ? " selected" : "")} onClick={() => cab.setToolId(t.id === toolId ? null : t.id)}>
+                  <button className={"tone-" + badge.tone + (t.id === toolId ? " selected" : "")} onClick={() => cab.pickTool(t.id)}>
                     <Wrench size={15} />
                     <span>
                       <b>

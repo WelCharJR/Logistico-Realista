@@ -45,7 +45,8 @@ async function setup({ reducedMotion = false } = {}) {
   await settle();
   const taps = [];
   const insets = [];
-  const control = createToolboxControl(stage, { models, onTap: (k) => taps.push(k), setInset: (px) => insets.push(px) });
+  const refits = [];
+  const control = createToolboxControl(stage, { models, onTap: (k) => taps.push(k), setInset: (px) => insets.push(px), refit: (px) => refits.push(px) });
   let kept = new Map();
   const sync = (ids, extra = {}) => {
     const items = ids.map((id) => ({ key: "G-01|" + id, ref: { cabinetId: "G-01", toolId: id }, tool: tool(id), state: "separada" }));
@@ -61,7 +62,7 @@ async function setup({ reducedMotion = false } = {}) {
     return m;
   };
   const tags = () => scene.children.filter((o) => o.userData.boxTag && o.visible).map((o) => o.userData.boxTag);
-  return { stage, host, cabinet, group, drawer, control, taps, insets, sync, run, model, tags };
+  return { stage, host, cabinet, group, drawer, control, taps, insets, refits, sync, run, model, tags };
 }
 
 test("a separada some da gaveta com o selo, também depois de a gaveta ser refeita; devolvida, só volta ao pousar", async () => {
@@ -139,6 +140,7 @@ test("a gaveta sobe com a caixa à vista; na faixa, só o tamanho da barra; fech
   s.sync([], { view: "fechada" });
   s.run(0.05);
   assert.equal(s.insets.at(-1), 0);
+  assert.deepEqual(s.refits, [s.insets.reduce((a, b) => Math.max(a, b), 0), 60, 0], "a câmera se ajusta uma vez por mudança");
 });
 
 test("tremida: balança a ferramenta na gaveta e volta ao lugar", async () => {
@@ -160,4 +162,17 @@ test("descarte: tira os ouvintes, os selos e devolve as ferramentas escondidas",
   assert.equal(s.host.on.size, 0);
   assert.deepEqual(s.tags(), []);
   assert.equal(s.model("1-01").visible, true);
+});
+
+test("caixa aberta: o duplo clique não chega à cena (a câmera não voa entre dois toques rápidos)", async () => {
+  const s = await setup({ reducedMotion: true });
+  const double = () => {
+    const e = event(640, 60);
+    s.host.on.get("dblclick")(e);
+    return e.stopped;
+  };
+  s.sync([], { view: "fechada" });
+  assert.equal(double(), false);
+  s.sync([]);
+  assert.equal(double(), true);
 });

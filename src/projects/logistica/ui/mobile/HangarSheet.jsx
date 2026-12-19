@@ -4,13 +4,14 @@ import MobileSheet from "./MobileSheet.jsx";
 import ListCard from "../hangar/ListCard.jsx";
 import { syncLabel } from "../../domain/cloud/syncLabel.js";
 import FodButton from "../tools/FodButton.jsx";
+import ToolboxButton from "../tools/ToolboxButton.jsx";
 
 const count = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : null);
 
 // Folha do hangar (celular), no lugar do chip de baixo: fechada é só o puxador e um resumo; aberta
 // mostra o hangar com "Trocar" e a lista (kanbans, áreas, salas…). Trocar de hangar é raro: fica
 // aqui dentro, fora do caminho. nav: { hangars, onPick, theme, sync } (vem do MobileApp).
-export default function HangarSheet({ layout, activeId, nav, selected, onPickItem, onHeight }) {
+export default function HangarSheet({ layout, activeId, nav, toolbox, selected, onPickItem, onHeight }) {
   const [snap, setSnap] = useState("low");
   const [picking, setPicking] = useState(false);
   const here = nav.hangars.find((h) => h.id === activeId);
@@ -30,7 +31,7 @@ export default function HangarSheet({ layout, activeId, nav, selected, onPickIte
       peek={
         <div className="log-hsheet-peek">
           {dot}
-          <small>{summary}</small>
+          {toolbox.summary.drafts > 0 ? <small className="log-toolbox-peek">{toolbox.summary.drafts} na caixa, {toolbox.summary.drafts === 1 ? "não registrada" : "não registradas"}</small> : <small>{summary}</small>}
           <ChevronUp size={16} aria-hidden="true" />
         </div>
       }
@@ -73,6 +74,7 @@ export default function HangarSheet({ layout, activeId, nav, selected, onPickIte
               </p>
             </div>
             <FodButton compact />
+            <ToolboxButton toolbox={toolbox} compact startView="faixa" />
             <button className="log-btn" onClick={() => (setPicking(true), setSnap("full"))}>
               <ArrowLeftRight size={15} /> Trocar
             </button>

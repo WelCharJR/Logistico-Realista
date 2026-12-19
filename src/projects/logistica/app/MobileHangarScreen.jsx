@@ -19,6 +19,7 @@ import MobileSheet from "../ui/mobile/MobileSheet.jsx";
 import AreaPresetCard from "../ui/hangar/AreaPresetCard.jsx";
 import HangarSheet from "../ui/mobile/HangarSheet.jsx";
 import FodPanel from "../ui/tools/FodPanel.jsx";
+import ToolboxBar from "../ui/tools/ToolboxBar.jsx";
 
 // Tela do hangar no celular: a cena ocupa tudo; em cima só a busca e o Ver | Editar.
 // Conta sem permissão de editor que toca em Editar vê o aviso, não o modo de edição.
@@ -69,6 +70,12 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
     mdraw.start(kind);
   };
   const mdraw = useMobileDraw(h);
+  // caixa de ferramentas aberta: a barra dela no lugar da folha e das bolhas
+  const { toolbox } = h;
+  const boxOpen = toolbox.view !== "fechada";
+  useEffect(() => {
+    if (boxOpen) sel.setContent(null);
+  }, [boxOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   // voltou para Ver no meio do desenho: desiste
   useEffect(() => {
     if (h.viewOnly && mdraw.draw) mdraw.end();
@@ -78,7 +85,7 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
     ? { mode: "move", movingId: move.state.id, onDragStart: move.dragStart, onDragItem: move.drag, onDragEnd: () => {}, onTap: (hit) => hit?.floor && (move.dragStart(null), move.drag(hit.floor)) }
     : mdraw.draw
       ? { mode: mdraw.draw.stage === "preset" ? "preset" : "draw", onTap: mdraw.onTap }
-      : { mode: "camera", onTap: sel.onTap, onDoubleTap: (hit) => goTo(hit.id) };
+      : { mode: "camera", onTap: sel.onTap, onDoubleTap: boxOpen ? null : (hit) => goTo(hit.id) };
   // "Desfazer" depois de apagar: some em 5 s
   useEffect(() => {
     if (!sel.undo) return;
@@ -109,18 +116,19 @@ export default function MobileHangarScreen({ store, setNotice, cloud, pickRef, p
       {mdraw.draw && mdraw.draw.stage !== "choose" && (
         <DrawBar draw={mdraw.draw} points={mdraw.points} canFinish={mdraw.canFinish} pathType={h.drawing.pathType} onPathType={h.drawing.choosePathType} onUndo={() => h.refs.drawRef.current?.undoPoint()} onFinish={mdraw.finish} onCancel={mdraw.end} onRotate={h.drawing.rotatePreset} onPlace={mdraw.place} />
       )}
-      {h.selected && sel.bubbles.length > 0 && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} {...peekFor({ layout: h.layout, selected: h.selected })} actions={sel.bubbles} onAction={sel.onAction} />}
-      <FodPanel layout={h.layout} onPick={(pick) => (h.search.pickTool({ buildingId: store.activeId, ...pick }), sel.setContent({ type: "cabinet", id: pick.cabinet.id }))} />
-      {sel.content && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={goTo} onRemove={sel.remove} onOpen={(id) => (h.setSelected(id), sel.setContent({ type: "edit", id }))} />}
+      {h.selected && !boxOpen && sel.bubbles.length > 0 && !move.state && !mdraw.draw && <ActionBubbles screenOfRef={h.refs.screenOfRef} id={h.selected} {...peekFor({ layout: h.layout, selected: h.selected })} actions={sel.bubbles} onAction={sel.onAction} />}
+      <FodPanel layout={h.layout} onPick={(pick) => (toolbox.close(), h.search.pickTool({ buildingId: store.activeId, ...pick }), sel.setContent({ type: "cabinet", id: pick.cabinet.id }))} />
+      {sel.content && !boxOpen && <MobileContent h={h} content={sel.content} onClose={() => sel.setContent(null)} setInset={setInset} onRouteToArea={goTo} onRemove={sel.remove} onOpen={(id) => (h.setSelected(id), sel.setContent({ type: "edit", id }))} />}
       {sel.undo && !h.viewOnly && (
         <div className="log-m-undo" role="status">
           <span>{sel.undo.name} apagado</span>
           <button onClick={sel.undoRemove}>Desfazer</button>
         </div>
       )}
-      {nav && !sel.content && !mdraw.draw && !move.state && !inspected && (
-        <HangarSheet layout={h.layout} activeId={store.activeId} nav={nav} selected={h.selected} onPickItem={h.search.pickFromList} onHeight={setInset} />
+      {nav && !boxOpen && !sel.content && !mdraw.draw && !move.state && !inspected && (
+        <HangarSheet layout={h.layout} activeId={store.activeId} nav={{ ...nav, onPick: (id) => toolbox.leaving(() => nav.onPick(id)) }} toolbox={toolbox} selected={h.selected} onPickItem={h.search.pickFromList} onHeight={setInset} />
       )}
+      <ToolboxBar toolbox={toolbox} onPlace={h.setBoxBar} mobile />
       <Leaving value={inspected}>{(inspected) => (
         <KanbanModal
           inspected={inspected}

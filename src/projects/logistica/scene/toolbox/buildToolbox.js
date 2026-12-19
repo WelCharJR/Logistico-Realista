@@ -15,7 +15,7 @@ const FLOOR = 0.012; // chapa do fundo
 const FLANGE = 0.008; // aba da boca, para fora
 const RIM_H = 0.01; // altura da aba
 const LID_OPEN = (225 * Math.PI) / 180;
-const LATCH_OPEN = 2.6; // trava caída para a frente (rad)
+const LATCH_OPEN = 3.05; // trava caída para a frente (rad)
 
 const HX = BOX.w / 2 + CLEAR; // meio vão (forro)
 const HZ = BOX.d / 2 + CLEAR;

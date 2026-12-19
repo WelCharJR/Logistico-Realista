@@ -20,14 +20,14 @@ const TAG_OFF = 0.06; // selo acima da superfície (m)
 function tagSprite(key) {
   const material = new THREE.SpriteMaterial({ map: textTexture("Na sua caixa", { width: 320, height: 64, bg: "#a35a00", font: "700 34px Inter, system-ui, sans-serif" }), depthTest: false });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(0.2, 0.04, 1);
+  sprite.scale.set(0.125, 0.025, 1); // cabe entre duas ferramentas vizinhas
   sprite.renderOrder = 10;
   sprite.raycast = () => {};
   sprite.userData.boxTag = key;
   return sprite;
 }
 
-export function createToolboxControl(stage, { onTap, setInset = () => {}, models }) {
+export function createToolboxControl(stage, { onTap, setInset = () => {}, refit = () => {}, models }) {
   const { host, scene, camera } = stage;
   let view = null;
   let state = null;
@@ -36,6 +36,7 @@ export function createToolboxControl(stage, { onTap, setInset = () => {}, models
   let shaking = null; // { ref, t }
   let shakeN = 0;
   let inset = 0;
+  let covers = 0; // o que a caixa vai cobrir quando parar
   let size = "";
 
   const poseOf = (ref) => {
@@ -108,6 +109,11 @@ export function createToolboxControl(stage, { onTap, setInset = () => {}, models
     const base = state.view === "fechada" ? 0 : state.barPx;
     const px = Math.round(state.view === "faixa" || !view ? base : base + (view.topPx() - base) * view.reveal());
     if (px !== inset) setInset((inset = px));
+    const goal = state.view === "aberta" && view ? Math.round(view.topPx()) : base;
+    if (goal !== covers) {
+      covers = goal;
+      if (host.clientWidth > host.clientHeight) refit(goal); // gaveta ou quadro na tela: cabe acima da caixa (em pé, subir basta)
+    }
   }
 
   // toque: acertou a caixa, é dela (a cena embaixo não recebe)
@@ -141,7 +147,7 @@ export function createToolboxControl(stage, { onTap, setInset = () => {}, models
     e.stopPropagation();
     stage.renderer.domElement.style.cursor = key === "caixa" ? "default" : "pointer";
   };
-  const onDouble = (e) => hit(e) && e.stopPropagation();
+  const onDouble = (e) => view && state?.view !== "fechada" && e.stopPropagation(); // dois toques rápidos não voam a câmera
   const listeners = [["pointerdown", onDown], ["pointerup", onUp], ["pointercancel", onCancel], ["pointermove", onMove], ["dblclick", onDouble]];
   listeners.forEach(([type, fn]) => host.addEventListener(type, fn, true));
 

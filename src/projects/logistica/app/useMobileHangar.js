@@ -45,8 +45,10 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
   const core = useHangarCore({
     store, setNotice, cloud, onArrive,
     screen: { selected, setSelected, viewOnly, focusRef, viewRef, resetView, inspectedKanban, setInspectedKanban, selectedSlotId, setSelectedSlotId, setFocusedSlotId },
-    search: { onOtherHangar, active: true, pickRef, pickTick, arriveRef },
+    search: { onOtherHangar: (pick) => core.toolbox.leaving(() => onOtherHangar(pick)), active: true, pickRef, pickTick, arriveRef },
   });
+  const toolbox = core.toolbox;
+  const [boxBar, setBoxBar] = useState({ barPx: 0 }); // onde está a barra da caixa de ferramentas
   const { cab, bro, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, kanbanPositions, marksRef, openSlotRef, selectedRef, cartRef, sceneLayout } = core;
 
   const toggleViewOnly = () => {
@@ -62,6 +64,7 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
   useHangarScene({
     canvas, layout: sceneLayout, kanbanPositions, selectedId: selected, showStructure: prefs.showStructure, showGrid: prefs.showGrid, factory: null, activeId: store.activeId,
     active: true, openDrawer: cab.openDrawer, selectedToolId: cab.toolId, stampSlot: cab.stampSlot, openBox: pes.openBox, selectedCellId: pes.cellId, liftedHole: bro.liftHole, away: core.away, touch: true,
+    toolbox: { ...toolbox, ...boxBar, onTap: toolbox.tapInBox },
     refs: {
       toolRef: drawing.toolRef, draftRef: drawing.draftRef, pathTypeRef: drawing.pathTypeRef, snapRef: drawing.snapRef, layerRefs: prefs.layerRefs,
       clearPreviewRef: drawing.clearPreviewRef, zoomRef, focusRef, viewRef, viewOnlyRef, marksRef, openSlotRef, navRef: nav.navRef, selectedRef,
@@ -73,6 +76,6 @@ export function useMobileHangar({ store, setNotice, cloud, pickRef, pickTick = 0
 
   return {
     canvas, layout, setLayout, factory, selected, setSelected, viewOnly, toggleViewOnly, inspectedKanban, setInspectedKanban,
-    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, bro, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs, setNotice,
+    selectedSlotId, setSelectedSlotId, focusedSlotId, cab, bro, pes, rooms, onOpenDrawerRef, search, nav, actions, drawing, refs, focusRef, prefs, setNotice, toolbox, setBoxBar,
   };
 }

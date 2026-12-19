@@ -35,7 +35,7 @@ function setup({ grab = true, viewOnly = false } = {}) {
   const picking = { pickableRacks: () => [], snapPoint: (x, z) => ({ x, z }), hoverFx: { open() {}, opened: () => null } };
   const deps = { layoutRef: { current: { hall: null } }, viewOnlyRef: { current: viewOnly }, onPlaceToolRef: { current: (p) => placed.push(p) }, touchRef: { current: { mode: "camera", onTap: (h) => taps.push(h) } } };
   attachTouchInput(stage, { rig, picking, drawer }, deps);
-  return { el, calls, placed, taps };
+  return { el, calls, placed, taps, stage, deps };
 }
 
 test("celular: com o quadro aberto, o dedo arrasta a ferramenta e ao soltar guarda o lugar", () => {
@@ -64,4 +64,25 @@ test("celular: no modo só ver não pega a ferramenta (o dedo desliza a câmera)
   el.on.pointermove(ev(1, 160, 200));
   el.on.pointerup(ev(1, 160, 200, 300));
   assert.deepEqual(calls, []);
+});
+
+test("celular: dois toques rápidos aproximam o objeto; sem onDoubleTap (caixa de ferramentas aberta) são dois toques", () => {
+  const run = (onDoubleTap) => {
+    const { el, taps, stage, deps } = setup({ grab: false });
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), new THREE.MeshBasicMaterial());
+    Object.assign(wall.userData, { id: "G-01", kind: "cabinet" });
+    wall.position.z = -5;
+    wall.updateMatrixWorld();
+    stage.cabinetMeshes.set("G-01", wall);
+    deps.touchRef.current.onDoubleTap = onDoubleTap;
+    for (const t of [0, 150]) {
+      el.on.pointerdown(ev(1, 200, 400, t));
+      el.on.pointerup(ev(1, 203, 400, t + 60));
+    }
+    return taps.length;
+  };
+  let doubles = 0;
+  assert.equal(run(() => doubles++), 1);
+  assert.equal(doubles, 1);
+  assert.equal(run(null), 2);
 });

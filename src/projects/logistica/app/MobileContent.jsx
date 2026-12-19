@@ -63,7 +63,7 @@ export default function MobileContent({ h, content, onClose, setInset, onRouteTo
       }
     >
       {content.type === "kanban" && detail}
-      {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} viewOnly={viewOnly} area={areaOfItem(layout, h.cab.cabinet.id)} onClose={onClose} />}
+      {content.type === "cabinet" && h.cab.cabinet && <CabinetCard cab={h.cab} boxView="faixa" viewOnly={viewOnly} area={areaOfItem(layout, h.cab.cabinet.id)} onClose={onClose} />}
       {content.type === "brocario" && h.bro.brocario && <BrocarioCard key={h.bro.brocario.id} bro={h.bro} viewOnly={viewOnly} area={areaOfItem(layout, h.bro.brocario.id)} onClose={onClose} />}
       {content.type === "pescador" && h.pes.pescador && <PescadorCard pes={h.pes} viewOnly={viewOnly} area={areaOfItem(layout, h.pes.pescador.id)} onClose={onClose} />}
       {content.type === "room" && h.rooms.room && <RoomCard rooms={h.rooms} viewOnly={viewOnly} hallHeight={layout.hall?.height ?? 8.5} onClose={onClose} />}

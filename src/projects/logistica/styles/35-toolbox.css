@@ -1,0 +1,86 @@
+/* Barra da caixa de ferramentas (embaixo da tela) e botão "Caixa". A caixa 3D fica logo acima. */
+.log-toolbox-btn .log-rep-count.warn { background: var(--yellow); color: var(--on-accent); }
+.log-toolbox-btn .log-rep-count.mine { background: var(--blue); color: var(--on-accent); }
+
+.log-toolbox-bar {
+  position: absolute; z-index: 20; bottom: var(--gap); left: var(--gap); right: calc(var(--gap) + 360px + 12px);
+  max-width: 860px; margin-inline: auto; /* PC: fica à esquerda dos cards (360 px à direita) */
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow);
+  font-size: 13px; color: var(--ink);
+  transition: transform 260ms var(--ease-drawer), opacity 260ms var(--ease-drawer);
+}
+@starting-style { .log-toolbox-bar { transform: translateY(16px); opacity: 0; } }
+.log-toolbox-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.log-toolbox-info { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.log-toolbox-info b { flex: none; max-width: 100%; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-toolbox-info.aviso b { color: var(--yellow); }
+.log-toolbox-info.calmo b { color: var(--ink); }
+.log-toolbox-missing { min-width: 0; color: var(--red); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-toolbox-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.log-toolbox-field { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
+.log-toolbox-field span { flex: none; }
+.log-toolbox-field select, .log-toolbox-name { height: 36px; min-width: 0; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; }
+.log-toolbox-field select { max-width: 160px; }
+.log-toolbox-name { width: 150px; }
+.log-toolbox-go { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.log-toolbox-go:disabled { opacity: 0.5; }
+
+/* bandejas: pontos */
+.log-toolbox-dots { display: flex; flex: none; }
+.log-toolbox-dots button { display: grid; place-items: center; width: 24px; height: 36px; padding: 0; border: 0; background: none; }
+.log-toolbox-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); transition: background-color 150ms ease, transform 140ms var(--ease-out); }
+.log-toolbox-dots button[aria-current="true"]::before { background: var(--blue); transform: scale(1.25); }
+.log-toolbox-dots button:active::before { transform: scale(0.97); }
+
+/* lista para teclado: escondida até receber foco; aí vira uma faixa legível sobre a barra */
+.log-toolbox-list { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.log-toolbox-list:focus-within { width: auto; height: auto; overflow: visible; clip-path: none; padding: 8px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.log-toolbox-list button { display: inline-flex; gap: 6px; align-items: baseline; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; }
+.log-toolbox-list button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.log-toolbox-list button:disabled { opacity: 0.5; }
+.log-toolbox-list em { color: var(--muted); font-style: normal; font-size: 12px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .log-toolbox-dots button:hover::before { background: var(--muted); }
+  .log-toolbox-list button:hover:not(:disabled) { background: var(--hover); }
+}
+
+/* celular: embaixo de ponta a ponta; faixa = uma linha (~64 px), aberta = duas linhas (~116 px) */
+.log-toolbox-bar.mobile {
+  left: 0; right: 0; bottom: 0; max-width: none; margin: 0; gap: 6px; border-width: 1px 0 0; border-radius: 16px 16px 0 0;
+  padding: 8px calc(12px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+}
+.log-toolbox-bar.mobile .log-btn, .log-toolbox-bar.mobile .log-toolbox-x { min-height: 44px; }
+.log-toolbox-bar.mobile .log-toolbox-x { width: 44px; height: 44px; border-radius: 12px; }
+.log-toolbox-bar.mobile .log-btn { padding: 0 12px; font-size: 14px; }
+.log-toolbox-bar.mobile .log-toolbox-info b { font-size: 15px; }
+.log-toolbox-bar.mobile .log-toolbox-info { flex-wrap: wrap; row-gap: 0; }
+.log-toolbox-bar.mobile .log-toolbox-field { flex: 1 1 0; }
+.log-toolbox-bar.mobile .log-toolbox-field span { display: none; }
+.log-toolbox-bar.mobile .log-toolbox-field select { width: 100%; max-width: none; }
+.log-toolbox-bar.mobile .log-toolbox-name { flex: 1 1 0; width: auto; }
+.log-toolbox-bar.mobile .log-toolbox-field select, .log-toolbox-bar.mobile .log-toolbox-name { height: 44px; font-size: 16px; }
+.log-toolbox-bar.mobile .log-toolbox-dots button { width: 30px; height: 44px; }
+.log-toolbox-bar.mobile:not(.strip) .log-toolbox-info :is(b, span) { white-space: normal; line-height: 1.2; }
+.log-toolbox-bar.mobile .log-toolbox-go { max-width: 140px; }
+.log-toolbox-bar.strip .log-toolbox-row { gap: 5px; }
+.log-toolbox-bar.mobile:not(.strip) .log-toolbox-row:last-child { flex-wrap: wrap; }
+.log-toolbox-bar.mobile:not(.strip) .log-toolbox-row:last-child .log-toolbox-actions { margin-left: auto; }
+.log-toolbox-bar.mobile .log-toolbox-list { bottom: calc(100% + 6px); left: 8px; right: 8px; }
+.log-toolbox-bar.mobile .log-toolbox-list button { min-height: 44px; }
+/* deitado sobra pouca altura: as duas linhas lado a lado */
+@media (orientation: landscape) {
+  .log-toolbox-bar.mobile { flex-direction: row; gap: 10px; }
+  .log-toolbox-bar.mobile .log-toolbox-row { flex: 1 1 0; }
+}
+@media (max-width: 360px) {
+  .log-toolbox-bar.mobile .log-toolbox-actions { gap: 6px; }
+  .log-toolbox-bar.mobile .log-btn { padding: 0 9px; font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .log-toolbox-bar { transition: opacity 160ms ease; }
+  @starting-style { .log-toolbox-bar { transform: none; } }
+}
+.log-hsheet-peek .log-toolbox-peek { color: var(--yellow); font-weight: 600; }

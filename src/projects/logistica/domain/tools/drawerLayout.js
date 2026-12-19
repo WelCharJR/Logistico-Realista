@@ -95,10 +95,10 @@ const valid = (at) => at && Number.isFinite(at.x) && Number.isFinite(at.z);
 
 // primeiro lugar livre numa área w × d, de cima para baixo e da esquerda para a direita (também da
 // caixa de ferramentas, toolbox.js)
-export function freeSpot({ w, d }, size, placed) {
+export function freeSpot({ w, d }, size, placed, margin = MARGIN) {
   const step = 0.02;
-  for (let z = -d / 2 + MARGIN + size.d / 2; z <= d / 2 - MARGIN - size.d / 2 + 1e-6; z += step)
-    for (let x = -w / 2 + MARGIN + size.w / 2; x <= w / 2 - MARGIN - size.w / 2 + 1e-6; x += step) {
+  for (let z = -d / 2 + margin + size.d / 2; z <= d / 2 - margin - size.d / 2 + 1e-6; z += step)
+    for (let x = -w / 2 + margin + size.w / 2; x <= w / 2 - margin - size.w / 2 + 1e-6; x += step) {
       const s = { ...size, x, z };
       if (!placed.some((p) => touches(p, s))) return s;
     }

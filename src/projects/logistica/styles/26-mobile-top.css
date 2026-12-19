@@ -22,11 +22,12 @@
 /* folha do hangar */
 .log-mobile .log-hsheet-peek { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 24px; color: var(--muted); }
 .log-mobile .log-hsheet-peek small { font-size: 13px; }
-.log-mobile .log-hsheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px 6px; }
-.log-mobile .log-hsheet-head > div { flex: 1; min-width: 0; }
+.log-mobile .log-sheet-body:has(> .log-hsheet-head) { grid-template-columns: minmax(0, 1fr); } /* nome comprido não alarga a folha */
+.log-mobile .log-hsheet-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 0 14px 6px; }
+.log-mobile .log-hsheet-head > div { flex: 1 0 100%; min-width: 0; } /* nome na primeira linha, botões embaixo */
 .log-mobile .log-hsheet-head p { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 2px 0 0; }
 .log-mobile .log-hsheet-head b { min-width: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
-.log-mobile .log-hsheet-head .log-btn { flex: none; height: 40px; }
+.log-mobile .log-hsheet-head .log-btn { flex: none; height: 44px; }
 .log-mobile .log-list-embed { display: flex; flex-direction: column; min-height: 0; padding: 0 8px; }
 .log-mobile .log-hsheet-pick { display: grid; gap: 6px; padding: 0 8px; }
 .log-mobile .log-hsheet-pick .log-btn { justify-self: start; }

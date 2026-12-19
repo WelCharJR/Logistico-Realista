@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCheckouts } from "../../ui/tools/checkoutContext.js";
 import { askChoice } from "../../ui/common/dialogs.js";
-import { boxItems, boxSummary, findTool, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft } from "../../domain/tools/toolbox.js";
+import { boxItems, boxSummary, findTool, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft, trayToShow } from "../../domain/tools/toolbox.js";
 import { takeProblem, toolKey } from "../../domain/tools/checkouts.js";
 import { loadDraft, saveDraft } from "./draftStore.js";
 
 const WHO_KEY = "logistico:caixa:quem"; // app local: o último nome digitado
 const SEAL_MS = 900; // a tampa fecha (350 ms) e fica um instante antes de a caixa sair
 const NO_OPEN = new Map();
+const NO_ITEMS = [];
 const storage = () => {
   try {
     return window.localStorage;
@@ -71,13 +72,13 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
   const areas = layout.areas || [];
   const area = areaChoice === undefined ? suggested : areas.find((a) => a.id === areaChoice) || null;
 
-  // chegou uma ferramenta: mostra a bandeja dela
+  // chegou uma ferramenta: mostra a bandeja dela; saíram as da bandeja à mostra: vai para outra
   const seenRef = useRef(null);
   useEffect(() => {
     const seen = seenRef.current;
-    const fresh = seen && items.filter((i) => !seen.has(i.key)).at(-1);
+    const fresh = seen ? items.filter((i) => !seen.has(i.key)).at(-1) : null;
     seenRef.current = new Set(items.map((i) => i.key));
-    if (fresh && spots.has(fresh.key)) setTray(spots.get(fresh.key).tray);
+    setTray((t) => trayToShow(spots, t, fresh?.key));
   }, [keys]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // separadas que alguém levou, venceram ou foram apagadas saem, com aviso (sem a lista, nada muda)
@@ -193,8 +194,15 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
     return answer !== null;
   };
 
+  // troca de hangar ou volta ao pátio: go() só depois de resolver as separadas
+  const leaving = (go) => {
+    if (!draft.length) return close(), go();
+    return guardLeave().then((ok) => ok && (close(), go()));
+  };
+
   return {
-    view, mode, items, spots, tray: Math.min(tray, trays - 1), trays, setTray, lid, shake, summary, busy, waiting,
+    view, mode, items: viewOnly ? items : NO_ITEMS, spots, // editando, a gaveta mostra tudo
+    tray: Math.min(tray, trays - 1), trays, setTray, lid, shake, summary, busy, waiting,
     areas, areaId: area?.id || "", setAreaId: (id) => setAreaChoice(id || null),
     asksName: local, who, setWho: (name) => {
       setWhoState(name);
@@ -208,6 +216,6 @@ export function useToolbox({ layout, buildingId, viewOnly, setNotice }) {
     },
     close,
     setMode: (m) => (keepOpen(), setMissing(new Set()), setChecked(new Set()), setWanted(m)),
-    tap, tapInBox, take, giveBack, empty, guardLeave,
+    tap, tapInBox, take, giveBack, empty, leaving,
   };
 }

@@ -39,7 +39,7 @@ export function useHangarScene({
   selectedCellId = null,
   liftedHole = null, // furo escolhido no cartão do brocário (a broca dele fica levantada)
   stampSlot = null, // posição escolhida no cartão da caixa de estampos (marcada na caixa aberta)
-  toolbox = null, // caixa de ferramentas: { view, barPx, items, spots, tray, lid, shake, onTap } (useToolbox)
+  toolbox = null, // caixa de ferramentas: { view, barPx, barArea, items, spots, tray, lid, shake, onTap } (useToolbox)
   away = undefined, // Map("PE-01:3" → status): caixas de pescador fora do lugar (fila de reposição)
   showStructure,
   showGrid,

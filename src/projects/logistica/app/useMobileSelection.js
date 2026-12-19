@@ -29,7 +29,7 @@ export function useMobileSelection(h, extra) {
   }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onTap = (hit) => {
-    const r = routeTap(hit, { selected, contentId: content?.id ?? null, openCabinetId: cab.cabinet?.id ?? null, openPescadorId: pes?.pescador?.id ?? null });
+    const r = routeTap(hit, { selected, contentId: content?.id ?? null, openCabinetId: cab.cabinet?.id ?? null, openPescadorId: pes?.pescador?.id ?? null, boxOpen: h.toolbox.view !== "fechada" });
     if (r.type === "openBox") {
       if (r.closeContent) setContent(null);
       setSelected(r.id);

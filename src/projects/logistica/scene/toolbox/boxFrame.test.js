@@ -39,3 +39,13 @@ test("a caixa cabe na largura, fica acima da barra e não passa da metade da tel
 test("recolhida (reveal 0): inteira abaixo da tela", () => {
   for (const [w, h] of [[1280, 800], [375, 812]]) assert.ok(corners({ w, h, barPx: 64, reveal: 0 }).top >= h);
 });
+
+test("com os cards à direita, a caixa fica de frente, deslocada (shiftPx) para o meio da barra, e cabe na largura dela", () => {
+  const base = { w: 1280, h: 800, barPx: 76, size: SIZE };
+  const perPx = (2 * BOX_VIEW.distance * Math.tan(THREE.MathUtils.degToRad(BOX_VIEW.fov / 2))) / 800;
+  const f = frameBox({ ...base, area: { x: 450, w: 400 } });
+  assert.equal(f.x, 0);
+  assert.equal(f.shiftPx, 450 - 640);
+  assert.ok((f.scale * SIZE.w) / perPx <= 400.01);
+  assert.equal(frameBox(base).shiftPx, 0);
+});

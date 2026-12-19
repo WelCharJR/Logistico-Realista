@@ -31,6 +31,7 @@ test("screenPose: na câmera da caixa, a ferramenta fica no mesmo ponto da tela 
   main.updateProjectionMatrix();
   main.updateMatrixWorld();
   const box = new THREE.PerspectiveCamera(30, 1.6, 0.1, 50);
+  box.setViewOffset(1280, 800, 190, 0, 1280, 800); // caixa deslocada para o lado
   box.updateMatrixWorld();
   const world = { position: new THREE.Vector3(0.4, 0.9, 0.2), quaternion: new THREE.Quaternion(), scale: 1 };
   const p = screenPose(world, main, box, 4);

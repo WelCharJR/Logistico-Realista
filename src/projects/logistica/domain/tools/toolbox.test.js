@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOX, boxItems, boxSummary, findTool, isMine, packTrays, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
+import { BOX, boxItems, boxSummary, findTool, isMine, packTrays, trayToShow, pruneDraft, refKey, suggestedArea, toggleDraft } from "./toolbox.js";
 import { openCheckouts, toolKey } from "./checkouts.js";
 import { TOOL_TYPES } from "./toolTypes.js";
 
@@ -153,4 +153,17 @@ test("boxSummary devolver: 'Devolver 4 de 5' e os nomes das que faltam", () => {
   assert.deepEqual(s.primary, { label: "Devolver 4 de 5", enabled: true });
   assert.deepEqual(s.missing, ["FER-1-03 Torquímetro"]);
   assert.equal(boxSummary({ items: many("comigo", 2), mode: "devolver" }).primary.enabled, false);
+});
+
+test("seis parafusadeiras compactas cabem numa bandeja só", () => {
+  const items = Array.from({ length: 6 }, (_, i) => ({ key: "G-01|" + i, tool: { type: "parafusadeira", size: "compacta" } }));
+  assert.deepEqual([...packTrays(items).values()].map((s) => s.tray), [0, 0, 0, 0, 0, 0]);
+});
+
+test("bandeja à mostra: a atual se tem ferramenta; vazia, a primeira que tem; a pedida antes de tudo", () => {
+  const spots = new Map([["a", { tray: 1 }], ["b", { tray: 2 }]]);
+  assert.equal(trayToShow(spots, 2), 2);
+  assert.equal(trayToShow(spots, 0), 1);
+  assert.equal(trayToShow(spots, 1, "b"), 2);
+  assert.equal(trayToShow(new Map(), 3), 0);
 });

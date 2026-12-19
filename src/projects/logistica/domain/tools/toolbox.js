@@ -65,6 +65,7 @@ export function boxItems({ layout, open, me, draft, checked = NONE, missing = NO
   return items;
 }
 
+const EDGE = 0.012; // espuma entre a ferramenta e a borda da caixa (m)
 // Lugar de cada ferramenta na espuma: quem já tinha lugar fica onde está; a nova vai para o primeiro
 // espaço livre da primeira bandeja que tiver um (sem espaço em nenhuma, abre outra).
 export function packTrays(items, kept = new Map()) {
@@ -79,7 +80,7 @@ export function packTrays(items, kept = new Map()) {
     const { w, d, h } = toolSize(tool);
     for (let tray = 0; tray <= items.length; tray++) {
       const placed = [...spots.values()].filter((s) => s.tray === tray);
-      const s = freeSpot(BOX, { w, d, h }, placed);
+      const s = freeSpot(BOX, { w, d, h }, placed, EDGE);
       if (s) {
         spots.set(key, { tray, x: s.x, z: s.z, w, d, h });
         break;
@@ -88,6 +89,13 @@ export function packTrays(items, kept = new Map()) {
     }
   }
   return spots;
+}
+
+// Bandeja para mostrar: a da ferramenta pedida (key); senão a atual, se tem alguma; senão a primeira com ferramenta.
+export function trayToShow(spots, tray, key = null) {
+  if (spots.has(key)) return spots.get(key).tray;
+  const used = [...spots.values()].map((s) => s.tray);
+  return used.includes(tray) ? tray : used.length ? Math.min(...used) : 0;
 }
 
 export const suggestedArea = (layout, draft) => (draft.length ? areaOfItem(layout, draft[0].cabinetId) || null : null);

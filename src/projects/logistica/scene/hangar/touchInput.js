@@ -9,7 +9,7 @@ import { createDoubleTap } from "../doubleTap.js";
 //   1 dedo arrastando = desliza pelo chão; pinça = zoom; dois dedos girando = gira;
 //   dois dedos subindo/descendo juntos = inclina; toque = deps.touchRef.current.onTap(hit).
 // touchRef.current = { mode: "camera" | "move" | "draw" | "preset", movingId?, onTap(hit),
-//   onDragItem(point), onDragEnd() }. Em "move", o dedo que cai no móvel em movimento arrasta ele;
+//   onDoubleTap(hit) (sem ela, dois toques são dois toques), onDragItem(point), onDragEnd() }. Em "move", o dedo que cai no móvel em movimento arrasta ele;
 // fora dele, desliza a câmera. hit = { id, kind, slotId?, drawerId?, toolId? } | { floor: { x, z } }.
 // Quadro de ferramentas aberto: o dedo que cai numa ferramenta arrasta ela (deps.onPlaceToolRef).
 export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
@@ -141,7 +141,7 @@ export function attachTouchInput(stage, { rig, picking, drawer }, deps) {
     // caixa tocada sai da estante e mostra a etiqueta (de novo na mesma fecha; fora dela, fecha)
     if (t.mode === "camera") picking.hoverFx.open(got.bin && got.bin !== picking.hoverFx.opened() ? got.bin : null, performance.now());
     // dois toques no mesmo objeto: vista aproximada dele (o primeiro toque já selecionou)
-    if (t.mode === "camera" && doubleTap(e) && got.id) return t.onDoubleTap?.(got);
+    if (t.mode === "camera" && t.onDoubleTap && doubleTap(e) && got.id) return t.onDoubleTap(got);
     t.onTap?.(got);
   };
   const onDoubleClick = (e) => {

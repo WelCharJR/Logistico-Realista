@@ -75,10 +75,23 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
   // y: altura do ponto mirado (0 = chão; a busca mira na prateleira da caixa). A distância pedida
   // vale para a tela do PC; numa tela estreita (celular em pé) ou com a folha aberta, afasta o
   // bastante para o objeto caber (fitRadius). A vista do galpão inteiro tem a própria regra.
-  const fit = (r) => fitRadius(r, { width: host.clientWidth, height: host.clientHeight, inset: stage.state?.inset || 0 });
+  const fit = (r, inset = stage.state?.inset || 0) => fitRadius(r, { width: host.clientWidth, height: host.clientHeight, inset });
+  let asked = null; // última vista aproximada pedida: { to, radius (antes do ajuste), goal: onde a câmera deve parar }
   focusRef.current = (x, z, radius = 10, angle = 0.63, y = 0) => {
     if (controls.flight?.locked) return;
-    fly({ x, z, y, angle, radius: y <= 0 && radius === overviewView.radius ? overview(radius) : fit(radius) });
+    const wide = y <= 0 && radius === overviewView.radius;
+    const to = { x, z, y, angle, radius: wide ? overview(radius) : fit(radius) };
+    fly(to);
+    asked = wide ? null : { to, radius, goal: [controls.angleGoal, controls.radiusGoal] };
+  };
+  // Mudou a altura coberta (caixa de ferramentas abriu ou fechou): a vista aproximada pedida por
+  // último é refeita para caber, a não ser que alguém já tenha mexido na câmera.
+  const refit = (inset) => {
+    const { targetGoal, angleGoal, radiusGoal, flight } = controls;
+    if (!asked || flight?.locked || targetGoal.x !== asked.to.x || targetGoal.z !== asked.to.z || angleGoal !== asked.goal[0] || radiusGoal !== asked.goal[1]) return;
+    asked.to = { ...asked.to, radius: fit(asked.radius, inset) };
+    fly(asked.to);
+    asked.goal = [controls.angleGoal, controls.radiusGoal];
   };
   // Celular: deslizar pelo chão (preso dentro de bounds) e inclinar (dedos subindo = mais de cima).
   const pan = (dx, dz, bounds) => {
@@ -95,5 +108,5 @@ export function createCameraRig(stage, { viewRef, zoomRef, focusRef }) {
     stopFlight();
     controls.tilt = clampTilt(controls.tilt * (1 - deltaPx * 0.01));
   };
-  return { controls, update: cameraUpdate, stop: stopFlight, overview, view, arrive, depart, pan, tiltBy };
+  return { controls, update: cameraUpdate, stop: stopFlight, overview, view, arrive, depart, pan, tiltBy, refit };
 }

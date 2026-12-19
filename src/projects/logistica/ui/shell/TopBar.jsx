@@ -3,6 +3,7 @@ import { Boxes, Check, ChevronDown, ChevronRight, CircleCheck, CircleHelp, Grid3
 import SearchBox from "./SearchBox.jsx";
 import ReplenishButton from "../replenish/ReplenishButton.jsx";
 import FodButton from "../tools/FodButton.jsx";
+import ToolboxButton from "../tools/ToolboxButton.jsx";
 import CloudStatus from "./CloudStatus.jsx";
 import SiteAddMenus from "../site/SiteAddMenus.jsx";
 import FactoryMenu from "../site/FactoryMenu.jsx";
@@ -24,6 +25,7 @@ const DAY = {
 export default function TopBar({
   mode = "hangar",
   building = null,
+  toolbox = null, // caixa de ferramentas (useToolbox)
   hangarCount = 1,
   onGoSite = () => {},
   onAddBuilding = () => {},
@@ -189,6 +191,7 @@ export default function TopBar({
           </button>
           <ReplenishButton />
           <FodButton />
+          <ToolboxButton toolbox={toolbox} />
           {/* consulta é o padrão; quem edita liga aqui e o aparelho lembra (sem login de editor não aparece) */}
           {!cloud?.readOnly && (
             <button className={"log-btn ghost log-edit-btn" + (viewOnly ? "" : " on")} onClick={onToggleViewOnly} aria-pressed={!viewOnly} title={viewOnly ? "Editar o hangar" : "Sair do modo editar"}>

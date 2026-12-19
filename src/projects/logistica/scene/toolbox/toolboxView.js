@@ -16,7 +16,7 @@ import { buildToolbox } from "./buildToolbox.js";
 // toolboxControl.js), com a espuma recortada e as ferramentas. Cada ferramenta é um objeto só, solto
 // na cena: ou está no lugar dela na bandeja, ou voando para lá, ou voltando para a gaveta (home). Um
 // alvo novo no meio do voo parte de onde ela está.
-//   sync(state, { poseOf }): state = { view, barPx, items, spots, tray, lid }; poseOf(ref) = pose da
+//   sync(state, { poseOf }): state = { view, barPx, barArea, items, spots, tray, lid }; poseOf(ref) = pose da
 //   ferramenta na gaveta, já na câmera da caixa (boxFlight.screenPose). Com a caixa fechada (ou na
 //   primeira vez, cena refeita) os itens entram e saem sem voo.
 
@@ -52,6 +52,7 @@ export function createToolboxView({ models, reducedMotion = false }) {
   let state = null;
   let poseOf = () => null;
   let screen = { w: 1, h: 1 };
+  let shift = 0; // px: a imagem vai para o meio da barra
   let shown = 0; // 0 abaixo da tela, 1 à vista
   let lidT = 0;
   let peek = 0; // na faixa: segundos que a caixa ainda fica à vista
@@ -159,7 +160,11 @@ export function createToolboxView({ models, reducedMotion = false }) {
     shown = reducedMotion ? goal() : toward(shown, goal(), dt / FLIGHT.reveal);
     lidT = reducedMotion ? (state.lid === "aberta" ? 1 : 0) : toward(lidT, state.lid === "aberta" ? 1 : 0, dt / FLIGHT.lid);
     box.setLid(smooth(lidT));
-    const f = frameBox({ ...screen, barPx: state.barPx, reveal: smooth(shown), size: outer });
+    const f = frameBox({ ...screen, barPx: state.barPx, area: state.barArea, reveal: smooth(shown), size: outer });
+    if (f.shiftPx !== shift) {
+      shift = f.shiftPx;
+      camera.setViewOffset(screen.w, screen.h, -shift, 0, screen.w, screen.h);
+    }
     box.group.visible = shown > 0;
     box.group.position.set(f.x, f.y, f.z);
     box.group.scale.setScalar(f.scale);
@@ -197,11 +202,11 @@ export function createToolboxView({ models, reducedMotion = false }) {
     resize(w, h) {
       screen = { w, h };
       camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      camera.setViewOffset(w, h, -shift, 0, w, h);
     },
     active: () => shown > 0 || goal() > 0 || flying(),
     reveal: () => shown,
-    topPx: () => frameBox({ ...screen, barPx: state?.barPx || 0, size: outer }).topPx,
+    topPx: () => frameBox({ ...screen, barPx: state?.barPx || 0, area: state?.barArea, size: outer }).topPx,
     // ferramentas voltando para a gaveta (o modelo de lá fica escondido até elas pousarem)
     homing: () => [...entries.values()].filter((e) => e.home).map((e) => e.ref),
     slotPoint: (key) => slotPose(entries.get(key)).position,
